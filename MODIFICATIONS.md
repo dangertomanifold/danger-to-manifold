@@ -1,0 +1,36 @@
+# What this version changes
+
+This is a modification of [Gran Turismo 2 PC](https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc) 1.3.0 by Yevhen Dubrovskyi
+and contributors. The original code and the changes are both under the [MIT License](LICENSE).
+
+No game data is included, and no car model, recording or logo taken from another game. Cars and courses come from the
+player's own Gran Turismo 2 disc and, through the import tools of the original project, from their own Gran Turismo 4 disc.
+The screenshots and the release workflow of the original project are left out; its readme is
+[here](https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc/blob/v1.3.0/README.md).
+
+## Added
+- **Dyno and ECU tuning**: a simple and an advanced screen with map tables, knock, engine heat and power runs that are kept; cars
+  without an ECU have their screws and jets instead.
+- **Wear of engine, turbo, tyres, brakes, gearbox and other parts**, faults with a scanner, a Workshop for repairs; pit work in long races; yellow flags.
+- **Tuning Shop, Body Shop and Wheel Shop** on one city map, gauges, fuel and ignition parts, drift parts, Backyard Mods.
+- **Used-car adverts with test drives, B-Spec driver, special events, quarter mile, achievements**, circuits of an imported GT4 disc.
+- **Computed engine sound** (F10 > Engine sound > Computed): gas flow through the valves and pipes of each engine, calculated live. No recordings.
+- **Street physics** (F10), variable valve timing, fuel use and refuelling, soft tyre smoke, exhaust smoke and flames, looking around with
+  the right stick, a time difference to the best lap, a photo mode and a television camera in replays.
+- **Gauges and pause menu switches of each decade.**
+
+Not every feature has been tested with this public version yet.
+
+## Sounds
+- Blow-offs and diesel exhaust shots are cut from two CC0 recordings: freesound.org/s/496171 (editboy23) and freesound.org/s/659544 (EwanPenman11).
+- Petrol exhaust shots are computed by `tools/art/make_pop_shots.py`.
+- `src/game/audio/recorded_engine.*` can play the player's own files from a `silniki` folder (or `GT2_ENGINE_SOUNDS`). None are included.
+
+## Pictures
+The map, menu pages, icons and garage rooms are drawings and Blender renders made for this mod. `tools/art` holds the scripts of the
+map and the tuning pages. The fonts in them are listed in [THIRD_PARTY.md](THIRD_PARTY.md), all under the SIL Open Font License
+(texts in `third_party`).
+
+## Trademarks
+Gran Turismo is a trademark of Sony Interactive Entertainment. Car and part names belong to their owners.
+This project is not affiliated with or endorsed by any of them.

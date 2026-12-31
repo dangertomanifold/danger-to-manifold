@@ -8,8 +8,7 @@
 
 - A 64-bit Windows PC with a graphics driver that supports Vulkan 1.1 or newer
 - **Gran Turismo 2, Simulation Mode, USA v1.2**, from your own disc
-- Optional: **Gran Turismo 4, USA v1.01**, from your own disc, for content
-  imported from GT4
+- **Gran Turismo 4, USA v1.01**, from your own disc
 
 We cannot supply disc images or tell you where to download them.
 
@@ -32,10 +31,10 @@ It reads your disc image and writes the files the game needs to your data
 folder. It runs on your PC. Your disc image is only read, not changed, and the
 converted files are for your own use: please do not share them.
 
-## GT4 content
+## Your GT4 disc image
 
-gt-2-pc has a separate tool that builds a data pack from a GT4 disc image. How
-Danger to Manifold will use it will be described here once it has been tested.
+Cars and other content from GT4 are converted on your PC from your own disc
+image. The exact steps will be described here once they have been tested.
 
 ## Updating
 

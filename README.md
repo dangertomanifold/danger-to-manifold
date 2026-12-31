@@ -2,23 +2,25 @@
 
 **Car Enthusiast Game**
 
-An unofficial fan mod for playing Gran Turismo 2 on PC, focused on realistic
-tuning and the cars enthusiasts care about. It is built on
+*You're still playing Gran Turismo 2. Danger to Manifold just takes it further.*
+
+An unofficial add-on for Gran Turismo 2 on PC, focused on realistic tuning and
+the cars enthusiasts care about. It is built on
 [gt-2-pc](https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc), a native C++
 port released under the MIT License.
 
-> **Status: in preparation.** There is nothing to download or play here yet.
-> This page will be updated when the first release is ready.
+> **Status: in preparation.** The source code is here, but there is no release
+> to download yet. This page will be updated when the first one is ready.
 
 ## You need your own discs
 
 This project does not include Gran Turismo 2, Gran Turismo 4 or any data from
-them, and it never will. To play, you will need game data from discs you own:
+them, and it never will. You need original copies of **both** games:
 
-| Disc | Version | Needed for |
-| --- | --- | --- |
-| Gran Turismo 2, Simulation Mode | USA v1.2 | The game itself |
-| Gran Turismo 4 | USA v1.01 | Optional: content imported from GT4 |
+| Disc | Version |
+| --- | --- |
+| Gran Turismo 2, Simulation Mode | USA v1.2 |
+| Gran Turismo 4 | USA v1.01 |
 
 Please do not ask for disc images or links to them. Issues asking for them will
 be closed.
@@ -37,6 +39,13 @@ exactly what that release contains.
 
 Windows is the target platform. A [draft installation guide](docs/INSTALL.md)
 describes the expected steps until the first release is ready.
+
+## Building from source
+
+The build is the one of gt-2-pc 1.3.0: see its
+[README](https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc/blob/v1.3.0/README.md)
+for the tools it needs, the controls and the settings menu.
+[MODIFICATIONS.md](MODIFICATIONS.md) lists what this project changes.
 
 ## Content rules
 
