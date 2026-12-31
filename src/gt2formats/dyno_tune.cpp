@@ -308,15 +308,15 @@ bool Injected(uint32_t carId) { // Golf I GTI twice (K-Jetronic; ours loses it t
     return cars.contains(carId);
 }
 
-bool FuelComputer(uint32_t carId) { // the 106 1.5 D, the C15, the 306 with the XUD9, the W124 and the CX have a pump and nothing else
-    static const std::set<uint32_t> pumps{PackCarId("zpa6n"), PackCarId("zct5n"), PackCarId("zpd3n"), PackCarId("zmc2n"), PackCarId("zcx2n")};
+bool FuelComputer(uint32_t carId) { // the 106 1.5 D, the C15, the 306 with the XUD9, the C 250, the Xantia and the Chaser have a pump and nothing else
+    static const std::set<uint32_t> pumps{PackCarId("zpa6n"), PackCarId("zct5n"), PackCarId("zpd3n"), PackCarId("zmc2n"), PackCarId("zcx2n"), PackCarId("ztc2n")};
     return !Carburettor(carId) && !pumps.contains(carId);
 }
 
 bool HighRevs(uint32_t carId) { return carId == PackCarId("zhc3n"); }
 
 bool Diesel(uint32_t carId) {
-    static const std::set<uint32_t> cars{PackCarId("zbdbn"), PackCarId("zbddn"), PackCarId("zbcdn"), PackCarId("zbcdr"), PackCarId("z0395"), PackCarId("zpa6n"), PackCarId("zse1n"), PackCarId("zvgdn"), PackCarId("zvgsn"), PackCarId("zct5n"), PackCarId("zbn3n"), PackCarId("zaa9n"), PackCarId("zia4n"), PackCarId("zpd3n"), PackCarId("zvl7n"), PackCarId("zmc2n"), PackCarId("zph2n"), PackCarId("zaj4n"), PackCarId("zcx2n")};
+    static const std::set<uint32_t> cars{PackCarId("zbdbn"), PackCarId("zbddn"), PackCarId("zbcdn"), PackCarId("zbcdr"), PackCarId("z0395"), PackCarId("zpa6n"), PackCarId("zse1n"), PackCarId("zvgdn"), PackCarId("zvgsn"), PackCarId("zct5n"), PackCarId("zbn3n"), PackCarId("zaa9n"), PackCarId("zia4n"), PackCarId("zpd3n"), PackCarId("zvl7n"), PackCarId("zmc2n"), PackCarId("zph2n"), PackCarId("zaj4n"), PackCarId("zcx2n"), PackCarId("ztc2n"), PackCarId("zhd2n"), PackCarId("zff8n"), PackCarId("zaa3n"), PackCarId("zov2n")};
     return cars.contains(carId);
 }
 

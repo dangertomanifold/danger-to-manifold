@@ -470,6 +470,20 @@ Description Mercedes16v() { // the 2.5-16 of the 190 E Evolution II and the M3 E
     return d;
 }
 
+Description AlfaV6() { // the 24-valve V6 of the 156 GTA: deep and even below, a clear howl on top
+    Description d = BmwM54();
+    d.bore = 93, d.stroke = 78, d.compression = 10.5;
+    d.firing = {0, 240, 480, 120, 360, 600}, d.bank = {0, 0, 0, 1, 1, 1};
+    d.runner = {1.21, 0.483, 0.891, 0.302, 1.07, 0.664};
+    d.runnerArea = 22, d.exhaustValve = 11.9, d.intakeValve = 14.2;
+    d.front[0] = {1.05, 18.4, 540}, d.front[1] = {1.17, 18.4, 540}, d.rear[0] = d.rear[1] = {1.14, 36.9, 490};
+    d.middle = {1.58, 18, 455}, d.tail = {1.14, 18, 410};
+    d.catalyst = 0.948, d.chamberArea = 82.5, d.chamberA = 0.149, d.chamberB = 0.197, d.wool = 0.108, d.silencerHz = 3500, d.toneHz = 144, d.edge = 0.03;
+    d.noise = 0.4, d.steepen = 1.14, d.intakeLevel = 0.1, d.blockLevel = 0.353, d.uneven = 0.124, d.rough = 0.0424;
+    d.idle = 700, d.limit = 7100, d.seed = 77;
+    return d;
+}
+
 Description Mazda13b() { // two rotors and a turbo: ports instead of valves, a buzz that opens up
     Description d = FourInLine();
     d.bore = 95.2, d.stroke = 91.9, d.compression = 9;
@@ -582,7 +596,7 @@ Description DescriptionOf(const Car& car) {
     const double each = car.cc > 300 && car.cc < 9000 && !rotary ? double(car.cc) / n : rotary ? 654 : car.racing ? 450 : 420; // cm3
     const bool rally = car.racing && car.boost > 0.05 && !car.diesel && !flat && !rotary && n == 4;
     const Car::Own own = rally ? Car::kNone : car.own;
-    Description d = own == Car::kJz ? ToyotaJz() : own == Car::kRb ? NissanRb() : own == Car::k4a ? Toyota4a() : own == Car::kB16 ? HondaB16() : own == Car::kEvo2 ? Mercedes16v() : own == Car::k13b ? Mazda13b() : rally ? RallyFour() : car.sr20 ? NissanSr20() : car.ownM54 ? BmwM54() : car.diesel ? cylinders >= 5 ? BmwM57() : Tdi19() : flat && n == 4 ? SubaruBoxer()
+    Description d = own == Car::kJz ? ToyotaJz() : own == Car::kRb ? NissanRb() : own == Car::k4a ? Toyota4a() : own == Car::kB16 ? HondaB16() : own == Car::kEvo2 ? Mercedes16v() : own == Car::k13b ? Mazda13b() : own == Car::kAlfaV6 ? AlfaV6() : rally ? RallyFour() : car.sr20 ? NissanSr20() : car.ownM54 ? BmwM54() : car.diesel ? cylinders >= 5 ? BmwM57() : Tdi19() : flat && n == 4 ? SubaruBoxer()
                   : vee && n == 8 && car.limit < 8000 ? CrossplaneV8() : cylinders >= 5 ? BmwM54() : FourInLine();
     const Description family = d;
     const double was = kPi / 4 * d.bore * d.bore * d.stroke / 1000, scale = each / was, size = each * cylinders / (was * d.cylinders);

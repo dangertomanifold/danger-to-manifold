@@ -70,6 +70,7 @@ inline gt2::audio::computed::Car ComputedCarOf(const gt2::CarParamTables& tables
         case Family::kRotary: car.own = Computed::k13b; break;
         default: break;
     }
+    if (id == "zia6n") car.own = Computed::kAlfaV6;
     car.vtec = vtec::ChangeoverOf(tables, config);
     car.breathThenSurge = id == "zbc3n";
     car.twoValve = audio::OldTwoValve(id);
