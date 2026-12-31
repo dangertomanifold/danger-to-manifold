@@ -1,7 +1,7 @@
 #pragma once
 // Ours, a working page: every car of the game in one list with its 3D model, and a mark on each: remove, improve or keep. It hides
 // and deletes nothing, the marks only go to saves/car-review.txt. Opened with Select in the garage.
-// The public version leaves it out: GT2_PUBLIC, or kOn = false.
+// A tool for making the game, off in this version: kOn.
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -25,11 +25,7 @@
 #include "showroom_page.h"
 
 namespace gt2game::review {
-#ifdef GT2_PUBLIC
 inline constexpr bool kOn = false;
-#else
-inline constexpr bool kOn = true;
-#endif
 
 enum Mark : char { kNone = '-', kRemove = 'R', kImprove = 'I', kKeep = 'K' };
 enum Kind { kGt2, kGt4, kOurs };
