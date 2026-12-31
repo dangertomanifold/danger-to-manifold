@@ -1,6 +1,6 @@
 // The decade switch, and the newest release from GitHub: its installer behind the buttons, its notes under "What's new".
 const INSTALLER = "DangerToManifold-Setup.exe"; // the same file name in every release
-const REPO = "adrianglasgow/danger-to-manifold";
+const REPO = "dangertomanifold/danger-to-manifold";
 
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 function choose(tab, focus) {
