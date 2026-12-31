@@ -413,15 +413,6 @@ struct Menu {
     void BuildCheats() {
         const bool gtMode = cheatSave && cheatData;
         const std::string only = gtMode ? "" : "Works in the menus of GT Mode, not in a race.";
-        Head("Arcade");
-        {
-            Option& o = Add("All tracks open", "Every track can be chosen.");
-            o.labels = {"Off", "On"}, o.get = [] { return int(gt2::pc::unlockCourses); }, o.set = [](int v) { gt2::pc::SetUnlocks(v != 0, gt2::pc::unlockCars); }, o.usual = 0, o.when = When::kNow;
-        }
-        {
-            Option& o = Add("All cars open", "Every car can be chosen.");
-            o.labels = {"Off", "On"}, o.get = [] { return int(gt2::pc::unlockCars); }, o.set = [](int v) { gt2::pc::SetUnlocks(gt2::pc::unlockCourses, v != 0); }, o.usual = 0, o.when = When::kNow;
-        }
         Head("GT Mode");
         Switch("All events open", "No licence and no wins are asked for.", gt2::pc::unlockSimulationEvents, false, When::kNow);
         const auto cheat = [&](const char* name, const char* help, int number) {
