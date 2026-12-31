@@ -35,8 +35,8 @@ exactly what that release contains.
 
 ## Platform
 
-Windows is the target platform. Installation steps will be added with the first
-release.
+Windows is the target platform. A [draft installation guide](docs/INSTALL.md)
+describes the expected steps until the first release is ready.
 
 ## Content rules
 

@@ -1,0 +1,28 @@
+name: Content removal request
+description: Something published here uses your work without permission
+title: "[Removal] "
+body:
+  - type: markdown
+    attributes:
+      value: Issues are visible to everyone who can see this repository. Please leave out private contact details.
+  - type: textarea
+    id: where
+    attributes:
+      label: Which file or content is it?
+      description: A link or path, and the release if it is in a download.
+    validations:
+      required: true
+  - type: textarea
+    id: work
+    attributes:
+      label: What is the original work, and how are you connected to it?
+      description: Link to the original if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would you like us to do?
+      description: For example remove it, or correct the credit.
+    validations:
+      required: true
