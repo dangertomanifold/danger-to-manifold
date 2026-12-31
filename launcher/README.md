@@ -36,6 +36,10 @@ saves, and `logs/install.log` what the installer did.
 
 "Report a bug" is in the menu and on the page of a failed installation. It writes `logs/report/DangerToManifold-report.txt`: versions, Windows, graphics card, settings and the ends of `logs/game.log` and `install.log`. The player can read it, and sends it by e-mail (the address of `-contact`) or with the form `bug.yml` on GitHub. `Clean` in `core/report.go` takes out names and folders of the player. Saves and discs are never in it. Before an installation a page says that the game is still work in progress.
 
+## Progress of an installation
+
+Every two seconds `pulse` in `ctl/ctl.go` looks at the processor time and disk traffic of the helper programs and at the bar. After two minutes without any movement the page asks the player to look for a message from Windows, after ten it says that the installation looks stuck. The log gets a line about it every two minutes. The parts of the GT4 conversion and the counting of finished files are in `stages` and `follow` in `core/setup.go`. Wine reports wrong processor times for other programs, so a hang is tested in `ctl/pulse_test.go`.
+
 ## Test
 
     go test ./...

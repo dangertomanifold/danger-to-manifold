@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -31,11 +32,20 @@ type Host interface {
 	Remember(root string)     // so that Setup finds a broken installation again
 	Finish(root string) error // shortcuts and the entry in Windows settings
 	Guard(on bool)            // no sleep, and helpers end with this program
+	Helpers() []Helper        // the programs that this one started, and those that they started
 	Launch(exe, dir string, args, env []string, out *os.File) (wait func() error, err error)
 	Show(bool)
 	Minimize()
 	Quit()
 	Redraw()
+}
+
+// Helper is a running helper program: what it has used since its start.
+type Helper struct {
+	ID   uint32
+	Name string
+	CPU  time.Duration
+	IO   uint64 // bytes read and written
 }
 
 type Ctl struct {
@@ -578,10 +588,12 @@ func (c *Ctl) work() {
 	c.mu.Lock()
 	c.stop = stop
 	c.s.Screen, c.s.Progress, c.s.Step, c.s.Left, c.s.Card, c.s.Focus, c.s.Hover, c.s.Err = app.Working, 0, "Getting ready", "", 0, "", "", ""
+	c.s.Ran, c.s.Quiet, c.s.Pulse = 0, 0, nil
 	c.mu.Unlock()
 	c.Host.Redraw()
 	c.Host.Guard(true)
 	log := c.in.OpenLog()
+	go c.pulse(ctx, log)
 	go func() {
 		t := time.NewTicker(10 * time.Second) // a new card
 		defer t.Stop()
@@ -637,6 +649,64 @@ func (c *Ctl) work() {
 		c.change(func(s *app.State) { s.Screen, s.Version, s.Focus = app.Done, c.in.Conf().Version, "play" })
 		c.Host.Show(true)
 	}()
+}
+
+// beat is how often pulse looks: often enough to be believed, rare enough to cost nothing on a slow PC.
+var beat = 2 * time.Second
+
+// pulse shows whether the work really goes on. It looks at what the helper programs use and at the progress, so
+// it stops as soon as they do: an animation would keep turning over a program that hangs.
+func (c *Ctl) pulse(ctx context.Context, log *core.Log) {
+	t := time.NewTicker(beat)
+	defer t.Stop()
+	last, was := time.Now(), map[uint32]Helper{}
+	seen, noted, busy := -1.0, time.Duration(0), 0.0
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		now := time.Now()
+		dt := min(now.Sub(last), 5*time.Second) // the PC may have been asleep
+		last = now
+		var cpu time.Duration
+		var io uint64
+		is, names := map[uint32]Helper{}, []string{}
+		for _, h := range c.Host.Helpers() {
+			is[h.ID] = h
+			names = append(names, h.Name)
+			o := was[h.ID]
+			if o.Name != h.Name || o.CPU > h.CPU || o.IO > h.IO {
+				o = Helper{}
+			}
+			cpu, io = cpu+h.CPU-o.CPU, io+h.IO-o.IO
+		}
+		was = is
+		share := min(cpu.Seconds()/dt.Seconds()/float64(runtime.NumCPU()), 1)
+		busy += share
+		var ran, quiet time.Duration
+		c.change(func(s *app.State) {
+			if cpu > dt/50 || io > 16<<10 || s.Progress != seen {
+				s.Quiet = 0
+			} else {
+				s.Quiet += dt
+			}
+			if seen = s.Progress; s.Quiet == 0 {
+				share = max(share, .06) // copying and downloading hardly use the processor
+			}
+			s.Ran += dt
+			s.Pulse = append(s.Pulse, share)
+			if n := len(s.Pulse) - app.PulseLen; n > 0 {
+				s.Pulse = append([]float64(nil), s.Pulse[n:]...)
+			}
+			ran, quiet = s.Ran, s.Quiet
+		})
+		if ran-noted >= 2*time.Minute { // for the log that comes with a bug report
+			log.Line(fmt.Sprintf("-- %s: processor %.0f%%, quiet for %s, running: %s", ran.Round(time.Second), 100*busy/(ran-noted).Seconds(), quiet.Round(time.Second), strings.Join(names, ", ")))
+			noted, busy = ran, 0
+		}
+	}
 }
 
 // own tells the game that the player has confirmed owning original copies, so it does not ask again.

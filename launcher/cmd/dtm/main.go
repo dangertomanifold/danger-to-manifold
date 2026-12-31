@@ -247,6 +247,49 @@ func (host) Finish(root string) error {
 	return nil // the game is ready even when Windows refuses a shortcut
 }
 
+type ioCounters struct{ ReadOps, WriteOps, OtherOps, Read, Write, Other uint64 }
+
+// Helpers finds everything that was started from here, however deep.
+func (host) Helpers() []ctl.Helper {
+	h, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return nil
+	}
+	defer windows.CloseHandle(h)
+	var all []windows.ProcessEntry32
+	e := windows.ProcessEntry32{}
+	e.Size = uint32(unsafe.Sizeof(e))
+	for err = windows.Process32First(h, &e); err == nil; err = windows.Process32Next(h, &e) {
+		all = append(all, e)
+	}
+	ours := map[uint32]bool{windows.GetCurrentProcessId(): true}
+	var out []ctl.Helper
+	for more := true; more; {
+		more = false
+		for _, e := range all {
+			if !ours[e.ParentProcessID] || ours[e.ProcessID] || e.ProcessID == 0 {
+				continue
+			}
+			ours[e.ProcessID], more = true, true
+			q := ctl.Helper{ID: e.ProcessID, Name: windows.UTF16ToString(e.ExeFile[:])}
+			if p, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, e.ProcessID); err == nil {
+				var a, b, k, u windows.Filetime
+				if windows.GetProcessTimes(p, &a, &b, &k, &u) == nil {
+					ticks := func(f windows.Filetime) int64 { return int64(f.HighDateTime)<<32 | int64(f.LowDateTime) }
+					q.CPU = time.Duration(ticks(k)+ticks(u)) * 100
+				}
+				var i ioCounters
+				if call(k32, "GetProcessIoCounters", uintptr(p), uintptr(unsafe.Pointer(&i))) != 0 {
+					q.IO = i.Read + i.Write
+				}
+				windows.CloseHandle(p)
+			}
+			out = append(out, q)
+		}
+	}
+	return out
+}
+
 func (host) Guard(on bool) {
 	if !on {
 		guard.Store(false)

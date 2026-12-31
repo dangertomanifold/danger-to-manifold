@@ -4,6 +4,7 @@ package app
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	. "dtm/ui"
 )
@@ -63,6 +64,9 @@ type State struct {
 	Step     string
 	Left     string
 	Card     int
+	Ran      time.Duration // since the installation started
+	Quiet    time.Duration // since anything last moved
+	Pulse    []float64     // how busy the helper programs were, moment by moment
 
 	Version  string // the one Play starts
 	Releases []Release
@@ -525,8 +529,51 @@ func (s *State) working(c *Canvas) {
 	if w := 1200 * s.Progress; w > 14 {
 		c.Grad(40, 616, w, 14, 7, C{104, 176, 255, 255}, C{46, 112, 214, 255})
 	}
-	c.Text(Regular, 15, 40, 654, -1, Soft, s.Left)
+	s.pulse(c)
 	footer(c)
+}
+
+// PulseLen is how many moments the little graph shows, two seconds each.
+const PulseLen = 40
+
+func minutes(d time.Duration) string {
+	m := int(d.Minutes())
+	switch {
+	case m < 1:
+		return "less than a minute"
+	case m < 60:
+		return fmt.Sprintf("%d min", m)
+	}
+	return fmt.Sprintf("%d h %d min", m/60, m%60)
+}
+
+// pulse is the line under the bar: what is going on, and proof that it is.
+func (s *State) pulse(c *Canvas) {
+	left, word, col := s.Left, "Working", C{88, 214, 141, 255}
+	at := Soft
+	switch {
+	case s.Quiet >= 10*time.Minute:
+		left, at = "It looks stuck. Close this window and start it again. Finished steps are kept, only the current one starts over.", White
+		word, col = "Nothing has moved for "+minutes(s.Quiet), Red
+	case s.Quiet >= 2*time.Minute:
+		left, at = "Look behind this window for a message from Windows or your antivirus. If there is none, wait a little longer.", White
+		word, col = "Nothing has moved for "+minutes(s.Quiet), C{255, 190, 70, 255}
+	case s.Quiet >= 10*time.Second:
+		word, col = "Waiting", Grey
+	}
+	if s.Quiet < 2*time.Minute {
+		word += ", " + minutes(s.Ran) + " so far"
+	}
+	c.Text(Regular, 15, 40, 654, -1, at, left)
+	c.Text(Bold, 15, 1240, 654, 1, col, word)
+	x := 1240 - c.TextW(Bold, 15, word) - 16 - PulseLen*4
+	for i := 0; i < PulseLen; i++ {
+		h, k := 2.0, C{58, 64, 78, 255}
+		if j := i - PulseLen + len(s.Pulse); j >= 0 && s.Pulse[j] > .01 {
+			h, k = 3+13*s.Pulse[j], col
+		}
+		c.Box(x+float64(i)*4, 656-h, 3, h, 0, k)
+	}
 }
 
 func (s *State) card(c *Canvas) {

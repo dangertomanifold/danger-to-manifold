@@ -248,16 +248,113 @@ func shell() string {
 	return "powershell.exe"
 }
 
+// stage is one part of the Gran Turismo 4 step. The converter names each part when it starts. Most parts keep quiet
+// until they are done, so what they have finished is counted in their folder.
+type stage struct {
+	text     string // in a line of the converter; the part begins there
+	from, to float64
+	say      string // for the player, "" keeps what is there
+	dir      string // one entry for every finished thing, inside the converter's folder
+	what     string
+	all      int // how many there will be, 0 for the number of car models
+}
+
 var (
-	reModel = regexp.MustCompile(`^Converted (\d+)/(\d+)`)
-	marks   = []struct {
-		text string
-		frac float64
-	}{
-		{"Downloading python", .01}, {"Python ready", .03}, {"NET SDK ready", .05}, {"GT4 disc extraction", .15}, {"Converting ", .2},
-		{"Model conversion", .7}, {"Exporting GT4 circuits", .75}, {"GT4 expansion prepared", .88}, {"Packaging and verification", .94}, {"GT4 INSTALLATION COMPLETE", 1},
+	reCount = regexp.MustCompile(`^(Converted|GT4 bundle:) (\d+)/(\d+)`)
+	reCars  = regexp.MustCompile(`^Converting (\d+) models`)
+	stages  = []stage{
+		{"Downloading python", 0, .02, "Getting the converter", "", "", 0},
+		{"Python ready", .03, .1, "Copying the data from your Gran Turismo 4 disc", "", "", 0},
+		{"GT4 disc extraction", .1, .12, "Matching the car lists of both games", "", "", 0},
+		{"Converting ", .12, .42, "Converting the cars", "", "cars", 0},
+		{"build_gt4_materials.py", .42, .5, "Preparing glass and lights", "alignment/native", "cars", 0},
+		{"build_gt4_paints.py", .5, .62, "Matching the paint colours", "paints", "cars", 0},
+		{"build_gt4_native.py", .62, .8, "Finishing the car bodies and interiors", "native/native-v16", "cars", 0},
+		{"gt4specdbexport", .8, .81, "Adding engine sounds and music", "", "", 0},
+		{"build_gt4_showroom.py", .81, .82, "Fitting the wheels", "", "", 0},
+		{"Exporting GT4 circuits", .83, .93, "Building the tracks", "modelsets/gt4/gt4-tracks.preparing/tracks", "tracks", 81},
+		{"GT4 expansion prepared", .93, .96, "Packing everything together", "", "files", 0},
+		{"GT4 bundle verified", .97, .99, "Putting the cars and tracks into the game", "", "", 0},
+		{"GT4 INSTALLATION COMPLETE", 1, 1, "", "", "", 0},
 	}
 )
+
+const (
+	longest = "Step 3 of 4, the longest one."
+	slower  = "Your antivirus checks every new file, so it can take a while."
+)
+
+// follow turns what the converter says and writes into progress. Its folder is known only while it converts.
+type follow struct {
+	s    *Setup
+	dir  string
+	mu   sync.Mutex
+	at   int // the stage, -1 before the first
+	cars int
+}
+
+func (f *follow) line(l string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if m := reCars.FindStringSubmatch(l); m != nil {
+		f.cars, _ = strconv.Atoi(m[1])
+	}
+	if m := reCount.FindStringSubmatch(l); m != nil {
+		a, _ := strconv.Atoi(m[2])
+		b, _ := strconv.Atoi(m[3])
+		if m[1] == "Converted" {
+			f.cars = b
+		}
+		f.count(a, b)
+		return
+	}
+	for i := f.at + 1; i < len(stages); i++ {
+		q := stages[i]
+		if strings.HasPrefix(l, q.text) || (strings.HasPrefix(l, "Running:") && strings.Contains(l, q.text)) {
+			f.at = i
+			if q.say != "" {
+				f.s.say(q.say, longest+" "+slower)
+			}
+			f.s.set(2, q.from)
+			return
+		}
+	}
+}
+
+func (f *follow) count(a, b int) {
+	if f.at < 0 || a <= 0 || b <= 0 {
+		return
+	}
+	q := stages[f.at]
+	a = min(a, b)
+	if q.what != "" {
+		f.s.mu.Lock()
+		f.s.left = fmt.Sprintf("%s %d of %d %s done. %s", longest, a, b, q.what, slower)
+		f.s.mu.Unlock()
+	}
+	f.s.set(2, q.from+(q.to-q.from)*float64(a)/float64(b))
+}
+
+// look counts what the current part has written so far.
+func (f *follow) look() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.at < 0 || f.dir == "" || stages[f.at].dir == "" {
+		return
+	}
+	q := stages[f.at]
+	all := q.all
+	if all == 0 {
+		all = f.cars
+	}
+	d, err := os.Open(filepath.Join(f.dir, filepath.FromSlash(q.dir)))
+	if err != nil {
+		return
+	}
+	defer d.Close()
+	names, _ := d.Readdirnames(-1)
+	f.count(len(names), all)
+}
 
 func (s *Setup) gt4(ctx context.Context) error {
 	if s.In.GT4Ready() {
@@ -265,8 +362,10 @@ func (s *Setup) gt4(ctx context.Context) error {
 	}
 	prog := s.In.Program(s.M.Version)
 	work := filepath.Join(prog, "work")
-	bundle := ""
-	if l, _ := filepath.Glob(filepath.Join(work, "*", "gt4-models.tar")); len(l) > 0 {
+	bundle, out := "", ""
+	// Also what a different version left behind: an installation can be carried on with a newer installer.
+	works := s.In.Path("versions", "*", "work")
+	if l, _ := filepath.Glob(filepath.Join(works, "*", "gt4-models.tar")); len(l) > 0 {
 		bundle = l[len(l)-1] // converted before, only the last step was missed
 	}
 	args := []string{"-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-File",
@@ -279,7 +378,7 @@ func (s *Setup) gt4(ctx context.Context) error {
 			return err
 		}
 		// What an interrupted try left behind only takes up space.
-		if l, _ := filepath.Glob(filepath.Join(work, "g*")); len(l) > 0 {
+		if l, _ := filepath.Glob(filepath.Join(works, "g*")); len(l) > 0 {
 			for _, p := range l {
 				if !strings.HasSuffix(p, "gt4-tools") {
 					os.RemoveAll(p)
@@ -289,23 +388,31 @@ func (s *Setup) gt4(ctx context.Context) error {
 		if err := os.MkdirAll(work, 0o755); err != nil {
 			return err
 		}
+		out = filepath.Join(work, "g"+strconv.FormatInt(time.Now().Unix()%1e6, 10))
 		args = append(args, "-Iso", disc, "-Simulation", s.In.Path("data", "simulation"),
-			"-Output", filepath.Join(work, "g"+strconv.FormatInt(time.Now().Unix()%1e6, 10)))
+			"-Output", out)
 	}
 	why := ""
+	f := &follow{s: s, at: -1}
+	if out != "" {
+		f.dir = out + ".preparing"
+	}
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		t := time.NewTicker(2 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-t.C:
+				f.look()
+			}
+		}
+	}()
 	err := s.run(ctx, prog, func(l string) {
-		if m := reModel.FindStringSubmatch(l); m != nil {
-			a, _ := strconv.ParseFloat(m[1], 64)
-			if b, _ := strconv.ParseFloat(m[2], 64); b > 0 {
-				s.set(2, .2+.5*a/b)
-			}
-			return
-		}
-		for _, m := range marks {
-			if strings.HasPrefix(l, m.text) {
-				s.set(2, m.frac)
-			}
-		}
+		f.line(l)
 		if strings.Contains(l, "failed") || strings.Contains(l, "Error") || strings.Contains(l, "error") {
 			why = l
 		}
@@ -319,7 +426,11 @@ func (s *Setup) gt4(ctx context.Context) error {
 	if !s.In.GT4Ready() {
 		return errors.New("Gran Turismo 4 was read, but its cars are missing")
 	}
-	os.RemoveAll(work)
+	if l, _ := filepath.Glob(works); len(l) > 0 {
+		for _, p := range l {
+			os.RemoveAll(p)
+		}
+	}
 	os.RemoveAll(s.In.Path("converter"))
 	return nil
 }
