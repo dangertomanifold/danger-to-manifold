@@ -833,6 +833,7 @@ void PhysicsCore(const PhysicsContext& context, Car* cars, int count, const PadR
                 UpdatePlayerInput(body, pads[car], requests[car], work.stepTime, context.input[car], context.curves[car].steerLimit); // 0x8002FB18
                 if (Street(context, body)) street::Steer(body, pads[car], work.stepTime, context.input[car], context.curves[car].steerLimit, before);
                 ApplyWheelInput(body, pads[car], requests[car]);
+                if (body.missedGear) body.clutchRequest = 0, body.clutchState = 0; // ours: no gear in, the engine turns by itself
                 body.effectiveThrottle = body.throttle;
                 for (uint32_t w = 0; w < 4; w++) body.wheels[w].brakeInput = body.brake;
             }

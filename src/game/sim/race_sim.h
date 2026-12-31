@@ -385,6 +385,7 @@ public:
     }
     // What the other worn parts do right now.
     bool Grinds(size_t car) const { return worn_[car].grind > 0; }
+    bool MissedGear(size_t car) const { return cars_[car].body.missedGear != 0; } // it did not go in
     bool CutsOut(size_t car) const { return worn_[car].cuts; } // the plugs miss
     bool Starves(size_t car) const { return worn_[car].starves; } // no fuel
     int BoostLeak(size_t car) const { return chassis_[car].more.leak; } // per cent
@@ -441,7 +442,7 @@ public:
     size_t CarCount() const { return cars_.size(); }
     const Car& CarAt(size_t i) const { return cars_[i]; }
     Car& CarAt(size_t i) { return cars_[i]; }
-    bool WheelInNeutral(size_t i) const { return WheelNeutral(cars_[i].body, requests_[i]); }
+    bool WheelInNeutral(size_t i) const { return cars_[i].body.missedGear != 0 || WheelNeutral(cars_[i].body, requests_[i]); }
     bool WheelDirectionBlocked(size_t i) const { return sim::WheelDirectionBlocked(cars_[i].body, requests_[i]); }
     const ExpandedCarContactState& Contact() const { return contact_; }
     int32_t StepRate() const { return constants_.step.rate; }
@@ -535,7 +536,7 @@ private:
     uint32_t surgeClock_ = 0;
     void StepBrakes(size_t car);
     void StepWorn(size_t car);
-    struct WornNow { int gear = -1, grind = 0, warm = 0; bool cuts = false, starves = false, shakes = false; };
+    struct WornNow { int gear = -1, grind = 0, warm = 0; bool cuts = false, starves = false, shakes = false, missed = false; };
     std::array<WornNow, kMaxCars> worn_{};
     std::array<Chassis, kMaxCars> chassis_{};
     std::array<double, kMaxCars> brakeHeat_{};

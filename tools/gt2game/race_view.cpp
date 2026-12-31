@@ -320,6 +320,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         std::vector<std::pair<size_t, sim::RaceSim::Chassis>> chassis; // whose tyres and brakes are worn, the player's first
         bool faded = false;
         unsigned felt = 0; // the worn parts that have been named
+        bool missed = false; // the last gear did not go in
         bool misfire = false;
         std::string title, detail;
         int until = 0;        // the notice, a step
@@ -1043,15 +1044,17 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if (const char* worn = std::getenv("GT2_FAULT_CHASSIS")) { const double w = std::atof(worn); trouble.own->chassis = {w, w, w, w}; trouble.own->chassis.more.fill(w); }
         if (const char* part = std::getenv("GT2_FAULT_PART")) trouble.own->chassis = {}, trouble.own->chassis.more[size_t(std::clamp(std::atoi(part), 0, chassis::kMore - 1))] = .97, trouble.own->kit.has |= 1u << std::atoi(part);
         tyreNotes = chassis::NotesOf(trouble.own->chassis, trouble.own->kit.diesel);
-        if (config.testDrive) tyreNotes.clear();
+        if (config.testDrive && !std::getenv("GT2_FAULT_CHASSIS")) tyreNotes.clear();
         else for (const auto& [title, text] : trouble.own->loose) tyreNotes.insert(tyreNotes.begin(), {0, title, text, ""});
-        if (tyreNotes.size() > 4) { // a wreck: the rest in one line
-            std::string rest;
+        if (tyreNotes.size() > 4) { // a wreck: the rest by name, as many at a time as the board is wide
+            std::vector<std::string> rest(1);
             for (size_t i = 3; i < tyreNotes.size(); i++) {
                 std::string name = tyreNotes[i].kind >= chassis::kFirstMore ? chassis::MoreName(tyreNotes[i].kind - chassis::kFirstMore, trouble.own->kit.diesel) : tyreNotes[i].title;
-                rest += (rest.empty() ? "" : ", ") + name;
+                if (!rest.back().empty() && rest.back().size() + name.size() > 40) rest.emplace_back();
+                rest.back() += (rest.back().empty() ? "" : ", ") + name;
             }
-            tyreNotes.resize(3), tyreNotes.push_back({0, "Also worn", rest, ""});
+            tyreNotes.resize(3);
+            for (const auto& names : rest) tyreNotes.push_back({0, "Also worn", names, ""});
         }
         trouble.chassis.push_back({localCar, chassisOf(trouble.own->chassis, trouble.own->kit)});
         for (size_t i = 0; i < race.CarCount() && i < data.carIds.size(); i++) { // one rival in fifteen is on tyres or brakes he should have changed, or something else is worn
@@ -1323,7 +1326,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const auto gain = wear::PitCrew::Changed(*trouble.own, was, now);
         sim::RaceSim::PitWork work;
         work.limpEnds = gain.limpEnds;
-        if (wear::LimpMode(now, trouble.own->parts)) work.limpRevs = wear::LimpRevs(data.params[localCar].revLimitRpm100) * 100;
+        if (wear::LimpMode(now, trouble.own->parts)) work.limpRevs = wear::LimpRevs(data.params[localCar].revLimitRpm100, trouble.own->parts.diesel) * 100;
         if (trouble.own->parts.Turbo()) work.boost = int32_t(std::lround(gain.boost * 4096));
         const auto& rpms = race.CarAt(localCar).body.engineTorqueXs; // rev/s << 12
         for (size_t i = 0; i < work.torque.size(); i++) {
@@ -1338,7 +1341,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         sim::RaceSim::PitWork work;
         work.torque.fill(int32_t(std::lround(left(t.road.Dead(), t.road.Limp()) / left(wasDead, wasLimp) * 4096)));
         work.limpEnds = wasLimp && !t.road.Limp();
-        if (t.road.Limp()) work.limpRevs = wear::LimpRevs(data.params[t.car].revLimitRpm100) * 100;
+        if (t.road.Limp()) work.limpRevs = wear::LimpRevs(data.params[t.car].revLimitRpm100, dyno::Diesel(PackCarId(data.carIds[t.car]))) * 100;
         fault({.step = 0, .car = t.car, .misfire = 0, .work = work}), t.cut = false, t.limped = 0;
     };
     const auto putChassis = [&] { for (const auto& [car, worn] : trouble.chassis) if (!(worn == sim::RaceSim::Chassis{})) fault({.step = 0, .car = car, .chassis = worn}); };
@@ -1375,6 +1378,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const auto feel = [&](int part, bool now, const char* title, const char* text) { if (now && !(trouble.felt >> part & 1) && steps >= trouble.until) trouble.felt |= 1u << part, notice(title, text); };
         const bool dieselCar = trouble.own->kit.diesel;
         feel(chassis::kGearbox, race.Grinds(localCar), "GEARBOX WORN     It grinds into gear", "Every bad shift takes longer. The Workshop rebuilds it");
+        if (const bool missed = race.MissedGear(localCar); missed != std::exchange(trouble.missed, missed) && missed)
+            trouble.felt |= 1u << chassis::kGearbox, notice("NO GEAR     It did not go in", race.CarAt(localCar).body.transmissionMode == 1 ? "Shift again. The Workshop rebuilds the gearbox" : "The gearbox tries again. The Workshop rebuilds it");
         feel(chassis::kShaft, race.Shakes(localCar), "VIBRATION     Worn driveshaft", "It shakes above 120 km/h. The Workshop mends it");
         feel(chassis::kPump, race.Starves(localCar), "CHECK ENGINE     Weak fuel pump", "It runs out of fuel at high revs. Shift earlier");
         feel(chassis::kPlugs, !dieselCar && race.CutsOut(localCar), "CHECK ENGINE     Misfire, worn spark plugs", "The Workshop fits new ones, they are cheap");
@@ -1712,6 +1717,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     // fly-around (hold >= 60) and the replays' cameras are not car-attached.
     bool previousFlyover=false;
     auto cameraHold = [&]() { return (vrStereo || config.duel) && race.HoldFrames()<120 ? 0u : race.HoldFrames(); };
+    auto shownView = [&] { return ShownRaceView(selectedView, assets.HasNativeGt4Interior(carSlot)); };
     auto hoodRides = [&](const camera::RaceCamera& c) {
         return c.position == 3 && c.target == uint8_t(localCar) && !c.hideTarget && !c.external &&
             !replaying && data.constants.flag800A951C == 0 && cameraHold() < 60;
@@ -1724,7 +1730,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const bool cameraInterp = interp && !(vrStereo && previousFlyover!=(cameraHold()>=120)) && !CameraCut(previous.camera, cam);
         camera::CameraProjection p = cameraInterp ? InterpolatedProjection(previous.camera, cam, at) : camera::ProjectionOf(cam);
         const auto& fit = assets.SlotCockpitFit(carSlot);
-        const bool inCockpit = fit.valid && CockpitShown(cam, selectedView == 0, replaying || data.constants.flag800A951C != 0, config.oldCamera, cameraHold(), uint8_t(localCar));
+        const bool inCockpit = fit.valid && CockpitShown(cam, shownView() == 0, replaying || data.constants.flag800A951C != 0, config.oldCamera, cameraHold(), uint8_t(localCar));
         if (inCockpit) {
             float model[16];
             carRenderPose(localCar,carSlot,alpha,model);
@@ -1756,7 +1762,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
 #ifdef __ANDROID__
         if(stereoActive) {
             const auto& cam=raceCamera.Camera();
-            renderer.warpFrame.camera=replaying ? 7+cam.target*32+cam.replayMode*10+cam.onboardView : cameraHold()>=120 ? 6 : cam.lookBack ? 5 : selectedView;
+            renderer.warpFrame.camera=replaying ? 7+cam.target*32+cam.replayMode*10+cam.onboardView : cameraHold()>=120 ? 6 : cam.lookBack ? 5 : shownView();
         }
 #endif
         return stereoActive;
@@ -1802,7 +1808,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const int fieldBeforeOverlay = window.Field();
         const uint64_t clockBeforePump = window.ClockRevision();
         const bool seatedCountdown=assets.SlotCockpitFit(carSlot).valid &&
-            CockpitShown(raceCamera.Camera(),selectedView == 0,
+            CockpitShown(raceCamera.Camera(),shownView() == 0,
                          replaying || data.constants.flag800A951C!=0,config.oldCamera,cameraHold(),uint8_t(localCar));
         window.SetOnlineEmotes(online && online->Active());
         window.SetDrivingActive(phase == Phase::kRacing && !replaying && (!online || online->Active()) && (race.HoldFrames()==0 || seatedCountdown));
@@ -2631,7 +2637,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 camera::CameraPad cameraPad;
                 if (cameraPressed) {
                     if (!replaying && data.constants.flag800A951C == 0 && !config.oldCamera) {
-                        selectedView = (selectedView + 1) % 5;
+                        selectedView = NextRaceView(selectedView, assets.HasNativeGt4Interior(carSlot));
                         raceCamera.SetPosition(ObjectPositionOfView(selectedView, config.oldCamera));
                         RememberRaceView(selectedView);
                         previous.valid = false;
@@ -2780,7 +2786,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 v.vibrationOff = padBlock[input::pad_block::kVibrationOff];
                 v.finishTime = car.finishTime;
                 v.word760 = car.body.word760;
-                v.loadLevel = car.body.loadSoundLevel;
+                v.loadLevel = uint8_t(std::max<int>(car.body.loadSoundLevel, chassis::ShakeMotor(car.body.shake)));
                 v.impactFlag = car.body.impactSoundFlag;
                 input::FeedVibration(padObject.data(), v);
             }
@@ -2790,6 +2796,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             stepsSinceListener++;
             if (raceAudio && (race.CutsOut(localCar) || race.Grinds(localCar))) raceAudio->SetMisfire(true);
             else if (raceAudio) raceAudio->SetMisfire(trouble.misfire);
+            if (raceAudio) raceAudio->SetGrinding(race.Grinds(localCar));
             if (raceAudio) raceAudio->SetEngineMode(engineAudioMode), raceAudio->SetLevels({engineVolume, spoolVolume, blowOffVolume}), raceAudio->SetExhaustValve(localCar, trims.now.valve >= 0 ? trims.now.valve != 0 : trims.setup.valve);
             if (raceAudio && engine.tune) raceAudio->SetOverrun(localCar, dyno::Overrun(dyno::WithPops(engine.tune->second, trims.now.pops, trims.now.overrun)));
             if (raceAudio && listenerValid) {
@@ -2985,9 +2992,16 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         double contactMs=0,shadowMs=0;
         using RenderPose=std::pair<std::array<float,16>,std::array<std::array<float,16>,4>>;
         std::map<int,RenderPose> renderPoses;
+        const auto shiver = [&](double hz) { return std::sin((steps + (interp ? at : 1.0)) / 30 * hz * 6.283185307179586); }; // stands still in a pause
         auto renderPose = [&](size_t i,int slot)->const RenderPose& {
             auto [it,inserted]=renderPoses.try_emplace(slot);
-            if(inserted){const auto before=Clock::now();it->second.second=carRenderPose(i,slot,alpha,it->second.first.data());contactMs+=std::chrono::duration<double,std::milli>(Clock::now()-before).count();}
+            if(inserted){const auto before=Clock::now();it->second.second=carRenderPose(i,slot,alpha,it->second.first.data());contactMs+=std::chrono::duration<double,std::milli>(Clock::now()-before).count();
+                if(i==localCar&&!stereoActive)if(const double level=chassis::ShakeLevel(race.CarAt(i).body.shake);level>=.09) { // a worn driveshaft, drawn only: the body shivers over its wheels
+                    auto& [m,wheels]=it->second;
+                    const float up=float(.016*level*shiver(17.3)),side=float(.007*level*shiver(12.1));
+                    for(int k=0;k<3;k++)m[size_t(12+k)]+=m[size_t(4+k)]*up+m[size_t(k)]*side;
+                    for(auto& wheel:wheels)wheel[13]-=up,wheel[12]-=side;
+                }}
             return it->second;
         };
         auto carModel = [&](size_t i,float* m,int slot=-1) {
@@ -3068,7 +3082,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         int hiddenCar = -1;                                // camera + 0x108: the followed car is not drawn (driver view)
         assets.SetGt4Enabled(OverlayGt4ModelSet());
         const auto& cockpitFit = assets.SlotCockpitFit(carSlot);
-        const bool inCockpit = !television && !photo.on && cockpitFit.valid && CockpitShown(cam, selectedView == 0, replaying || data.constants.flag800A951C != 0, config.oldCamera, cameraHold(), uint8_t(localCar));
+        const bool inCockpit = !television && !photo.on && cockpitFit.valid && CockpitShown(cam, shownView() == 0, replaying || data.constants.flag800A951C != 0, config.oldCamera, cameraHold(), uint8_t(localCar));
         if (!config.oldCamera) {
             camera::CameraProjection p = cameraInterp ? InterpolatedProjection(previous.camera, cam, at) : camera::ProjectionOf(cam);
             bool tvShown = false;
@@ -3128,6 +3142,14 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 carModel(localCar, hoodModel);
                 PlaceHoodEye(p, hoodModel);
             }
+            if (!stereoActive && !tvShown && !photo.on && (inCockpit || hoodRides(cam))) // and the driver's head with it
+                if (const double level = chassis::ShakeLevel(race.CarAt(localCar).body.shake); level >= .09) {
+                    const float nod = float(.0032 * level * shiver(17.3));
+                    for (int k = 0; k < 3; ++k) {
+                        const float f = p.forward[k], u = p.up[k];
+                        p.forward[k] = f + u * nod, p.up[k] = u - f * nod;
+                    }
+                }
             // The player's own camera only: not the start's fly-around, replays, the game's look back button or VR.
             const bool canLook = !stereoActive && !replaying && data.constants.flag800A951C == 0 && phase == Phase::kRacing &&
                 race.HoldFrames() < 60 && !cam.external && !cam.lookBack && cam.target == uint8_t(localCar);
@@ -3839,8 +3861,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 const auto& n = tyreNotes[size_t((steps - first) / 150)];
                 std::string title = n.title;
                 std::ranges::transform(title, title.begin(), [](unsigned char c) { return char(std::toupper(c)); });
-                if (title != bannerText) {
-                    bannerText = title, bannerVersion++;
+                if (title + n.text != bannerText) {
+                    bannerText = title + n.text, bannerVersion++;
                     banner = NoticeBoard((chassis::CheckEngine(n.kind) ? "CHECK ENGINE     " : "") + title, n.text);
                 }
                 hf.banner = &banner, hf.bannerVersion = bannerVersion;

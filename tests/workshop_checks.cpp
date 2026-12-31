@@ -103,7 +103,7 @@ int main(int argc, char** argv) {
         Check(parts.diesel ? misfiring == ps : misfiring < ps * .9 && misfiring > ps * .05, who + "a dead coil " + std::to_string(ps) + " > " + std::to_string(misfiring));
         const bool limp = wear::LimpMode(dead, parts);
         limps += limp, Check(limp == (!parts.diesel && !parts.carburettor && !parts.pump), who + "limp mode");
-        if (old) Check(limp ? now.revLimitRpm100 == old && now.reserved1B2[1] == sim::kLimpMark && (now.reserved1B2[0] < old * .8 || old <= 43) && now.reserved1B2[0] >= std::min(35, old) : now.reserved1B2[1] == 0, who + "revs " + std::to_string(old) + " > " + std::to_string(now.reserved1B2[0]));
+        if (old) Check(limp ? now.revLimitRpm100 == old && now.reserved1B2[1] == sim::kLimpMark && (now.reserved1B2[0] < old * .8 || old <= 43) && now.reserved1B2[0] >= std::min(parts.diesel ? 25 : 35, old) : now.reserved1B2[1] == 0, who + "revs " + std::to_string(old) + " > " + std::to_string(now.reserved1B2[0]));
         Check(Power(t, With(base, dirty)) < ps * .85, who + "dead injectors cost nothing");
         Check(wear::Lamp({}, parts, 1) == 0 && wear::Lamp(worn, parts, wear::EnginePower(worn)) == 2 && wear::Lamp(dirty, parts, .7) == 1, who + "lamp");
         if (!parts.diesel) Check(wear::Lamp(dead, parts, .4) == 1 || !limp, who + "limp lamp");

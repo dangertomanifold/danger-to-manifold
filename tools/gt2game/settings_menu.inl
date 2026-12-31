@@ -340,8 +340,8 @@ struct Menu {
             o.labels = {"Original", "TV"};
         }
         Head("Behind the wheel");
-        Range("Seat height", "For all cars.", cockpitSettings.seatHeightCm, C::kMinHeightCm, C::kMaxHeightCm, 2, " cm", 0, When::kResume);
-        if (!cockpitCar.empty()) {
+        Range("Seat height", "The cockpit view is there in cars with a real interior.", cockpitSettings.seatHeightCm, C::kMinHeightCm, C::kMaxHeightCm, 2, " cm", 0, When::kResume);
+        if (!cockpitCar.empty() && cockpitCarInterior && CockpitCarGt4()) {
             const bool gt4 = CockpitCarGt4();
             const std::string key = CarSeatKey(cockpitCar, gt4);
             Option& o = Add("Seat height in this car", "Only for the car you drive now. Restoring it follows the height above.");

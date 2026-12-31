@@ -1,5 +1,6 @@
 #include "game/sim/vtec.h"
 #include "game/audio/race_audio.h"
+#include "game/audio/gear_grind.h"
 
 #include <algorithm>
 #include <cmath>
@@ -186,7 +187,7 @@ void RaceAudio::Load(const GtfsVolume& vol, const GuestImage& exe, const GuestIm
     turboFit_.clear();
     speakerArmed_.assign(cars.size(), 0);
     turboTurn_.clear();
-    turboSamples_ = {};
+    turboSamples_ = {}, grindSamples_ = {}, grinding_ = ground_ = false;
     benchLoad_ = 0;
     twoPlayerPrimed_ = false;
     nextAddress_ = 0x1000;
@@ -289,6 +290,7 @@ void RaceAudio::Load(const GtfsVolume& vol, const GuestImage& exe, const GuestIm
     if (gainEnabled_) BindPlayerGains();
     BindLevels();
     try { // our own samples last: a race whose banks fill the memory makes do with fewer
+        if (std::any_of(cars.begin(), cars.end(), [](const CarSoundSetup& c) { return c.controlClass >= 2; })) for (size_t i = 0; i < grindSamples_.size(); i++) grindSamples_[i] = PopSample(uint32_t(Upload(FuelShotData(GearGrind(kGrindKinds[i])))));
         fuelShots_.assign(cars_.size(), {});
         for (size_t i = 0; i < cars.size() && i < cars_.size(); i++)
             if (cars[i].controlClass >= 2 && cars[i].carburettors.base > 0)
@@ -603,6 +605,8 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
         else engines_.Set(car, e);
     }
     if (!player) return;
+    if (const auto& grind = grindSamples_[body.mass >= kBigGearsKg * 4]; std::exchange(ground_, grinding_) != grinding_ && grinding_ && grind && !in.attract)
+        PlaySample(context_, *grind, ((sound.pan + 0x1000) >> 1) * 0x7F >> 12, (kGrindVolume * int32_t(sound.masterVolume)) >> 14, int32_t(sound.index) * 6 + 5);
     turboTurn_[car].Step();
     if (ownTurbo && body.blowOffState > 0 && (!computed || diesel_[car])) PlayTurbo(car, boost);
     const bool diesel = diesel_[car];
