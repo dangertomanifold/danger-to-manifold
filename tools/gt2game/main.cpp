@@ -1,3 +1,4 @@
+#include "before_you_play.h"
 #include "car_review.h"
 #include "loading.h"
 #include "race_view.h"
@@ -115,6 +116,7 @@ int main(int argc, char** argv) {
         gt2::dyno::datalog::SetStore(saves / "dyno-log.txt");
         gt2::career::history::SetStore(saves / "car-history.txt");
         gt2::career::feats::SetStore(saves / "achievements.txt");
+        gt2game::before::store = saves / "before-you-play.txt";
         gt2game::review::store = saves / "car-review.txt";
         gt2::career::SetMarketStore(saves / "used-market.txt");
         gt2::career::bspec::SetStore(saves / "bspec-driver.txt");

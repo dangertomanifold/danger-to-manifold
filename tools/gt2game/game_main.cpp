@@ -87,6 +87,7 @@
 #include "platform/os/paths.h"
 #include "menu_mode.h"
 #include "arcade_mode.h"
+#include "before_you_play.h"
 #include "arcade_race.h"
 #include "ghost_replay.h"
 #include "mods.h"
@@ -602,6 +603,10 @@ int GameMain(int argc, char** argv) {
             titleOptions.hudModeGiven = hudModeGiven;
             // Start Game: the GT-mode menus in the title's window on the title's career (in memory).
             const TitleGtModeHook gtMode = [&](GameWindow& window, career::CareerSave& save) {
+                if (globalScript.empty() && !before::Confirmed() && !before::Ask(window)) {
+                    window.Close();
+                    return true;
+                }
                 MenuModeOptions mo = menuModeOptions();
                 mo.script.clear(); // the window already has the global script
                 mo.anyShots.clear();

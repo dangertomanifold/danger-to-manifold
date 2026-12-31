@@ -131,7 +131,7 @@ int main(int argc, char** argv) try {
         return p;
     };
     const uint8_t weld = drift::With(0, drift::kWelded, true), kit = drift::With(0, drift::kAngleKit, true);
-    for (const auto& [id, name, rear] : {std::tuple{"tchsn", "Toyota Chaser, rear drive", true}, std::tuple{"hcvon", "Honda Civic, front drive", false}, std::tuple{"k2z2n", "four-wheel drive", false}}) {
+    for (const auto& [id, name, rear] : {std::tuple{"gbc8n", "BMW 328Ci, rear drive", true}, std::tuple{"iipun", "Fiat Punto, front drive", false}, std::tuple{"k2z2n", "four-wheel drive", false}}) {
         Place p = car(id, 0);
         const Drive old = Test(p, false), now = Test(p, true), again = Test(p, true);
         std::printf("%s: 0-100 %.1f / %.1f s, braking %.0f / %.0f m, cornering %.2f / %.2f g, slide %.1f / %.1f s of 45 at %.0f degrees, %d spins\n", name, old.to100, now.to100, old.brake, now.brake, old.grip, now.grip, old.drift, now.drift, now.angle, now.spins);
@@ -156,7 +156,7 @@ int main(int argc, char** argv) try {
     // The parts leave the rest of the byte alone, and a car without them is the car it was.
     Check(drift::With(0x30, drift::kWelded, true) == 0x33 && drift::With(0x33, drift::kWelded, false) == 0x31 && drift::Owned(0x31, drift::kWelded) && !drift::Fitted(0x31, drift::kWelded) && !drift::Owned(0x33, drift::kAngleKit), "the bits");
     {
-        Place plain = car("tchsn", 0), taken = car("tchsn", drift::With(weld, drift::kWelded, false));
+        Place plain = car("gbc8n", 0), taken = car("gbc8n", drift::With(weld, drift::kWelded, false));
         Check(std::memcmp(&plain.data.params[0], &taken.data.params[0], sizeof(sim::CarParams)) == 0, "a part in the garage changes nothing");
         plain.Start(true);
         Check(plain.race->StreetPhysics(), "on");
@@ -179,10 +179,10 @@ int main(int argc, char** argv) try {
             for (int k = 0; k < 30; k++) p.Step(1, 1, 0), m.entry = std::max(m.entry, -sim::street::DriftAngle(p.Body()));
             return m;
         };
-        Place p = car("tchsn", 0);
+        Place p = car("gbc8n", 0);
         const Moved old = moved(p, false), now = moved(p, true);
         std::printf("weight on the front wheels: brakes %.0f / %.0f %%, gas %.0f / %.0f %%, nose %.1f / %.1f degrees down, brakes and gas in a corner at 110 km/h: %.0f degrees\n", 100 * old.brakes, 100 * now.brakes, 100 * old.gas, 100 * now.gas, old.nose, now.nose, now.entry);
-        Check(now.brakes > .7 && now.brakes < .8 && old.brakes < .68 && now.gas < old.gas - .02 && now.nose > old.nose + .2 && now.nose < 3, "  the weight moves on the brakes and the gas");
+        Check(now.brakes > .7 && now.brakes < .82 && old.brakes < .68 && now.gas < old.gas - .02 && now.nose > old.nose + .2 && now.nose < 3, "  the weight moves on the brakes and the gas");
         Check(now.entry > 12 && now.entry < 40, "  it starts a slide");
     }
     {   // Gas and a light brake: the rear wheels go on spinning, from a standstill in first and rolling in second. A full pedal stops them.
@@ -201,13 +201,13 @@ int main(int argc, char** argv) try {
             }
             return std::pair{spinning / 30., Kmh(b)};
         };
-        Place p = car("tchsn", 0), strong = car("tchsn", 0);
+        Place p = car("gbc8n", 0), strong = car("gbc8n", 0);
         for (auto& t : strong.data.params[0].torque) t = uint16_t(t * 1.4);
         const auto still = spin(p, 1, 0, .2), second = spin(p, 2, 20, .2), tuned = spin(strong, 2, 20, .2), full = spin(p, 1, 0, 1);
         std::printf("gas and a light brake for 3 s: first gear %.1f s of spinning at %.0f km/h, second %.1f s, tuned %.1f s, full pedal %.1f s\n", still.first, still.second, second.first, tuned.first, full.first);
         Check(still.first > 2 && still.second < 5 && second.first > 2 && tuned.first > 2.9 && full.first < .2, "  the brake holds the car, not the rear wheels");
     }
-    for (const auto& [id, name] : {std::pair{"hcvon", "Honda Civic"}}) { // Front drive: pulled round, wide on the gas.
+    for (const auto& [id, name] : {std::pair{"iipun", "Fiat Punto"}}) { // Front drive: pulled round, wide on the gas.
         Place p = car(id, 0);
         const auto corner = [&](double throttle, double brake) {
             p.Start(true), p.RunUp(110);
@@ -225,7 +225,7 @@ int main(int argc, char** argv) try {
         Check(gas.second < lift.second * .95, "  the gas runs wide");
     }
     {   // The faces of High Speed Ring's banks do not throw a car with hard springs off its wheels, on either physics.
-        const uint32_t id = PackCarId("tchsn");
+        const uint32_t id = PackCarId("gbc8n");
         CarConfig config = CatalogueCarConfig(tables, id).value();
         for (const int32_t i : tables.CarRows(kTableSuspension, id))
             if (tables.RowAs<SuspensionRow>(kTableSuspension, size_t(i)).stage == 3) config.suspension = uint16_t(i);
@@ -269,7 +269,7 @@ int main(int argc, char** argv) try {
             AddCarRecord(vol, tables, PackCarId(id), config, 0, p.data);
             return p;
         };
-        Check(hydro("tchsn", true, 1).data.params[0].handbrake < 100, "a rival has no hydraulic handbrake");
+        Check(hydro("gbc8n", true, 1).data.params[0].handbrake < 100, "a rival has no hydraulic handbrake");
         const auto pull = [](Place& p, bool street, int steps) { // the angle after the pull at 80 km/h, halfway into a corner
             p.Start(street);
             p.RunUp(80);
@@ -277,7 +277,7 @@ int main(int argc, char** argv) try {
             for (int k = 0; k < steps; k++) p.Step(1, 0, 0, true);
             return std::abs(sim::street::DriftAngle(p.Body()));
         };
-        for (const auto& [id, name] : {std::pair{"tchsn", "Toyota Chaser"}, std::pair{"hcvon", "Honda Civic"}}) {
+        for (const auto& [id, name] : {std::pair{"gbc8n", "BMW 328Ci"}, std::pair{"iipun", "Fiat Punto"}}) {
             Place stock = hydro(id, false), fitted = hydro(id, true);
             Check(stock.data.params[0].handbrake <= 60 && fitted.data.params[0].handbrake == drift::kHydroTorque, "  on the car");
             for (const bool street : {false, true}) {
