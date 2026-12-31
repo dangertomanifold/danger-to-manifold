@@ -1,0 +1,157 @@
+[
+ {
+  "Title": "You can adjust the car while you drive",
+  "Text": "Use the D-pad: left and right pick a setting, up and down change it. You only see the settings your car has parts for.",
+  "Pic": "tip1.png"
+ },
+ {
+  "Title": "Used car sellers lie",
+  "Text": "Scan the car first, then take it for a test drive. Every fault you find is a reason to offer less.",
+  "Pic": "tip2.png"
+ },
+ {
+  "Title": "Your ECU holds more than one map",
+  "Text": "Aggressive gives all the power, but it runs hot and drinks fuel. Go back to Normal or Eco and the engine cools down.",
+  "Pic": "tip3.png"
+ },
+ {
+  "Title": "There is a photo mode in the pause menu",
+  "Text": "Pause a race or a replay and choose Photo mode. Your pictures land in Pictures\\GT2.",
+  "Pic": "tip4.png"
+ },
+ {
+  "Title": "Parts wear out, and you can feel it",
+  "Text": "Tyres, brakes, gearbox and more get older with every race. The Workshop puts them right.",
+  "Pic": "tip5.png"
+ },
+ {
+  "Title": "A longer slide is a better slide",
+  "Text": "The drift contest is in CIRCUITS. You have 90 seconds alone on any course, and every slide counts for its angle and speed.",
+  "Pic": "tip6.png"
+ },
+ {
+  "Title": "The tuner never finds it all",
+  "Text": "Pay for a safe map, or turn the knobs yourself. The last ten percent is only in Advanced.",
+  "Pic": "tip7.png"
+ },
+ {
+  "Title": "Limp mode is not the end of the race",
+  "Text": "When a coil fails, the engine loses power. Clear the code with the scanner on the D-pad and keep going.",
+  "Pic": "tip8.png"
+ },
+ {
+  "Title": "Cheap cars deserve cheap parts",
+  "Text": "Old beaters have a Backyard Mods page in the garage. Some mods work, some only look like it, and some go wrong.",
+  "Pic": "tip9.png"
+ },
+ {
+  "Title": "Somebody else can drive your race",
+  "Text": "Hand the car to your B-Spec driver. Every kilometre teaches them the course and the car.",
+  "Pic": "tip10.png"
+ },
+ {
+  "Title": "Your car remembers its fuel",
+  "Text": "What you burn in one race is missing in the next. Fill up before the start, or refuel in the pits of a long race.",
+  "Pic": "tip11.png"
+ },
+ {
+  "Title": "You can let the car come to you",
+  "Text": "Can't find the car you want? Press B in USED CARS and place a WANTED advert.",
+  "Pic": "tip12.png"
+ },
+ {
+  "Title": "Full throttle, and the car waits",
+  "Text": "Launch control holds the revs on the grid. Set it on the dyno, under Advanced, in a car with a tunable ECU.",
+  "Pic": "tip13.png"
+ },
+ {
+  "Title": "The exhaust tells you what is wrong",
+  "Text": "Watch the colour of the smoke behind your car. Blue smoke starts long before the part gives in.",
+  "Pic": "tip14.png"
+ },
+ {
+  "Title": "Wait for the green",
+  "Text": "You can drive the QUARTER MILE yourself, alone or against a rival. The leader board keeps the 100 best runs.",
+  "Pic": "tip15.png"
+ },
+ {
+  "Title": "The gauges are as old as the car",
+  "Text": "A car from the sixties has dials from the sixties. You can go back to the original gauges in F10.",
+  "Pic": "tip16.png"
+ },
+ {
+  "Title": "You can haggle, but be polite",
+  "Text": "Offer less than the seller asks. A fault you can name helps. An insult ends the talk, and the car is gone.",
+  "Pic": "tip17.png"
+ },
+ {
+  "Title": "The pit crew changes more than tyres",
+  "Text": "In long races they can also repair worn parts. It costs money and time, but the power comes back.",
+  "Pic": "tip18.png"
+ },
+ {
+  "Title": "No ECU? Bring a screwdriver",
+  "Text": "Old diesels and carburettor cars have no maps. On the dyno you turn screws and change jets, one setting for all revs.",
+  "Pic": "tip19.png"
+ },
+ {
+  "Title": "There are two ways to slide",
+  "Text": "Street physics let you hold a slide with the throttle. Licence tests and the quarter mile keep the original.",
+  "Pic": "tip20.png"
+ },
+ {
+  "Title": "A dealer car can break for free",
+  "Text": "Used cars from a dealer come with a warranty. Cars from the private adverts come with a story.",
+  "Pic": "tip21.png"
+ },
+ {
+  "Title": "Some parts are only for looks",
+  "Text": "The Body Shop repaints cars and wheels and changes lights and trim. Power, weight and grip stay the same.",
+  "Pic": "tip22.png"
+ },
+ {
+  "Title": "The right stick turns your head",
+  "Text": "Push it to look to the side or behind you while you drive.",
+  "Pic": "tip23.png"
+ },
+ {
+  "Title": "Keep your foot down",
+  "Text": "With flat shift the turbo keeps its boost between the gears. Switch it on at the dyno, under Advanced.",
+  "Pic": "tip24.png"
+ },
+ {
+  "Title": "Some engines have two characters",
+  "Text": "A few engines change to a wilder cam at high revs. With a tunable ECU you choose when. Too early or too late costs torque.",
+  "Pic": "tip25.png"
+ },
+ {
+  "Title": "Yellow flag means wait",
+  "Text": "When a car is stuck, the marshals wave the yellow flag until it is on its way again.",
+  "Pic": "tip26.png"
+ },
+ {
+  "Title": "Too much power for the race?",
+  "Text": "An aftermarket ECU can hold the engine back for one event. No need to take parts off.",
+  "Pic": "tip27.png"
+ },
+ {
+  "Title": "You can set the car up at home",
+  "Text": "Open Car Setup in the garage. The springs, gears and brakes are the same ones you change before a race.",
+  "Pic": "tip28.png"
+ },
+ {
+  "Title": "Replays look like television",
+  "Text": "The cameras by the track follow the car and zoom in. The original cameras are one switch away in F10.",
+  "Pic": "tip29.png"
+ },
+ {
+  "Title": "Somebody is keeping score",
+  "Text": "There are 44 achievements in My Home. Fourteen of them stay secret until you have done them.",
+  "Pic": "tip30.png"
+ },
+ {
+  "Title": "The engine note is calculated",
+  "Text": "With the Computed sound there are no recordings. The game works out the gas flow of each engine while you drive.",
+  "Pic": "tip31.png"
+ }
+]

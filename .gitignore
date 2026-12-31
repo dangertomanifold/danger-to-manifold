@@ -1,24 +1,136 @@
-# Game discs and data extracted from them
-*.iso
-*.cue
+# === Game data and everything derived from it: NEVER commit ===
+/work/
+/runtime/
+/dist/
+/SOURCE-MANIFEST.json
+/install-location.txt
+/saves/
+*.raw2352
+*.png
+!third_party/vrhands/BigGlovesTechnicalTex_A.png
+*.prims.txt
+*.gtr
+
+# Safety nets in case game data lands outside work/ by mistake
 *.bin
+*.cue
+*.iso
 *.img
-*.mdf
-*.mds
 *.chd
 *.ecm
+*.raw2352
+*.mcd
+*.mcr
+*.mcs
+*.psv
+*.gme
+*.sstate
+*.sav
+*.ram
+*.vram
+*.dmp
+*.mdmp
 *.vol
+*.ovl
+*.tro
+*.trp
+*.cdo
+*.cno
+*.cdp
+*.cnp
+
+# Private decomp repo checkout (separate repository)
+/game/
+/game-decomp/
+
+# Generated / translated code
+/generated/
+**/recomp_out/
+
+# Ghidra
+*.gpr
+*.rep/
+*.lock
+*.lock~
+
+# .NET tools
+**/bin/
+**/obj/
+
+# CMake / Ninja / MSVC
+/build/
+/build_*/
+/out/
+/cmake-build-*/
+CMakeUserPresets.json
+.vs/
+*.user
+*.suo
+*.pdb
+*.ilk
+*.obj
+*.exe
+*.dll
+*.lib
+*.exp
+
+# Compiled shaders (built at build time)
+*.spv
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# Local logs and temporary diagnostics
+*.log
+/.claude/settings.local.json
+
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/app/.cxx/
+/android/local.properties
+
+# Private development metadata and release signing identities
+/CLAUDE.md
+/AGENTS.md
+/.codex/
+/.agents/
+*.jks
+*.keystore
+__pycache__/
+*.pyc
+
+build_macos/
+.DS_Store
+
+# Reviewed cockpit family, explicitly validated by authored_cockpit_pack.py
+!assets/cockpits/r32/
+!assets/cockpits/r32/**
+
+# Art authoring lives outside the public source kit
+/tools/worldpacks/
+/scripts/install-local-visuals.py
+*.prompt.txt
+
+
+# Reviewed README gameplay screenshots.
+
+
+# === Danger to Manifold ===
+*.mdf
+*.mds
 *.VOL
 /data/
 /GT2 Data/
-
-# Assetto Corsa models, data and sound banks
 *.kn5
 *.acd
 *.bank
 *.fsb
-
-# Recordings and music
 *.wav
 *.ogg
 *.mp3
@@ -31,25 +143,15 @@
 *.ads
 *.vag
 *.xa
-
-# Saves and memory cards
-*.mcr
-*.mcd
 *.mc
 *.ps2
 *.srm
-*.sav
-
-# Packages, archives and build output
 *.7z
 *.rar
 *.zip
-*.exe
-*.dll
 *.msi
-*.obj
 *.o
-*.pdb
 /build*/
-/out/
-__pycache__/
+*.syso
+!/launcher/ui/assets/*.png
+!/launcher/cmd/dtm/icon.png

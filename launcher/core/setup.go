@@ -1,0 +1,484 @@
+package core
+
+import (
+	"archive/zip"
+	"bufio"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Rough needs, on top of the program itself. The converter works on a full copy of the GT4 data first.
+const (
+	gt2Space   = int64(2) << 30
+	gt4Space   = int64(25) << 30
+	toolsDown  = int64(380) << 20 // Python, numpy, Pillow and the .NET SDK that the converter fetches
+	packUnpack = int64(1100) << 20
+)
+
+// Hide lets the Windows side start helper programs without a black window.
+var Hide = func(*exec.Cmd) {}
+
+func (in *Install) GT2Ready() bool {
+	_, a := os.Stat(in.Path("data", "simulation", "disc.raw2352"))
+	_, b := os.Stat(in.Path("data", "simulation", "disc.json"))
+	return a == nil && b == nil
+}
+
+func (in *Install) GT4Ready() bool {
+	_, a := os.Stat(in.Path("data", "simulation", "expansions", "gt4", "catalogue.version"))
+	_, b := os.Stat(in.Path("data", "modelsets", "gt4"))
+	return a == nil && b == nil
+}
+
+func (in *Install) TexturesReady() bool {
+	_, err := os.Stat(in.Path("data", "textures", "simulation"))
+	return err == nil
+}
+
+// Need returns the free space the rest of the installation wants and what it will download.
+func (in *Install) Need(m *Manifest) (space, down int64) {
+	if m != nil && !in.Has(m.Version) {
+		d := in.Download(m)
+		space, down = m.Size()+d, d
+	}
+	if !in.GT2Ready() {
+		space += gt2Space
+	}
+	if !in.GT4Ready() {
+		space += gt4Space
+		down += toolsDown
+	}
+	if m != nil && m.Textures != nil && !in.TexturesReady() {
+		space += m.Textures.Size + packUnpack
+		down += m.Textures.Size
+	}
+	return
+}
+
+type part struct {
+	weight, frac float64
+}
+
+// Setup builds the game: program, GT2 disc, GT4 disc and textures. Every part that is already done is skipped, so it
+// carries on where it was interrupted.
+type Setup struct {
+	In    *Install
+	M     *Manifest
+	Log   *Log
+	Show  func(progress float64, step, left string)
+	mu    sync.Mutex
+	parts [4]part
+	step  string
+	left  string
+}
+
+func (s *Setup) set(i int, frac float64) {
+	s.mu.Lock()
+	s.parts[i].frac = max(s.parts[i].frac, min(max(frac, 0), 1))
+	var a, b float64
+	for _, p := range s.parts {
+		a, b = a+p.weight*p.frac, b+p.weight
+	}
+	step, left := s.step, s.left
+	s.mu.Unlock()
+	s.Show(a/b, step, left)
+}
+
+func (s *Setup) say(step, left string) {
+	s.Log.Line("== " + step)
+	s.mu.Lock()
+	s.step, s.left = step, left
+	s.mu.Unlock()
+	s.set(0, 0)
+}
+
+func (s *Setup) Run(ctx context.Context) error {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	s.parts = [4]part{{weight: 6}, {weight: 6}, {weight: 70}, {weight: 18}}
+	if s.M.Textures == nil {
+		s.parts[3].weight = 0
+	}
+	s.say("Downloading the mod", "Step 1 of 4")
+	if err := s.In.Add(ctx, s.M, func(f float64) { s.set(0, f) }); err != nil {
+		return err
+	}
+	if err := s.In.Change(func(c *Conf) { c.Version = s.M.Version }); err != nil {
+		return err
+	}
+
+	// The textures come down while the discs are being read. They are nice to have: if it does not work out, the
+	// launcher fetches them later and nobody has to do anything about it.
+	tex := make(chan error, 1)
+	go func() { tex <- s.In.Textures(ctx, s.M.Textures, s.Log, func(f float64) { s.set(3, f) }) }()
+
+	s.say("Reading your Gran Turismo 2 disc", "Step 2 of 4")
+	if err := s.gt2(ctx); err != nil {
+		stop()
+		<-tex
+		return err
+	}
+	s.set(1, 1)
+	s.say("Preparing cars and tracks from your Gran Turismo 4 disc", "Step 3 of 4. This is the longest part, so go and make a tea.")
+	if err := s.gt4(ctx); err != nil {
+		stop()
+		<-tex
+		return err
+	}
+	s.set(2, 1)
+	s.say("Finishing touches", "Step 4 of 4. Almost there.")
+	if err := <-tex; err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		s.Log.Line("textures left for later: " + err.Error())
+	}
+	if err := s.In.Check(s.M.Version); err != nil {
+		return err
+	}
+	if !s.In.GT2Ready() || !s.In.GT4Ready() {
+		return errors.New("the discs were read, but some of the files are missing")
+	}
+	s.set(3, 1)
+	return s.In.Change(func(c *Conf) { c.Done["setup"] = true })
+}
+
+// run starts a helper program, writes all it says to the log and hands every line over.
+func (s *Setup) run(ctx context.Context, dir string, line func(string), name string, args ...string) error {
+	s.Log.Line("> " + name + " " + strings.Join(args, " "))
+	c := exec.CommandContext(ctx, name, args...)
+	c.Dir = dir
+	Hide(c)
+	c.WaitDelay = 10 * time.Second
+	r, w, err := os.Pipe()
+	if err != nil {
+		return err
+	}
+	c.Stdout, c.Stderr = w, w
+	if err := c.Start(); err != nil {
+		r.Close()
+		w.Close()
+		return err
+	}
+	w.Close()
+	done := make(chan struct{})
+	go func() {
+		b := bufio.NewReaderSize(r, 1<<16)
+		for {
+			t, err := b.ReadString('\n')
+			if t = strings.TrimSpace(t); t != "" {
+				s.Log.Line("  " + t)
+				line(t)
+			}
+			if err != nil {
+				break
+			}
+		}
+		close(done)
+	}()
+	err = c.Wait()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second): // something left running still holds the pipe
+	}
+	r.Close()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
+}
+
+func (s *Setup) tool(name string) string {
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	return filepath.Join(s.In.Program(s.M.Version), "tools", name)
+}
+
+func (s *Setup) gt2(ctx context.Context) error {
+	if s.In.GT2Ready() {
+		return nil
+	}
+	disc := s.In.Conf().Discs[0]
+	if _, err := CheckDisc(0, disc); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(s.In.Data(), 0o755); err != nil {
+		return err
+	}
+	why := ""
+	err := s.run(ctx, s.In.Root, func(l string) {
+		if q := strings.Fields(l); len(q) > 1 && q[0] == "progress" {
+			if f, err := strconv.ParseFloat(q[1], 64); err == nil {
+				s.set(1, f)
+			}
+			return
+		}
+		why = l
+	}, s.tool("gt2install"), "prepare", "--game="+disc, "--data-root="+s.In.Data())
+	if err != nil {
+		if ctx.Err() != nil {
+			return err
+		}
+		return fmt.Errorf("Gran Turismo 2 could not be read (%v). %s", err, why)
+	}
+	return nil
+}
+
+// shell is Windows' own PowerShell, not whatever else is on the PATH.
+func shell() string {
+	p := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	if _, err := os.Stat(p); err == nil && runtime.GOOS == "windows" {
+		return p
+	}
+	return "powershell.exe"
+}
+
+var (
+	reModel = regexp.MustCompile(`^Converted (\d+)/(\d+)`)
+	marks   = []struct {
+		text string
+		frac float64
+	}{
+		{"Downloading python", .01}, {"Python ready", .03}, {"NET SDK ready", .05}, {"GT4 disc extraction", .15}, {"Converting ", .2},
+		{"Model conversion", .7}, {"Exporting GT4 circuits", .75}, {"GT4 expansion prepared", .88}, {"Packaging and verification", .94}, {"GT4 INSTALLATION COMPLETE", 1},
+	}
+)
+
+func (s *Setup) gt4(ctx context.Context) error {
+	if s.In.GT4Ready() {
+		return nil
+	}
+	prog := s.In.Program(s.M.Version)
+	work := filepath.Join(prog, "work")
+	bundle := ""
+	if l, _ := filepath.Glob(filepath.Join(work, "*", "gt4-models.tar")); len(l) > 0 {
+		bundle = l[len(l)-1] // converted before, only the last step was missed
+	}
+	args := []string{"-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-File",
+		filepath.Join(prog, "scripts", "import-gt4-models.ps1"), "-WithTracks", "-Target", "PC", "-Runtime", s.In.Data(), "-ToolsRoot", s.In.Path("converter")}
+	if bundle != "" {
+		args = append(args, "-Bundle", bundle)
+	} else {
+		disc := s.In.Conf().Discs[1]
+		if _, err := CheckDisc(1, disc); err != nil {
+			return err
+		}
+		// What an interrupted try left behind only takes up space.
+		if l, _ := filepath.Glob(filepath.Join(work, "g*")); len(l) > 0 {
+			for _, p := range l {
+				if !strings.HasSuffix(p, "gt4-tools") {
+					os.RemoveAll(p)
+				}
+			}
+		}
+		if err := os.MkdirAll(work, 0o755); err != nil {
+			return err
+		}
+		args = append(args, "-Iso", disc, "-Simulation", s.In.Path("data", "simulation"),
+			"-Output", filepath.Join(work, "g"+strconv.FormatInt(time.Now().Unix()%1e6, 10)))
+	}
+	why := ""
+	err := s.run(ctx, prog, func(l string) {
+		if m := reModel.FindStringSubmatch(l); m != nil {
+			a, _ := strconv.ParseFloat(m[1], 64)
+			if b, _ := strconv.ParseFloat(m[2], 64); b > 0 {
+				s.set(2, .2+.5*a/b)
+			}
+			return
+		}
+		for _, m := range marks {
+			if strings.HasPrefix(l, m.text) {
+				s.set(2, m.frac)
+			}
+		}
+		if strings.Contains(l, "failed") || strings.Contains(l, "Error") || strings.Contains(l, "error") {
+			why = l
+		}
+	}, shell(), args...)
+	if err != nil {
+		if ctx.Err() != nil {
+			return err
+		}
+		return fmt.Errorf("Gran Turismo 4 could not be prepared (%v). %s", err, why)
+	}
+	if !s.In.GT4Ready() {
+		return errors.New("Gran Turismo 4 was read, but its cars are missing")
+	}
+	os.RemoveAll(work)
+	os.RemoveAll(s.In.Path("converter"))
+	return nil
+}
+
+// Textures downloads the HD pack, resuming a broken download, checks it and unpacks what a PC needs.
+func (in *Install) Textures(ctx context.Context, p *Pack, log *Log, progress func(float64)) error {
+	if p == nil || in.TexturesReady() {
+		progress(1)
+		return nil
+	}
+	dir := in.Path("data", "textures")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	zipPath := filepath.Join(dir, ".pack.zip")
+	var err error
+	for try := 0; try < 4; try++ {
+		if try > 0 {
+			log.Line("textures: " + err.Error())
+			select {
+			case <-ctx.Done():
+			case <-time.After(time.Duration(try*3) * time.Second):
+			}
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err = resume(ctx, p, zipPath, func(n int64) { progress(.85 * float64(n) / float64(p.Size)) }); err == nil {
+			break
+		}
+	}
+	if err != nil {
+		return err
+	}
+	stage := filepath.Join(dir, ".new")
+	if err := os.RemoveAll(stage); err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	z, err := zip.OpenReader(zipPath)
+	if err != nil {
+		return err
+	}
+	for i, e := range z.File {
+		if err = ctx.Err(); err != nil {
+			break
+		}
+		name, ok := strings.CutPrefix(e.Name, p.Prefix)
+		if !ok || strings.HasSuffix(name, "/") || skipped(name, p.Skip) {
+			continue
+		}
+		if !filepath.IsLocal(filepath.FromSlash(name)) || strings.ContainsAny(name, `\:`) || (path.Ext(name) != ".png" && path.Ext(name) != ".astc") {
+			err = errors.New("unexpected file in the texture pack: " + e.Name)
+			break
+		}
+		if err = unzip(e, filepath.Join(stage, filepath.FromSlash(name))); err != nil {
+			break
+		}
+		if i%200 == 0 {
+			progress(.85 + .15*float64(i)/float64(len(z.File)))
+		}
+	}
+	z.Close()
+	if err != nil {
+		return err
+	}
+	if err := os.Rename(stage, filepath.Join(dir, "simulation")); err != nil {
+		return err
+	}
+	os.Remove(zipPath)
+	progress(1)
+	return in.SetSetting("generated_world", "1")
+}
+
+func skipped(name string, skip []string) bool {
+	for _, s := range skip {
+		if strings.HasPrefix(name, s+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+func resume(ctx context.Context, p *Pack, to string, progress func(int64)) error {
+	f, err := os.OpenFile(to, os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	at, err := f.Seek(0, io.SeekEnd)
+	if err != nil {
+		return err
+	}
+	if at > p.Size {
+		at = 0
+	}
+	if at < p.Size {
+		r, err := get(ctx, p.URL, at)
+		if err != nil {
+			return err
+		}
+		defer r.Body.Close()
+		if r.StatusCode != 206 {
+			at = 0
+		}
+		if err := f.Truncate(at); err != nil {
+			return err
+		}
+		if _, err := f.Seek(at, io.SeekStart); err != nil {
+			return err
+		}
+		base := at
+		if _, err := io.Copy(f, &counter{r: io.LimitReader(r.Body, p.Size-at+1), f: func(n int64) { progress(base + n) }}); err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			return err
+		}
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	h := sha256.New()
+	n, err := io.Copy(h, f)
+	if err != nil {
+		return err
+	}
+	if n < p.Size {
+		return errors.New("the texture download stopped early")
+	}
+	if hex.EncodeToString(h.Sum(nil)) != p.SHA256 {
+		f.Truncate(0)
+		return errors.New("the texture pack did not arrive in one piece")
+	}
+	return nil
+}
+
+// Explain turns an error into a sentence for the player.
+func Explain(err error) string {
+	var r Refused
+	t := strings.ToLower(err.Error())
+	switch {
+	case errors.As(err, &r):
+		return r.Text
+	case errors.Is(err, ErrNoSpace), strings.Contains(t, "no space left"), strings.Contains(t, "not enough space"), strings.Contains(t, "disk is full"), strings.Contains(t, "winerror 112"):
+		return "Your drive ran out of space. Free some up, then press Try again."
+	case strings.Contains(t, "gran turismo 2 could not"):
+		return "Your Gran Turismo 2 disc image could not be read to the end. Make a new copy from your disc, or choose another file."
+	case strings.Contains(t, "gran turismo 4 could not"):
+		if strings.Contains(t, "download") || strings.Contains(t, "nuget") || strings.Contains(t, "urlopen") || strings.Contains(t, "connection") {
+			return "The converter for Gran Turismo 4 could not be downloaded. Check your internet connection, then press Try again."
+		}
+		return "The cars and tracks from Gran Turismo 4 could not be prepared. Press Try again. If it stops here twice, open the log and send it to us."
+	case errors.Is(err, ErrOffline):
+		return "The download server does not answer. Check your internet connection, then press Try again."
+	case errors.Is(err, os.ErrPermission), strings.Contains(t, "access is denied"), strings.Contains(t, "used by another process"):
+		return "Windows did not let the installer write a file. Close the game, check that your antivirus is not blocking Danger to Manifold, then press Try again."
+	}
+	return "Something went wrong: " + err.Error()
+}
+
+var ErrNoSpace = errors.New("not enough free space")

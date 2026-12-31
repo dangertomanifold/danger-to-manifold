@@ -1,0 +1,58 @@
+// Shots draws every screen to PNG with example data, for checking the look.
+package main
+
+import (
+	"image/png"
+	"os"
+
+	"dtm/app"
+	"dtm/ui"
+)
+
+func main() {
+	out := os.Args[1]
+	w, h := 1920, 1080
+	if len(os.Args) > 2 {
+		w, h = 1280, 720
+	}
+	v1 := app.Release{Version: "1.1", Date: "14 January 2027", Installed: true, Notes: []string{"Pick how good your rivals are: easy, normal or hard", "Qualify for a better place on the grid", "Fuel needle moves smoothly"}}
+	v0 := app.Release{Version: "1.0", Date: "2 January 2027", Installed: true, Notes: []string{"Tuning shop, dyno and ECU maps", "Used cars with hidden faults and an OBD scanner", "Street physics for those who like to slide", "Photo mode, achievements and a new city map"}}
+	s := app.State{Version: "1.1", Releases: []app.Release{v1, v0}, Update: &app.Release{Version: "1.2"}, UpdSize: "24 MB download", Backup: "Today, 19:40",
+		Backups: []string{"31 December 2026, 19:40", "30 December 2026, 21:12"}, Folder: `C:\Games\Danger to Manifold`, Free: "212 GB", NeedStr: "18 GB", Down: "1.6 GB",
+		Options: []app.Option{{Key: "a", Name: "Window", Help: "Full screen looks best on a TV.", Labels: []string{"Full screen"}}, {Key: "b", Name: "Smooth edges", Help: "Lower it if the game feels slow.", Labels: []string{"4x"}}}}
+	s.Discs = [2]app.Disc{{Name: "Gran Turismo 2", Need: "Simulation disc, USA v1.2. Files: BIN and CUE", Path: `D:\Discs\GT2 Simulation (USA) (v1.2).bin`, State: "ok"},
+		{Name: "Gran Turismo 4", Need: "USA v1.01. File: ISO", Path: `D:\Discs\GT4 (USA) (v1.01).iso`, State: "ok"}}
+	s.Owned = true
+	c := ui.New()
+	shot := func(n string, q app.Screen, focus string) {
+		s.Screen, s.Focus = q, focus
+		c.Begin(w, h)
+		s.Draw(c)
+		f, _ := os.Create(out + "/" + n + ".png")
+		png.Encode(f, c.Img)
+		f.Close()
+	}
+	shot("launcher", app.Home, "versions")
+	shot("versions", app.Versions, "")
+	shot("news", app.News, "")
+	shot("graphics", app.Graphics, "")
+	shot("saves", app.Saves, "")
+	shot("about", app.About, "")
+	shot("inst-1-discs", app.Discs, "next")
+	s.Discs[1] = app.Disc{Name: "Gran Turismo 4", Need: "USA v1.01. File: ISO", State: "bad", Note: "This is the European version. The mod needs the American disc, marked SCUS-97328 and v1.01."}
+	s.Owned = false
+	shot("inst-1-bad", app.Discs, "")
+	shot("inst-2-folder", app.Place, "")
+	s.Progress, s.Step, s.Left = .42, "Preparing cars from your Gran Turismo 4 disc", "Step 3 of 5. This is the longest part, so go and make a tea."
+	s.Card = 5
+	shot("inst-3-tip", app.Working, "")
+	s.Card = 0
+	shot("inst-3-vision", app.Working, "")
+	s.Card = 2
+	shot("inst-3-words", app.Working, "")
+	s.Card = len(app.Cards) - 2
+	shot("inst-3-rights", app.Working, "")
+	shot("inst-4-ready", app.Done, "play")
+	s.Err = "Your drive ran out of space while the tracks were being prepared. Free about 6 GB and press Try again."
+	shot("failed", app.Failed, "")
+}
