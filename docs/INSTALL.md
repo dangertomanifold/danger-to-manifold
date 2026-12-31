@@ -15,16 +15,17 @@ We cannot supply disc images or tell you where to download them.
 1. Download `DangerToManifold-Setup.exe` from the [latest release](https://github.com/dangertomanifold/danger-to-manifold/releases/latest)
    and open it. It is not signed, so Windows may show a SmartScreen window. Get the file only from that page.
 2. Choose the images of both discs. The installer checks that they are the right versions.
-3. Pick a folder. It must be on a drive of this PC, not on the network.
-4. Wait. The installer downloads the program, the tools it needs and the HD textures, then your PC converts the cars and
-   courses of GT4. This can take two hours or more. If it is interrupted, it carries on when you start it again.
+3. Choose a folder. It must be on a drive of this PC, not on the network.
+4. Wait for the installation to finish. The installer downloads the program, the tools it needs and the HD textures, then
+   converts the cars and tracks of GT4. This can take two hours or more. If it is interrupted, start it again and it continues.
 5. Press **Play** in the launcher.
 
 Your disc images are only read, never changed. The converted files are for your own use: please do not share them.
 
 ## Updating
 
-The launcher tells you about new versions, makes a copy of your saves first and can go back to an older version.
+The launcher shows when a new version is available. Before updating it backs up your saves. You can also go back to an
+older version. Keep the GT4 image where it was: some updates read it again.
 
 ## Problems
 
