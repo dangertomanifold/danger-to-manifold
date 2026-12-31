@@ -32,7 +32,7 @@ static void CheckFigures(const DiscImage& disc, const GtfsVolume& vol, const Car
     const auto measured = [&](const CarConfig& c) { gt2game::SetupFigures f{pad.Of(c)}; f.top = pad.TopSpeed(c); return f; };
     std::vector<uint8_t> scratch(0x400);
     const BuildScratch work{scratch.data()};
-    for (const char* id : {"zbc3n", "n234n", "zft6n"}) {
+    for (const char* id : {"tchsn", "n234n", "hcvon"}) {
         auto save = std::make_unique<CareerState>(NewCareer({}));
         auto& g = save->garage;
         g.money = 99999999;

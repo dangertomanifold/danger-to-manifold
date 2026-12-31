@@ -10,10 +10,10 @@ inline constexpr float kFrameLeft = -256.f / 3.f, kFrameRight = 512.f + 256.f / 
 // `ours`: a sign the disc's page has no item for; it is added with the picture.
 struct Place { uint16_t type; uint32_t target; bool ours; int16_t x0, y0, x1, y1; }; // the item it belongs to, its icon in frame pixels
 inline constexpr Place kPlaces[] = {
-    {0, 0x869, false, 172, 30, 205, 77}, // north
-    {0, 0xD39, false, 18, 151, 50, 198}, // west
-    {0, 0x407, false, 428, 41, 461, 89}, // east
-    {0, 0xB39, false, 326, 257, 359, 305}, // south
+    {0, 0x869, false, 185, 30, 218, 77}, // north
+    {0, 0xD39, false, 31, 151, 63, 198}, // west
+    {0, 0x407, false, 441, 41, 474, 89}, // east
+    {0, 0xB39, false, 339, 257, 372, 305}, // south
     {0, 0x398, false, 239, 139, 283, 203}, // home
     {0, 0x3A1, false, 162, 329, 195, 377}, // test
     {0xAE, 0x3B9, false, 361, 34, 394, 81}, // body
@@ -30,10 +30,6 @@ inline constexpr Place kPlaces[] = {
     {0, 0x1FFD9, true, 278, 336, 307, 378}, // save
     {0, 0x1FFD8, true, 324, 336, 353, 378}, // load
     {0, 0x1FFD5, true, 381, 336, 410, 378}, // menu
-    {0, 0x1E000, true, 462, 53, 487, 89}, // east2
-    {0, 0x1E001, true, 206, 41, 231, 77}, // north2
-    {0, 0x1E002, true, 361, 269, 385, 305}, // south2
-    {0, 0x1E003, true, 52, 162, 77, 198}, // west2
 };
 // The pictures by number: 1 this map, from 3 on the cities (town_map.h).
 struct Image { int width = 0, height = 0; std::vector<uint32_t> rgba; };

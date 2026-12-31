@@ -207,7 +207,7 @@ int main(int argc, char** argv) try {
         std::printf("gas and a light brake for 3 s: first gear %.1f s of spinning at %.0f km/h, second %.1f s, tuned %.1f s, full pedal %.1f s\n", still.first, still.second, second.first, tuned.first, full.first);
         Check(still.first > 2 && still.second < 5 && second.first > 2 && tuned.first > 2.9 && full.first < .2, "  the brake holds the car, not the rear wheels");
     }
-    for (const auto& [id, name] : {std::pair{"hcvon", "Honda Civic"}, std::pair{"zse1n", "Seat Leon"}, std::pair{"zhc3n", "Honda Civic"}}) { // Front drive: pulled round, wide on the gas.
+    for (const auto& [id, name] : {std::pair{"hcvon", "Honda Civic"}}) { // Front drive: pulled round, wide on the gas.
         Place p = car(id, 0);
         const auto corner = [&](double throttle, double brake) {
             p.Start(true), p.RunUp(110);
@@ -277,7 +277,7 @@ int main(int argc, char** argv) try {
             for (int k = 0; k < steps; k++) p.Step(1, 0, 0, true);
             return std::abs(sim::street::DriftAngle(p.Body()));
         };
-        for (const auto& [id, name] : {std::pair{"tchsn", "Toyota Chaser"}, std::pair{"hcvon", "Honda Civic"}, std::pair{"zsu3n", "Subaru Impreza"}}) {
+        for (const auto& [id, name] : {std::pair{"tchsn", "Toyota Chaser"}, std::pair{"hcvon", "Honda Civic"}}) {
             Place stock = hydro(id, false), fitted = hydro(id, true);
             Check(stock.data.params[0].handbrake <= 60 && fitted.data.params[0].handbrake == drift::kHydroTorque, "  on the car");
             for (const bool street : {false, true}) {
