@@ -26,7 +26,13 @@ int main(int argc, char** argv) try {
         const auto old = d.race.CarList(event.CarListIndex());
         const EventInfo& info = infos.infos[i];
         const std::vector<uint32_t> now(infos.carListPool.begin() + info.carListStart, infos.carListPool.begin() + info.carListStart + info.carListCount);
-        for (const uint32_t id : old) check(WithdrawnCar(id) || std::find(now.begin(), now.end(), id) != now.end(), menu.events[i] + ": the cars of the disc stay");
+        check(std::ranges::all_of(old, [&](uint32_t id) { 
+            const uint32_t next = StandInFor(id, StandIn::kRival);
+            if (std::ranges::find(now, id) != now.end() || std::ranges::find(now, next) != now.end()) return true;
+            const auto from = FindCatalogueRow(d.tables, id), to = FindCatalogueRow(d.tables, next); // another make's car does not enter a cup of one make
+            return from && to && CarCatalogueAt(d.tables, *from).maker != CarCatalogueAt(d.tables, *to).maker;
+        }), menu.events[i] + ": the cars of the disc stay, or the ones in their place");
+        check(std::ranges::none_of(now, [&](uint32_t id) { return WithdrawnCar(id) && StandInFor(id, StandIn::kRival) != id && d.cars.FindBase(StandInFor(id, StandIn::kRival)); }), menu.events[i] + ": no withdrawn car");
         if (old.empty()) { check(now.empty(), menu.events[i] + ": an open race stays open"); continue; }
         (now.size() > old.size() ? cups : untouched)++;
         const auto has = [&](const char* id) { return std::find(now.begin(), now.end(), PackCarId(id)) != now.end(); };

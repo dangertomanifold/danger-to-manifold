@@ -1,6 +1,7 @@
 #include "gt2formats/baked_pages.h"
 #include "gt2formats/backyard_art.h"
 #include "gt2formats/scan_sign.h"
+#include "gt2formats/ui_colours.h"
 #include "gt2vfs/gtfs.h"
 #include "gt2formats/gt_menu.h"
 #include "gt2formats/hd_media.h"
@@ -110,6 +111,19 @@ bool Book::Place(MenuPage& page) const {
     return true;
 }
 
+// Where a page's orange is not ours: badges, a flag and a car; and a text whose orange is darker than the signs'.
+static std::span<const ui::Region> Regions(uint32_t id) {
+    static constexpr ui::Region kLotus[] = {{936, 100, 1620, 760, false}, {860, 516, 936, 760, false}}, kMini[] = {{1056, 268, 1324, 548, false}},
+                                kOpel[] = {{632, 0, 1272, 470, false}}, kVw[] = {{440, 608, 448, 690, true}, {577, 608, 1500, 690, true}, {440, 690, 1500, 768, true}};
+    switch (id) {
+    case 1960: return kLotus;
+    case 2091: return kMini;
+    case 2162: return kOpel;
+    case 2416: return kVw;
+    default: return {};
+    }
+}
+
 const city_map::Image& Book::Picture(uint32_t id) const {
     static city_map::Image image;
     static uint32_t shown = 0xFFFFFFFFu;
@@ -121,6 +135,8 @@ const city_map::Image& Book::Picture(uint32_t id) const {
     try {
         const auto base = hd::DecodeRgba(files_.at(page->picture));
         image.width = int(base.width), image.height = int(base.height), image.rgba = base.rgba;
+        const auto paint = [&] { ui::Paint(image.rgba, image.width, image.height, ui::Picture::kPhoto, image.width == 1920 ? Regions(id) : std::span<const ui::Region>()); };
+        if (id == kGarageCar) paint(); // before the painted boards go on it
         if (id == kGarageCar && image.width == 1920 && image.height == 1080) {
             const auto board = DecodePng(backyard_art::Find("sign"));
             const int x0 = 240 + kBoardX * 45 / 16, y0 = kBoardY * 9 / 4 - 1; // menu pixels are 1.875 x 1.5 of the page's 1280 x 720
@@ -153,6 +169,7 @@ const city_map::Image& Book::Picture(uint32_t id) const {
                 to = mixed;
             }
         }
+        if (id != kGarageCar) paint();
         for (uint32_t& c : image.rgba) c |= 0xFF000000u;
     } catch (const std::exception&) {
         image.width = 16, image.height = 9, image.rgba.assign(16 * 9, 0xFF000000u); // black rather than no menu

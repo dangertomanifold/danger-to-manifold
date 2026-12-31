@@ -157,7 +157,7 @@ std::vector<uint32_t> DynoHistory::Draw(int money) const {
         if (i < first || i >= first + kRows) continue;
         const int y = kTop + 4 + (i - first) * kRowH;
         const bool chosen = i == selected_;
-        c.Box(kListX + 4, y, kListW - 8, kRowH - 4, chosen ? kOrange : kPanel);
+        c.Box(kListX + 4, y, kListW - 8, kRowH - 4, chosen ? kMain : kPanel);
         if (i == before_) c.Box(kListX + 4, y, 5, kRowH - 4, chosen ? kBack : kText); // the run compared with
         const uint32_t ink = chosen ? kBack : kText, dim = chosen ? Grey(50) : kDim;
         const bool won = e.kind == Entry::kRace && e.position == 1;
@@ -200,7 +200,7 @@ std::vector<uint32_t> DynoHistory::Draw(int money) const {
             const double a1 = Y(PowerAt(before, i + 1)), b1 = Y(PowerAt(after, i + 1));
             for (int x = x0; x < x1; x++) {
                 const double t = double(x - x0) / (x1 - x0), p = a + (a1 - a) * t, q = b + (b1 - b) * t;
-                for (int y = int(std::min(p, q)); y < int(std::max(p, q)); y++) c.Blend(x, y, q < p ? kOrange : kBad, .16);
+                for (int y = int(std::min(p, q)); y < int(std::max(p, q)); y++) c.Blend(x, y, q < p ? kMain : kBad, .16);
             }
         }
     const auto plot = [&](const Entry& e, bool watts, uint32_t colour, double width) {
@@ -208,8 +208,8 @@ std::vector<uint32_t> DynoHistory::Draw(int money) const {
         for (size_t i = 1; i < e.torque10.size(); i++) c.Line(X(rpmOf(i - 1)), Y(value(i - 1)), X(rpmOf(i)), Y(value(i)), colour, width);
     };
     if (before_ != after_) plot(before, false, Grey(96), 2), plot(before, true, Grey(190), 2.5);
-    plot(after, false, kBlue, 3), plot(after, true, kOrange, 3);
-    c.Text(small, gx, kTop + 7, "HP", kOrange), c.Text(small, gx + 34, kTop + 7, "Nm", kBlue);
+    plot(after, false, kSteel, 3), plot(after, true, kMain, 3);
+    c.Text(small, gx, kTop + 7, "HP", kMain), c.Text(small, gx + 34, kTop + 7, "Nm", kSteel);
     if (before_ != after_) c.Text(small, gx + gw, kTop + 7, Short(small, "Grey: " + Title(size_t(before_)), 420), kDim, 2);
 
     // The figures.

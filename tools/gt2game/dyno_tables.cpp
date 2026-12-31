@@ -54,7 +54,7 @@ void Triangle(Canvas& c, const std::array<std::array<double, 2>, 3>& p, uint32_t
             if (in) c.Blend(x, y, colour, 1);
         }
 }
-uint32_t Height(double t) { return t < .5 ? Mix(Rgb(40, 84, 150), Rgb(60, 150, 100), t * 2) : Mix(Rgb(60, 150, 100), kOrange, t * 2 - 1); }
+uint32_t Height(double t) { return t < .5 ? Mix(Rgb(40, 84, 150), Rgb(60, 150, 100), t * 2) : Mix(Rgb(60, 150, 100), kMain, t * 2 - 1); }
 void Surface(Canvas& c, const std::vector<int>& cells, int x, int y, int w, int h) { // the lowest row is the far edge
     const int rows = int(cells.size()) / kColumns;
     const auto [low, high] = std::minmax_element(cells.begin(), cells.end());
@@ -65,7 +65,7 @@ void Surface(Canvas& c, const std::vector<int>& cells, int x, int y, int w, int 
         return std::array<double, 2>{x + w * (.24 * (1 - d) + .76 * u), y + h * (.42 + .50 * d + .08 * u) - (value(r, k) - lo) / span * h * .42};
     };
     if (rows == 1) {
-        for (int k = 0; k + 1 < kColumns; k++) c.Line(at(0, k)[0] - w * .12, at(0, k)[1] + h * .4, at(0, k + 1)[0] - w * .12, at(0, k + 1)[1] + h * .4, kOrange, 4);
+        for (int k = 0; k + 1 < kColumns; k++) c.Line(at(0, k)[0] - w * .12, at(0, k)[1] + h * .4, at(0, k + 1)[0] - w * .12, at(0, k + 1)[1] + h * .4, kMain, 4);
         return;
     }
     for (int r = 0; r + 1 < rows; r++)
@@ -425,7 +425,7 @@ void DynoVisit::DrawChooser(Canvas& c, int money) const {
         for (int i = 0; i < 2; i++) {
             const int x = 40 + i * 610;
             Panel(c, x, 114, 590, 506, !i);
-            if (!i) c.Round(x + 3, 117, 584, 46, 11, kOrange);
+            if (!i) c.Round(x + 3, 117, 584, 46, 11, kMain);
             c.Text(kM, x + 295, 120, i ? "Old school tuning" : "Screws", i ? kText : kBack, 1);
             int y = 180;
             for (const auto& line : i ? right : left) c.Text(kS, x + 24, y, line, kText), y += 30;
@@ -443,16 +443,16 @@ void DynoVisit::DrawChooser(Canvas& c, int money) const {
         const bool on = advancedChosen_ == (i == 1);
         const int x = 40 + i * 610;
         Panel(c, x, 114, 590, 506, on);
-        if (on) c.Round(x + 3, 117, 584, 46, 11, kOrange);
+        if (on) c.Round(x + 3, 117, 584, 46, 11, kMain);
         c.Text(kM, x + 295, 120, i ? "Advanced" : "Simple", on ? kBack : kText, 1);
         for (int k = 0; k < 5; k++) c.Text(kS, x + 24, 174 + k * 29, lines[i][k], kText);
         c.Box(x + 22, 328, 546, 1, kLine);
-        c.Text(kS, x + 24, 338, i ? "Makes one map" : "Makes three maps", kOrange);
+        c.Text(kS, x + 24, 338, i ? "Makes one map" : "Makes three maps", kMain);
         int y = 372;
         for (const int mode : i ? std::vector<int>{dyno::kAdvanced} : std::vector<int>{dyno::kNormal, dyno::kEco, dyno::kAggressive}) {
             const auto card = std::find_if(cards.begin(), cards.end(), [&](const auto& m) { return int(m.mode) == mode; });
             const uint32_t colour = kColours[size_t(mode)]; // lit when it is in the ECU, only an outline when it is not
-            if (card->on) c.Round(x + 14, y - 6, 562, 62, 11, kOrange), c.Round(x + 16, y - 4, 558, 58, 9, kBack);
+            if (card->on) c.Round(x + 14, y - 6, 562, 62, 11, kMain), c.Round(x + 16, y - 4, 558, 58, 9, kBack);
             c.Round(x + 24, y + 4, 142, 40, 11, colour);
             if (!card->ready) c.Round(x + 26, y + 6, 138, 36, 9, kBack);
             c.Text(kM, x + 95, y + 5, card->name, card->ready ? kBack : colour, 1);
@@ -461,13 +461,13 @@ void DynoVisit::DrawChooser(Canvas& c, int money) const {
             y += 80;
         }
         if (!i) continue;
-        c.Text(kS, x + 24, y, "Only here", kOrange);
+        c.Text(kS, x + 24, y, "Only here", kMain);
         c.Text(kS, x + 24, y + 32, boost ? "Launch control, flat shift and boost by gear" : "Launch control and flat shift", kText);
         c.Text(kS, x + 24, y + 61, "Live: hold the car at any rpm and load, and watch it", kText);
         c.Text(kS, x + 24, y + 90, "The log of your last drive, on the tables", kText);
     }
     c.Text(kS, 640, 634, Flashed() ? "In a race: D-pad left or right to MAP, up or down changes it. The lamp over the gauges shows which one is on." : "Tune, then press Flash ECU. In a race the D-pad changes the maps.", kText, 1);
-    c.Box(40, 670, 340, 38, tutorial_ ? kOrange : kPanel), c.Text(kS, 210, 676, tutorial_ ? "{R3} Tutorial in Advanced: on" : "{R3} Tutorial in Advanced: off", tutorial_ ? kBack : kText, 1);
+    c.Box(40, 670, 340, 38, tutorial_ ? kMain : kPanel), c.Text(kS, 210, 676, tutorial_ ? "{R3} Tutorial in Advanced: on" : "{R3} Tutorial in Advanced: off", tutorial_ ? kBack : kText, 1);
     c.Text(kS, 1240, 686, "{S} choose   {A}confirm   {X}exit", kDim, 2);
 }
 
@@ -498,21 +498,21 @@ void DynoVisit::DrawList(Canvas& c) const {
     int y = kY + 36;
     for (int i = 0; i < int(entries_.size()); i++) {
         const auto& e = entries_[size_t(i)];
-        if (e.table == -2) { y += 3, c.Text(kS, kX + 16, y, e.name, kOrange), y += 27; continue; }
+        if (e.table == -2) { y += 3, c.Text(kS, kX + 16, y, e.name, kMain), y += 27; continue; }
         const bool selected = i == entry_, lit = selected && active;
-        if (selected) c.Box(kX + 10, y - 1, kListW - 20, 28, lit ? kOrange : kPanel);
-        if (selected && !lit) c.Box(kX + 10, y - 1, 4, 28, kOrange);
+        if (selected) c.Box(kX + 10, y - 1, kListW - 20, 28, lit ? kMain : kPanel);
+        if (selected && !lit) c.Box(kX + 10, y - 1, 4, 28, kMain);
         if (tutorial_) for (const auto& s : steps) if (s.row >= 0 && s.state != kDone && (e.table >= 0 ? s.table == e.table : s.table < 0 && s.row == e.row && e.first == 0)) c.Arc(kX + 20, y + 13, 0, 5, -181, 181, s.state == kTrouble ? kBad : lit ? kBack : kWarn);
         c.Text(kS, kX + 30, y, e.name, lit ? kBack : kText);
         int x = kX + kListW - 18;
         if (e.table >= 0) {
             if (const size_t bad = trouble_[size_t(e.table)].size()) c.Box(x - 26, y + 1, 26, 24, kBad), c.Text(kS, x - 13, y, std::to_string(bad), kBack, 1), x -= 34;
-            if (map_.tables && map_.tables->cells[size_t(e.table)] != base_.cells[size_t(e.table)]) c.Text(kS, x, y, "*", lit ? kBack : kOrange, 2);
+            if (map_.tables && map_.tables->cells[size_t(e.table)] != base_.cells[size_t(e.table)]) c.Text(kS, x, y, "*", lit ? kBack : kMain, 2);
         }
         y += 27;
     }
     c.Box(kX + 14, kY + kH - 62, kListW - 28, 1, kLine);
-    c.Text(kS, kX + 16, kY + kH - 58, "*", kOrange), c.Text(kS, kX + 42, kY + kH - 58, "not the base map", kDim);
+    c.Text(kS, kX + 16, kY + kH - 58, "*", kMain), c.Text(kS, kX + 42, kY + kH - 58, "not the base map", kDim);
     c.Box(kX + 14, kY + kH - 28, 20, 20, kBad), c.Text(kS, kX + 42, kY + kH - 31, "cells in trouble", kDim);
 }
 
@@ -535,12 +535,12 @@ void DynoVisit::DrawPower(Canvas& c, int x, int y, int w, int h, const DynoFrame
         }
     };
     if (hasPrevious_) plot(previous_, last, Grey(84), Grey(118), 2);
-    plot(run_, pulling ? frame.rpm : last, kBlue, kOrange, 3);
+    plot(run_, pulling ? frame.rpm : last, kSteel, kMain, 3);
     const Held held = Holding();
     const DynoLive now = Live(frame.rpm);
-    if (held.on) c.Arc(X(std::min(held.rpm, last)), Y(held.torqueNm), 0, 6, -181, 181, kBlue), c.Arc(X(std::min(held.rpm, last)), Y(held.power), 0, 6, -181, 181, kOrange);
+    if (held.on) c.Arc(X(std::min(held.rpm, last)), Y(held.torqueNm), 0, 6, -181, 181, kSteel), c.Arc(X(std::min(held.rpm, last)), Y(held.power), 0, 6, -181, 181, kMain);
     const double hp = held.on ? held.power : pulling ? now.power : run_.peakPower, nm = held.on ? held.torqueNm : pulling ? now.torqueNm : run_.peakTorque;
-    c.Text(kM, x + w - 16, y + 10, Format("%.0f HP", hp), kOrange, 2), c.Text(kM, x + w - 16, y + 50, Format("%.0f Nm", nm), kBlue, 2);
+    c.Text(kM, x + w - 16, y + 10, Format("%.0f HP", hp), kMain, 2), c.Text(kM, x + w - 16, y + 50, Format("%.0f Nm", nm), kSteel, 2);
     c.Text(kS, x + w - 16, y + 100, held.on ? Format("%.0f rpm", held.rpm) : pulling ? Format("%d rpm", int(frame.rpm / 10) * 10) : PotentialText(), kText, 2);
 }
 
@@ -553,7 +553,7 @@ void DynoVisit::DrawReadings(Canvas& c, int x, int y, int w, int h, const DynoFr
         dyno::LogCell sum;
         for (const auto& cell : drivenLog_->load) sum.Add(cell);
         if (one) sum = logged_[size_t(table)][size_t(cellRow_ * kColumns + cellColumn_)];
-        c.Text(kS, x + 16, y + 8, one ? "Last drive, in this cell" : "Last drive, all of it", kOrange);
+        c.Text(kS, x + 16, y + 8, one ? "Last drive, in this cell" : "Last drive, all of it", kMain);
         const auto line = [&](int i, const char* name, const std::string& value, uint32_t colour) { c.Text(kS, x + 16, y + 40 + i * 32, name, kDim), c.Text(kS, x + w - 18, y + 40 + i * 32, value, colour, 2); };
         if (!sum.frames) { c.Text(kS, x + 16, y + 40, "The engine never ran here.", kDim); return; }
         const double seconds = sum.Seconds();
@@ -629,7 +629,7 @@ void DynoVisit::DrawTable(Canvas& c, const DynoFrame& frame) const {
             const int x = kWinX + 20 + i * (w + gap), y = kY + 160;
             if (e->row == kCams && parts_.camMode == dyno::kCamAngle) c.Text(kS, x + w / 2, y - 32, Format("%d rpm", parts_.ZoneRpm(i)), kDim, 1);
             if (e->row == kGears) c.Text(kS, x + w / 2, y - 32, Format("Gear %d", i + 1), kDim, 1);
-            c.Box(x, y, w, 60, selected ? kOrange : kPanel);
+            c.Box(x, y, w, 60, selected ? kMain : kPanel);
             c.Text(kS, x + w / 2, y + 17, CellText(e->row, e->first + i), selected ? kBack : kText, 1);
         }
         static constexpr const char* kMore[3][4] = {{"Too low: the engine bogs down. Too high: the wheels spin and the clutch wears.", "Start near the revs where the torque comes in, then change it 500 rpm at a time.",
@@ -648,7 +648,7 @@ void DynoVisit::DrawTable(Canvas& c, const DynoFrame& frame) const {
     c.Text(kS, kWinX + 16, kY + 7, std::string(e->name) + ", " + Unit(t, parts_.diesel), kText), c.Text(kS, kWinX + kWinW - 16, kY + 7, Format("%d x %d", kColumns, R), kDim, 2);
     c.Text(kS, kWinX + 66, kY + 40, R == 1 ? "rpm" : ByPedal(t) ? "% rpm" : "mbar", kDim, 2);
     const int r0 = std::min(cellRow_, markRow_), r1 = std::max(cellRow_, markRow_), c0 = std::min(cellColumn_, markColumn_), c1 = std::max(cellColumn_, markColumn_);
-    for (int k = 0; k < kColumns; k++) c.Text(kS, left + k * cw + cw / 2, kY + 40, std::to_string(dyno::ZoneSpeed(parts_, dyno::ColumnZone(k))), k >= c0 && k <= c1 ? kOrange : kDim, 1);
+    for (int k = 0; k < kColumns; k++) c.Text(kS, left + k * cw + cw / 2, kY + 40, std::to_string(dyno::ZoneSpeed(parts_, dyno::ColumnZone(k))), k >= c0 && k <= c1 ? kMain : kDim, 1);
     const auto X = [&](double zone) { return left + (zone + 1.5) * 2 * cw + cw / 2.; };
     const auto Y = [&](double v) {
         if (R == 1) return top + kPitch / 2.;
@@ -669,18 +669,18 @@ void DynoVisit::DrawTable(Canvas& c, const DynoFrame& frame) const {
     }
     const auto troubled = [&](int cell) { return (showDrive_ || frame.reveal >= 1) && std::find(bad.begin(), bad.end(), cell) != bad.end(); };
     for (int r = 0; r < R; r++) {
-        if (R > 1) c.Text(kS, kWinX + 66, top + r * kPitch, std::to_string(rows[size_t(r)] * (ByPedal(t) ? 1 : 10)), r >= r0 && r <= r1 ? kOrange : kDim, 2);
+        if (R > 1) c.Text(kS, kWinX + 66, top + r * kPitch, std::to_string(rows[size_t(r)] * (ByPedal(t) ? 1 : 10)), r >= r0 && r <= r1 ? kMain : kDim, 2);
         for (int k = 0; k < kColumns; k++) {
             const int cell = r * kColumns + k;
             const bool selected = r >= r0 && r <= r1 && k >= c0 && k <= c1;
-            c.Box(left + k * cw, top + r * kPitch, cw - 2, kPitch - 2, troubled(cell) ? kBad : selected ? Mix(kBack, kOrange, .45) : shade(cell));
+            c.Box(left + k * cw, top + r * kPitch, cw - 2, kPitch - 2, troubled(cell) ? kBad : selected ? Mix(kBack, kMain, .45) : shade(cell));
         }
     }
     if (R > 1 && !ByPedal(t)) for (size_t i = 1; i < path.size(); i++) c.Line(path[i - 1][0], path[i - 1][1], path[i][0], path[i][1], Grey(170), 2);
     const auto& base = base_.cells[size_t(t)];
     for (int cell = 0; cell < int(cells.size()); cell++) {
         const int now = cells[size_t(cell)], was = base[size_t(cell)];
-        c.Text(kS, left + cell % kColumns * cw + cw / 2 - 1, top + cell / kColumns * kPitch - 1, CellValue(t, now), troubled(cell) ? kBack : now > was ? kWarn : now < was ? kBlue : kText, 1);
+        c.Text(kS, left + cell % kColumns * cw + cw / 2 - 1, top + cell / kColumns * kPitch - 1, CellValue(t, now), troubled(cell) ? kBack : now > was ? kWarn : now < was ? kSteel : kText, 1);
     }
     if (tutorial_ && !showDrive_ && frame.reveal >= 1) for (int r = 0; r < R; r++) for (int k = 0; k < kColumns; k++) { // which way the cells on the path should go
         if (!OnPath(r, k)) continue;
@@ -688,7 +688,7 @@ void DynoVisit::DrawTable(Canvas& c, const DynoFrame& frame) const {
         const int ax = left + k * cw + 2, ay = top + r * kPitch + 8;
         for (int j = 0; j < 7 && tip.way; j++) { const int half = tip.way > 0 ? j : 6 - j; c.Box(ax + 4 - half * 2 / 3, ay + j, half * 4 / 3 + 1, 1, troubled(r * kColumns + k) ? kBack : tip.way > 0 ? kGood : tip.state == kTrouble ? kBad : kWarn); }
     }
-    c.Frame(left + c0 * cw - 3, top + r0 * kPitch - 3, (c1 - c0 + 1) * cw + 4, (r1 - r0 + 1) * kPitch + 4, kOrange, 3);
+    c.Frame(left + c0 * cw - 3, top + r0 * kPitch - 3, (c1 - c0 + 1) * cw + 4, (r1 - r0 + 1) * kPitch + 4, kMain, 3);
     if (const Held held = Holding(); held.on) { // where the engine is, a ring around the cell the rollers hold
         const double x = X(HeldZone()), y = R == 1 || ByPedal(t) ? top + cellRow_ * kPitch + kPitch / 2. : Y(held.load);
         c.Arc(x, y, 17, 20, -181, 181, kText);

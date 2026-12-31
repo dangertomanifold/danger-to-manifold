@@ -30,6 +30,9 @@
 #include <shellapi.h>
 #endif
 #include "game_window.h"
+#include "page_canvas.h"
+#include "gt2view/movie_view.h"
+#include "game/shell/race_field.h"
 #include "disc_launch.h"
 #include "graphics_options.h"
 #include "game/pc_features.h"
@@ -49,6 +52,9 @@
 #include <iterator>
 #include <sstream>
 #include <map>
+#include <memory>
+#include <functional>
+#include <utility>
 #include <stdexcept>
 #include <tuple>
 
@@ -2027,6 +2033,7 @@ void ShowSettingsMenu(GameWindow& window) {
     window.Input().StopFeedback(); window.ResetPacing();
     std::printf("overlay: closed at field %d\n", window.Field());
 }
+#include "settings_menu.inl"
 }
 
 bool TakeCampaignChangeRequest() { const bool changed = campaignChanged; campaignChanged = false; return changed; }
@@ -2222,6 +2229,8 @@ std::string SelectGameDisc(const std::string& root, const std::string& preferred
 
 void ShowPcOverlay(GameWindow& window, const std::vector<gt2view::DrawItem>& last, size_t scene) {
     pauseStrip.clear();
+    static const bool oldMenu = [] { const char* v = std::getenv("GT2_OLD_F10"); return v && *v == '1'; }();
+    if (!VrMode() && !oldMenu) { ShowGameMenu(window, last, scene); return; }
 #ifndef __EMSCRIPTEN__
     if(scene && scene<=last.size() && (!VrMode() || window.Renderer().StereoReady())) {
         pauseStrip.resize(416*104);

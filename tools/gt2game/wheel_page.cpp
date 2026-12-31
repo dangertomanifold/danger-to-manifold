@@ -42,7 +42,7 @@ void Tile(Canvas& c, int x, int y, bool on) {
             const double u = (i - kTile / 2.0) / 62, v = (j - 62) / 62.0;
             c.Blend(x + i, y + j, Grey(150), .42 * std::exp(-(u * u + v * v) * 1.5));
         }
-    c.Round(x, y, kTile, kTileH, 10, on ? kOrange : Grey(66), on ? 3 : 1.5);
+    c.Round(x, y, kTile, kTileH, 10, on ? kMain : Grey(66), on ? 3 : 1.5);
 }
 
 void Picture(Canvas& c, int x, int y, const std::vector<uint32_t>& px) { // on a tile
@@ -294,10 +294,10 @@ void WheelShop::Shelf(Canvas& c, int first) const {
         const int w = kGridW / kBrowses, x = kGridX + i * w;
         const bool on = i == browse_;
         c.Text(small, x + w / 2, 76, kBrowseNames[i], on ? kText : kDim, 1);
-        c.Box(x, 108, w - 4, on ? 4 : 2, on ? kOrange : kBrown);
+        c.Box(x, 108, w - 4, on ? 4 : 2, on ? kMain : kMainDark);
     }
     const std::string title = CurrentGroup().name, count = Format("%d", CurrentGroup().wheels);
-    c.Text(medium, kGridX + 4, 115, "<", kOrange), c.Text(medium, kGridX + kGridW - 4, 115, ">", kOrange, 2);
+    c.Text(medium, kGridX + 4, 115, "<", kMain), c.Text(medium, kGridX + kGridW - 4, 115, ">", kMain, 2);
     const int titleW = Canvas::Width(medium, title), all = titleW + 14 + Canvas::Width(small, count), titleX = kGridX + (kGridW - all) / 2;
     c.Text(medium, titleX, 115, title, kText), c.Text(small, titleX + titleW + 14, 115 + medium.height - small.height - 4, count, kDim);
 
@@ -330,7 +330,7 @@ void WheelShop::Colours(Canvas& c, int first) const {
         const int w = kGridW / 2, x = kGridX + i * w;
         const bool on = i == int(matte_);
         c.Text(small, x + w / 2, 76, i ? "Matte" : "Gloss", on ? kText : kDim, 1);
-        c.Box(x, 108, w - 4, on ? 4 : 2, on ? kOrange : kBrown);
+        c.Box(x, 108, w - 4, on ? 4 : 2, on ? kMain : kMainDark);
     }
     c.Text(medium, kGridX + kGridW / 2, 115, "Paint", kText, 1);
     const uint32_t onCar = SameWheels() ? rims::PaintOf(career::GarageCarAt(garage_, slot_).config.word00) : ~0u;
@@ -362,12 +362,12 @@ std::vector<uint32_t> WheelShop::Draw(bool close) const {
     else Shelf(c, first);
     if (rows > kGridRows) {
         const int height = kCellH * kGridRows - 5, bar = std::max(24, height * kGridRows / rows), x = kGridX + kColumns * kCellW + 2;
-        c.Box(x, kGridTop, 4, height, kBrown), c.Box(x, kGridTop + (height - bar) * first / (rows - kGridRows), 4, bar, kOrange);
+        c.Box(x, kGridTop, 4, height, kMainDark), c.Box(x, kGridTop + (height - bar) * first / (rows - kGridRows), 4, bar, kMain);
     }
 
     // ---- the car on its stand, the wheel, its sizes
     Stage(c);
-    c.Frame(kStageX, kStageY, kStageW, kStageH, kBrown, 2);
+    c.Frame(kStageX, kStageY, kStageW, kStageH, kMainDark, 2);
     int y = kStageBottom + 8;
     const auto cost = [&] { return Price() ? Thousands(Price()) : std::string("Free"); };
     const std::string name = chosen == kStock ? "Stock wheels" : chosen == kKept ? "Your present wheels" : list_[size_t(chosen)].name;
@@ -381,7 +381,7 @@ std::vector<uint32_t> WheelShop::Draw(bool close) const {
         for (int i = 0; i < sizes; i++) {
             const int inch = smallest_ + i, x = kLeft + i * pitch;
             const bool on = inch == inches_;
-            c.Round(x, y, pitch - 6, 36, 8, on ? kOrange : Grey(34)), c.Round(x, y, pitch - 6, 36, 8, on ? kOrange : inch == stockInches_ ? Grey(150) : Grey(66), 2);
+            c.Round(x, y, pitch - 6, 36, 8, on ? kMain : Grey(34)), c.Round(x, y, pitch - 6, 36, 8, on ? kMain : inch == stockInches_ ? Grey(150) : Grey(66), 2);
             if (on) c.Letters(small, x + (pitch - 6 - Canvas::Width(small, Format("%d in", inch))) / 2, y + 3, Format("%d in", inch), Grey(12));
             else c.Text(small, x + (pitch - 6) / 2, y + 3, pitch < 66 ? Format("%d", inch) : Format("%d in", inch), Grey(190), 1);
         }
@@ -393,7 +393,7 @@ std::vector<uint32_t> WheelShop::Draw(bool close) const {
     const bool fitted = Fitted();
     Buy(c, kLeft + 384, kLeft + kLeftW, y + 34, fitted ? "On the car" : cost(), fitted ? kGood : Price() <= garage_.money ? kText : kBad, fitted ? "OK" : !Price() ? "FIT" : "BUY");
 
-    if (!message_.empty()) c.Text(small, kGridX, kMessageY, message_, bad_ ? kBad : asked_ ? kOrange : kGood);
+    if (!message_.empty()) c.Text(small, kGridX, kMessageY, message_, bad_ ? kBad : asked_ ? kMain : kGood);
     const std::string view = std::string("{View}") + (close ? "whole car" : "close-up");
     if (painting_) Footer(c, "{D}colour     {Y}gloss / matte     " + view + "     {A}buy     {X}leave");
     else Footer(c, "{D}wheel    {LB}{RB} group    {Y}sort by    {LT}{RT} size    " + view + "    {A}buy    {X}leave");

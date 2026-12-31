@@ -276,14 +276,14 @@ void Glass(Canvas& c, int x, int y, int w, int h, double r, bool lit) {
         for (int i = -glow; i < w + glow; i++) {
             const double in = inside(i + .5, j + .5);
             if (in < -.5) {
-                if (lit) c.Blend(x + i, y + j, kOrange, .4 * std::pow(std::clamp(1 + in / glow, 0.0, 1.0), 2));
+                if (lit) c.Blend(x + i, y + j, kMain, .4 * std::pow(std::clamp(1 + in / glow, 0.0, 1.0), 2));
                 continue;
             }
             const uint32_t body = Mix(Grey(lit ? 86 : 62), Grey(lit ? 50 : 34), double(j) / h);
             const double cover = std::clamp(in + .5, 0.0, 1.0);
-            c.Blend(x + i, y + j, lit ? Mix(body, Rgb(150, 74, 0), .75 * std::pow(1 - double(std::clamp(i, 0, w)) / w, 1.5)) : body, .86 * cover);
+            c.Blend(x + i, y + j, lit ? Mix(body, Rgb(24, 66, 130), .75 * std::pow(1 - double(std::clamp(i, 0, w)) / w, 1.5)) : body, .86 * cover);
             const double edge = lit ? 2.5 : 1.2; // the line along the edge
-            c.Blend(x + i, y + j, lit ? kOrange : Grey(112), (lit ? 1 : .55) * cover * std::clamp(edge + .5 - in, 0.0, 1.0));
+            c.Blend(x + i, y + j, lit ? kMain : Grey(112), (lit ? 1 : .55) * cover * std::clamp(edge + .5 - in, 0.0, 1.0));
         }
 }
 
@@ -307,7 +307,7 @@ void Framed(Canvas& c, const PartPicture& p, int x, int y, int w, int h) {
             const double dx = std::max({r - (i + .5), i + .5 - (w - r), 0.0}), dy = std::max({r - (j + .5), j + .5 - (h - r), 0.0});
             if (dx > 0 && dy > 0) c.Blend(x + i, y + j, under[size_t(j) * size_t(w) + size_t(i)], std::clamp(std::hypot(dx, dy) - r + .5, 0.0, 1.0));
         }
-    c.Round(x, y, w, h, r, kOrange, 3);
+    c.Round(x, y, w, h, r, kMain, 3);
 }
 } // namespace
 
@@ -756,8 +756,8 @@ void PartsShop::DrawFigures(Canvas& c, const Part& part, int x, int y0, int widt
     if (IsFlagPart(part.kind) || IsWidth(part.kind)) return;
     const auto &small = font::kSmall, &medium = font::kMedium;
     const auto arrow = [&](int at, int middle, int length, int head) {
-        c.Line(at, middle, at + length, middle, kOrange, head / 3.0);
-        c.Line(at + length - head, middle - head, at + length, middle, kOrange, head / 3.0), c.Line(at + length - head, middle + head, at + length, middle, kOrange, head / 3.0);
+        c.Line(at, middle, at + length, middle, kMain, head / 3.0);
+        c.Line(at + length - head, middle - head, at + length, middle, kMain, head / 3.0), c.Line(at + length - head, middle + head, at + length, middle, kMain, head / 3.0);
         return at + length;
     };
     if (part.gain && !GainText(part).first.empty()) {
@@ -808,7 +808,7 @@ void PartsShop::DrawGrip(Canvas& c, const Part& part, const GripFigures& now, co
         const bool better = b >= 0 && (a < 0 || (b > a) == more);
         c.Text(small, x + width, at, to, better ? kGood : kWarn, 2);
         const int tip = x + width - 112, middle = at + small.height / 2 + 1;
-        c.Line(tip - 18, middle, tip, middle, kOrange, 5 / 3.0), c.Line(tip - 5, middle - 5, tip, middle, kOrange, 5 / 3.0), c.Line(tip - 5, middle + 5, tip, middle, kOrange, 5 / 3.0);
+        c.Line(tip - 18, middle, tip, middle, kMain, 5 / 3.0), c.Line(tip - 5, middle - 5, tip, middle, kMain, 5 / 3.0), c.Line(tip - 5, middle + 5, tip, middle, kMain, 5 / 3.0);
         c.Text(small, tip - 28, at, from, kText, 2);
     };
     for (int i = 0; i < 2; i++) line(Format("Cornering at %d km/h", GripFigures::kSpeeds[i]), now.corner[i], after.corner[i], "%.2f g", i ? .03 : .012, true);
@@ -819,9 +819,9 @@ void PartsShop::DrawGrip(Canvas& c, const Part& part, const GripFigures& now, co
 
 namespace {
 void Chooser(Canvas& c, int right, int y, const std::string& value, bool less, bool more) { // < 205/55 R16 >
-    c.Text(font::kSmall, right, y, ">", more ? kOrange : Grey(60), 2);
+    c.Text(font::kSmall, right, y, ">", more ? kMain : Grey(60), 2);
     c.Text(font::kSmall, right - 80, y, value, kText, 1);
-    c.Text(font::kSmall, right - 160, y, "<", less ? kOrange : Grey(60));
+    c.Text(font::kSmall, right - 160, y, "<", less ? kMain : Grey(60));
 }
 } // namespace
 
@@ -844,7 +844,7 @@ std::vector<uint32_t> PartsShop::DrawAll() {
         const Group& g = groups_[i];
         const bool on = int(i) == group_;
         const int y = kTop + int(i) * step;
-        c.Box(40, y, kGroupW, step - 3, on ? kOrange : kPanel);
+        c.Box(40, y, kGroupW, step - 3, on ? kMain : kPanel);
         c.Text(small, 50, y + (step - 3 - small.height) / 2, g.name, on ? Grey(8) : Grey(205));
         int fitted = 0;
         for (const Part& p : g.parts) fitted += p.fitted;
@@ -864,7 +864,7 @@ std::vector<uint32_t> PartsShop::DrawAll() {
         const auto& f = !tight && Canvas::Width(medium, p.text->name) <= kListW - 32 ? medium : small;
         c.Text(f, kListX + 16, y + (tight ? 15 : (row - 8) / 4 + 7) - f.height / 2, p.text->name, kText);
         const int below = y + row - (tight ? 37 : 40);
-        c.Text(small, kListX + 16, below, p.fitted ? OnTheCar(p) : p.owned ? "In your garage" : IsWidth(p.kind) && !p.price ? "Free" : "$" + Thousands(p.price), p.fitted ? kGood : p.owned ? kBlue : p.price <= garage_.money ? kDim : kBad);
+        c.Text(small, kListX + 16, below, p.fitted ? OnTheCar(p) : p.owned ? "In your garage" : IsWidth(p.kind) && !p.price ? "Free" : "$" + Thousands(p.price), p.fitted ? kGood : p.owned ? kSteel : p.price <= garage_.money ? kDim : kBad);
         if (IsWidth(p.kind)) Chooser(c, kListX + kListW - 16, below, SizeText(AxleOf(p.kind), p.size), p.size > tyres::kNarrowest, p.size < tyres::kWidest);
         if (const auto [gain, good] = GainText(p); !gain.empty()) c.Text(small, kListX + kListW - 16, below, gain, good ? kGood : kWarn, 2);
     }
@@ -878,7 +878,7 @@ std::vector<uint32_t> PartsShop::DrawAll() {
     Wrapped(c, small, kPictureX, kTop + kPictureH + 8, kPictureW, Described(part), kText);
     DrawFigures(c, part, kPictureX, grip ? 384 : 519, kPictureW);
     if (grip) DrawGrip(c, part, now, after, kPictureX, 442, kPictureW);
-    if (!message_.empty()) Wrapped(c, small, kListX, 600, kListW, message_, bad_ ? kBad : asked_ ? kOrange : kGood);
+    if (!message_.empty()) Wrapped(c, small, kListX, 600, kListW, message_, bad_ ? kBad : asked_ ? kMain : kGood);
     else if (const std::string hint = FuelHint(part); !hint.empty()) Wrapped(c, small, kListX, 600, kListW, hint, kWarn);
     if (!part.fitted || part.worn >= kUsedTyre) Buy(c, kPictureX, kPictureX + kPictureW, 612, part.owned && !part.fitted ? "In your garage" : IsWidth(part.kind) && !part.price ? "Free" : Thousands(part.price), (part.owned && !part.fitted) || part.price <= garage_.money ? kText : kBad, part.owned && !part.fitted ? "FIT" : "BUY");
     Footer(c, std::string("{LB}{RB} group     {U}part     ") + (IsWidth(part.kind) ? "{S}size     " : "") + (part.fitted ? IsFlagPart(part.kind) || IsFuel(part.kind) ? "{A}take off     " : part.worn >= kUsedTyre ? "{A}new set     " : "" : part.owned ? "{A}fit     " : "{A}buy and fit     ") + "{X}leave");
@@ -905,7 +905,7 @@ std::vector<uint32_t> PartsShop::Draw() {
         if (p.fitted) c.Arc(kListX + kListW - 24, y + 25, 0, 6, -181, 181, kGood); // on the car
         const auto& f = Canvas::Width(font::kMedium, p.text->name) <= kListW - 32 ? font::kMedium : font::kSmall;
         c.Text(f, kListX + 16, y + 25 - f.height / 2, p.text->name, kText);
-        c.Text(font::kSmall, kListX + 16, y + 44, p.fitted ? OnTheCar(p) : p.owned ? "In your garage" : IsWidth(p.kind) && !p.price ? "Free" : "$" + Thousands(p.price), p.fitted ? kGood : p.owned ? kBlue : kDim);
+        c.Text(font::kSmall, kListX + 16, y + 44, p.fitted ? OnTheCar(p) : p.owned ? "In your garage" : IsWidth(p.kind) && !p.price ? "Free" : "$" + Thousands(p.price), p.fitted ? kGood : p.owned ? kSteel : kDim);
         if (IsWidth(p.kind)) Chooser(c, kListX + kListW - 16, y + 44, SizeText(AxleOf(p.kind), p.size), p.size > tyres::kNarrowest, p.size < tyres::kWidest);
         if (const auto [gain, good] = GainText(p); !gain.empty()) c.Text(font::kSmall, kListX + kListW - 16, y + 44, gain, good ? kGood : kWarn, 2);
     }
@@ -922,7 +922,7 @@ std::vector<uint32_t> PartsShop::Draw() {
     Wrapped(c, font::kSmall, kPictureX, kTop + kPictureH + 8, kPictureW, Described(part), kText);
     DrawFigures(c, part, kPictureX, grip ? 384 : 519, kPictureW);
     if (grip) DrawGrip(c, part, now, after, kPictureX, 442, kPictureW);
-    if (!message_.empty()) Wrapped(c, font::kSmall, kListX, 600, kListW, message_, bad_ ? kBad : asked_ ? kOrange : kGood);
+    if (!message_.empty()) Wrapped(c, font::kSmall, kListX, 600, kListW, message_, bad_ ? kBad : asked_ ? kMain : kGood);
     else if (const std::string hint = FuelHint(part); !hint.empty()) Wrapped(c, font::kSmall, kListX, 600, kListW, hint, kWarn);
     if (!part.fitted || part.worn >= kUsedTyre) Buy(c, kPictureX, kPictureX + kPictureW, 612, part.owned && !part.fitted ? "In your garage" : IsWidth(part.kind) && !part.price ? "Free" : Thousands(part.price), (part.owned && !part.fitted) || part.price <= garage_.money ? kText : kBad, part.owned && !part.fitted ? "FIT" : "BUY");
     if (IsWidth(part.kind)) Footer(c, part.fitted ? "{U}choose     {S}size     {X}leave" : "{U}choose     {S}size     {A}buy and fit     {X}leave");

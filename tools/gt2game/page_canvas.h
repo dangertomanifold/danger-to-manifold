@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "dyno_font.h"
+#include "gt2formats/ui_colours.h"
 
 namespace gt2game {
 namespace page {
@@ -22,9 +23,10 @@ inline bool sonyPad = false; // whose symbols the button hints show (GameWindow 
 
 constexpr uint32_t Rgb(int r, int g, int b) { return uint32_t(r) | uint32_t(g) << 8 | uint32_t(b) << 16 | 0xFF000000u; }
 constexpr uint32_t Grey(int v) { return Rgb(v, v, v); }
-// The colours of the game's own menus: black, grey bars, orange signs, a red tag.
-constexpr uint32_t kBack = Grey(0), kPanel = Grey(46), kCell = Grey(74), kLine = Grey(62), kText = Grey(222), kDim = Grey(158),
-                   kOrange = Rgb(242, 146, 0), kBrown = Rgb(112, 68, 0), kTag = Rgb(226, 66, 4), kBlue = Rgb(110, 178, 255), kGood = Rgb(120, 214, 120),
+// The mod's colours (ui_colours.h): blue signs on near black, a red tag, steel for the second line of a graph.
+constexpr uint32_t kBack = gt2::ui::Abgr(gt2::ui::kBack), kPanel = Grey(46), kCell = Grey(74), kLine = Grey(62), kText = Grey(222), kDim = Grey(158),
+                   kMain = gt2::ui::Abgr(gt2::ui::kMain), kMainDark = gt2::ui::Abgr(gt2::ui::kMainDark), kMainDeep = gt2::ui::Abgr(gt2::ui::kMainDeep),
+                   kTag = gt2::ui::Abgr(gt2::ui::kKey), kSteel = Rgb(196, 206, 224), kGood = Rgb(120, 214, 120),
                    kWarn = Rgb(255, 208, 60), kBad = Rgb(255, 84, 66);
 
 inline uint32_t Mix(uint32_t a, uint32_t b, double t) {
@@ -223,22 +225,22 @@ inline void Cursor(Canvas& c, int x, int y) {
             }
     };
     fill(4, 4, Grey(0));
-    for (int d = 0; d < 4; d++) fill(d % 2 * 2 - 1, d / 2 * 2 - 1, Rgb(92, 84, 0));
-    fill(0, 0, Rgb(250, 242, 40));
+    for (int d = 0; d < 4; d++) fill(d % 2 * 2 - 1, d / 2 * 2 - 1, Rgb(20, 24, 36));
+    fill(0, 0, Rgb(250, 250, 252));
 }
 
 // One bar of a list, as the licence tests stand; the chosen one is lit and framed.
 inline void Row(Canvas& c, int x, int y, int w, int h, bool on, bool wide = true) {
     c.Box(x, y, w, h, on ? kCell : kPanel);
-    if (on) c.Frame(x, y, w, h, kOrange, 2);
+    if (on) c.Frame(x, y, w, h, kMain, 2);
     if (on && wide) c.cursor[0] = x + w - 8, c.cursor[1] = y + h / 2;
 }
 // A field for figures and text: black inside a dim orange line, as the shops' stages.
-inline void Panel(Canvas& c, int x, int y, int w, int h, bool lit = false) { c.Round(x, y, w, h, 14, kBack), c.Round(x, y, w, h, 14, lit ? kOrange : kBrown, 3); }
+inline void Panel(Canvas& c, int x, int y, int w, int h, bool lit = false) { c.Round(x, y, w, h, 14, kBack), c.Round(x, y, w, h, 14, lit ? kMain : kMainDark, 3); }
 
 // A button of the shops: a ring line around the word, lit when chosen.
 inline void Pill(Canvas& c, int x, int y, int w, int h, std::string_view text, bool on, bool off = false) {
-    c.Round(x, y, w, h, h / 2.0, on ? Rgb(60, 36, 0) : kBack), c.Round(x, y, w, h, h / 2.0, on ? kOrange : kBrown, 3);
+    c.Round(x, y, w, h, h / 2.0, on ? Rgb(14, 32, 60) : kBack), c.Round(x, y, w, h, h / 2.0, on ? kMain : kMainDark, 3);
     c.Text(font::kSmall, x + w / 2, y + (h - font::kSmall.height) / 2, text, off ? Grey(96) : on ? kText : Grey(190), 1);
     if (on) c.cursor[0] = x + w - 26, c.cursor[1] = y + h / 2;
 }
@@ -246,7 +248,7 @@ inline void Pill(Canvas& c, int x, int y, int w, int h, std::string_view text, b
 inline int Money(Canvas& c, int right, int y, int money) { // the coin and the credits
     const std::string s = Thousands(money);
     const int x = right - Canvas::Width(font::kMedium, s) - 48;
-    c.Arc(x + 20, y + 20, 0, 19, -181, 181, kOrange), c.Picture(font::kCoin, x, y - 1, Grey(16));
+    c.Arc(x + 20, y + 20, 0, 19, -181, 181, kMain), c.Picture(font::kCoin, x, y - 1, Grey(16));
     c.Text(font::kMedium, right, y + 1, s, kText, 2);
     return x;
 }
@@ -256,7 +258,7 @@ inline void Header(Canvas& c, std::string_view title, std::string_view sub, int 
     c.money = money;
     const int w = std::max(200, Canvas::Width(font::kLarge, title) + 40);
     c.Text(font::kLarge, 40, 2, title, Grey(206));
-    c.Line(0, 62, 40 + w, 62, kOrange, 3), c.Line(40 + w, 62, 40 + w - 22, 40, kOrange, 3);
+    c.Line(0, 62, 40 + w, 62, kMain, 3), c.Line(40 + w, 62, 40 + w - 22, 40, kMain, 3);
     const std::string name = Capitals(title);
     const int red = Canvas::W - Canvas::Width(font::kSmall, name) - 84;
     if (!sub.empty()) {
@@ -272,10 +274,10 @@ inline void Footer(Canvas& c, std::string hints) {
     const int room = (c.money >= 0 ? 1156 - Canvas::Width(font::kMedium, Thousands(c.money)) - 48 : Canvas::W - 40) - 116 - 16;
     for (int gap = 5; gap > 2 && Canvas::Width(font::kSmall, hints) > room; gap--) // closer together when the credits need the room
         for (size_t at = 0; (at = hints.find(std::string(size_t(gap), ' '), at)) != hints.npos; at += size_t(gap) - 1) hints.erase(at, 1);
-    c.Round(-30, 667, 128, 46, 23, kOrange), c.Picture(font::kLeave, 8, 668, Grey(16));
+    c.Round(-30, 667, 128, 46, 23, kMain), c.Picture(font::kLeave, 8, 668, Grey(16));
     c.Text(font::kSmall, 116, 677, hints, kDim);
     if (c.money >= 0) {
-        c.Round(1170, 667, 76, 44, 20, kOrange), c.Picture(font::kCar, 1173, 673, Grey(16));
+        c.Round(1170, 667, 76, 44, 20, kMain), c.Picture(font::kCar, 1173, 673, Grey(16));
         Money(c, 1156, 669, c.money);
     }
     if (c.cursor[0] >= 0) Cursor(c, c.cursor[0], c.cursor[1]);
@@ -284,11 +286,11 @@ inline void Footer(Canvas& c, std::string hints) {
 // The price over its line that runs into the ring of the button, right edge at `right`.
 inline void Buy(Canvas& c, int x, int right, int y, std::string_view price, uint32_t colour, std::string_view word = "BUY") {
     const int cx = right - 38, cy = y;
-    c.Arc(cx, cy, 31, 38, -181, 181, kOrange);
+    c.Arc(cx, cy, 31, 38, -181, 181, kMain);
     c.Box(cx + 8, cy - 18, 34, 36, kBack); // the ring is open where the word leaves it
     c.Text(font::kMedium, cx + 2, cy - 19, word, kText, 1);
-    c.Line(x, cy + 30, cx - 58, cy + 30, kOrange, 3), c.Line(cx - 58, cy + 30, cx - 34, cy + 12, kOrange, 3), c.Line(x, cy + 30, x, cy - 2, kOrange, 3);
-    c.Arc(x + 26, cy + 8, 0, 15, -181, 181, kOrange), c.Text(font::kSmall, x + 26, cy - 5, "$", Grey(16), 1);
+    c.Line(x, cy + 30, cx - 58, cy + 30, kMain, 3), c.Line(cx - 58, cy + 30, cx - 34, cy + 12, kMain, 3), c.Line(x, cy + 30, x, cy - 2, kMain, 3);
+    c.Arc(x + 26, cy + 8, 0, 15, -181, 181, kMain), c.Text(font::kSmall, x + 26, cy - 5, "$", Grey(16), 1);
     c.Text(font::kMedium, cx - 66, cy - 12, price, colour, 2);
 }
 

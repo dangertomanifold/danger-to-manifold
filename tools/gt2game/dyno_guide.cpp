@@ -470,7 +470,7 @@ void DynoVisit::DrawCellCoach(Canvas& c, int x, int y, int w, int h) const { // 
     const auto tip = TipOf(cellRow_, cellColumn_);
     const bool pedal = t == dyno::kBoostTable || t == dyno::kFuelTable, changed = Changed();
     int ty = y + 8;
-    c.Text(f, tx, ty, "This cell", kOrange), ty += 28;
+    c.Text(f, tx, ty, "This cell", kMain), ty += 28;
     const int rpm = dyno::ZoneSpeed(parts_, dyno::ColumnZone(cellColumn_));
     c.Text(f, tx, ty, rows.size() == 1 ? Phrase("%d rpm", rpm) : Phrase(pedal ? "%d rpm, pedal %d%%" : "%d rpm, %d mbar", rpm, rows[size_t(cellRow_)] * (pedal ? 1 : 10)), kText), ty += 28;
     if (!tip.path) ty = Wrapped(c, tx, ty, tw, "Flat out the engine never comes here. It only counts at part throttle.", kDim);
@@ -483,7 +483,7 @@ void DynoVisit::DrawCellCoach(Canvas& c, int x, int y, int w, int h) const { // 
         ty = Wrapped(c, tx, ty, tw, effect, kDim);
     }
     ty += 6, c.Box(x + 14, ty, w - 28, 1, kLine), ty += 6;
-    c.Text(f, tx, ty, "The table", kOrange), ty += 28;
+    c.Text(f, tx, ty, "The table", kMain), ty += 28;
     ty = Wrapped(c, tx, ty, tw, rows.size() == 1 ? "One number for each engine speed." : pedal ? "Across: engine speed. Down: the pedal, flat out is the top row." : parts_.Turbo() ? "Across: engine speed. Down: load. 1000 mbar is no boost, 2000 is 1 bar." : "Across: engine speed. Down: load. 1000 mbar is flat out.", kText);
     ty = Wrapped(c, tx, ty, tw, showDrive_ ? "Lighter cells: where you drove." : "Lighter cells: where the engine ran in the pull. Change those.", kText) + 2;
     const auto arrow = [&](int ax, int ay, bool up, uint32_t colour) { for (int k = 0; k < 8; k++) c.Box(ax + 6 - (up ? k : 7 - k) * 6 / 7, ay + k, (up ? k : 7 - k) * 12 / 7 + 1, 1, colour); };
@@ -497,7 +497,7 @@ void DynoVisit::DrawCellCoach(Canvas& c, int x, int y, int w, int h) const { // 
     const int need = Rows(tw, todo) * 26 + 40;
     ty = std::max(ty + 4, y + h - need);
     c.Box(x + 14, ty, w - 28, 1, kLine), ty += 6;
-    c.Text(f, tx, ty, "Next", kOrange), ty += 28;
+    c.Text(f, tx, ty, "Next", kMain), ty += 28;
     Wrapped(c, tx, ty, tw, todo, changed ? kWarn : kText, std::max(1, (y + h - 4 - ty) / 26));
 }
 

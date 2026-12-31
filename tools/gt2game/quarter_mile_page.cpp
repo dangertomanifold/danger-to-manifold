@@ -19,7 +19,7 @@ std::vector<uint32_t> DrawSlip(const Slip& slip) {
     Panel(c, kLeft, kTop, kW, kHigh);
     constexpr int kMiddle = kLeft + kW / 2;
     c.Text(small, kMiddle, kTop + 18, Format("402 m with %d HP and ", slip.power) + Thousands(slip.kg) + " kg", kDim, 1);
-    c.Text(large, kMiddle, kTop + 54, seconds(run.Time(), 3), kOrange, 1);
+    c.Text(large, kMiddle, kTop + 54, seconds(run.Time(), 3), kMain, 1);
     c.Text(medium, kMiddle, kTop + 132, Format("%.1f km/h", run.Speed()), kText, 1);
     const bool red = slip.reaction < 0;
     const Slip::Old *best = nullptr, *last = nullptr; // of the same driver
@@ -52,9 +52,9 @@ std::vector<uint32_t> DrawSlip(const Slip& slip) {
         const bool last = i + 1 == kMarks.size();
         y += 42;
         c.Box(kRight + 24, y - 7, kW - 48, 1, kLine);
-        c.Text(small, kRight + 30, y, kNames[i], last ? kOrange : kText), c.Text(small, kRight + 220, y, Format("%.0f m", kMarks[i]), kDim, 2);
-        c.Text(small, kRight + 350, y, seconds(run.ms[i], 3), last ? kOrange : kText, 2);
-        c.Text(small, kRight + kW - 30, y, Format("%.1f km/h", run.kmh[i]), last ? kOrange : kText, 2);
+        c.Text(small, kRight + 30, y, kNames[i], last ? kMain : kText), c.Text(small, kRight + 220, y, Format("%.0f m", kMarks[i]), kDim, 2);
+        c.Text(small, kRight + 350, y, seconds(run.ms[i], 3), last ? kMain : kText, 2);
+        c.Text(small, kRight + kW - 30, y, Format("%.1f km/h", run.kmh[i]), last ? kMain : kText, 2);
     }
     y += 42;
     c.Box(kRight + 24, y - 7, kW - 48, 1, kLine);
@@ -107,12 +107,12 @@ std::vector<uint32_t> DrawBoard(const Slip& slip, int first) {
         const auto& p = slip.board[size_t(i)];
         const bool now = i == slip.place;
         c.Box(kX + 20, y - 3, kW - 40, 1, kLine);
-        if (now) c.Box(kX + 14, y + 1, kW - 28, kRowH - 6, kOrange);
+        if (now) c.Box(kX + 14, y + 1, kW - 28, kRowH - 6, kMain);
         const uint32_t ink = now ? kBack : kText, dim = now ? Grey(40) : kDim;
         std::string car = p.car;
         while (!car.empty() && Canvas::Width(small, car) > 385) car.pop_back();
         const int ty = y + 6;
-        c.Text(small, kPlace, ty, Format("%d", i + 1), now ? kBack : i < 3 ? kOrange : kDim, 2);
+        c.Text(small, kPlace, ty, Format("%d", i + 1), now ? kBack : i < 3 ? kMain : kDim, 2);
         c.Text(small, kCar, ty, car, ink), c.Text(small, kWho, ty, NameOf(p.who), dim), c.Text(small, kPower, ty, Format("%d HP", p.power), dim, 2);
         c.Text(small, kTo100, ty, p.to100 > 0 ? Format("%.2f s", p.to100 / 1000.0) : "-", dim, 2);
         c.Text(small, kSpeed, ty, Format("%.1f km/h", p.kmh), dim, 2), c.Text(small, kDay, ty, Format("%u", p.day), dim, 2);
@@ -120,7 +120,7 @@ std::vector<uint32_t> DrawBoard(const Slip& slip, int first) {
     }
     if (count > kBoardRows) { // where in the list we are
         const int high = kBoardRows * kRowH - 8, bar = std::max(24, high * kBoardRows / count);
-        c.Box(kX + kW - 14, kTop + 46 + (high - bar) * first / std::max(1, count - kBoardRows), 5, bar, kOrange);
+        c.Box(kX + kW - 14, kTop + 46 + (high - bar) * first / std::max(1, count - kBoardRows), 5, bar, kMain);
     }
     Footer(c, count > kBoardRows ? "{U}scroll     {LB}{RB}page     {X}back" : "{X}back");
     return std::move(c.px);
@@ -145,7 +145,7 @@ std::vector<uint32_t> DrawRivals(const Field& field, const Choice& choice) {
         const Rival& r = rivals[size_t(i)];
         const bool now = i == chosen;
         c.Box(kX + 20, y - 3, kW - 40, 1, kLine);
-        if (now) c.Box(kX + 14, y + 1, kW - 28, kRowH - 6, kOrange);
+        if (now) c.Box(kX + 14, y + 1, kW - 28, kRowH - 6, kMain);
         const uint32_t ink = now ? kBack : kText, dim = now ? Grey(40) : kDim;
         std::string car = r.car;
         while (!car.empty() && Canvas::Width(small, car) > 570) car.pop_back();
@@ -157,7 +157,7 @@ std::vector<uint32_t> DrawRivals(const Field& field, const Choice& choice) {
     }
     if (count > kRivalRows) {
         const int high = kRivalRows * kRowH - 8, bar = std::max(24, high * kRivalRows / count);
-        c.Box(kX + kW - 14, kTop + 46 + (high - bar) * first / std::max(1, count - kRivalRows), 5, bar, kOrange);
+        c.Box(kX + kW - 14, kTop + 46 + (high - bar) * first / std::max(1, count - kRivalRows), 5, bar, kMain);
     }
     // Who drives.
     const Who who = choice.Drives();
@@ -166,7 +166,7 @@ std::vector<uint32_t> DrawRivals(const Field& field, const Choice& choice) {
     int x = kX + 330;
     for (const auto& w : kWheel) {
         const bool on = w.who == who;
-        c.Box(x, 536, 210, 38, on ? kOrange : Grey(38));
+        c.Box(x, 536, 210, 38, on ? kMain : Grey(38));
         c.Text(small, x + 105, 543, w.name, on ? kBack : kDim, 1);
         x += 222;
     }
@@ -208,13 +208,13 @@ std::vector<uint32_t> DrawDuelSlip(const DuelSlip& slip) {
         return s;
     };
     int y = 250;
-    c.Text(small, kYou, y, name(slip.cars[0]), kOrange, 2), c.Text(small, kOther, y, name(slip.cars[1]), kText, 2);
+    c.Text(small, kYou, y, name(slip.cars[0]), kMain, 2), c.Text(small, kOther, y, name(slip.cars[1]), kText, 2);
     y += 32;
     for (int car = 0; car < 2; car++) c.Text(small, car ? kOther : kYou, y, Format("%d HP, ", slip.power[car]) + Thousands(slip.kg[car]) + " kg", kDim, 2);
     const auto line = [&](const std::string& what, const std::string& you, const std::string& other, int better, bool strong = false) { // better: 0 you, 1 the rival
         y += 33;
         c.Box(kX + 24, y - 4, kW - 48, 1, kLine);
-        c.Text(small, kX + 30, y, what, strong ? kOrange : kText);
+        c.Text(small, kX + 30, y, what, strong ? kMain : kText);
         c.Text(small, kYou, y, you, better == 0 ? kGood : kText, 2), c.Text(small, kOther, y, other, better == 1 ? kGood : kText, 2);
     };
     const auto less = [](int32_t a, int32_t b) { return a < b ? 0 : a > b ? 1 : -1; };

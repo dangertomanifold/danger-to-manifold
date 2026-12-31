@@ -88,7 +88,9 @@ CarInfoDirectory::CarInfoDirectory(std::vector<uint8_t> data) {
 }
 
 CarInfoDirectory CarInfoDirectory::Load(const GtfsVolume& vol, const std::string& path) {
-    return CarInfoDirectory(vol.Read(path.empty() ? RegionalDataPath(vol, ".carinfoa", ".carinfoe") : path));
+    CarInfoDirectory cars(vol.Read(path.empty() ? RegionalDataPath(vol, ".carinfoa", ".carinfoe") : path));
+    SetGt4CarsPresent(cars.FindBase(PackCarId("z0082")) != nullptr); // ours: the Supra RZ stands for all of GT4's cars
+    return cars;
 }
 
 const CarInfoRecord& CarInfoDirectory::At(size_t index) const {

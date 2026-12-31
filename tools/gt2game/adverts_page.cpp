@@ -314,8 +314,8 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
     const int mine = int(career::WantedOn(day_).size());
     Header(c, "USED CARS", answers ? Format(answers == 1 ? "%d answer to your WANTED advert" : "%d answers to your WANTED adverts", answers) : mine ? std::string("Your WANTED advert is in the paper") : Format("%d private adverts, new ones every day", int(adverts_.size())), garage_.money);
     constexpr int kX = 40, kW = 740, kBar = 74, kTop = 110, kRow = 64, kSideX = Showroom::kCarX, kSideW = Showroom::kCarW;
-    c.Text(small, kX + 4, kBar, "{LB}{RB}" + makes_[size_t(make_)], make_ ? kOrange : kText);
-    c.Text(small, kX + 246, kBar, std::string("{View}") + kShowNames[show_], show_ ? kOrange : kText);
+    c.Text(small, kX + 4, kBar, "{LB}{RB}" + makes_[size_t(make_)], make_ ? kMain : kText);
+    c.Text(small, kX + 246, kBar, std::string("{View}") + kShowNames[show_], show_ ? kMain : kText);
     c.Text(small, kX + 484, kBar, std::string("{Start}") + kSortNames[sort_], kText);
     c.Text(small, kX + kW - 14, kBar, list_.empty() ? "0" : Format("%d of %d", selected_ + 1, int(list_.size())), kDim, 2);
     const int first = First();
@@ -326,27 +326,27 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
         Row(c, kX, y, kW - 10, kRow - 6, on);
         const int right = kX + kW - 24;
         c.Text(small, kX + 14, y + 4, Fit(small, a.name, a.since ? 520 : 460), kText);
-        if (a.answer) c.Text(small, right - 110, y + 4, "WANTED", kOrange, 2);
+        if (a.answer) c.Text(small, right - 110, y + 4, "WANTED", kMain, 2);
         else if (!a.since) c.Text(small, right - 110, y + 4, "NEW", kGood, 2);
         c.Text(small, right, y + 4, sold ? "SOLD" : gone ? "HUNG UP" : "$" + Thousands(a.price), sold ? kGood : gone ? kBad : a.price <= garage_.money ? kText : Rgb(196, 116, 100), 2);
         const int mods = int(a.parts.size());
         c.Text(small, kX + 14, y + 30, (a.year ? std::to_string(a.year) + "    " : std::string()) + Thousands(a.km) + " km    " + std::to_string(DisplayPower(a.power)) + " hp", kDim);
         const int yard = int(a.backyard.size());
         const std::string said = a.spares ? "SPARES OR REPAIR" : yard ? (mods ? Format("%d + ", mods) : std::string()) + Format(yard == 1 ? "%d backyard mod" : "%d backyard mods", yard) : mods ? Format(mods == 1 ? "%d mod" : "%d mods", mods) : "stock";
-        c.Text(small, right, y + 30, said, a.spares ? kBad : yard ? kOrange : mods ? kBlue : kDim, 2);
+        c.Text(small, right, y + 30, said, a.spares ? kBad : yard ? kMain : mods ? kSteel : kDim, 2);
     }
     if (list_.empty()) c.Text(medium, kX, kTop + 6, "No such adverts today.", kDim);
     if (const auto* a = Current(); a && !bought_.contains(a->number)) { // the talk with him, under the list
         constexpr int kTalk = 628;
         if (!said_.empty()) c.Text(small, kX + 4, kTalk, Fit(small, "\"" + said_ + "\"", kW - 20), bad_ ? kBad : kText);
-        else if (offer_) c.Text(small, kX + 4, kTalk, "{S}Your offer: $" + Thousands(offer_) + "    he wants $" + Thousands(a->price) + "    {A}say it", kOrange);
+        else if (offer_) c.Text(small, kX + 4, kTalk, "{S}Your offer: $" + Thousands(offer_) + "    he wants $" + Thousands(a->price) + "    {A}say it", kMain);
         else if (career::HungUp(a->number)) c.Text(small, kX + 4, kTalk, "He does not talk to you any more.", kDim);
         else if (a->price < a->asked) c.Text(small, kX + 4, kTalk, "$" + Thousands(a->price) + (a->firm ? " is his last word, down from $" : " now, down from $") + Thousands(a->asked), kGood);
         else c.Text(small, kX + 4, kTalk, a->firm ? "He does not haggle any more." : "{S}haggle: make a lower offer", kDim);
     }
     if (const int count = int(list_.size()); count > kRows) {
         const int height = kRow * kRows - 6, bar = std::max(24, height * kRows / count);
-        c.Box(kX + kW - 4, kTop, 4, height, kBrown), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kRows), 4, bar, Grey(90));
+        c.Box(kX + kW - 4, kTop, 4, height, kMainDark), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kRows), 4, bar, Grey(90));
     }
 
     ShowroomStand(c);
@@ -360,19 +360,19 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
             std::string list;
             for (int k : a->parts) list += (list.empty() ? "" : ", ") + partName_(a->carId, k);
             const int lines = scanned || !a->backyard.empty() ? 1 : 3;
-            if (lines == 1) c.Text(small, kSideX, y, Fit(small, list, kSideW), kBlue), y += line;
-            else y = Wrapped(c, small, kSideX, y, kSideW, list, kBlue, std::min(bottom, y + lines * line));
+            if (lines == 1) c.Text(small, kSideX, y, Fit(small, list, kSideW), kSteel), y += line;
+            else y = Wrapped(c, small, kSideX, y, kSideW, list, kSteel, std::min(bottom, y + lines * line));
             y += 3;
         }
         if (!a->backyard.empty() && y + small.height <= bottom) {
             std::string list;
             for (int m : a->backyard) list += (list.empty() ? "" : ", ") + std::string(backyard::NameOf(m));
-            if (scanned) c.Text(small, kSideX, y, Fit(small, list, kSideW), kOrange);
-            else y = Wrapped(c, small, kSideX, y, kSideW, list, kOrange, bottom);
+            if (scanned) c.Text(small, kSideX, y, Fit(small, list, kSideW), kMain);
+            else y = Wrapped(c, small, kSideX, y, kSideW, list, kMain, bottom);
         }
         if (scanned) {
             int at = scanY;
-            for (const auto& l : career::ScanOf(*a, data_)) c.Text(small, kSideX, at, Fit(small, l.text, kSideW), l.level == 2 ? kBad : l.level ? kOrange : kGood), at += line;
+            for (const auto& l : career::ScanOf(*a, data_)) c.Text(small, kSideX, at, Fit(small, l.text, kSideW), l.level == 2 ? kBad : l.level ? kMain : kGood), at += line;
         }
         if (seen) {
             const std::pair<const char*, double> marks[] = {{"Engine", a->wear.engine}, {"Clutch", a->wear.clutch}, {"Oil", a->wear.oil}, {"Turbo", a->wear.turbo}};
@@ -393,9 +393,9 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
             std::string list;
             for (const auto& f : career::FeltOf(*a, data_)) list += (list.empty() ? "Test drive: " : ", ") + f;
             Wrapped(c, small, kSideX, barY, kSideW, list.empty() ? "Test drive: nothing wrong" : list, list.empty() ? kGood : kBad, barY + 2 * line);
-        } else c.Text(small, kSideX, barY + 14, scanned ? Format("{Y}call a mechanic, $%d", career::kInspection) : "{Y}plug in your scanner", kOrange);
+        } else c.Text(small, kSideX, barY + 14, scanned ? Format("{Y}call a mechanic, $%d", career::kInspection) : "{Y}plug in your scanner", kMain);
     }
-    if (!message_.empty()) c.Text(small, kSideX, 634, Fit(small, message_, kSideW), bad_ ? kBad : asked_ || worn_ ? kOrange : kGood);
+    if (!message_.empty()) c.Text(small, kSideX, 634, Fit(small, message_, kSideW), bad_ ? kBad : asked_ || worn_ ? kMain : kGood);
     Footer(c, std::string("{U}car     {LT}{RT} page     {S}offer     ") + (offer_ ? "{A}say it" : "{A}buy") + "     {R3}test drive     {B}WANTED     {X}leave");
     return std::move(c.px);
 }
@@ -406,7 +406,7 @@ void AdvertsPage::DrawWanted(Canvas& c) const {
     constexpr int kX = 40, kW = 740, kTop = 110, kRow = 42, kLines = 12, kSideX = Showroom::kCarX, kSideW = Showroom::kCarW;
     const auto placed = career::WantedOn(day_);
     const int count = int(wantedList_.size()), first = std::clamp(wantedCar_ - kLines / 2, 0, std::max(0, count - kLines));
-    if (!wantedMakes_.empty()) c.Text(small, kX + 4, 74, "{LB}{RB}" + wantedMakes_[size_t(wantedMake_)], kOrange);
+    if (!wantedMakes_.empty()) c.Text(small, kX + 4, 74, "{LB}{RB}" + wantedMakes_[size_t(wantedMake_)], kMain);
     c.Text(small, kX + kW - 14, 74, count ? Format("%d of %d", wantedCar_ + 1, count) : "0", kDim, 2);
     for (int row = 0; row < kLines && first + row < count; row++) {
         const auto& car = cars_[size_t(wantedList_[size_t(first + row)])];
@@ -414,12 +414,12 @@ void AdvertsPage::DrawWanted(Canvas& c) const {
         Row(c, kX, y, kW - 10, kRow - 4, first + row == wantedCar_);
         c.Text(small, kX + 14, y + 6, Fit(small, car.name, 460), kText);
         const bool mine = std::any_of(placed.begin(), placed.end(), [&](const auto& w) { return w.carId == car.id; });
-        if (mine) c.Text(small, kX + kW - 24, y + 6, "in the paper", kOrange, 2);
+        if (mine) c.Text(small, kX + kW - 24, y + 6, "in the paper", kMain, 2);
         else if (car.year) c.Text(small, kX + kW - 24, y + 6, std::to_string(car.year), kDim, 2);
     }
     if (count > kLines) {
         const int height = kRow * kLines - 4, bar = std::max(24, height * kLines / count);
-        c.Box(kX + kW - 4, kTop, 4, height, kBrown), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kLines), 4, bar, Grey(90));
+        c.Box(kX + kW - 4, kTop, 4, height, kMainDark), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kLines), 4, bar, Grey(90));
     }
     ShowroomStand(c);
     int y = Showroom::kCarY + Showroom::kCarH + 8;
@@ -434,9 +434,9 @@ void AdvertsPage::DrawWanted(Canvas& c) const {
         const int n = int(std::count_if(adverts_.begin(), adverts_.end(), [&](const auto& a) { return a.answer && a.carId == w.carId; }));
         if (car == cars_.end() || y > 604) continue;
         const std::string say = n ? Format(n == 1 ? "%d answer" : "%d answers", n) : "no answer yet";
-        c.Text(small, kSideX, y, Fit(small, car->name + (car->year ? "  " + std::to_string(car->year) : ""), kSideW - 20 - Canvas::Width(small, say)), kOrange), c.Text(small, kSideX + kSideW, y, say, n ? kGood : kDim, 2), y += 28;
+        c.Text(small, kSideX, y, Fit(small, car->name + (car->year ? "  " + std::to_string(car->year) : ""), kSideW - 20 - Canvas::Width(small, say)), kMain), c.Text(small, kSideX + kSideW, y, say, n ? kGood : kDim, 2), y += 28;
     }
-    if (!message_.empty()) c.Text(small, kSideX, 634, Fit(small, message_, kSideW), bad_ ? kBad : asked_ ? kOrange : kGood);
+    if (!message_.empty()) c.Text(small, kSideX, 634, Fit(small, message_, kSideW), bad_ ? kBad : asked_ ? kMain : kGood);
     Footer(c, "{U}car     {LT}{RT} page     {LB}{RB} make     {A}place the advert     {X}back");
 }
 

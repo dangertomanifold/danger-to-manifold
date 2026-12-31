@@ -270,11 +270,11 @@ void Panels::DrawMenu(const Menu& m, int top) {
     const int height = lines * kLine + 24;
     const int left = (gt2::MenuCanvas::kWidth - m.width) / 2;
     Box(left, top, m.width, height, 0x101820, true);
-    Box(left, top, m.width, 2, 0xC04040);
-    Box(left, top + height - 2, m.width, 2, 0xC04040);
+    Box(left, top, m.width, 2, 0xFF9C4E);
+    Box(left, top + height - 2, m.width, 2, 0xFF9C4E);
     int y = top + 12;
     if (!m.title.empty()) {
-        TextCentre(gt2::MenuCanvas::kWidth / 2, y, m.title, 0x80A0FF);
+        TextCentre(gt2::MenuCanvas::kWidth / 2, y, m.title, 0xFFC49A);
         y += 2 * kLine;
     }
     for (const std::string& line : m.lines) {
@@ -284,8 +284,8 @@ void Panels::DrawMenu(const Menu& m, int top) {
     if (!m.items.empty()) y += kLine;
     for (size_t i = 0; i < m.items.size(); i++) {
         const bool sel = int(i) == m.selected;
-        if (sel) Box(left + 8, y + 7, m.width - 16, kLine, 0x604020, true);
-        Text(left + 24, y, m.items[i], sel ? 0x80FFFF : 0x808080);
+        if (sel) Box(left + 8, y + 7, m.width - 16, kLine, 0x6C3E1E, true);
+        Text(left + 24, y, m.items[i], sel ? 0xFFFFFF : 0x909090);
         y += kLine;
     }
     if (!m.footer.empty()) y += kLine;

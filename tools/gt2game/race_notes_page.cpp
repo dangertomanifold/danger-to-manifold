@@ -18,7 +18,7 @@ std::vector<uint32_t> DrawRaceNotes(const std::string& car, const gt2::wear::Wea
     c.Text(small, kLeft + kW - 28, kTop + 18, Format("%.1f km raced, ", km) + Thousands(int(std::lround(clock))) + " km on the clock", kDim, 2);
     int y = kTop + 56;
     constexpr int kColumn = 452, kTopRow = kTop + 90; // two columns of parts
-    for (int x : {kLeft + 28, kLeft + 28 + kColumn}) c.Text(small, x, y, "Part", kOrange), c.Text(small, x + 330, y, "Now", kOrange, 2), c.Text(small, x + 424, y, "Race", kOrange, 2);
+    for (int x : {kLeft + 28, kLeft + 28 + kColumn}) c.Text(small, x, y, "Part", kMain), c.Text(small, x + 330, y, "Now", kMain, 2), c.Text(small, x + 424, y, "Race", kMain, 2);
     const int rows = 4 + !parts.diesel + (parts.Turbo() ? 1 : 0) + (chassis ? 4 + (kit ? std::popcount(kit->has) : 0) : 0), half = (rows + 1) / 2, step = std::min(42, 258 / half);
     int row = 0;
     const auto bar = [&](const char* what, double was, double worn) {
@@ -46,7 +46,7 @@ std::vector<uint32_t> DrawRaceNotes(const std::string& car, const gt2::wear::Wea
     if (notes.empty()) c.Text(small, kLeft + 28, y, "Nothing to repair.", kGood);
     for (size_t i = 0; i < notes.size() && i < 6; i++, y += 33) {
         const bool fault = notes[i].starts_with("NEW FAULT");
-        c.Box(kLeft + 28, y + 10, 8, 8, fault ? kBad : kOrange);
+        c.Box(kLeft + 28, y + 10, 8, 8, fault ? kBad : kMain);
         c.Text(small, kLeft + 50, y, notes[i], fault ? kBad : kText);
     }
     Footer(c, "{A}next");

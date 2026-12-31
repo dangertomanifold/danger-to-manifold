@@ -51,7 +51,7 @@ int FirstRow(int selected, int count) { return std::clamp(selected - kRows / 2, 
 void Scroll(Canvas& c, int x, int first, int count) {
     if (count <= kRows) return;
     const int height = kRow * kRows, bar = std::max(24, height * kRows / count);
-    c.Box(x, kListTop, 4, height, kBrown);
+    c.Box(x, kListTop, 4, height, kMainDark);
     c.Box(x, kListTop + (height - bar) * first / (count - kRows), 4, bar, Grey(90));
 }
 
@@ -68,19 +68,19 @@ void Glass(Canvas& c, int x, int y, int w, int h, double r, double dark) {
             const double dx = std::max({r - i - .5, i + .5 - (w - r), 0.0}), dy = std::max({r - j - .5, j + .5 - (h - r), 0.0});
             c.Blend(x + i, y + j, Rgb(6, 7, 9), dark * std::clamp(r - std::hypot(dx, dy) + .5, 0.0, 1.0));
         }
-    c.Round(x, y, w, h, r, kBrown, 2);
+    c.Round(x, y, w, h, r, kMainDark, 2);
 }
 
 void Amber(Canvas& c, int x, int y, int w, int h, double r) {
     for (int j = 0; j < h; j++)
         for (int i = 0; i < w; i++) {
             const double dx = std::max({r - i - .5, i + .5 - (w - r), 0.0}), dy = std::max({r - j - .5, j + .5 - (h - r), 0.0});
-            c.Blend(x + i, y + j, Mix(Rgb(255, 193, 61), Rgb(242, 148, 0), double(j) / h), std::clamp(r - std::hypot(dx, dy) + .5, 0.0, 1.0));
+            c.Blend(x + i, y + j, Mix(Rgb(120, 184, 255), Rgb(78, 156, 255), double(j) / h), std::clamp(r - std::hypot(dx, dy) + .5, 0.0, 1.0));
         }
 }
 
 void AmberBar(Canvas& c, int x, int y, int w, int h) {
-    for (int i = 0; i < w; i++) c.Box(x + i, y, 1, h, Mix(Rgb(226, 66, 4), Rgb(255, 193, 61), double(i) / std::max(1, w)));
+    for (int i = 0; i < w; i++) c.Box(x + i, y, 1, h, Mix(Rgb(30, 72, 136), Rgb(120, 184, 255), double(i) / std::max(1, w)));
 }
 
 void Shade(Canvas& c, int from, int to, double dark) { // darker towards `to`
@@ -97,15 +97,15 @@ void Sticker(Canvas& c, const garage_room::Car& car, int x, int y, double streng
 }
 
 void Arrow(Canvas& c, int x, int y, int to) { // more cards this way
-    for (int k = 0; k < 11; k++) c.Box(x + to * k - to * 5, y - 11 + k, 1, 22 - 2 * k, kOrange);
+    for (int k = 0; k < 11; k++) c.Box(x + to * k - to * 5, y - 11 + k, 1, 22 - 2 * k, kMain);
 }
 
 void BuyOnGlass(Canvas& c, int x, int right, int y, std::string_view price, uint32_t colour) { // Buy() with a ring that is really open
     const int cx = right - 38;
-    c.Arc(cx, y, 31, 38, -181, 60, kOrange), c.Arc(cx, y, 31, 38, 120, 181, kOrange);
+    c.Arc(cx, y, 31, 38, -181, 60, kMain), c.Arc(cx, y, 31, 38, 120, 181, kMain);
     c.Text(font::kMedium, cx + 2, y - 19, "BUY", kText, 1);
-    c.Line(x, y + 30, cx - 58, y + 30, kOrange, 3), c.Line(cx - 58, y + 30, cx - 34, y + 12, kOrange, 3), c.Line(x, y + 30, x, y - 2, kOrange, 3);
-    c.Arc(x + 26, y + 8, 0, 15, -181, 181, kOrange), c.Text(font::kSmall, x + 26, y - 5, "$", Grey(16), 1);
+    c.Line(x, y + 30, cx - 58, y + 30, kMain, 3), c.Line(cx - 58, y + 30, cx - 34, y + 12, kMain, 3), c.Line(x, y + 30, x, y - 2, kMain, 3);
+    c.Arc(x + 26, y + 8, 0, 15, -181, 181, kMain), c.Text(font::kSmall, x + 26, y - 5, "$", Grey(16), 1);
     c.Text(font::kMedium, cx - 60, y - 12, price, colour, 2);
 }
 
@@ -391,7 +391,7 @@ std::vector<uint32_t> Showroom::DrawHall() const {
         c.Text(f, kX + 20, kY + 38 - f.height / 2, Fit(f, make, kW - 40), kText);
         c.Text(small, kX + 20, kY + 70, Format(CurrentMake().cars == 1 ? "%d model" : "%d models", CurrentMake().cars), kDim);
         if (mine) c.Text(small, kX + kW - 20, kY + 70, Format("%d owned", mine), kGood, 2);
-        c.Box(kX + 20, kY + 99, kW - 40, 2, kOrange);
+        c.Box(kX + 20, kY + 99, kW - 40, 2, kMain);
         const int count = int(list_.size()), first = std::clamp(car_ - kNames / 2, 0, std::max(0, count - kNames));
         for (int i = first, y = kY + 107; i < std::min(count, first + kNames); i++, y += 31) {
             const Car& car = cars_[size_t(list_[size_t(i)])];
@@ -416,7 +416,7 @@ std::vector<uint32_t> Showroom::DrawHall() const {
         if (const auto* car = garage_room::CarOf(m.name)) Sticker(c, *car, middle - car->width / 2, kCardY + 74 - car->height, on ? 1 : .82);
         else c.Picture(font::kCar, middle - font::kCar.width / 2, kCardY + 30, on ? Grey(16) : Grey(150));
         c.Text(medium, middle, kCardY + 72, Fit(medium, m.name, kCardW - 16), on ? Grey(10) : kText, 1);
-        c.Text(small, middle, kCardY + 107, Format(m.cars == 1 ? "%d model" : "%d models", m.cars), on ? Rgb(70, 40, 0) : kDim, 1);
+        c.Text(small, middle, kCardY + 107, Format(m.cars == 1 ? "%d model" : "%d models", m.cars), on ? Rgb(12, 34, 64) : kDim, 1);
     }
     if (first > 0) Arrow(c, left - 14, kCardY + kCardH / 2, -1);
     if (first + shown < makes) Arrow(c, left + shown * (kCardW + kCardGap) - kCardGap + 14, kCardY + kCardH / 2, 1);
@@ -436,9 +436,9 @@ std::vector<uint32_t> Showroom::DrawSalon() const {
     // The list.
     constexpr int kX = 28, kW = 484, kPriceX = kX + kW - 26, kPowerX = kPriceX - 100, kYearX = kPowerX - 62, kNameX = kX + 24;
     Glass(c, kX, kTop - 4, kW, kBottom - kTop + 40, 14, .85);
-    const auto head = [&](int x, const char* s, int by) { c.Text(small, x, kTop + 6, s, sort_ == by ? kOrange : kDim, by == kName ? 0 : 2); };
+    const auto head = [&](int x, const char* s, int by) { c.Text(small, x, kTop + 6, s, sort_ == by ? kMain : kDim, by == kName ? 0 : 2); };
     head(kNameX, "Car", kName), head(kYearX, "Year", kYear), head(kPowerX, "hp", kPower), head(kPriceX, "$", kPrice);
-    c.Box(kX + 16, kListTop - 6, kW - 32, 2, kOrange);
+    c.Box(kX + 16, kListTop - 6, kW - 32, 2, kMain);
     const int count = int(list_.size()), first = FirstRow(car_, count);
     for (int i = first; i < std::min(count, first + kRows); i++) {
         const Car& car = cars_[size_t(list_[size_t(i)])];
@@ -447,7 +447,7 @@ std::vector<uint32_t> Showroom::DrawSalon() const {
         if (on) Amber(c, kX + 10, y, kW - 24, kRow - 3, 7), c.cursor[0] = kX + kW - 22, c.cursor[1] = y + kRow / 2;
         else if (i > first && i - 1 != car_) c.Box(kX + 20, y - 2, kW - 44, 1, Grey(48));
         if (Owned(car.id)) c.Box(kX + 14, y + 5, 4, kRow - 13, on ? Rgb(20, 90, 20) : kGood);
-        const uint32_t ink = on ? Grey(10) : kText, faint = on ? Rgb(60, 34, 0) : kDim;
+        const uint32_t ink = on ? Grey(10) : kText, faint = on ? Rgb(12, 30, 58) : kDim;
         c.Text(small, kNameX, y + 3, Fit(small, car.shortName, kYearX - 56 - kNameX), ink);
         c.Text(small, kYearX, y + 3, car.year ? std::to_string(car.year) : "-", faint, 2);
         c.Text(small, kPowerX, y + 3, std::to_string(DisplayPower(car.power)), faint, 2);
@@ -486,7 +486,7 @@ std::vector<uint32_t> Showroom::DrawSalon() const {
         fact(1, "Drive", kDrives[car->drive]);
         fact(2, "Gearbox", car->gears > 0 ? std::to_string(car->gears) + "-speed" : "Racing");
         const int paints = int(car->paints.size());
-        if (!message_.empty()) c.Text(small, kIn, kY + 146, Fit(small, message_, 430), bad_ ? kBad : asked_ ? kOrange : kGood);
+        if (!message_.empty()) c.Text(small, kIn, kY + 146, Fit(small, message_, 430), bad_ ? kBad : asked_ ? kMain : kGood);
         else if (paints) { // the colours, the chosen one lifted
             const int step = std::min(30, 420 / paints);
             for (int i = 0; i < paints; i++) {
@@ -494,7 +494,7 @@ std::vector<uint32_t> Showroom::DrawSalon() const {
                 const auto wide = [](int k) { return k << 3 | k >> 2; };
                 const int x = kIn + i * step, y = kY + 146, w = step - 5;
                 c.Round(x, y, w, 24, 5, Rgb(wide(v & 31), wide(v >> 5 & 31), wide(v >> 10 & 31))), c.Round(x, y, w, 24, 5, Grey(120), 1);
-                if (i == paint_) c.Round(x - 4, y - 4, w + 8, 32, 8, kOrange, 3);
+                if (i == paint_) c.Round(x - 4, y - 4, w + 8, 32, 8, kMain, 3);
             }
         }
         const std::string colour = size_t(paint_) < car->paintNames.size() ? car->paintNames[size_t(paint_)] : "";
@@ -518,7 +518,7 @@ std::vector<uint32_t> Showroom::DrawSheet() const {
         s.chips.resize(car.paints.size(), 0x4210);
     }
     s.paintName = size_t(paint_) < car.paintNames.size() ? car.paintNames[size_t(paint_)] : car.paints.empty() ? "" : Format("Colour %d / %d", paint_ + 1, int(car.paints.size()));
-    s.message = message_, s.messageColour = bad_ ? kBad : asked_ ? kOrange : kGood;
+    s.message = message_, s.messageColour = bad_ ? kBad : asked_ ? kMain : kGood;
     if (message_.empty() && car.km) s.message = Format("Warranty: free repairs for %d km.", career::kWarrantyKm);
     s.hints = std::string(car.paint >= 0 || car.paints.size() < 2 ? "" : "{S}colour     ") + (list_.size() > 1 ? "{U}next car     " : "") + (bought_ ? "{A}drive it now     " : "{A}buy     ") + "{X}back";
     return DrawCarSheet(s);
@@ -538,7 +538,7 @@ std::vector<uint32_t> Showroom::Draw() const {
             const Make& m = makes_[size_t(firstMake + i)];
             const bool on = firstMake + i == make_;
             const int y = kListTop + i * kRow;
-            c.Box(kMakeX, y, kMakeW - 10, kRow - 4, on ? kOrange : kPanel);
+            c.Box(kMakeX, y, kMakeW - 10, kRow - 4, on ? kMain : kPanel);
             const std::string n = std::to_string(m.cars);
             c.Text(small, kMakeX + 10, y + 3, Fit(small, m.name, kMakeW - 40 - Canvas::Width(small, n)), on ? Grey(8) : firstMake + i < 1 ? kText : Grey(205));
             c.Text(small, kMakeX + kMakeW - 20, y + 3, n, on ? Grey(8) : kDim, 2);
@@ -549,7 +549,7 @@ std::vector<uint32_t> Showroom::Draw() const {
     // The columns of the list; the one it is sorted by is lit.
     const int kListX = wide_ ? kMakeX : 282, kListW = wide_ ? 744 : 502, kPriceX = kListX + kListW - 16, kPowerX = kPriceX - 110, kYearX = kPowerX - (wide_ ? 190 : 58);
     const int nameX = kListX + (dealer_ ? 58 : 10), nameW = kYearX - 52 - nameX;
-    const auto head = [&](int x, const char* s, int by) { c.Text(small, x, kTop + 6, s, sort_ == by ? kOrange : kDim, by == kName ? 0 : 2); };
+    const auto head = [&](int x, const char* s, int by) { c.Text(small, x, kTop + 6, s, sort_ == by ? kMain : kDim, by == kName ? 0 : 2); };
     head(nameX, "Car", kName), head(kYearX, "Year", kYear), head(kPowerX, "hp", kPower), head(kPriceX, "$", kPrice);
     if (wide_) c.Text(small, kYearX + 60, kTop + 6, "Drive", kDim, 2), c.Text(small, kYearX + 130, kTop + 6, "kg", kDim, 2);
     const int first = FirstRow(car_, int(list_.size()));
@@ -593,12 +593,12 @@ std::vector<uint32_t> Showroom::Draw() const {
         y += 122;
         if (car->paints.size() > (car->paint >= 0 ? 0u : 1u)) {
             const std::string name = size_t(paint_) < car->paintNames.size() ? car->paintNames[size_t(paint_)] : "";
-            c.Text(small, kCarX, y, Fit(small, (car->paint >= 0 ? "Colour" : Format("Colour %d / %d", paint_ + 1, int(car->paints.size()))) + (name.empty() ? "" : "   " + name), kCarW), kBlue);
+            c.Text(small, kCarX, y, Fit(small, (car->paint >= 0 ? "Colour" : Format("Colour %d / %d", paint_ + 1, int(car->paints.size()))) + (name.empty() ? "" : "   " + name), kCarW), kSteel);
         }
         if (car->paint >= 0) c.Text(small, kCarX, y + 26, (car->km ? "Checked, " + Thousands(car->km) + " km     " : std::string()) + "New: $" + Thousands(car->newPrice), kDim);
         Buy(c, kCarX, kCarX + kCarW, 606, Thousands(car->price), car->price <= garage_.money ? kText : kBad);
     }
-    if (!message_.empty()) c.Text(small, kListX, kBottom + 6, message_, bad_ ? kBad : asked_ ? kOrange : kGood);
+    if (!message_.empty()) c.Text(small, kListX, kBottom + 6, message_, bad_ ? kBad : asked_ ? kMain : kGood);
     else c.Text(small, kListX, kBottom + 6, std::string("Sorted by ") + kSortNames[sort_] + (drive_ < 0 ? "" : std::string("     Only ") + kDrives[drive_] + ": " + kDriveNames[drive_]), kDim);
 
     if (used_) c.Text(small, kListX + kListW - 8, kBottom + 6, Format(days_ == 1 ? "Other cars tomorrow" : "Other cars in %d days", days_), kDim, 2);
@@ -616,7 +616,7 @@ void ShowroomStand(Canvas& c) {
             if (v >= horizon) light += 34 * std::exp(-(u * u * 2.2 + (v - .74) * (v - .74) * 26));
             c.px[size_t(Showroom::kCarY + y) * Canvas::W + size_t(Showroom::kCarX + x)] = Grey(int(light));
         }
-    c.Frame(Showroom::kCarX, Showroom::kCarY, Showroom::kCarW, Showroom::kCarH, kBrown, 2);
+    c.Frame(Showroom::kCarX, Showroom::kCarY, Showroom::kCarW, Showroom::kCarH, kMainDark, 2);
 }
 
 menu::MenuCarProjection ShowroomView(double aspect, int yaw, const Showroom::Cell& cell) {

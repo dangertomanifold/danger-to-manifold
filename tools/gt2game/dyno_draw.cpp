@@ -68,11 +68,11 @@ Cell BuildCell(const std::vector<double>& axles) { // the driven ones
                 double axle = 99;
                 for (double a : axles) if (std::abs(z - a) < std::abs(z - axle)) axle = a;
                 const bool plate = std::abs(z - axle) < .62 && ax < 1.5;
-                if (std::abs(ax - 1.75) < .045 && std::abs(z) < 3.4) c = Mix(kBack, kOrange, .25 + .6 * light);
+                if (std::abs(ax - 1.75) < .045 && std::abs(z) < 3.4) c = Mix(kBack, kMain, .25 + .6 * light);
                 if (plate) {
                     c = Grey(int(46 + 74 * light));
                     const double edge = std::max(std::abs(z - axle) - .54, ax - 1.42);
-                    if (edge > 0) c = std::fmod(x + z + 20, .24) < .12 ? Mix(kBack, kOrange, .3 + .6 * light) : Grey(14);
+                    if (edge > 0) c = std::fmod(x + z + 20, .24) < .12 ? Mix(kBack, kMain, .3 + .6 * light) : Grey(14);
                     for (double centre : {axle - .26, axle + .26}) {
                         const double u = (z - centre) / kRoller;
                         if (std::abs(u) < 1 && ax > .42 && ax < 1.24) {
@@ -90,7 +90,7 @@ Cell BuildCell(const std::vector<double>& axles) { // the driven ones
                 if (panel < .03) v *= .45;
                 else v *= .86 + .14 * std::sin(panel * 88); // acoustic foam
                 c = Grey(int(v));
-                if (std::abs(y - .62) < .05) c = Mix(kBack, kOrange, .2 + .7 * shade);
+                if (std::abs(y - .62) < .05) c = Mix(kBack, kMain, .2 + .7 * shade);
                 if (y < .5) c = Grey(int(12 + 16 * shade));
                 const double strip = std::abs(y - 2.3);
                 if (strip < .04 && std::fmod(along + 40, 2.0) > .3) c = Rgb(255, 244, 224);
@@ -151,7 +151,7 @@ void DrawDial(Canvas& c, const Dial& g, std::string_view label, std::vector<std:
 
 void DrawNeedle(Canvas& c, const Dial& g, double v) {
     const double a = g.Angle(v) / 57.29578, s = std::sin(a), k = -std::cos(a);
-    c.Line(g.cx - s * g.r * .16, g.cy - k * g.r * .16, g.cx + s * (g.r - 14), g.cy + k * (g.r - 14), kOrange, 4);
+    c.Line(g.cx - s * g.r * .16, g.cy - k * g.r * .16, g.cx + s * (g.r - 14), g.cy + k * (g.r - 14), kMain, 4);
     c.Arc(g.cx, g.cy, 0, g.r * .1, -181, 181, Grey(70));
 }
 // ---------------------------------------------------------------- writing the map into the computer
@@ -174,8 +174,8 @@ void DrawScrew(Canvas& c, double x, double y, double r, double degrees, uint32_t
 void DrawWrench(Canvas& c, const dyno::Parts& parts, double t) {
     constexpr int X = 340, Y = 170, W = 600, H = 340;
     for (auto& p : c.px) p = Mix(p, kBack, .72);
-    c.Round(X, Y, W, H, 14, Grey(26)), c.Round(X, Y, W, H, 14, kOrange, 2);
-    c.Text(font::kMedium, X + 26, Y + 14, "Set the screws", kOrange);
+    c.Round(X, Y, W, H, 14, Grey(26)), c.Round(X, Y, W, H, 14, kMain, 2);
+    c.Text(font::kMedium, X + 26, Y + 14, "Set the screws", kMain);
     const double turned = std::clamp(t / .6, 0.0, 1.0), locked = std::clamp((t - .65) / .25, 0.0, 1.0);
     const double wrist = turned * 4, angle = (std::floor(wrist) + std::min(1.0, (wrist - std::floor(wrist)) * 1.6)) * 80; // a turn, a new grip
     const double cx = X + W / 2, cy = Y + 170;
@@ -186,15 +186,15 @@ void DrawWrench(Canvas& c, const dyno::Parts& parts, double t) {
     }
     DrawScrew(c, cx, cy, 58, angle - 60, Grey(170), Grey(40));
     c.Text(font::kSmall, X + W / 2, Y + 284, t >= .9 ? "Setup saved to the car." : locked > 0 ? "Lock nut tight." : parts.pump ? "Fuel screw and pump timing..." : "Mixture and distributor...", kText, 1);
-    c.Box(X + 40, Y + H - 22, W - 80, 6, Grey(60)), c.Box(X + 40, Y + H - 22, int((W - 80) * std::min(1.0, t / .9)), 6, kOrange);
+    c.Box(X + 40, Y + H - 22, W - 80, 6, Grey(60)), c.Box(X + 40, Y + H - 22, int((W - 80) * std::min(1.0, t / .9)), 6, kMain);
 }
 
 void DrawFlash(Canvas& c, const std::vector<uint8_t>& bytes, const std::string& file, double t) {
     const auto &small = font::kSmall, &medium = font::kMedium;
     constexpr int X = 190, Y = 132, W = 900, H = 430;
     for (auto& p : c.px) p = Mix(p, kBack, .72);
-    c.Round(X, Y, W, H, 14, Grey(26)), c.Round(X, Y, W, H, 14, kOrange, 2);
-    c.Text(medium, X + 26, Y + 14, "Flash ECU", kOrange);
+    c.Round(X, Y, W, H, 14, Grey(26)), c.Round(X, Y, W, H, 14, kMain, 2);
+    c.Text(medium, X + 26, Y + 14, "Flash ECU", kMain);
     const int phase = FlashPhase(t);
     const auto part = [&](int i) { return std::clamp((t - kFlash[i].from) / ((i < 4 ? kFlash[i + 1].from : 1) - kFlash[i].from), 0.0, 1.0); };
     const double erased = part(1), written = part(2), checked = part(3);
@@ -210,7 +210,7 @@ void DrawFlash(Canvas& c, const std::vector<uint8_t>& bytes, const std::string& 
     for (int r = 0; r < kLines; r++)
         for (int i = 0; i < kAcross; i++) {
             const int at = (line + r) * kAcross + i;
-            if (at < total) c.Text(small, lx + 36 + i * 32, ly + 42 + r * 26, Format("%02X", int(bytes[size_t(at)])), at < sent ? Rgb(70, 110, 80) : at < sent + 3 && phase == 2 ? kOrange : kGood, 1);
+            if (at < total) c.Text(small, lx + 36 + i * 32, ly + 42 + r * 26, Format("%02X", int(bytes[size_t(at)])), at < sent ? Rgb(70, 110, 80) : at < sent + 3 && phase == 2 ? kMain : kGood, 1);
         }
 
     // The computer: a finned box, its plug, a lamp and the memory chip, one square for each block.
@@ -223,14 +223,14 @@ void DrawFlash(Canvas& c, const std::vector<uint8_t>& bytes, const std::string& 
     c.Box(gx - 9, gy - 9, kWide * 15 + 15, kHigh * 15 + 15, Grey(14));
     for (int i = 0; i < kCells; i++) {
         const double at = (i + .5) / kCells;
-        uint32_t colour = Mix(kBlue, kBack, .35 + .3 * Noise(i, 7)); // the old map
+        uint32_t colour = Mix(kSteel, kBack, .35 + .3 * Noise(i, 7)); // the old map
         if (erased >= at) colour = Grey(34);
-        if (written >= at) colour = written - at < .03 && phase == 2 ? kText : Mix(kOrange, kBack, .3 * Noise(i, 3));
+        if (written >= at) colour = written - at < .03 && phase == 2 ? kText : Mix(kMain, kBack, .3 * Noise(i, 3));
         if (checked >= at) colour = Mix(kGood, kBack, .3 * Noise(i, 3));
         c.Box(gx + i % kWide * 15, gy + i / kWide * 15, 12, 12, colour);
     }
     c.Text(small, ex + 22, ey + eh - 36, "ECU", kText);
-    c.Arc(ex + ew - 34, ey + eh - 24, 0, 8, -181, 181, phase == 4 ? kGood : blink ? kOrange : Grey(40));
+    c.Arc(ex + ew - 34, ey + eh - 24, 0, 8, -181, 181, phase == 4 ? kGood : blink ? kMain : Grey(40));
 
     // The cable, and the blocks of the file on their way through it.
     constexpr double x0 = lx + lw + 4, y0 = ly + lh - 30, x1 = ex - 24, y1 = ey + 125;
@@ -246,19 +246,19 @@ void DrawFlash(Canvas& c, const std::vector<uint8_t>& bytes, const std::string& 
         for (int i = 0; i < 6; i++) {
             const double u = std::fmod(t * 9 + i / 6., 1);
             const auto p = wire(u);
-            c.Round(int(p[0]) - 11, int(p[1]) - 14, 22, 28, 4, kOrange);
+            c.Round(int(p[0]) - 11, int(p[1]) - 14, 22, 28, 4, kMain);
             for (int k = 0; k < 3; k++) c.Box(int(p[0]) - 6, int(p[1]) - 7 + k * 6, 12, 2, kBack);
         }
     else if (phase < 4) { // questions out, answers back
         const double u = std::fmod(t * 14, 2);
         const auto p = wire(u < 1 ? u : 2 - u);
-        c.Arc(p[0], p[1], 0, 9, -181, 181, phase == 3 ? kGood : kBlue);
+        c.Arc(p[0], p[1], 0, 9, -181, 181, phase == 3 ? kGood : kSteel);
     }
 
     const double all = phase == 4 ? 1 : std::clamp(t / kFlash[4].from, 0.0, 1.0);
     c.Text(small, X + 36, Y + 324, phase == 2 ? Format("Writing block %d of %d...  Do not switch off the ignition!", std::min(kCells, 1 + int(written * kCells)), kCells) : std::string(kFlash[phase].text), phase == 4 ? kGood : kText);
     c.Text(small, X + W - 36, Y + 324, Format("%.0f%%", all * 100), phase == 4 ? kGood : kText, 2);
-    c.Box(X + 36, Y + 356, W - 72, 22, Grey(12)), c.Box(X + 36, Y + 356, int((W - 72) * all), 22, phase == 4 ? kGood : kOrange);
+    c.Box(X + 36, Y + 356, W - 72, 22, Grey(12)), c.Box(X + 36, Y + 356, int((W - 72) * all), 22, phase == 4 ? kGood : kMain);
     c.Text(small, X + W - 36, Y + 390, "{A}skip", kDim, 2);
 }
 
@@ -270,8 +270,8 @@ void DrawDownload(Canvas& c, const std::vector<uint8_t>& bytes, const std::strin
     const auto &small = font::kSmall, &medium = font::kMedium;
     constexpr int X = 190, Y = 132, W = 900, H = 430;
     for (auto& p : c.px) p = Mix(p, kBack, .72);
-    c.Round(X, Y, W, H, 14, Grey(26)), c.Round(X, Y, W, H, 14, kOrange, 2);
-    c.Text(medium, X + 26, Y + 14, "Load base map", kOrange);
+    c.Round(X, Y, W, H, 14, Grey(26)), c.Round(X, Y, W, H, 14, kMain, 2);
+    c.Text(medium, X + 26, Y + 14, "Load base map", kMain);
     int phase = 0;
     for (int i = 1; i < 5; i++) if (t >= kLoad[i].from) phase = i;
     const auto part = [&](int i) { return std::clamp((t - kLoad[i].from) / ((i < 4 ? kLoad[i + 1].from : 1) - kLoad[i].from), 0.0, 1.0); };
@@ -286,7 +286,7 @@ void DrawDownload(Canvas& c, const std::vector<uint8_t>& bytes, const std::strin
         for (int k = 0; k < 9; k++) c.Box(sx + 22 + k * 11, y + 7, 6, 15, Grey(30));
         for (int k = 0; k < 4; k++) {
             const bool on = phase == 4 || (phase > 0 && Noise(tick / 3 + i * 7, k + 3) > (phase == 2 ? .3 : .6));
-            c.Arc(sx + sw - 72 + k * 15, y + 14.5, 0, 4.5, -181, 181, on ? k == 3 && phase == 3 ? kOrange : kGood : Grey(26));
+            c.Arc(sx + sw - 72 + k * 15, y + 14.5, 0, 4.5, -181, 181, on ? k == 3 && phase == 3 ? kMain : kGood : Grey(26));
         }
     }
 
@@ -308,7 +308,7 @@ void DrawDownload(Canvas& c, const std::vector<uint8_t>& bytes, const std::strin
         const int total = int(bytes.size()), here = int(come * total), line = std::max(0, here / kAcross - kLines + 1);
         for (int k = 0; k < kLines; k++)
             for (int i = 0; i < kAcross; i++)
-                if (const int at = (line + k) * kAcross + i; at < here && at < total) c.Text(small, lx + 36 + i * 32, ly + 42 + k * 26, Format("%02X", int(bytes[size_t(at)])), at >= here - 3 && phase == 3 ? kOrange : kGood, 1);
+                if (const int at = (line + k) * kAcross + i; at < here && at < total) c.Text(small, lx + 36 + i * 32, ly + 42 + k * 26, Format("%02X", int(bytes[size_t(at)])), at >= here - 3 && phase == 3 ? kMain : kGood, 1);
     }
 
     // The net between them: hops, and what travels over them.
@@ -317,14 +317,14 @@ void DrawDownload(Canvas& c, const std::vector<uint8_t>& bytes, const std::strin
     for (int i = 0; i < 24; i++) { const auto a = way((i + .15) / 24), b = way((i + .7) / 24); c.Line(a[0], a[1], b[0], b[1], Grey(120), 3); }
     for (const double u : {.33, .67}) { const auto p = way(u); c.Arc(p[0], p[1], 0, 9, -181, 181, Grey(70)), c.Arc(p[0], p[1], 0, 5, -181, 181, phase ? kGood : Grey(40)); }
     const auto packet = [&](double u, uint32_t colour) { const auto p = way(u); c.Round(int(p[0]) - 10, int(p[1]) - 12, 20, 24, 4, colour); for (int k = 0; k < 3; k++) c.Box(int(p[0]) - 6, int(p[1]) - 6 + k * 5, 12, 2, kBack); };
-    if (phase == 1) for (int i = 0; i < 2; i++) packet(1 - std::fmod(t * 7 + i / 2., 1), kBlue);
-    else if (phase == 3) for (int i = 0; i < 4; i++) packet(std::fmod(t * 7 + i / 4., 1), kOrange);
-    else if (phase == 0) { const double u = std::fmod(t * 14, 2); const auto p = way(u < 1 ? 1 - u : u - 1); c.Arc(p[0], p[1], 0, 8, -181, 181, kBlue); }
+    if (phase == 1) for (int i = 0; i < 2; i++) packet(1 - std::fmod(t * 7 + i / 2., 1), kSteel);
+    else if (phase == 3) for (int i = 0; i < 4; i++) packet(std::fmod(t * 7 + i / 4., 1), kMain);
+    else if (phase == 0) { const double u = std::fmod(t * 14, 2); const auto p = way(u < 1 ? 1 - u : u - 1); c.Arc(p[0], p[1], 0, 8, -181, 181, kSteel); }
 
     const double all = phase == 4 ? 1 : std::clamp(t / kLoad[4].from, 0.0, 1.0);
     c.Text(small, X + 36, Y + 324, phase == 3 ? Format("Downloading %d of %d bytes...", int(come * double(bytes.size())), int(bytes.size())) : std::string(kLoad[phase].text), phase == 4 ? kGood : kText);
     c.Text(small, X + W - 36, Y + 324, Format("%.0f%%", all * 100), phase == 4 ? kGood : kText, 2);
-    c.Box(X + 36, Y + 356, W - 72, 22, Grey(12)), c.Box(X + 36, Y + 356, int((W - 72) * all), 22, phase == 4 ? kGood : kOrange);
+    c.Box(X + 36, Y + 356, W - 72, 22, Grey(12)), c.Box(X + 36, Y + 356, int((W - 72) * all), 22, phase == 4 ? kGood : kMain);
     c.Text(small, X + W - 36, Y + 390, "{A}skip", kDim, 2);
 }
 } // namespace
@@ -373,11 +373,11 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
         if (parts_.Turbo()) part("Turbo", worn.turbo);
         part("Clutch", worn.clutch);
         if (const int lamp = wear::Lamp(worn, parts_, Worn())) {
-            c.Box(kCarX + kCarW - 156, kCarY + 3, 150, 24, lamp > 1 ? kBad : kOrange);
+            c.Box(kCarX + kCarW - 156, kCarY + 3, 150, 24, lamp > 1 ? kBad : kMain);
             c.Text(small, kCarX + kCarW - 81, kCarY + 4, lamp > 1 ? "STOP ENGINE" : "CHECK ENGINE", kBack, 1);
         }
     }
-    c.Frame(kCarX, kCarY, kCarW, kCarH, kBrown, 2);
+    c.Frame(kCarX, kCarY, kCarW, kCarH, kMainDark, 2);
 
     // Graph.
     constexpr int kRightX = 670, kRightW = 570;
@@ -392,7 +392,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     auto Y = [&](double v) { return gy + gh - v / top * gh; };
     for (int v = 0; v <= int(top); v += top > 500 ? 200 : 100) c.Box(gx, int(Y(v)), gw, 1, kLine), c.Text(small, gx - 8, int(Y(v)) - small.height / 2, std::to_string(v), kDim, 2);
     for (int rpm = 2000, step = kLast > 9500 ? 2000 : 1000; rpm < kLast; rpm += step) c.Text(small, int(X(rpm)), gy + gh + 4, std::to_string(rpm), kDim, 1);
-    c.Text(small, gx, kCarY + 7, "HP", kOrange), c.Text(small, gx + 34, kCarY + 7, "Nm", kBlue);
+    c.Text(small, gx, kCarY + 7, "HP", kMain), c.Text(small, gx + 34, kCarY + 7, "Nm", kSteel);
     const bool stale = !(dyno::Raced(map_, parts_) == pulled_);
     if (stale) c.Text(small, gx + gw, kCarY + 7, "Map changed: pull again", kWarn, 2);
     else if (hasPrevious_) c.Text(small, gx + gw, kCarY + 7, before_.empty() ? "Grey: previous pull" : before_, kDim, 2);
@@ -404,7 +404,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     if (hasPrevious_) plot(previous_.cold, false, Grey(84), 2, kLast), plot(previous_.cold, true, Grey(118), 2, kLast);
     if (!pulling) plot(run_.hot, true, kBad, 2, kLast, true);
     if (run_.fixedCam.size() > 1) { // what the turning cam adds: the torque without it, and the gain between the two
-        const uint32_t pale = Mix(kBlue, kText, .55);
+        const uint32_t pale = Mix(kSteel, kText, .55);
         const auto at = [&](const std::vector<DynoRun::Point>& curve, double rpm) {
             size_t i = 1;
             while (i + 1 < curve.size() && curve[i].rpm < rpm) i++;
@@ -414,13 +414,13 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
         for (int x = int(X(kFirst)); x <= int(X(std::min(end, kLast))); x++) {
             const double rpm = kFirst + (x - gx) * (kLast - kFirst) / gw;
             if (rpm > run_.cold.back().rpm) break; // nothing was measured past the limiter
-            for (int y = int(Y(at(run_.cold, rpm))); y <= int(Y(at(run_.fixedCam, rpm))); y++) c.px[size_t(y * kWidth + x)] = Mix(c.px[size_t(y * kWidth + x)], kBlue, .45);
+            for (int y = int(Y(at(run_.cold, rpm))); y <= int(Y(at(run_.fixedCam, rpm))); y++) c.px[size_t(y * kWidth + x)] = Mix(c.px[size_t(y * kWidth + x)], kSteel, .45);
         }
         plot(run_.fixedCam, false, pale, 1.5, end, true);
         const int key = kCarY + 7 + small.height / 2;
         c.Line(gx + 76, key, gx + 100, key, pale, 1.5, true), c.Text(small, gx + 106, kCarY + 7, Format("Dashed: without %s", run_.camName), pale);
     }
-    plot(run_.cold, false, kBlue, 3, end), plot(run_.cold, true, kOrange, 3, end);
+    plot(run_.cold, false, kSteel, 3, end), plot(run_.cold, true, kMain, 3, end);
     if (const int cams = dyno::Changeover(parts_, pulled_); cams && cams < RevLimit() && end >= cams) {
         for (int y = gy; y < gy + gh; y += 8) c.Box(int(X(cams)), y, 1, 4, kDim);
         c.Text(small, int(X(cams)) - 5, gy + gh - small.height - 3, parts_.camName, kDim, 2);
@@ -429,11 +429,11 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     const int infoY = kCarY + 230;
     if (pulling) {
         c.Box(int(X(std::clamp(frame.rpm, kFirst, kLast))), gy, 1, gh, kText);
-        c.Text(medium, gx, infoY, Format("%.0f HP", live.power), kOrange), c.Text(medium, gx + 140, infoY, Format("%.0f Nm", live.torqueNm), kBlue);
+        c.Text(medium, gx, infoY, Format("%.0f HP", live.power), kMain), c.Text(medium, gx + 140, infoY, Format("%.0f Nm", live.torqueNm), kSteel);
     } else {
-        c.Text(medium, kRightX + 16, infoY, Format("%.0f HP", run_.peakPower), kOrange);
+        c.Text(medium, kRightX + 16, infoY, Format("%.0f HP", run_.peakPower), kMain);
         c.Text(small, kRightX + 116, infoY + 8, Format("at %d", run_.powerRpm), kDim);
-        c.Text(medium, kRightX + 206, infoY, Format("%.0f Nm", run_.peakTorque), kBlue);
+        c.Text(medium, kRightX + 206, infoY, Format("%.0f Nm", run_.peakTorque), kSteel);
         c.Text(small, kRightX + 320, infoY + 8, Format("at %d", run_.torqueRpm), kDim);
         c.Text(medium, kRightX + kRightW - 16, infoY + 30, PotentialText(), kText, 2);
         if (map_.mode) c.Text(small, kRightX + kRightW - 16, infoY + 8, map_.mode == dyno::kEco ? "Eco map" : map_.mode == dyno::kAggressive ? "Aggressive map" : "Normal map", map_.mode == dyno::kAggressive ? kBad : kGood, 2);
@@ -449,9 +449,9 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
             c.Box(x, kCarY + kCarH - 28, 196, 24, colour), c.Text(small, x + 98, kCarY + kCarH - 27, text, kBack, 1), x += 203;
         };
         fault(dry, parts_.carburettor || parts_.diesel ? "FUEL PUMP MAXED" : "INJECTORS MAXED", kBad);
-        fault(misfire, "COILS TOO WEAK", kOrange);
-        for (const auto& f : wear::FaultsOf(wear::Of(config_), parts_)) if (x < kCarX + kCarW - 196) fault(true, f.label, f.lamp > 1 ? kBad : kOrange);
-        fault(parts_.clutchNm > 0 && run_.peakTorque > parts_.clutchNm, "CLUTCH SLIPS", kOrange);
+        fault(misfire, "COILS TOO WEAK", kMain);
+        for (const auto& f : wear::FaultsOf(wear::Of(config_), parts_)) if (x < kCarX + kCarW - 196) fault(true, f.label, f.lamp > 1 ? kBad : kMain);
+        fault(parts_.clutchNm > 0 && run_.peakTorque > parts_.clutchNm, "CLUTCH SLIPS", kMain);
     }
 
     // Maps and the last pull.
@@ -474,17 +474,17 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
             const int x = columnX(0) - 43 + (parts_.camMode ? kVtecX[i] : parts_.diesel ? kDieselX[i] : i * 118), w = parts_.camMode ? kVtecW[i] : parts_.diesel ? kDieselW[i] : 108;
             static constexpr const char *kCut[] = {"Soft cut", "Hard cut"}, *kAntilag[] = {"ALS: off", "ALS: light", "ALS: rally"}, *kSmoke[] = {"Smoke map: off", "Smoke map: light", "Smoke map: strong"};
             const std::string v = i == 3 && parts_.pump ? std::string(map_.smoke == 0 ? "Smoke: none" : map_.smoke == 1 ? "Smoke: light" : "Smoke: heavy") : i == 4 ? std::string(std::string_view(parts_.camName).size() > 6 ? "Cams" : parts_.camName) + (map_.camOff ? " off" : " on") : i == 0 ? Format("%d rpm", RevLimit()) : i == 1 ? kCut[map_.hardCut] : i == 2 ? parts_.pump ? std::string("Pump") : parts_.diesel ? dyno::Overrun(map_) ? Format("Post-inj. %d", dyno::PostLevel(dyno::Overrun(map_))) : std::string("Post-inj. off") : dyno::Overrun(map_) ? Format("Overrun %d°", dyno::Overrun(map_)) : std::string("Overrun off") : parts_.diesel ? kSmoke[map_.smoke] : kAntilag[map_.antilag];
-            c.Box(x, y, w, kRow - 2, selected ? kOrange : kPanel);
+            c.Box(x, y, w, kRow - 2, selected ? kMain : kPanel);
             c.Text(small, x + w / 2, y + kInk, v, selected ? kBack : off ? Grey(100) : kText, 1);
         }
         if (parts_.pump ? r == kBoost || r == kIgnition || r == kFuel : parts_.carburettor && r == kBoost) { // one screw for the whole range, and the curve that comes out of it
             const bool selected = row_ == r, off = r == kBoost && (!parts_.Turbo() || parts_.springOnly);
             const int left = columnX(0) - 43;
-            c.Box(left, y, columnX(4) + 43 - left, kRow - 2, selected ? kOrange : kPanel);
+            c.Box(left, y, columnX(4) + 43 - left, kRow - 2, selected ? kMain : kPanel);
             const uint32_t ink = selected ? kBack : off ? Grey(100) : kText;
             const auto& all = r == kBoost ? map_.boost10 : r == kIgnition ? map_.ignition : map_.fuel;
             for (size_t z = 0; z < 5; z++) c.Text(small, columnX(int(z)), y + kInk, r == kBoost ? Format("%.1f", all[z] / 10.0) : r == kFuel ? Format("%+d", all[z]) : std::to_string(all[z]), ink, 1);
-            if (!off) DrawScrew(c, left + 13, y + (kRow - 2) / 2., 9, all[2] * (r == kFuel ? 9 : 18), selected ? kPanel : Grey(150), selected ? kOrange : kBack);
+            if (!off) DrawScrew(c, left + 13, y + (kRow - 2) / 2., 9, all[2] * (r == kFuel ? 9 : 18), selected ? kPanel : Grey(150), selected ? kMain : kBack);
             continue;
         }
         if (parts_.carburettor && (r == kIgnition || r == kFuel)) { // one setting for the whole range, or one of each jet
@@ -493,7 +493,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
                 const bool selected = row_ == r && column_ == i;
                 const int x = left + i * (w + 8);
                 const uint32_t ink = selected ? kBack : kText;
-                c.Box(x, y, w, kRow - 2, selected ? kOrange : kPanel);
+                c.Box(x, y, w, kRow - 2, selected ? kMain : kPanel);
                 if (r == kIgnition) // the curve that comes out of it
                     for (int z = 0; z < 5; z++) c.Text(small, columnX(z), y + kInk, std::to_string(map_.ignition[size_t(z)]), ink, 1);
                 else if (cells == 1) c.Text(small, x + w / 2, y + kInk, Format("%+.0f", map_.mainJet * dyno::kMainJetFuel * 100), ink, 1);
@@ -507,13 +507,13 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
             const auto span = dyno::CamSpanOf(parts_, map_);
             const std::string v = parts_.camMode == dyno::kCamAngle ? std::to_string(dyno::CamAngle(parts_, map_, i)) : parts_.camMode == dyno::kCamLift ? map_.camOff ? std::string("never") : Format("Big cam from %d", dyno::Changeover(parts_, map_))
                                 : i ? Format("back at %d", span.off) : Format("forward at %d", span.on);
-            c.Box(x, y, w, kRow - 2, selected ? kOrange : kPanel);
+            c.Box(x, y, w, kRow - 2, selected ? kMain : kPanel);
             c.Text(small, x + w / 2, y + kInk, v, selected ? kBack : off ? Grey(100) : kText, 1);
         }
         for (int i = 0; i < (r == kRevLimit || r == kCams ? 0 : 5); i++) {
             const bool selected = row_ == r && column_ == i, off = !parts_.computer || (r == kBoost && (!parts_.Turbo() || parts_.springOnly));
             const int w = 86, x = columnX(i) - 43;
-            c.Box(x, y, w, kRow - 2, selected ? kOrange : kPanel);
+            c.Box(x, y, w, kRow - 2, selected ? kMain : kPanel);
             const size_t k = size_t(i);
             const std::string v = r == kBoost ? Format("%.1f", map_.boost10[k] / 10.0) : r == kIgnition ? std::to_string(map_.ignition[k])
                                   : Format("%+d", map_.fuel[k]);
@@ -547,7 +547,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     const Dial boost{kRightX + 328, kLowY + 92, 74, 0, dyno::BoostLimit10(parts_) > 20 ? 3. : 2., .5, .1, "%.1f"};
     const Dial afr{kRightX + 486, kLowY + 92, 74, parts_.diesel ? 14. : 10., parts_.diesel ? 24. : 16., 2, parts_.diesel ? 1. : .5, "%.0f"};
     DrawDial(c, rpm, "rpm x1000", {{limit, dialTop}}, {kBad});
-    DrawDial(c, boost, "", {{0, std::max(.01, dyno::BoostLimit10(parts_) / 10.0)}}, {kBlue});
+    DrawDial(c, boost, "", {{0, std::max(.01, dyno::BoostLimit10(parts_) / 10.0)}}, {kSteel});
     if (parts_.diesel) DrawDial(c, afr, "", {{14, 15.4}, {15.4, 16.5}, {16.5, 21}, {21, 24}}, {kBad, kWarn, kGood, kWarn});
     else DrawDial(c, afr, "", {{10, 11.4}, {11.4, 13.3}, {13.3, 14}, {14, 16}}, {kWarn, kGood, kWarn, kBad});
     c.Text(medium, int(rpm.cx), int(rpm.cy + 52), std::to_string(int(frame.rpm / 10) * 10), kText, 1);
@@ -559,13 +559,13 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
         c.Text(small, x + 70, kLowY + 198, text, on ? kBack : Grey(90), 1);
     };
     lamp(kRightX + 258, "KNOCK", pulling && live.knock > dyno::kKnockShown, kBad);
-    lamp(kRightX + 416, "REV LIMIT", Cutting(reveal) || (pulling && frame.rpm >= RevLimit() - 60), kOrange);
+    lamp(kRightX + 416, "REV LIMIT", Cutting(reveal) || (pulling && frame.rpm >= RevLimit() - 60), kMain);
     }
 
     if (!pulling && Remarks()) { // the tuner has something to say: his note lies over the gauges until the cursor moves
         const std::string tired = TiredParts(true);
         const int nx = kRightX + 14, ny = kLowY + 14, nw = kRightW - 28, nh = kLowH - 28;
-        c.Box(nx + 6, ny + 6, nw, nh, Rgb(6, 6, 8)), c.Box(nx, ny, nw, nh, Rgb(236, 231, 212)), c.Box(nx, ny, 8, nh, kOrange);
+        c.Box(nx + 6, ny + 6, nw, nh, Rgb(6, 6, 8)), c.Box(nx, ny, nw, nh, Rgb(236, 231, 212)), c.Box(nx, ny, 8, nh, kMain);
         c.Text(medium, nx + 28, ny + 12, tired.empty() ? "The tuner says" : "The tuner says no", Rgb(150, 54, 12));
         std::string_view rest = quote_;
         int y = ny + 62;

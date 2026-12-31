@@ -109,18 +109,18 @@ std::vector<uint32_t> DrawLicenceCard(const LicenceCard& card) {
     const auto page = std::find(std::begin(lp::kPages), std::end(lp::kPages), lic.page);
     Badge(c, s.licence, lp::kFirstPicture + int(page - std::begin(lp::kPages)), 40, 100, .6);
     const bool choosing = card.selected == kLicenceTestSelect;
-    c.Round(290, 104, 136, 136, 12, Grey(10)), c.Round(290, 104, 136, 136, 12, choosing ? kOrange : Mix(bright, Grey(0), .25), 3);
+    c.Round(290, 104, 136, 136, 12, Grey(10)), c.Round(290, 104, 136, 136, 12, choosing ? kMain : Mix(bright, Grey(0), .25), 3);
     c.Text(font::kLarge, 358, 114, lic.label, bright, 1), c.Text(font::kLarge, 358, 172, Format("%d", s.test + 1), kText, 1);
     if (choosing)
         for (int side : {-1, 1})
-            for (int t = 0; t < 12; t++) c.Line(358 + side * (54 - t), 204 - t * .9, 358 + side * (54 - t), 204 + t * .9, kOrange, 1.4);
+            for (int t = 0; t < 12; t++) c.Line(358 + side * (54 - t), 204 - t * .9, 358 + side * (54 - t), 204 + t * .9, kMain, 1.4);
     constexpr const char* kNames[kLicenceRows] = {"", "Replay", "Start", "Records", "Save Replay", "Demonstration", "Exit"};
     for (int row = 1; row < kLicenceRows; row++) {
         const int y = 270 + (row - 1) * 60;
         const bool on = row == card.selected;
         for (int j = 0; j < 52; j++)
-            for (int x = 40; x < 426; x++) c.Blend(x, y + j, on ? Mix(kOrange, Rgb(150, 74, 0), j / 52.0) : Mix(Grey(78), Grey(46), j / 52.0), on ? 1 : .94);
-        c.Box(40, y, 386, 1, on ? Rgb(255, 206, 120) : Grey(112)), c.Box(40, y, 5, 52, on ? Grey(255) : Mix(lic.tint, Grey(0), .15));
+            for (int x = 40; x < 426; x++) c.Blend(x, y + j, on ? Mix(kMain, Rgb(24, 66, 130), j / 52.0) : Mix(Grey(78), Grey(46), j / 52.0), on ? 1 : .94);
+        c.Box(40, y, 386, 1, on ? Rgb(170, 208, 255) : Grey(112)), c.Box(40, y, 5, 52, on ? Grey(255) : Mix(lic.tint, Grey(0), .15));
         c.Text(font::kMedium, 62, y + 5, kNames[row], card.rows[size_t(row)] ? on ? Grey(255) : kText : Grey(112));
         if (on) c.cursor[0] = 392, c.cursor[1] = y + 24;
     }
@@ -137,7 +137,7 @@ std::vector<uint32_t> DrawLicenceCard(const LicenceCard& card) {
     }
     constexpr int half = 380;
     const auto field = [&](int x, int w, const char* name, uint32_t colour) { c.Round(x, 238, w, 146, 10, Grey(16)), c.Round(x, 238, w, 146, 10, Grey(70), 1.5), Tag(c, x + 8, 246, w - 16, name, colour); };
-    field(left, half, "CAR INFO", Rgb(196, 22, 16)), field(left + half + 20, half, "LICENSE INFO", Rgb(214, 100, 20));
+    field(left, half, "CAR INFO", Rgb(206, 34, 40)), field(left + half + 20, half, "LICENSE INFO", Rgb(40, 96, 180));
     const char* drive = s.carDrive == 0 ? "FR" : s.carDrive == 2 ? "4WD" : s.carDrive == 3 ? "MR" : s.carDrive == 4 ? "RR" : "FF";
     c.Text(Canvas::Width(font::kMedium, s.carName) > half - 32 ? font::kSmall : font::kMedium, left + 18, 286, s.carName, kText);
     c.Text(font::kMedium, left + 18, 332, drive, kDim);

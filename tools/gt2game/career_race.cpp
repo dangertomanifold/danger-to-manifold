@@ -1317,7 +1317,7 @@ std::vector<QuarterRival> QuarterRivals(const GtfsVolume& vol, const career::Car
     int cars = 0;
     for (int i = 0; i < s.garage.count && cars < 60; i++) {
         const career::GarageCar& other = GarageCarAt(s.garage, i);
-        if (i == s.garage.currentCar || WithdrawnCar(other.carId)) continue;
+        if (i == s.garage.currentCar || ForgottenCar(other.carId)) continue;
         QuarterRival r;
         r.carId = other.modelId, r.config = other.config, r.paint = PaintIndexOf(data, other.modelId, char(other.paint));
         reinterpret_cast<uint8_t*>(&r.config)[0x7A] |= 0x40;

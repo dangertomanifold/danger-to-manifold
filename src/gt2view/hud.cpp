@@ -12,13 +12,15 @@ namespace gt2view {
 namespace {
 
 // Colour words of the HUD routines (GP0 order 0xBBGGRR; bit 25 = semi-transparent).
-constexpr uint32_t kCaption = 0x284078;      // the orange text and sprites
-constexpr uint32_t kGearDim = 0x1C2644;      // 0x8002C1CC: the gear glyph while the clutch is not engaged
+constexpr uint32_t kOriginalCaption = 0x284078, kBlueCaption = 0x804E27; // the orange text and sprites, and ours (0x80 = the texel as it is)
+constexpr uint32_t kOriginalGearDim = 0x1C2644;      // 0x8002C1CC: the gear glyph while the clutch is not engaged
 constexpr uint32_t kGearBox = 0x21E1E1E;     // the subtractive box behind the gear
 constexpr uint32_t kFace = 0x2606060;        // dial / turbo face (additive)
 constexpr uint32_t kTurboPlate = 0x2282828;  // the turbo gauge's back plate (mode 0)
 constexpr uint32_t kRingGrey = 0x2505050, kRingRed = 0x20000F4;
 constexpr uint32_t kReplayText = 0x606060;   // captured "Replay" / car name (RECT 64, opaque)
+uint32_t Caption() { return blueHud ? kBlueCaption : kOriginalCaption; }
+uint32_t GearDim() { return blueHud ? 0x482C16u : kOriginalGearDim; }
 constexpr uint32_t kSemi = 0x2000000;
 
 // VRAM of the console's HUD data (words): the sheet's dial slot and CLUT, the course map.
@@ -468,14 +470,14 @@ void Hud::LapBlock(const HudFrame& f, int x, int y) {
     if ((mode == 0 || mode == 2 || mode == 4 || mode == 0xB) && f.position <= 6) {
         const int p = std::clamp(f.position - 1, 0, 5);
         const gt2::HudSpriteDesc& badge = tables_.badges[size_t(p)];
-        SpriteAt(x - ((badge.w >> 1) - 0x44), y - ((badge.h >> 1) - 0xE), badge, kCaption);
+        SpriteAt(x - ((badge.w >> 1) - 0x44), y - ((badge.h >> 1) - 0xE), badge, Caption());
         // the draw mode is the u16 at 0x8002F6F8 + 12 p (the tpage words of the km/h, mph and strip descriptors)
         Mode(p == 0 ? tables_.unitKmh.tpage : p == 1 ? tables_.unitMph.tpage : tables_.strip[size_t(p - 2)].tpage);
     }
     if ((mode == 0 || mode == 2 || mode == 4 || mode == 0xB) && f.position > 6) {
         std::vector<gt2::HudFontSprite> rank;
         text_.Text(std::to_string(f.position), x + 0x30, y, 0, rank);
-        Glyphs(rank, kCaption);
+        Glyphs(rank, Caption());
     }
     std::vector<gt2::HudFontSprite> s;
     auto flush = [&](uint32_t color) { Glyphs(s, color); s.clear(); };
@@ -487,19 +489,19 @@ void Hud::LapBlock(const HudFrame& f, int x, int y) {
     case 0: case 2: case 4: case 0xB: {
         const int w1 = text_.Text(totalTime, x + 4, y + 0x26, 0, s);
         const int w2 = text_.Text(lapTime, x + 4, y + 0x40, 0, s);
-        flush(kCaption);
+        flush(Caption());
         const int w = std::max(w1, w2);
         Bar(x + 2, y + 0x21, w + 5);
         Bar(x + 2, y + 0x3B, w + 5);
         const int32_t total = f.finished ? f.totalMs : f.totalMs + sub;
         text_.TimeRight(gt2::FormatRaceTime(uint32_t(total)), x + 0x46, y + 0x31, 7, 5, 0, 2, s);
-        flush(kCaption);
+        flush(Caption());
         break;
     }
     case 3: {
         line = f.licenseType > 1 && f.licenseType < 4 ? y + 0x14 : y + 0x26;
         const int w = text_.Text(lapTime, x + 4, line, 0, s);
-        flush(kCaption);
+        flush(Caption());
         Bar(x + 2, line - 5, w + 5);
         line += 0xC;
         break;
@@ -511,7 +513,7 @@ void Hud::LapBlock(const HudFrame& f, int x, int y) {
         line = top + 0x32;
         history = 6;
         const int w = text_.Text(lapTime, x + 4, top + 0x26, 0, s);
-        flush(kCaption);
+        flush(Caption());
         Bar(x + 2, top + 0x21, w + 5);
         break;
     }
@@ -526,7 +528,7 @@ void Hud::LapBlock(const HudFrame& f, int x, int y) {
             text_.TimeRight(gt2::FormatRaceTime(uint32_t(f.laps[size_t(i)])), x + 0x46, line, 7, 5, 0, 2, s);
             line += 9;
         }
-        flush(kCaption);
+        flush(Caption());
     } else {
         // 0x8003D1E4 (the lap shown, at least 1; 1 in "N laps" licence tests) - 1, looked up by 0x8005E378 in the
         // recorded laps: index = lap - (lapNumber - count), -1 outside
@@ -536,16 +538,16 @@ void Hud::LapBlock(const HudFrame& f, int x, int y) {
         const int w = text_.TimeRight(gt2::FormatRaceTime(uint32_t(bracket)), x + 0x46, line, 7, 5, 0, 2, s);
         text_.TimeRight("[", x - (w - 0x46), line, 7, 5, 0, 2, s);
         text_.Text("]", x + 0x46, line, 0, s);
-        flush(kCaption);
+        flush(Caption());
         line += 9;
     }
     if (!f.finished) {
         text_.TimeRight(gt2::FormatRaceTime(uint32_t(f.lapMs + sub)), x + 0x46, line, 7, 5, 0, 2, s);
-        flush(kCaption);
+        flush(Caption());
     }
     if (!(mode == 0 || mode == 1 || mode == 2 || mode == 4 || mode == 6 || mode == 10 || mode == 0xB)) return;
     text_.Text(strings_.At(strings_.base), x + 4, y + 8, 0, s); // "Lap" (0x801C6C50)
-    flush(kCaption);
+    flush(Caption());
     int lap = std::max(f.lap, 1);
     lap = std::min(lap, std::max(1, f.lapCount));
     std::vector<int> glyphs;
@@ -562,7 +564,7 @@ void Hud::LapBlock(const HudFrame& f, int x, int y) {
     const int advance = glyphs.size() > 5 ? 32 / (int(glyphs.size()) - 1) : 8;
     for (int g : glyphs) {
         const gt2::HudSpriteDesc& d = tables_.strip[size_t(g)];
-        SpriteAt(pen - (d.w >> 1), y - ((d.h >> 1) - 0x13), d, kCaption);
+        SpriteAt(pen - (d.w >> 1), y - ((d.h >> 1) - 0x13), d, Caption());
         pen += advance;
     }
     Mode(tables_.strip[0].tpage);
@@ -698,16 +700,16 @@ void Hud::Needles(const HudFrame& f, int x, int y) {
     if (f.neutral) {
         std::vector<gt2::HudFontSprite> glyphs;
         text_.Text("N", x + 0x13, y - 5, 0, glyphs);
-        Glyphs(glyphs, kCaption);
+        Glyphs(glyphs, Caption());
     } else {
         const gt2::HudSpriteDesc& gear = tables_.strip[size_t(tables_.gearGlyph[size_t(std::clamp(f.gear, 0, 9))])];
-        SpriteAt(x - ((gear.w >> 1) - 0x17), y - ((gear.h >> 1) - 2), gear, f.clutchEngaged ? kCaption : kGearDim);
+        SpriteAt(x - ((gear.w >> 1) - 0x17), y - ((gear.h >> 1) - 2), gear, f.clutchEngaged ? Caption() : GearDim());
     }
     Mode(uint16_t(tables_.strip[0].tpage | 0x20));
     Tile(x + 0x10, y - 6, 0xE, 0x10, kGearBox);
     Mode(0x40);
     const gt2::HudSpriteDesc& unit = f.metric ? tables_.unitKmh : tables_.unitMph;
-    SpriteAt(x - ((unit.w >> 1) - 0x12), y - ((unit.h >> 1) - 0x28), unit, kCaption);
+    SpriteAt(x - ((unit.w >> 1) - 0x12), y - ((unit.h >> 1) - 0x28), unit, Caption());
     Mode(uint16_t(unit.tpage | 0x20));
     int value = int(uint16_t(f.speedReadout)) / 100;
     if (f.metric) value = int(std::lround(double(uint16_t(f.speedReadout)) * 1.609344 / 100.0)); // ours: the readout is mph
@@ -718,7 +720,7 @@ void Hud::Needles(const HudFrame& f, int x, int y) {
         value -= digit * divisor;
         if (digit != 0 || shown) {
             const gt2::HudSpriteDesc& d = tables_.speedDigits[size_t(std::clamp(digit, 0, 9))];
-            SpriteAt(pen - (d.w >> 1), (y + 0x18) - (d.h >> 1), d, kCaption);
+            SpriteAt(pen - (d.w >> 1), (y + 0x18) - (d.h >> 1), d, Caption());
             shown = true;
         }
         divisor /= 10;
@@ -760,7 +762,7 @@ void Hud::TimeBlock(int32_t ms, int speed, int x, int y, const HudFrame& f) {
         const std::string unit = strings_.At(strings_.Find(f.metric ? "km/h" : "mph"));
         text_.NumberRight(gt2::FormatRaceSpeed(uint32_t(std::max(readout, 0))) + unit, x, y + 9, 0, 3, -1, s);
     }
-    Glyphs(s, kCaption);
+    Glyphs(s, Caption());
 }
 
 // 0x8002D308 (x 308, y 16): "Record" (the course record) and "Best Lap" (this race's) with times and speeds.
@@ -781,12 +783,12 @@ void Hud::RecordPanel(const HudFrame& f, int x, int y) {
     }
     std::vector<gt2::HudFontSprite> s;
     int w = text_.TextRight(strings_.At(strings_.Find("Record")), x, y + 0x14, 0, s);
-    Glyphs(s, kCaption);
+    Glyphs(s, Caption());
     s.clear();
     Bar(x - w - 2, y + 0xF, w + 5);
     if (best) {
         w = text_.TextRight(strings_.At(strings_.Find("Best Lap")), x, y + 0x3A, 0, s);
-        Glyphs(s, kCaption);
+        Glyphs(s, Caption());
         s.clear();
         Bar(x - w - 2, y + 0x35, w + 5);
     }
@@ -809,7 +811,7 @@ void Hud::MachineRecord(uint32_t value, bool speed, int x, int y, const HudFrame
         const std::string unit = strings_.At(strings_.Find(f.metric ? "km/h" : "mph"));
         text_.NumberRight(gt2::FormatRaceSpeed(uint32_t(std::max(readout, 0))) + unit, x, y, 0, 3, -1, s);
     }
-    Glyphs(s, kCaption);
+    Glyphs(s, Caption());
 }
 
 // 0x8006B548: a colour word faded from `from` towards `to` by t / scale (t clamped to 0..scale, signed division per
@@ -858,12 +860,12 @@ void Hud::StartDisplay(const HudFrame& f) {
         if (startToken_ == 0) return;
         text = strings_.At(f.replay ? replayToken_ : startToken_);
         if (c >= 121) {
-            color = 0x0A376E;
+            color = blueHud ? kBlueCaption : 0x0A376E;
         } else {
             const int t = 120 - c;
             if (t >= 32) return;
             if (t < 16) {
-                const int r = (t * 34) / 16 + 110, g = (t * 89) / 16 + 55, b = (t * 134) / 16 + 10;
+                const int r = blueHud ? (t * 105) / 16 + 39 : (t * 34) / 16 + 110, g = blueHud ? (t * 66) / 16 + 78 : (t * 89) / 16 + 55, b = blueHud ? t + 128 : (t * 134) / 16 + 10;
                 color = kSemi | uint32_t(r) | uint32_t(g) << 8 | uint32_t(b) << 16;
             } else {
                 const uint32_t grey = uint32_t(144 - 9 * (t - 16));
@@ -931,7 +933,7 @@ void Hud::TyrePanel(const HudFrame& f, int x, int y) {
 void Hud::MedalLine(int32_t ms, int x, int y, uint32_t colorWord) {
     std::vector<gt2::HudFontSprite> s;
     text_.TimeRight(gt2::FormatRaceTime(uint32_t(ms)), x + 3, y, 7, 5, 0, 2, s);
-    Glyphs(s, kCaption);
+    Glyphs(s, Caption());
     Tile(x - 54, y - 6, 4, 4, colorWord);
     Tile(x - 55, y - 7, 6, 6, 0);
 }
@@ -1005,10 +1007,10 @@ void Hud::Messages(const HudFrame& f, int x, int y) {
         }
     }
     if (f.captionTimer > 0) {
-        uint32_t timeColor = 0x1E5A78, captionColor = 0x285A78;
+        uint32_t timeColor = blueHud ? 0x806E5A : 0x1E5A78, captionColor = blueHud ? 0x806E5A : 0x285A78;
         if (f.timeInvalid) timeColor = 0x0A1E50;
         int fade = 0;
-        if (f.captionTimer < 0x1F) { captionColor = 0x2285A78; timeColor |= kSemi; fade = ((0x1E - f.captionTimer) * 0x80) / 0x1E; }
+        if (f.captionTimer < 0x1F) { captionColor |= kSemi; timeColor |= kSemi; fade = ((0x1E - f.captionTimer) * 0x80) / 0x1E; }
         if (!f.caption.empty()) {
             text_.Text(f.caption, x - (text_.TextWidth(f.caption, 1) >> 1), y - 0x1A, 1, s); // 0x8006ADB4
             emit(FadeColor(captionColor, 0, fade));
@@ -1033,7 +1035,7 @@ void Hud::Messages(const HudFrame& f, int x, int y) {
     if (f.raceFinished) { // our placement: the original's finish display is not ported
         const std::string finish = strings_.At(strings_.Find("Finish"));
         text_.Text(finish, 160 - text_.TextWidth(finish, 0) / 2, 60, 0, s);
-        Glyphs(s, kCaption);
+        Glyphs(s, Caption());
     }
 }
 

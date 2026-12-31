@@ -11,7 +11,7 @@ using namespace page;
 namespace feats = gt2::career::feats;
 namespace {
 using Points = std::vector<std::array<double, 2>>;
-constexpr uint32_t kAmber = Rgb(245, 162, 28), kGone = Rgb(74, 80, 88), kFaint = Rgb(125, 132, 140);
+constexpr uint32_t kAmber = Rgb(78, 156, 255), kGone = Rgb(74, 80, 88), kFaint = Rgb(125, 132, 140);
 
 const std::vector<Points>& Cup() { // 100 x 100 units: the outline, then the two handles' holes
     static const std::vector<Points> cup = [] {
@@ -100,7 +100,7 @@ std::vector<uint32_t> AchievementsPage::Draw() const {
     for (int i = 0; i < feats::kCategoryCount; i++) {
         const int y = kListY + i * 79;
         const bool on = i == category_;
-        c.Round(40, y, 260, 69, 7, on ? Rgb(255, 210, 122) : Grey(52)), c.Round(42, y + 2, 256, 65, 6, on ? Rgb(201, 122, 8) : Rgb(20, 24, 29));
+        c.Round(40, y, 260, 69, 7, on ? Rgb(170, 208, 255) : Grey(52)), c.Round(42, y + 2, 256, 65, 6, on ? Rgb(38, 98, 186) : Rgb(20, 24, 29));
         c.Text(medium, 56, y + 15, Shorter(medium, feats::kCategories[i], 180), kText);
         c.Text(small, 286, y + 22, Format("%d/%d", feats::Unlocked(i), feats::Total(i)), on ? Grey(255) : Rgb(174, 180, 187), 2);
     }
@@ -115,7 +115,7 @@ std::vector<uint32_t> AchievementsPage::Draw() const {
         if (row < 0 || row >= kShown) continue;
         const int x = kListX + column * step, y = kListY + row * kRow, tx = x + 105, room = cardW - 105 - 14;
         const bool on = feats::Has(id), hidden = !on && feats::Hidden(id);
-        c.Round(x, y, cardW, kCardH, 8, on ? Rgb(240, 160, 36) : Grey(48)), c.Round(x + 2, y + 2, cardW - 4, kCardH - 4, 7, on ? Rgb(23, 19, 11) : Rgb(9, 11, 14));
+        c.Round(x, y, cardW, kCardH, 8, on ? Rgb(78, 156, 255) : Grey(48)), c.Round(x + 2, y + 2, cardW - 4, kCardH - 4, 7, on ? Rgb(11, 17, 27) : Rgb(9, 11, 14));
         Badge(c, x + 15, y + 14, 75, 80, on ? kAmber : kGone, hidden);
         if (hidden) {
             c.Text(medium, tx, y + 18, "? ? ?", kFaint), c.Text(small, tx, y + 61, "Hidden until you unlock it", kFaint);
@@ -146,7 +146,7 @@ std::vector<uint32_t> DrawAchievementToast(int id, int unlocked) {
     const auto &small = font::kSmall, &medium = font::kMedium;
     const auto& a = feats::Of(id);
     c.Box(0, 0, kToastW, kToastH, Rgb(7, 9, 12));
-    c.Round(0, 0, kToastW, kToastH, 12, Rgb(240, 160, 36), 3);
+    c.Round(0, 0, kToastW, kToastH, 12, Rgb(78, 156, 255), 3);
     Badge(c, 18, 16, 98, 104, kAmber, false);
     c.Text(small, 136, 12, feats::Hidden(id) ? "HIDDEN ACHIEVEMENT UNLOCKED" : "ACHIEVEMENT UNLOCKED", kAmber);
     c.Text(small, kToastW - 20, 12, Format("%d / %d", unlocked, int(feats::kCount)), Rgb(196, 201, 207), 2);

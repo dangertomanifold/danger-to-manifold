@@ -35,7 +35,7 @@ inline std::vector<uint32_t> DrawSaveQuestion(const SaveQuestion& q) {
     Header(c, q.load ? "Load Game" : "Save Game", "Memory card", -1);
     const auto game = [&](int x, const std::string& title, const std::optional<SaveQuestion::Game>& g, bool lit) {
         Panel(c, x, kY, kW, kH, lit);
-        c.Text(medium, x + kW / 2, kY + 22, title, lit ? kOrange : kDim, 1);
+        c.Text(medium, x + kW / 2, kY + 22, title, lit ? kMain : kDim, 1);
         if (!g) return c.Text(small, x + kW / 2, kY + 120, "No saved game", kDim, 1);
         const std::pair<const char*, std::string> rows[] = {{"Days", Thousands(int(g->days))}, {"Money", "$" + Thousands(g->money)}, {"Cars", Thousands(g->cars)}};
         for (int i = 0; i < 3; i++) c.Text(small, x + 50, kY + 86 + i * 38, rows[i].first, kDim), c.Text(small, x + kW - 50, kY + 86 + i * 38, rows[i].second, kText, 2);
@@ -47,10 +47,10 @@ inline std::vector<uint32_t> DrawSaveQuestion(const SaveQuestion& q) {
     };
     if (!q.done.empty()) say(q.done, "", kGood), Footer(c, "{A}continue");
     else if (!q.error.empty()) say(q.load ? "The game cannot be loaded" : "The game was not saved", q.error, kBad), Footer(c, "{X}back");
-    else if (!q.Possible()) say("There is no saved game", "Save your game first.", kOrange), Footer(c, "{X}back");
+    else if (!q.Possible()) say("There is no saved game", "Save your game first.", kMain), Footer(c, "{X}back");
     else {
-        if (q.load) say("Load the saved game?", "Everything since your last save will be lost.", kOrange);
-        else say("Save your game?", q.card ? "It replaces the saved game on the card." : "This will be the first saved game on the card.", kOrange);
+        if (q.load) say("Load the saved game?", "Everything since your last save will be lost.", kMain);
+        else say("Save your game?", q.card ? "It replaces the saved game on the card." : "This will be the first saved game on the card.", kMain);
         Pill(c, kMiddle - 200, 564, 180, 50, "YES", q.yes), Pill(c, kMiddle + 20, 564, 180, 50, "NO", !q.yes);
         Footer(c, "{S}choose     {A}accept     {X}back");
     }

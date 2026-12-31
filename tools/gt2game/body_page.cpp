@@ -128,7 +128,7 @@ void PutDoor(Canvas& c, const Picture& p, int x, int y, bool lit) {
             c.Blend(x + i, y + j, Mix(Grey(0), p.pixels[size_t(j) * size_t(p.width) + size_t(i)] | 0xFF000000u, shade), std::clamp(r + .5 - std::hypot(dx, dy), 0.0, 1.0));
         }
     }
-    c.Round(x, y, p.width, p.height, r, lit ? kOrange : Grey(58), lit ? 4 : 2);
+    c.Round(x, y, p.width, p.height, r, lit ? kMain : Grey(58), lit ? 4 : 2);
 }
 } // namespace
 
@@ -364,7 +364,7 @@ void BodyShop::DrawDoors(Canvas& c) const {
         const int foot = y + kDoorH - 14 - small.height;
         c.Text(medium, x + 18, foot - medium.height + 2, title, on ? kText : Grey(170));
         c.Text(small, x + 18, foot, what, on ? Grey(190) : Grey(120));
-        if (price) c.Text(small, x + w - 18, foot, "$" + Thousands(price), on ? kOrange : kBrown, 2);
+        if (price) c.Text(small, x + w - 18, foot, "$" + Thousands(price), on ? kMain : kMainDark, 2);
         if (on) c.cursor[0] = x + w - 40, c.cursor[1] = y + kDoorH - 84;
     }
 }
@@ -449,7 +449,7 @@ std::vector<uint32_t> BodyShop::Draw() const {
         if (room_ == kStyling) Buy(c, x, x + w, 606, price ? Thousands(price) : on ? "On the car" : option_ ? "Yours" : "Free", price <= garage_.money ? kText : kBad, price ? "BUY" : on ? "OK" : "FIT");
         else Buy(c, x, x + w, 606, price ? Thousands(price) : swap ? "Free" : "On the car", price <= garage_.money ? kText : kBad, swap ? price ? "BUY" : "FIT" : "OK");
     }
-    if (!message_.empty()) c.Text(small, kLeft, kBottom + 6, message_, bad_ ? kBad : asked_ ? kOrange : kGood);
+    if (!message_.empty()) c.Text(small, kLeft, kBottom + 6, message_, bad_ ? kBad : asked_ ? kMain : kGood);
     return std::move(c.px);
 }
 

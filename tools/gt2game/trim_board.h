@@ -147,7 +147,7 @@ inline std::vector<uint32_t> TrimBoard(const TrimText& t) {
     const auto chosen = std::ranges::find_if(t.items, [](const auto& item) { return item.second; });
     if (chosen != t.items.end()) {
         const int half = page::Canvas::Width(large, chosen->first) / 2, y = 2 + (large.height - f.height) / 2;
-        board.Text(large, middle, 2, chosen->first, page::kOrange, 1);
+        board.Text(large, middle, 2, chosen->first, page::kMain, 1);
         int left = middle - half - gap, right = middle + half + gap;
         for (auto it = chosen; it != t.items.begin();) {
             const int width = page::Canvas::Width(f, (--it)->first);
@@ -175,7 +175,7 @@ inline TrimTag TrimTagOf(const TrimText& t, bool lit) {
     if (chosen == t.items.end()) return {};
     page::Canvas board;
     const auto& f = page::font::kSmall;
-    const uint32_t pad = lit ? page::kText : page::kDim, words = !lit ? page::kDim : t.warning ? page::kWarn : page::kOrange;
+    const uint32_t pad = lit ? page::kText : page::kDim, words = !lit ? page::kDim : t.warning ? page::kWarn : page::kMain;
     const int c = h / 2;
     board.Box(c - 7, c - 23, 14, 46, pad), board.Box(c - 23, c - 7, 46, 14, pad); // the cross
     for (int i = 0; i < 5; i++) { // its arrows, cut out

@@ -1,6 +1,6 @@
 // Menu panel coordinates use the native 800 x 600 menu plane.
 struct GamePanel : NativeCanvas {
-    static constexpr uint32_t white=0xf7f8fa, muted=0xb7bcc6, red=0xe0182c;
+    static constexpr uint32_t white=0xf7f8fa, muted=0xb7bcc6, red=0xec2a30, blue=0x2f72d8;
     void Image(float x,float y,float w,float h,int u,int v,int tw,int th,uint32_t color,bool photo=false,float slant=0) {
         const auto start=vertices.size();
         Quad(x,y,w,h,color);
@@ -48,9 +48,9 @@ struct GamePanel : NativeCanvas {
         }
     }
     void Card(float x,float y,float w,float h,bool active) {
-        Quad(x,y,w,h,active?0xff5863:0x42454c);
-        Quad(x+1,y+1,w-2,h-2,active?red:0x24272e);
-        Quad(x+1,y+h-5,w-2,4,active?0xc8071b:0x20232a);
+        Quad(x,y,w,h,active?0x9cc6ff:0x3a404c);
+        Quad(x+1,y+1,w-2,h-2,active?blue:0x1c2028);
+        Quad(x+1,y+h-5,w-2,4,active?0x1d4f9c:0x181b22);
     }
     void Icon(int id,float x,float y) {
         auto l=[&](float a,float b,float c,float d){Stroke(x+a,y+b,x+c,y+d,2.6f);};
@@ -85,8 +85,8 @@ struct GamePanel : NativeCanvas {
     }
     void Header(const std::string& name) {
         Quad(16,24,768,552,0x474a50);
-        Quad(17,25,766,550,0x101216);
-        Quad(17,25,766,104,0x08090c);
+        Quad(17,25,766,550,0x090a10);
+        Quad(17,25,766,104,0x06070b);
         if(!pauseStrip.empty())Image(367,25,416,104,256,0,416,104,white,true);
         else for(int i=0;i<13;++i)Stroke(495+i*17.f,128,559+i*17.f,26,11,i==10?red:0x202329);
         Quad(17,129,766,1,0x494c53);
@@ -131,15 +131,15 @@ struct GamePanel : NativeCanvas {
             }
         } else if(loading) {
             Label(400,295,rows.front(),28,white,660,true);
-            Quad(290,339,220,3,red);
+            Quad(290,339,220,3,0x4e9cff);
         } else {
             const size_t first=sel<0?0:size_t(sel)/10*10;
             for(size_t i=first;i<std::min(rows.size(),first+10);++i) {
                 float y=141+34.f*float(i-first);
                 const bool submenu=rows[i].ends_with("...");
                 const bool active=int(i)==sel;
-                const uint32_t ink=submenu && !active ? 0x85dcff : white;
-                Quad(36,y,728,32,active?red:submenu?0x123449:i%2?0x1b1e24:0x22252b);
+                const uint32_t ink=submenu && !active ? 0x9cc6ff : white;
+                Quad(36,y,728,32,active?blue:submenu?0x10243f:i%2?0x181b22:0x1e222a);
                 if (submenu) {
                     Label(51,y+16,rows[i].substr(0,rows[i].size()-3),19,ink,650);
                     Label(731,y+16,">",21,ink,24);

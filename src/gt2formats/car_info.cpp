@@ -7,6 +7,7 @@
 #include <initializer_list>
 #include <map>
 #include <array>
+#include <atomic>
 #include <cstring>
 #include <stdexcept>
 
@@ -32,15 +33,48 @@ uint32_t PackCarId(const std::string& id) {
     return packed;
 }
 
-bool WithdrawnCar(uint32_t carId) { // the four FSO Polonez, the Citroen C15 and its body kit, both Fiat 126p, the M140i, the M135i, the Punto Evo; the rest: withdrawn_cars.h
+bool ForgottenCar(uint32_t carId) { // the four FSO Polonez, the Citroen C15 and its body kit, both Fiat 126p, the M140i, the M135i, the Punto Evo
     static const std::unordered_set<uint32_t> cars = [] {
         std::unordered_set<uint32_t> out;
         for (const char* id : {"zfs1n", "zfs2n", "zfs8n", "zfs9n", "zct5n", "zct5r", "zft6n", "zft2n", "zbh5n", "zbj5n", "zfp1n"}) out.insert(PackCarId(id));
+        return out;
+    }();
+    return cars.contains(carId);
+}
+
+namespace {
+std::atomic<bool> gt4Present{false};
+}
+void SetGt4CarsPresent(bool present) { gt4Present = present; }
+
+uint32_t Gt4CarFor(uint32_t carId) {
+    static const auto map = [] {
+        std::unordered_map<uint32_t, uint32_t> out;
+        for (const auto& [disc, gt4] : withdrawn::kSameCar) out[PackCarId(disc)] = PackCarId(gt4);
+        return out;
+    }();
+    const auto at = map.find(carId);
+    return !gt4Present || at == map.end() ? carId : at->second;
+}
+
+uint32_t DiscCarFor(uint32_t gt4Car) {
+    static const auto map = [] {
+        std::unordered_map<uint32_t, uint32_t> out;
+        for (const auto& [disc, gt4] : withdrawn::kSameCar) out.emplace(PackCarId(gt4), PackCarId(disc));
+        return out;
+    }();
+    const auto at = map.find(gt4Car);
+    return at == map.end() ? gt4Car : at->second;
+}
+
+bool WithdrawnCar(uint32_t carId) { // the lists: withdrawn_cars.h
+    static const std::unordered_set<uint32_t> cars = [] {
+        std::unordered_set<uint32_t> out;
         const std::string list = withdrawn::kCars;
         for (size_t at = 0; at + 5 <= list.size(); at += 6) out.insert(PackCarId(list.substr(at, 5)));
         return out;
     }();
-    return cars.contains(carId);
+    return cars.contains(carId) || ForgottenCar(carId) || Gt4CarFor(carId) != carId;
 }
 
 uint32_t StandInFor(uint32_t carId, StandIn where) {
@@ -51,7 +85,7 @@ uint32_t StandInFor(uint32_t carId, StandIn where) {
         return out;
     }();
     const auto at = maps[size_t(where)].find(carId);
-    return at == maps[size_t(where)].end() ? carId : at->second;
+    return Gt4CarFor(at == maps[size_t(where)].end() ? carId : at->second);
 }
 
 const char* UnlockedCar(uint32_t carId) { // by the first four letters: a road car and its racing modification

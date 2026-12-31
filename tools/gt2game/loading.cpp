@@ -26,7 +26,7 @@ void ShowLoading(GameWindow& window, const std::string& title) {
     if (!window.BeginFrame()) return;
     page::Canvas c;
     c.Text(page::font::kMedium, page::Canvas::W / 2, 316, title, page::kText, 1);
-    c.Text(page::font::kSmall, page::Canvas::W / 2, 364, "Loading...", page::kOrange, 1);
+    c.Text(page::font::kSmall, page::Canvas::W / 2, 364, "Loading...", page::kMain, 1);
     auto& renderer = window.Renderer();
     renderer.UploadExternalTexture(gt2view::MovieView::kTexelBase, uint32_t(c.px.size()), c.px.data());
     window.EndFrame(PageItems(renderer), {}, std::chrono::nanoseconds(16'683'333));

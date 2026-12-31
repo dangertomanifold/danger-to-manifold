@@ -25,6 +25,11 @@ struct CarInfoEntry {
 uint32_t PackCarId(const std::string& id);
 // Ours: cars taken out of the game. Their rows stay in the tables, because a save counts rows, but nothing sells, shows or races them.
 bool WithdrawnCar(uint32_t carId);
+// A road car both games have: GT4's model of it, or the same id. Such a car of the disc counts as withdrawn while GT4's cars are in the game.
+uint32_t Gt4CarFor(uint32_t carId);
+uint32_t DiscCarFor(uint32_t gt4Car); // the other way round
+void SetGt4CarsPresent(bool present); // CarInfoDirectory::Load says so
+bool ForgottenCar(uint32_t carId); // withdrawn for good, also from the garage's own lists
 // The car that took the place of a withdrawn one, or the same id.
 enum class StandIn { kRival, kPrize, kLicence };
 uint32_t StandInFor(uint32_t carId, StandIn where);

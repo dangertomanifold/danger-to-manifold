@@ -289,7 +289,7 @@ std::vector<uint32_t> BackyardPage::Draw() const {
         const bool on = int(i) == selected_;
         const int y = kTop + int(i) * row, text = y + (row - 5 - small.height) / 2;
         Cardboard(c, kListX, y, kListW, row - 5, on ? Rgb(232, 194, 132) : it.works || it.on ? kCard : kCardDark);
-        if (on) c.Frame(kListX - 2, y - 2, kListW + 4, row - 1, kOrange, 3), c.cursor[0] = kListX + kListW - 8, c.cursor[1] = y + row / 2;
+        if (on) c.Frame(kListX - 2, y - 2, kListW + 4, row - 1, kMain, 3), c.cursor[0] = kListX + kListW - 8, c.cursor[1] = y + row / 2;
         c.Text(small, kListX + 18, text, Name(it.mod), kInk);
         c.Text(small, kListX + kListW - 40, text, it.trouble ? it.trouble == backyard::kWeak ? "BACKWARDS" : "BODGED" : it.on ? it.works ? "ON THE CAR" : "NO USE NOW" : PriceText(it.mod), it.on ? it.works && !it.trouble ? kGreenPen : kPen : kInkDim, 2);
     }
@@ -330,7 +330,7 @@ std::vector<uint32_t> BackyardPage::Draw() const {
     if (strain.turbo > 1 && turbo_) wear += (wear.empty() ? "" : ", ") + Format("turbo %.3gx", strain.turbo);
     if (strain.injectors > 1) wear += (wear.empty() ? "" : ", ") + Format("injectors %.3gx", strain.injectors);
     c.Text(small, kX, y, "What it costs: ", kDim), c.Text(small, kX + 150, y, wear.empty() ? "nothing breaks" : wear, wear.empty() ? kDim : kWarn);
-    if (!message_.empty()) c.Text(small, kX, 632, message_, bad_ ? kBad : kOrange);
+    if (!message_.empty()) c.Text(small, kX, 632, message_, bad_ ? kBad : kMain);
     else if (!it.works) c.Text(small, kX, 632, "A real part on the car does this job already.", kWarn);
     if (Asking()) { // a sheet of cardboard over it all
         for (auto& p : c.px) p = Mix(p, Rgb(10, 8, 6), .62);
@@ -343,7 +343,7 @@ std::vector<uint32_t> BackyardPage::Draw() const {
         for (int i = 0; i < window_.count; i++) {
             const int bx = first + i * (bw + gap), by = top + h - 82;
             const bool on = i == window_.selected;
-            c.Box(bx, by, bw, 50, on ? Rgb(232, 194, 132) : kCardDark), c.Frame(bx, by, bw, 50, on ? kOrange : kInkDim, on ? 4 : 2);
+            c.Box(bx, by, bw, 50, on ? Rgb(232, 194, 132) : kCardDark), c.Frame(bx, by, bw, 50, on ? kMain : kInkDim, on ? 4 : 2);
             c.Text(small, bx + bw / 2, by + (50 - small.height) / 2, window_.choices[i], kInk, 1);
             if (on) c.cursor[0] = bx + bw - 14, c.cursor[1] = by + 34;
         }

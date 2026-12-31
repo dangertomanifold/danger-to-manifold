@@ -61,9 +61,9 @@ void DrawCourseList(page::Canvas& c,const std::vector<Group>& groups,size_t sele
  c.Box(20,160,320,460,page::Rgb(22,27,31));
  for(int j=0;j<7 && start+j<count;++j){
   const size_t item=peers[size_t(start+j)];const bool on=item==selected;const int y=167+j*58;
-  c.Box(30,y,302,52,on?page::Rgb(154,104,45):page::Rgb(45,54,61));
+  c.Box(30,y,302,52,on?page::Rgb(44,104,190):page::Rgb(45,54,61));
   char number[16];std::snprintf(number,sizeof number,"%02d",start+j+1);
-  c.Text(page::font::kSmall,40,y+13,number,on?page::Rgb(231,197,141):page::Rgb(143,157,166));
+  c.Text(page::font::kSmall,40,y+13,number,on?page::Rgb(206,226,255):page::Rgb(143,157,166));
   std::string name=groups[item].name;while(name.size()>4 && page::Canvas::Width(page::font::kSmall,name)>248)name.resize(name.size()-1);
   c.Text(page::font::kSmall,76,y+13,name,on?page::Grey(255):page::Rgb(186,196,202));
  }
@@ -81,7 +81,7 @@ void UploadPage(gt2view::SceneRenderer& r,const std::filesystem::path& path,cons
  }
  if(list){page::Canvas c;c.px=std::move(pixels);DrawCourseList(c,*list,selected);pixels=std::move(c.px);}
  if(drift){ // the page is the time attack's
-  page::Canvas c;c.px=std::move(pixels);c.Box(950,611,301,36,page::Rgb(154,104,45));c.Text(page::font::kSmall,968,617,"DRIFT CONTEST",page::Grey(255));pixels=std::move(c.px);
+  page::Canvas c;c.px=std::move(pixels);c.Box(950,611,301,36,page::Rgb(44,104,190));c.Text(page::font::kSmall,968,617,"DRIFT CONTEST",page::Grey(255));pixels=std::move(c.px);
  }
  if(VrMode())std::fill(pixels.begin()+1280*670,pixels.end(),0xff1d1810u); // replace baked PlayStation hints with VR panel below
  else { // the baked hints name PlayStation buttons only and another way out

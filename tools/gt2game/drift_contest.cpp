@@ -73,7 +73,7 @@ std::vector<uint32_t> Contest::Board() const {
     c.Text(f, 16, 5, "TIME", kDim), c.Text(f, 16, 34, Format("%d:%02d", left / 60, left % 60), left <= 10 ? kBad : kText);
     c.Text(f, w - 16, 5, "TOTAL", kDim, 2), c.Text(f, w - 16, 34, Points(judge.Total().points), kText, 2);
     std::string first, second;
-    uint32_t colour = kOrange;
+    uint32_t colour = kMain;
     if (judge.Done()) first = "TIME UP", second = record > 0 && judge.Total().points > record ? "A new course record" : "";
     else if (judge.Sliding()) {
         first = Points(judge.Points()) + "  x" + std::to_string(judge.Times());

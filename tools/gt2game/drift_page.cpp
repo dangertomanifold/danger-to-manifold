@@ -15,7 +15,7 @@ std::vector<uint32_t> DrawCard(const Card& card) {
     // The points, and what they are worth.
     Panel(c, kLeft, kTop, kW, kHigh);
     c.Text(small, kMiddle, kTop + 18, "Points", kDim, 1);
-    c.Text(large, kMiddle, kTop + 54, Thousands(r.points), kOrange, 1);
+    c.Text(large, kMiddle, kTop + 54, Thousands(r.points), kMain, 1);
     const bool own = card.before > 0 && r.points > card.before;
     std::string worth = own ? "New best for this car" : "";
     if (card.place >= 0) worth += (worth.empty() ? "No. " : ", no. ") + std::to_string(card.place + 1) + " on this course";
@@ -47,10 +47,10 @@ std::vector<uint32_t> DrawCard(const Card& card) {
         const bool now = i == card.place;
         y += 43;
         c.Box(kRight + 20, y - 8, kW - 40, 1, kLine);
-        if (now) c.Box(kRight + 14, y - 5, kW - 28, 36, kOrange);
+        if (now) c.Box(kRight + 14, y - 5, kW - 28, 36, kMain);
         std::string name = p.car;
         while (!name.empty() && Canvas::Width(small, name) > 340) name.pop_back();
-        c.Text(small, kRight + 56, y, std::to_string(i + 1), now ? kBack : i < 3 ? kOrange : kDim, 2);
+        c.Text(small, kRight + 56, y, std::to_string(i + 1), now ? kBack : i < 3 ? kMain : kDim, 2);
         c.Text(small, kRight + 76, y, name, now ? kBack : kText), c.Text(small, kRight + kW - 30, y, Thousands(p.points), now ? kBack : kText, 2);
     }
     if (!card.trouble.empty()) c.Text(small, Canvas::W / 2, 608, card.trouble, kWarn, 1);
@@ -74,19 +74,19 @@ std::vector<uint32_t> DrawBoard(const Card& card, int first) {
         const auto& p = card.board[size_t(i)];
         const bool now = i == card.place;
         c.Box(kX + 20, y - 3, kW - 40, 1, kLine);
-        if (now) c.Box(kX + 14, y + 1, kW - 28, kRowH - 6, kOrange);
+        if (now) c.Box(kX + 14, y + 1, kW - 28, kRowH - 6, kMain);
         const uint32_t ink = now ? kBack : kText, dim = now ? Grey(40) : kDim;
         std::string car = p.car;
         while (!car.empty() && Canvas::Width(small, car) > 480) car.pop_back();
         const int ty = y + 6;
-        c.Text(small, kPlace, ty, std::to_string(i + 1), now ? kBack : i < 3 ? kOrange : kDim, 2);
+        c.Text(small, kPlace, ty, std::to_string(i + 1), now ? kBack : i < 3 ? kMain : kDim, 2);
         c.Text(small, kCar, ty, car, ink), c.Text(small, kPower, ty, Format("%d HP", p.power), dim, 2);
         c.Text(small, kAngle, ty, Format("%.0f", p.angle), dim, 2), c.Text(small, kBest, ty, Thousands(p.best), dim, 2);
         c.Text(small, kDay, ty, Format("%u", p.day), dim, 2), c.Text(small, kPoints, ty, Thousands(p.points), ink, 2);
     }
     if (count > kBoardRows) { // where in the list we are
         const int high = kBoardRows * kRowH - 8, bar = std::max(24, high * kBoardRows / count);
-        c.Box(kX + kW - 14, kTop + 46 + (high - bar) * first / std::max(1, count - kBoardRows), 5, bar, kOrange);
+        c.Box(kX + kW - 14, kTop + 46 + (high - bar) * first / std::max(1, count - kBoardRows), 5, bar, kMain);
     }
     Footer(c, count > kBoardRows ? "{U}scroll     {LB}{RB}page     {X}back" : "{X}back");
     return std::move(c.px);

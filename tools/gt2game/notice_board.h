@@ -24,7 +24,7 @@ inline std::vector<uint32_t> NoticeBoard(const std::string& title, const std::st
     constexpr int w = gt2view::Hud::kBannerW, h = gt2view::Hud::kBannerH;
     page::Canvas board;
     const auto& f = page::font::kSmall;
-    board.Text(f, w / 2, detail.empty() ? (h - f.height) / 2 : 5, title, strong ? page::kOrange : page::kText, 1);
+    board.Text(f, w / 2, detail.empty() ? (h - f.height) / 2 : 5, title, strong ? page::kMain : page::kText, 1);
     if (!detail.empty()) board.Text(f, w / 2, 34, detail, page::kDim, 1);
     return BannerPixels(board);
 }

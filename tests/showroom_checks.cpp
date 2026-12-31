@@ -179,7 +179,7 @@ int main(int argc, char** argv) {
         Check(b.Refused() && garage->count == 2 && garage->money == 10, "bought without money");
         // The used-car adverts.
         const auto cars = AdvertCars(d, pages);
-        for (const char* id : {"zfs1n", "zfs2n", "zfs8n", "zfs9n", "zct5n", "zft6n", "zft2n", "zbh5n", "zbj5n", "zfp1n", "uv12n", "uv2lr", "uvw8n", "fv30n", "fv4gn", "fv60r"}) { // taken out of the game, but still in the tables for the older saves
+        for (const char* id : {"zfs1n", "zfs2n", "zfs8n", "zfs9n", "zct5n", "zft6n", "zft2n", "zbh5n", "zbj5n", "zfp1n", "uv12n", "uv2lr", "fv30n", "fv4gn", "fv60r"}) { // taken out of the game, but still in the tables for the older saves
             const uint32_t gone = PackCarId(id);
             Check(WithdrawnCar(gone) && FindCatalogueRow(d.tables, gone) && CatalogueCarConfig(d.tables, gone), std::string(id) + " keeps its rows");
             Check(std::none_of(cars.begin(), cars.end(), [&](const AdvertCar& c) { return c.id == gone; }) && std::none_of(pages.ShowroomCars().begin(), pages.ShowroomCars().end(), [&](const auto& c) { return c.id == gone; }), std::string(id) + " is for sale");

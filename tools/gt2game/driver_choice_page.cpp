@@ -17,7 +17,7 @@ std::vector<uint32_t> DrawDriverChoice(const std::string& about, RaceDriver driv
         const bool on = int(driver) == i;
         Panel(c, x, kY, kW, kH, on);
         if (on) c.cursor[0] = x + kW - 40, c.cursor[1] = kY + kH - 44;
-        c.Text(medium, middle, kY + 26, title, on ? kOrange : kDim, 1);
+        c.Text(medium, middle, kY + 26, title, on ? kMain : kDim, 1);
         c.Text(small, middle, kY + 84, who, on ? kText : kDim, 1);
         c.Text(small, middle, kY + 126, a, kDim, 1);
         c.Text(small, middle, kY + 154, b, kDim, 1);
@@ -42,10 +42,10 @@ std::vector<uint32_t> DrawFuel(const FuelQuestion& q, bool fill) {
     // The tank, with a mark at what the race takes.
     constexpr int kTop = 240, kThick = 34;
     const auto at = [&](double litres) { return int(kBar * std::clamp(litres / q.capacity, 0.0, 1.0)); };
-    c.Text(small, kLeft, kTop - 34, "In the tank  " + Format("%.0f l", std::floor(q.litres)), q.litres < q.need / 2 ? kBad : kOrange);
+    c.Text(small, kLeft, kTop - 34, "In the tank  " + Format("%.0f l", std::floor(q.litres)), q.litres < q.need / 2 ? kBad : kMain);
     c.Text(small, kLeft + kBar, kTop - 34, "Full  " + Format("%.0f l", q.capacity), kDim, 2);
     c.Box(kLeft, kTop, kBar, kThick, kCell);
-    c.Box(kLeft, kTop, at(q.litres), kThick, q.litres < q.need / 2 ? kBad : kOrange);
+    c.Box(kLeft, kTop, at(q.litres), kThick, q.litres < q.need / 2 ? kBad : kMain);
     const std::string takes = (q.open ? "This course takes up to " : "The race takes up to ") + Format("%.0f l", std::ceil(q.need)) + Format(q.laps == 1 ? " for %d lap" : " for %d laps", q.laps);
     if (q.need <= q.capacity) {
         const int x = kLeft + at(q.need), half = Canvas::Width(small, takes) / 2;
@@ -57,7 +57,7 @@ std::vector<uint32_t> DrawFuel(const FuelQuestion& q, bool fill) {
         const bool on = fill == (i == 0);
         Panel(c, x, kY, kW, kH, on);
         if (on) c.cursor[0] = x + kW - 40, c.cursor[1] = kY + kH - 44;
-        c.Text(medium, middle, kY + 26, title, on ? kOrange : kDim, 1);
+        c.Text(medium, middle, kY + 26, title, on ? kMain : kDim, 1);
         c.Text(small, middle, kY + 92, a, on ? kText : kDim, 1);
         c.Text(small, middle, kY + 124, b, kDim, 1);
     };
@@ -87,12 +87,12 @@ std::vector<uint32_t> DrawPowerCap(const std::string& car, int power, int limit,
     while (!name.empty() && Canvas::Width(small, name) > kW - 40) name.pop_back();
     c.Text(small, kMiddle, 340, name, kDim, 1);
     if (open) {
-        c.Text(medium, kMiddle, 420, "Limit the engine to " + most + "?", kOrange, 1);
+        c.Text(medium, kMiddle, 420, "Limit the engine to " + most + "?", kMain, 1);
         c.Text(small, kMiddle, 486, "The ECU holds the power down for this event only.", kText, 1);
         c.Text(small, kMiddle, 516, "Your parts and your tune stay as they are.", kText, 1);
         Footer(c, "{A}limit and race     {X}back");
     } else {
-        c.Text(medium, kMiddle, 420, "This car cannot be limited", kOrange, 1);
+        c.Text(medium, kMiddle, 420, "This car cannot be limited", kMain, 1);
         const bool none = ecu == gt2::PowerCapEcu::kNone;
         c.Text(small, kMiddle, 486, none ? "This engine has no ECU that could hold the power down." : "Only an aftermarket ECU can hold the power down.", kText, 1);
         c.Text(small, kMiddle, 516, none ? "Take off some power parts, or choose another car." : "The Tuning Shop sells one. Or take off some power parts.", kText, 1);
@@ -112,7 +112,7 @@ std::vector<uint32_t> DrawNoStart(const std::string& car) {
     std::string name = car;
     while (!name.empty() && Canvas::Width(small, name) > kW - 40) name.pop_back();
     c.Text(small, kMiddle, 300, name, kDim, 1);
-    c.Text(medium, kMiddle, 410, "Take it to the Workshop", kOrange, 1);
+    c.Text(medium, kMiddle, 410, "Take it to the Workshop", kMain, 1);
     c.Text(small, kMiddle, 476, "The engine has to be rebuilt or replaced before this car can move again.", kText, 1);
     Footer(c, "{X}back");
     return std::move(c.px);
@@ -128,7 +128,7 @@ std::vector<uint32_t> DrawDriverProfile(const gt2::career::bspec::Driver& driver
         while (!s.empty() && Canvas::Width(small, s + "...") > width) s.pop_back();
         return s + "...";
     };
-    const auto bar = [&](int x, int y, int w, double part) { c.Box(x, y, w, 6, kCell), c.Box(x, y, int(w * std::clamp(part, 0.0, 1.0)), 6, kOrange); };
+    const auto bar = [&](int x, int y, int w, double part) { c.Box(x, y, w, 6, kCell), c.Box(x, y, int(w * std::clamp(part, 0.0, 1.0)), 6, kMain); };
     Header(c, "B-Spec", "Your driver", -1);
 
     // The level and what is left to the next one.
@@ -139,11 +139,11 @@ std::vector<uint32_t> DrawDriverProfile(const gt2::career::bspec::Driver& driver
     const double part = to > from ? std::clamp((driver.km - from) / (to - from), 0.0, 1.0) : 1;
     const int middle = kLeft + kLeftW / 2;
     c.Arc(middle, 206, 82, 94, -180, 180, kCell);
-    c.Arc(middle, 206, 82, 94, -180, -180 + 360 * part, kOrange);
+    c.Arc(middle, 206, 82, 94, -180, -180 + 360 * part, kMain);
     c.Text(small, middle, 164, "Level", kDim, 1);
     c.Text(medium, middle, 190, std::to_string(level), kText, 1);
     c.Text(small, middle, 224, "of 50", kDim, 1);
-    c.Text(small, middle, 316, level < 50 ? Format("%.1f km to level %d", std::max(0.1, to - driver.km), level + 1) : "The top level", kOrange, 1);
+    c.Text(small, middle, 316, level < 50 ? Format("%.1f km to level %d", std::max(0.1, to - driver.km), level + 1) : "The top level", kMain, 1);
     int y = 372;
     const auto figure = [&](const char* what, const std::string& value) {
         c.Text(small, kLeft + 20, y, what, kDim), c.Text(small, kLeft + kLeftW - 20, y, value, kText, 2);
@@ -161,7 +161,7 @@ std::vector<uint32_t> DrawDriverProfile(const gt2::career::bspec::Driver& driver
     constexpr int kColumn = (kRightW - 20) / 2, kRows = 6, kRow = 44, kList = kTop + 46;
     const auto column = [&](int x, const char* title, std::vector<std::pair<std::string, double>> rows) { // name, 0..1
         Panel(c, x, kTop, kColumn, 46 + kRows * kRow + 6);
-        c.Text(small, x + 16, kTop + 12, title, kOrange);
+        c.Text(small, x + 16, kTop + 12, title, kMain);
         std::stable_sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
         if (int(rows.size()) > kRows) c.Text(small, x + kColumn - 16, kTop + 12, Format("best %d of %d", kRows, int(rows.size())), kDim, 2);
         for (int i = 0; i < std::min(kRows, int(rows.size())); i++) {
@@ -181,7 +181,7 @@ std::vector<uint32_t> DrawDriverProfile(const gt2::career::bspec::Driver& driver
     // The last races, the newest first.
     constexpr int kRaces = kTop + 46 + kRows * kRow + 26;
     Panel(c, kRight, kRaces, kRightW, kBottom - kRaces);
-    c.Text(small, kRight + 16, kRaces + 12, "Last races", kOrange);
+    c.Text(small, kRight + 16, kRaces + 12, "Last races", kMain);
     c.Text(small, kRight + kRightW - 16, kRaces + 12, "Level", kDim, 2);
     y = kRaces + 44;
     for (size_t i = driver.log.size(); i-- > 0 && y + 28 <= kBottom; y += 30) {

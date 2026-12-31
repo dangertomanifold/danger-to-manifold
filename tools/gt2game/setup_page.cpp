@@ -83,7 +83,7 @@ void Studio(Canvas& c, int x, int y, int w, int h) {
             c.Blend(x + i, y + j, Rgb(int(v), int(v), int(v * 1.06)), 1);
         }
     c.Box(x, y + floor, w, 1, Grey(34));
-    c.Frame(x, y, w, h, kBrown, 2);
+    c.Frame(x, y, w, h, kMainDark, 2);
 }
 
 // A tyre as a rounded bar, `angle` radians off upright (top to the right).
@@ -253,7 +253,7 @@ void CarSetupPage::DrawFigures(Canvas& c) const {
         const int from = middle - (c.Width(font::kSmall, text(a)) + kArrow + c.Width(font::kSmall, whole(b))) / 2;
         const int tip = from + c.Width(font::kSmall, text(a)) + kArrow - 6, line = y + font::kSmall.height / 2 + 1;
         c.Text(font::kSmall, from, y, text(a), kDim);
-        c.Line(tip - 16, line, tip, line, kOrange, 5 / 3.0), c.Line(tip - 5, line - 5, tip, line, kOrange, 5 / 3.0), c.Line(tip - 5, line + 5, tip, line, kOrange, 5 / 3.0);
+        c.Line(tip - 16, line, tip, line, kMain, 5 / 3.0), c.Line(tip - 5, line - 5, tip, line, kMain, 5 / 3.0), c.Line(tip - 5, line + 5, tip, line, kMain, 5 / 3.0);
         c.Text(font::kSmall, tip + 6, y, whole(b), better ? kGood : kWarn);
     };
     figure("Turn 60 km/h", then_.pad.corner[0], now_.pad.corner[0], "%.2f", " g", then_.pad.corner[0] * .012, true);
@@ -276,7 +276,7 @@ std::vector<uint32_t> CarSetupPage::Draw() const {
     c.Text(font::kSmall, 34, 80, "{LB}", kDim), c.Text(font::kSmall, 1246, 80, "{RB}", kDim, 2);
     for (int i = 0; i < n; i++) {
         const bool on = i == tab_;
-        c.Round(left + i * each + 4, 74, each - 8, 36, 18, on ? Rgb(60, 36, 0) : Grey(26)), c.Round(left + i * each + 4, 74, each - 8, 36, 18, on ? kOrange : Grey(70), on ? 3 : 1.5);
+        c.Round(left + i * each + 4, 74, each - 8, 36, 18, on ? Rgb(14, 32, 60) : Grey(26)), c.Round(left + i * each + 4, 74, each - 8, 36, 18, on ? kMain : Grey(70), on ? 3 : 1.5);
         c.Text(font::kSmall, left + i * each + each / 2, 74 + (36 - font::kSmall.height) / 2, tabs_[size_t(i)].name, on ? kText : kDim, 1);
     }
     const auto& rows = tabs_[size_t(tab_)].rows;
@@ -287,15 +287,15 @@ std::vector<uint32_t> CarSetupPage::Draw() const {
         page::Row(c, kListX, y, kListW, kRowH - 4, on, false);
         c.Text(font::kSmall, kListX + 12, ty, r.name, r.Locked() ? Grey(120) : on ? kText : Grey(204));
         if (r.Locked()) {
-            c.Text(font::kSmall, kListX + kListW - 14, ty, r.needs, Rgb(196, 124, 30), 2);
+            c.Text(font::kSmall, kListX + kListW - 14, ty, r.needs, Rgb(150, 162, 184), 2);
             continue;
         }
         c.Text(font::kSmall, kListX + 186, ty, r.side, on ? kText : kDim);
-        c.Text(font::kSmall, kListX + kListW - 14, ty, r.value, r.at == r.usual ? on ? kText : Grey(204) : kOrange, 2);
+        c.Text(font::kSmall, kListX + kListW - 14, ty, r.value, r.at == r.usual ? on ? kText : Grey(204) : kMain, 2);
         const int x0 = kListX + 246, x1 = kListX + 380, my = y + (kRowH - 4) / 2;
         if (r.Fixed()) { c.Text(font::kSmall, (x0 + x1) / 2, ty, "fixed", Grey(110), 1); continue; }
         const auto at = [&](int v) { return x0 + int(std::lround(double(v - r.low) * (x1 - x0) / (r.high - r.low))); };
-        c.Round(x0, my - 3, x1 - x0, 6, 3, Grey(16)), c.Round(x0, my - 3, std::max(6, at(r.at) - x0), 6, 3, on ? kOrange : kBrown);
+        c.Round(x0, my - 3, x1 - x0, 6, 3, Grey(16)), c.Round(x0, my - 3, std::max(6, at(r.at) - x0), 6, 3, on ? kMain : kMainDark);
         c.Box(at(r.usual) - 1, my - 9, 2, 18, Grey(130)); // the usual value
         c.Arc(at(r.at), my, 0, on ? 8 : 6, -181, 181, on ? kText : Grey(170));
     }
@@ -306,7 +306,7 @@ std::vector<uint32_t> CarSetupPage::Draw() const {
     const Row& r = rows[size_t(row_)];
     const Setting& s = Of(r.setting);
     Panel(c, kCarX, kInfoY, kCarW, kInfoH);
-    c.Text(font::kMedium, kCarX + 20, kInfoY + 8, r.Locked() ? r.name : s.name, kOrange);
+    c.Text(font::kMedium, kCarX + 20, kInfoY + 8, r.Locked() ? r.name : s.name, kMain);
     if (!r.Locked() && then_.pad.measured && Unseen(r.setting))
         c.Text(font::kSmall, kCarX + 36 + c.Width(font::kMedium, s.name), kInfoY + 17, "Felt on the road, not in the figures above.", kDim);
     int y = kInfoY + 52;
@@ -318,7 +318,7 @@ std::vector<uint32_t> CarSetupPage::Draw() const {
         y += font::kSmall.height + 3, from = end + 1;
     }
     const CarConfig& now = before_ ? came_ : sheet_->config;
-    if (before_) c.Text(font::kSmall, kCarX + 16, kCarY + 10, "BEFORE", kOrange);
+    if (before_) c.Text(font::kSmall, kCarX + 16, kCarY + 10, "BEFORE", kMain);
     const int cx = kCarX + kCarW - 92, cy = kInfoY + 82;
     if (!r.Locked() && r.setting == kSettingCamber) { // from the front, as it is
         const double lean = now.camber10[r.entry ? 1 : 0] / 10.0 * 3.14159265 / 180;
@@ -332,7 +332,7 @@ std::vector<uint32_t> CarSetupPage::Draw() const {
         const double turn = (int(now.toeCode[r.entry ? 1 : 0]) - 0x80) * .05 * kToeScale * 3.14159265 / 180;
         for (const int side : {-1, 1}) Tyre(c, cx + side * 48, cy + 6, 84, 24, -side * turn, kText);
         c.Line(cx - 36, cy + 6, cx + 36, cy + 6, Grey(120), 4);
-        Arrow(c, cx, cy - 12, 0, -40, kOrange);
+        Arrow(c, cx, cy - 12, 0, -40, kMain);
     }
     Footer(c, "{U} Choose     {S} Change     {Y} Default     {A} Hold: before     {X} Done     Right stick: look around");
     return c.px;

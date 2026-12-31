@@ -247,8 +247,9 @@ EventInfoTable BuildEventInfos(const CareerData& d, const EventMenuData& menu) {
             if (WithdrawnCar(id)) {
                 now = StandInFor(id, StandIn::kRival);
                 const auto a = FindCatalogueRow(d.tables, id), c = FindCatalogueRow(d.tables, now);
+                const bool dodge = now == PackCarId("z0381"); // the SRT4 for the Neon, which the disc sells as a Chrysler
                 if (now == id || !d.cars.FindBase(now)) now = id; // the game without GT4 keeps the old car
-                else if (!UnpackCarId(now).starts_with('z') && a && c && CarCatalogueAt(d.tables, *a).maker != CarCatalogueAt(d.tables, *c).maker) continue;
+                else if (now != Gt4CarFor(id) && !dodge && a && c && CarCatalogueAt(d.tables, *a).maker != CarCatalogueAt(d.tables, *c).maker) continue;
             }
             if (std::find(list.begin(), list.end(), now) == list.end()) list.push_back(now);
         }
@@ -523,7 +524,7 @@ bool EventTakesGuests(const CareerData& d, const RaceEvent& event, const GridGue
 int InviteGuests(std::vector<GridCar>& grid, const CareerData& d, const RaceEvent& event, const std::vector<GridGuest>& guests, uint32_t seed, bool all, uint32_t playerCar) {
     std::vector<const GridGuest*> welcome;
     for (const GridGuest& g : guests)
-        if (g.carId != playerCar && EventTakesGuests(d, event, g)) welcome.push_back(&g);
+        if (g.carId != playerCar && std::ranges::none_of(grid, [&](const GridCar& c) { return c.carId == g.carId; }) && EventTakesGuests(d, event, g)) welcome.push_back(&g); // a car already on the grid comes once
     if (welcome.empty()) return 0;
     const Theme theme = ThemeOf(event.name);
     const double reach = theme == Theme::kGt300 || theme == Theme::kGt500 ? .5 : .13; // the class decides there, not the power on paper

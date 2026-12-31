@@ -1,3 +1,5 @@
+#include "gt2formats/ui_colours.h"
+#include "gt2view/hud.h"
 #include "before_you_play.h"
 #include "car_review.h"
 #include "loading.h"
@@ -42,6 +44,7 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     releaseNumber = ReleaseNumber(std::getenv("GT2_RELEASE"), argc > 0 ? argv[0] : nullptr);
+    gt2view::blueHud = !gt2::ui::Old();
     if (!releaseNumber.empty()) std::printf("player: release %s\n", releaseNumber.c_str());
 #ifndef __EMSCRIPTEN__
     if (argc > 1 && std::string(argv[1]) == "--diagnose") {

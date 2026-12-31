@@ -206,7 +206,7 @@ std::vector<Quarter> Quarters() {
     std::vector<Quarter> all, board;
     for (const auto& [number, book] : books)
         for (const Entry& e : book.entries)
-            if (e.kind == Entry::kQuarter && e.value > 0 && !WithdrawnCar(book.carId)) all.push_back({number, book.carId, e});
+            if (e.kind == Entry::kQuarter && e.value > 0 && !ForgottenCar(book.carId)) all.push_back({number, book.carId, e});
     std::stable_sort(all.begin(), all.end(), [](const Quarter& a, const Quarter& b) { return a.entry.value != b.entry.value ? a.entry.value < b.entry.value : a.entry.day < b.entry.day; });
     for (Quarter& run : all) {
         const Entry& e = run.entry;
@@ -223,7 +223,7 @@ std::vector<Quarter> Drifts(const std::string& course) {
     std::vector<Quarter> all;
     for (const auto& [number, book] : books)
         for (const Entry& e : book.entries)
-            if (e.kind == Entry::kDrift && e.value > 0 && e.text == course && !WithdrawnCar(book.carId)) all.push_back({number, book.carId, e});
+            if (e.kind == Entry::kDrift && e.value > 0 && e.text == course && !ForgottenCar(book.carId)) all.push_back({number, book.carId, e});
     std::stable_sort(all.begin(), all.end(), [](const Quarter& a, const Quarter& b) { return a.entry.value != b.entry.value ? a.entry.value > b.entry.value : a.entry.day < b.entry.day; });
     return all;
 }

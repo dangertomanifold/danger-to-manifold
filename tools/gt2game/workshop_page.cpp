@@ -231,7 +231,7 @@ std::vector<uint32_t> WorkshopPage::DrawScanner() const {
     Header(c, "OBD SCANNER", computer ? career::SocketName(career::SocketOf(carName_, year, parts_.diesel)) : "No computer in this car", garage_.money);
     c.Text(medium, 40, 76, carName_, kText);
     c.Text(small, 60 + Canvas::Width(medium, carName_), 83, Thousands(km_) + " km", kDim);
-    c.Text(small, 54, 128, "System", kOrange), c.Text(small, 262, 128, computer ? "Live data" : "Compression, plugs", kOrange), c.Text(small, 786, 128, "Code", kOrange, 2);
+    c.Text(small, 54, 128, "System", kMain), c.Text(small, 262, 128, computer ? "Live data" : "Compression, plugs", kMain), c.Text(small, 786, 128, "Code", kMain, 2);
     constexpr int kTop = 160;
     const int kRow = RowHeight();
     const auto notes = chassis::NotesOf(chassis_, kit_.diesel);
@@ -248,8 +248,8 @@ std::vector<uint32_t> WorkshopPage::DrawScanner() const {
             c.Box(262, bar, 150, 10, kLine), c.Box(262, bar, 150 * left / 100, 10, colour);
             c.Text(small, 488, text, left || p.kind != kCoils ? std::to_string(left) + "%" : "dead", colour, 2);
         } else c.Text(small, 262, text, stored ? "Fault code stored" : "Empty", stored ? kBad : kGood);
-        if (fault != faults_.end()) c.Text(small, 786, text, fault->label, fault->lamp > 1 ? kBad : kOrange, 2);
-        else if (std::ranges::find(notes, p.kind, &chassis::Note::kind) != notes.end()) c.Text(small, 786, text, p.kind == chassis::kFirstMore + chassis::kCooler ? "BOOST LEAK" : p.kind == chassis::kFirstMore + chassis::kPump ? "FUEL LOW" : kit_.diesel ? "GLOW PLUGS" : "MISFIRE", kOrange, 2);
+        if (fault != faults_.end()) c.Text(small, 786, text, fault->label, fault->lamp > 1 ? kBad : kMain, 2);
+        else if (std::ranges::find(notes, p.kind, &chassis::Note::kind) != notes.end()) c.Text(small, 786, text, p.kind == chassis::kFirstMore + chassis::kCooler ? "BOOST LEAK" : p.kind == chassis::kFirstMore + chassis::kPump ? "FUEL LOW" : kit_.diesel ? "GLOW PLUGS" : "MISFIRE", kMain, 2);
         else if (p.kind == kScanner) c.Text(small, 786, text, stored ? "STORED" : "OK", stored ? kBad : kGood, 2);
         else c.Text(small, 786, text, left < 40 ? p.kind == kOil ? "OLD" : "WORN" : "OK", left < 40 ? kWarn : kGood, 2);
     }
@@ -257,21 +257,21 @@ std::vector<uint32_t> WorkshopPage::DrawScanner() const {
     const Item& it = items_[size_t(selected_)];
     const auto fault = std::ranges::find(faults_, it.kind, &wear::Fault::kind);
     Panel(c, 820, 80, 420, 352);
-    c.Text(small, kX, 92, it.kind == kScanner ? "ECU memory" : Name(it.kind, parts_), kOrange), c.Box(kX, 121, kRight - kX, 2, kBrown);
+    c.Text(small, kX, 92, it.kind == kScanner ? "ECU memory" : Name(it.kind, parts_), kMain), c.Box(kX, 121, kRight - kX, 2, kMainDark);
     int y = 134;
     if (fault != faults_.end()) {
-        const uint32_t colour = fault->lamp > 1 ? kBad : kOrange;
+        const uint32_t colour = fault->lamp > 1 ? kBad : kMain;
         c.Arc(1196, 104, 0, 9, -181, 181, colour);
         c.Text(small, kX, y, fault->name, colour);
         y = Wrapped(c, small, kX, y + 34, kRight - kX, fault->text, Grey(214)) + 10;
         Wrapped(c, small, kX, y, kRight - kX, it.kind == kScanner ? "{A}clears it." : fault->cure, kText);
     } else if (const auto n = std::ranges::find(notes, it.kind, &chassis::Note::kind); n != notes.end()) {
-        c.Text(small, kX, y, n->title, kOrange);
+        c.Text(small, kX, y, n->title, kMain);
         y = Wrapped(c, small, kX, y + 34, kRight - kX, n->text, Grey(214)) + 10;
         Wrapped(c, small, kX, y, kRight - kX, n->cure, kText);
     } else Wrapped(c, small, kX, y, kRight - kX, it.kind == kScanner && stored ? "A code is stored. While it is there, the ECU stays in limp mode." : it.kind == kScanner ? "No codes stored." : it.used > .6 ? it.kind == kOil ? "No fault, but it is old. Fresh oil is cheap." : "No fault yet, but it is worn." : "Nothing to complain about.", Grey(214));
     Panel(c, 820, 446, 420, 204);
-    c.Text(small, kX, 458, "Repairs", kOrange), c.Box(kX, 487, kRight - kX, 2, kBrown);
+    c.Text(small, kX, 458, "Repairs", kMain), c.Box(kX, 487, kRight - kX, 2, kMainDark);
     Wrapped(c, small, kX, 498, kRight - kX, warranty_.left && !warranty_.lost ? Format("The Workshop on the map repairs it. The dealer's warranty still runs for %d km.", warranty_.left) : std::string("The scanner only reads and clears codes. The Workshop on the map repairs the car."), Grey(214));
     if (!message_.empty()) c.Text(small, 54, 606, message_, bad_ ? kBad : kGood);
     Footer(c, std::string("{U}system     ") + (computer ? "{A}clear codes     " : "") + "{X}leave");
@@ -289,7 +289,7 @@ std::vector<uint32_t> WorkshopPage::Draw() const {
     const int top = Top();
     c.Text(medium, 40, 76, carName_, kText);
     c.Text(small, 60 + Canvas::Width(medium, carName_), 83, Thousands(km_) + " km", kDim);
-    c.Text(small, 54, 128, "Part", kOrange), c.Text(small, 262, 128, "Condition", kOrange), c.Text(small, 640, 128, "Rebuild", kOrange, 2), c.Text(small, 786, 128, "New part", kOrange, 2);
+    c.Text(small, 54, 128, "Part", kMain), c.Text(small, 262, 128, "Condition", kMain), c.Text(small, 640, 128, "Rebuild", kMain, 2), c.Text(small, 786, 128, "New part", kMain, 2);
     constexpr int kTop = 160;
     const int kRow = RowHeight();
     if (top + kRows < int(items_.size()) && message_.empty()) c.Text(small, 420, 602, "more below", kDim, 1);
@@ -317,10 +317,10 @@ std::vector<uint32_t> WorkshopPage::Draw() const {
     const auto fault = std::ranges::find(faults_, it.kind, &wear::Fault::kind);
     constexpr int kX = 842, kRight = 1218;
     Panel(c, 820, 80, 420, 352);
-    c.Text(small, kX, 92, Name(it.kind, parts_), kOrange), c.Box(kX, 121, kRight - kX, 2, kBrown);
+    c.Text(small, kX, 92, Name(it.kind, parts_), kMain), c.Box(kX, 121, kRight - kX, 2, kMainDark);
     int y = 134;
     if (fault != faults_.end()) {
-        const uint32_t colour = fault->lamp > 1 ? kBad : kOrange;
+        const uint32_t colour = fault->lamp > 1 ? kBad : kMain;
         c.Arc(1196, 104, 0, 9, -181, 181, colour);
         c.Text(small, kX, y, fault->lamp > 1 ? "STOP ENGINE" : "CHECK ENGINE", colour), c.Text(small, kX, y + 28, fault->name, colour);
         y = Wrapped(c, small, kX, y + 62, kRight - kX, fault->text, Grey(214));
@@ -361,13 +361,13 @@ std::vector<uint32_t> WorkshopPage::Draw() const {
     else if (!it.fresh) line("Condition", "like new", kGood);
     Panel(c, 820, 446, 420, 204);
     if (warranty_.left) {
-        c.Text(small, kX, 458, "Dealer's warranty", kOrange), c.Box(kX, 487, kRight - kX, 2, kBrown);
-        Wrapped(c, small, kX, 498, kRight - kX, warranty_.lost ? std::string("Void: ") + warranty_.lost + ". Take it off and the warranty is back." : Format("%d km left. New parts for what breaks, free. Not for oil and the clutch. Tuning ends it.", warranty_.left), warranty_.lost ? kOrange : Grey(214));
+        c.Text(small, kX, 458, "Dealer's warranty", kMain), c.Box(kX, 487, kRight - kX, 2, kMainDark);
+        Wrapped(c, small, kX, 498, kRight - kX, warranty_.lost ? std::string("Void: ") + warranty_.lost + ". Take it off and the warranty is back." : Format("%d km left. New parts for what breaks, free. Not for oil and the clutch. Tuning ends it.", warranty_.left), warranty_.lost ? kMain : Grey(214));
     } else {
-        c.Text(small, kX, 458, "The mechanic says", kOrange), c.Box(kX, 487, kRight - kX, 2, kBrown);
+        c.Text(small, kX, 458, "The mechanic says", kMain), c.Box(kX, 487, kRight - kX, 2, kMainDark);
         Wrapped(c, small, kX, 498, kRight - kX, "\"" + quote_ + "\"", Grey(214));
     }
-    if (!message_.empty()) c.Text(small, 54, 606, message_, bad_ ? kBad : asked_ ? kOrange : kGood);
+    if (!message_.empty()) c.Text(small, 54, 606, message_, bad_ ? kBad : asked_ ? kMain : kGood);
     Footer(c, it.kind == kScanner ? "{U}part     {A}clear codes     {X}leave" : it.kind == kOil ? "{U}part     {Y}change     {X}leave" : it.kind == chassis::kTyres || it.kind == chassis::kPads ? "{U}part     {Y}new set     {X}leave" : OfMore(it.kind) && !career::MorePrice(data_.tables, Car(), it.kind, true) ? "{U}part     {Y}new part     {X}leave" : it.kind == chassis::kDiscs ? "{U}part     {A}turn     {Y}new discs     {X}leave" : it.kind == kInjectors ? "{U}part     {A}clean     {Y}new part     {X}leave" : "{U}part     {A}rebuild     {Y}new part     {X}leave");
     return std::move(c.px);
 }

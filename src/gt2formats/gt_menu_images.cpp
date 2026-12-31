@@ -1,3 +1,4 @@
+#include "gt2formats/ui_colours.h"
 #include "gt2formats/gt_menu_images.h"
 #include "gt2formats/used_sign.h"
 #include "gt2formats/body_sign.h"
@@ -652,6 +653,7 @@ GtmpPicture MenuAssets::Background(uint32_t entry) const {
 
 namespace city_map {
 namespace {
+void Painted(Image& p, ui::Picture kind, std::span<const ui::Region> regions = {}) { ui::Paint(p.rgba, p.width, p.height, kind, regions); }
 #include "gt2formats/city_map_picture.inc"
 #include "gt2formats/town_maps.inc"
 #include "gt2formats/tuning_pages.inc"
@@ -692,7 +694,7 @@ const Image& Town(size_t index) {
     static_assert(std::size(kFiles) == std::size(town_map::kPages));
     static size_t shown = std::size(kFiles);
     static Image picture;
-    if (index != shown) picture = Decode(kFiles[index].first, kFiles[index].second, town_map::kWidth, town_map::kHeight), BarDollar(picture), shown = index;
+    if (index != shown) picture = Decode(kFiles[index].first, kFiles[index].second, town_map::kWidth, town_map::kHeight), Painted(picture, ui::Picture::kDrawn), BarDollar(picture), shown = index;
     return picture;
 }
 struct File { const uint64_t* words; size_t bytes; };
@@ -708,8 +710,9 @@ const Image& Tuning(int number) {
     if (number == shown) return picture;
     const int index = number % 100 - kFirstPicture, lit = number / 100 - 1;
     if (index != loaded)
-        photo = Decode(kPhotos[index].words, kPhotos[index].bytes, tuning_page::kWidth, tuning_page::kHeight), signs = Decode(kSigns[index].words, kSigns[index].bytes, tuning_page::kWidth, tuning_page::kHeight), loaded = index;
+        photo = Decode(kPhotos[index].words, kPhotos[index].bytes, tuning_page::kWidth, tuning_page::kHeight), signs = Decode(kSigns[index].words, kSigns[index].bytes, tuning_page::kWidth, tuning_page::kHeight), Painted(signs, ui::Picture::kDrawn), loaded = index;
     picture = photo;
+    const ui::Colour bar = ui::Old() ? ui::Colour{242, 118, 0} : ui::kMain, glow = ui::Old() ? ui::Colour{255, 190, 60} : ui::Colour{120, 184, 255};
     if (lit >= 0 && lit < int(std::size(tuning_page::kPlaces))) {
         const Box& b = tuning_page::kPlaces[lit].box;
         constexpr int kGlow = 22;
@@ -719,12 +722,12 @@ const Image& Tuning(int number) {
                 if (!b.radius) { // a bar that fades out to the right
                     if (x < b.x0 || x >= b.x1 || y < b.y0 || y >= b.y1) continue;
                     const double t = double(x - b.x0) / (b.x1 - b.x0), start = std::min(1.0, (x - b.x0 + 1) / 24.0);
-                    d = Over(d, 242, 118, 0, (y < b.y0 + 3 || y >= b.y1 - 3 ? .95 : .5) * (1 - t) * start);
+                    d = Over(d, bar.r, bar.g, bar.b, (y < b.y0 + 3 || y >= b.y1 - 3 ? .95 : .5) * (1 - t) * start);
                     continue;
                 }
                 const double dx = std::max({b.x0 + b.radius - (x + .5), x + .5 - (b.x1 - b.radius), 0.0}), dy = std::max({b.y0 + b.radius - (y + .5), y + .5 - (b.y1 - b.radius), 0.0});
                 const double away = std::hypot(dx, dy) - b.radius;
-                if (away > 0) d = Over(d, 255, 190, 60, .85 * std::pow(std::clamp(1 - away / kGlow, 0.0, 1.0), 2));
+                if (away > 0) d = Over(d, glow.r, glow.g, glow.b, .85 * std::pow(std::clamp(1 - away / kGlow, 0.0, 1.0), 2));
             }
     }
     for (size_t i = 0; i < picture.rgba.size(); i++) {
@@ -758,7 +761,11 @@ const Image& Home(size_t index) {
     static size_t shown = std::size(kHomeFiles);
     static Image picture;
     if (index != shown) {
-        picture = Decode(kHomeFiles[index].first, kHomeFiles[index].second, home_page::kWidth, home_page::kHeight), BarDollar(picture), shown = index;
+        picture = Decode(kHomeFiles[index].first, kHomeFiles[index].second, home_page::kWidth, home_page::kHeight);
+        static constexpr ui::Region kMedals[] = {{1180, 680, 1300, 940, false}}, kStage[] = {{325, 370, 1600, 945, true}}; // the garage's dim frame
+        const uint32_t page = home_page::kPages[index];
+        Painted(picture, ui::Picture::kPhoto, page == home_page::kStatus ? std::span<const ui::Region>(kMedals) : page == 0x397 ? std::span<const ui::Region>(kStage) : std::span<const ui::Region>());
+        BarDollar(picture), shown = index;
         if (home_page::kPages[index] == home_page::kStatus) Dollar(picture, 736, 402, 29), Dollar(picture, 734, 899, 25); // the prizes, the value of the cars
     }
     return picture;
@@ -769,7 +776,8 @@ const Image& Picture(int number) {
     if (const int page = number - home_page::kFirstPicture; page >= 0 && page < int(std::size(kHomeFiles))) return Home(size_t(page));
     if (number >= licence_page::kFirstPicture) return Licence(size_t(number - licence_page::kFirstPicture));
     if (number >= 3) return Town(size_t(number - 3));
-    static const Image map = Decode(kMapPng, kMapBytes, kWidth, kHeight);
+    static constexpr ui::Region kMark[] = {{0, 1228, kWidth, kHeight, false}}; // the name under the frame has its own colours
+    static const Image map = [] { Image p = Decode(kMapPng, kMapBytes, kWidth, kHeight); Painted(p, ui::Picture::kMap, kMark); return p; }();
     return map;
 }
 bool Old(bool cities) {

@@ -18,7 +18,7 @@ std::string Fit(const font::Font& f, std::string s, int width) {
 void Field(Canvas& c, int x, int y, int w, int h, std::string_view name) { // a dark field with its name on an orange band
     c.Round(x, y, w, h, 10, Grey(18)), c.Round(x, y, w, h, 10, Grey(70), 1.5);
     for (int j = 0; j < 28; j++)
-        for (int i = 0; i < w - 16; i++) c.Blend(x + 8 + i, y + 8 + j, Rgb(206, 110, 0), std::pow(1 - double(i) / (w - 16), .8));
+        for (int i = 0; i < w - 16; i++) c.Blend(x + 8 + i, y + 8 + j, Rgb(46, 112, 210), std::pow(1 - double(i) / (w - 16), .8));
     c.Text(font::kSmall, x + 20, y + 9, name, Grey(255));
 }
 std::string Hp(int ps) { return std::to_string(gt2::DisplayPower(ps)) + " hp"; }
@@ -46,7 +46,7 @@ void DrawCourse(Canvas& c, const EventCardInfo& info, int x, int y, int w, int h
         for (size_t i = 0; i < n; i++) {
             const auto p = at(i), q = at(i + 1);
             const double low = pass ? 0 : 5 * size;
-            c.Line(p[0], p[1] + low, q[0], q[1] + low, pass == 0 ? Rgb(70, 40, 0) : pass == 1 ? kOrange : Grey(255), (pass == 2 ? 2.4 : 9) * size);
+            c.Line(p[0], p[1] + low, q[0], q[1] + low, pass == 0 ? Rgb(12, 34, 64) : pass == 1 ? kMain : Grey(255), (pass == 2 ? 2.4 : 9) * size);
         }
     // The start: a mark across the road and the way they drive.
     const auto p = at(0);
@@ -102,7 +102,7 @@ std::vector<uint32_t> DrawEventCard(const EventCard& card) {
     for (int y = 0; y < Canvas::H; y++) // black, with the menus' orange light behind the course
         for (int x = 0; x < Canvas::W; x++) {
             const double light = std::max(0.0, 1 - std::hypot((x - 650) / 620.0, (y - 250) / 330.0));
-            uint32_t p = Mix(Grey(6), Rgb(150, 74, 0), light * light * .5);
+            uint32_t p = Mix(Grey(6), Rgb(24, 66, 130), light * light * .5);
             if (x % 20 == 0 || y % 20 == 0) p = Mix(p, Grey(255), .035);
             c.px[size_t(y) * Canvas::W + size_t(x)] = p;
         }
@@ -116,10 +116,10 @@ std::vector<uint32_t> DrawEventCard(const EventCard& card) {
         const bool on = row == card.selected, big = row == kEventStartRace, live = card.rows[size_t(row)];
         const int y = kTop[row], h = big ? 80 : 52;
         for (int j = 0; j < h; j++) {
-            const uint32_t bar = on ? Mix(kOrange, Rgb(150, 74, 0), double(j) / h) : big ? Mix(Rgb(120, 66, 0), Rgb(66, 34, 0), double(j) / h) : live ? Mix(Grey(78), Grey(46), double(j) / h) : Grey(26);
+            const uint32_t bar = on ? Mix(kMain, Rgb(24, 66, 130), double(j) / h) : big ? Mix(Rgb(30, 70, 130), Rgb(14, 36, 72), double(j) / h) : live ? Mix(Grey(78), Grey(46), double(j) / h) : Grey(26);
             c.Box(kX, y + j, kW, 1, bar);
         }
-        c.Box(kX, y, kW, 1, on ? Rgb(255, 206, 120) : live ? Grey(112) : Grey(44)), c.Box(kX, y, 5, h, on ? Grey(255) : live ? kOrange : Grey(60));
+        c.Box(kX, y, kW, 1, on ? Rgb(170, 208, 255) : live ? Grey(112) : Grey(44)), c.Box(kX, y, 5, h, on ? Grey(255) : live ? kMain : Grey(60));
         const auto& f = big ? font::kLarge : font::kMedium;
         c.Text(f, kX + 24, y + (h - f.height) / 2, kNames[row], live ? on || big ? Grey(255) : kText : Grey(92));
         if (on) c.cursor[0] = kX + kW - 34, c.cursor[1] = y + h / 2 - 4;
@@ -147,8 +147,8 @@ std::vector<uint32_t> DrawEventCard(const EventCard& card) {
         const int y = 136 + i * step;
         const std::string hp = e.power > 0 ? Hp(e.power) : "";
         const int room = right - mid - 60 - Canvas::Width(font::kSmall, hp);
-        c.Text(font::kSmall, mid + 20, y, Fit(font::kSmall, e.name, room), i ? kText : kOrange), c.Text(font::kSmall, right - 20, y, hp, i ? kDim : kOrange, 2);
-        c.Box(mid + 20, y + 33, right - mid - 40, 6, Grey(44)), c.Box(mid + 20, y + 33, (right - mid - 40) * std::max(0, e.power) / most, 6, i ? Grey(130) : kOrange);
+        c.Text(font::kSmall, mid + 20, y, Fit(font::kSmall, e.name, room), i ? kText : kMain), c.Text(font::kSmall, right - 20, y, hp, i ? kDim : kMain, 2);
+        c.Box(mid + 20, y + 33, right - mid - 40, 6, Grey(44)), c.Box(mid + 20, y + 33, (right - mid - 40) * std::max(0, e.power) / most, 6, i ? Grey(130) : kMain);
     }
     if (s.field.size() > 6) c.Text(font::kSmall, right - 20, 101, Format("%d cars", int(s.field.size())), kText, 2);
 

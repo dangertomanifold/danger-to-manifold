@@ -14,6 +14,8 @@
 #include "gt2view/race_gauges.h"
 
 namespace gt2view {
+// ours: the race's words and figures in the blue of the mod's menus instead of the disc's orange. The player sets it once.
+inline bool blueHud = false;
 
 // What the HUD shows in one frame (filled by the game from RaceSim). The fields are the original's inputs of the
 // HUD routines (0x8002E63C and callees, docs/formats/hud.md); times are 1/1000 s, -1 = none.

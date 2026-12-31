@@ -163,6 +163,8 @@ int32_t RowWithStage(const CarParamTables& t, size_t table, uint8_t stage, size_
         const std::span<const uint8_t> r = t.Row(table, uint32_t(row));
         if (r[stageOffset] == stage && r[4] != 0) return row;
     }
+    // ours: GT4 has no racing modifications, so its model of a car of the disc takes that car's
+    if (table == kTableRacingModify && stage > 0 && DiscCarFor(carId) != carId) return RowWithStage(t, table, stage, stageOffset, DiscCarFor(carId));
     return -1;
 }
 

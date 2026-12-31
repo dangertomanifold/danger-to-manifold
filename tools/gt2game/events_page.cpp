@@ -75,8 +75,8 @@ std::vector<uint32_t> EventsPage::Draw() const {
         const int best = career::SpecialBest(e.id);
         won += best == 1;
         c.Text(small, kX + 14, ty, e.title, kText);
-        if (e.endurance) c.Text(small, kX + 430, ty, "Long", kBlue);
-        if (best) c.Text(small, kX + 560, ty, kPlaces[best], best == 1 ? kOrange : kDim, 2);
+        if (e.endurance) c.Text(small, kX + 430, ty, "Long", kSteel);
+        if (best) c.Text(small, kX + 560, ty, kPlaces[best], best == 1 ? kMain : kDim, 2);
         c.Text(small, kX + kW - 14, ty, "$" + Thousands(e.prize), kDim, 2);
     }
 
@@ -91,7 +91,7 @@ std::vector<uint32_t> EventsPage::Draw() const {
         fact("Laps", std::to_string(e->laps));
         fact("Cars", std::string(e->entry) + (e->maxPower ? Format(", up to %d hp", DisplayPower(e->maxPower)) : ""));
         fact("Prizes", Thousands(career::SpecialPrize(*e, 1)) + ", " + Thousands(career::SpecialPrize(*e, 2)) + ", " + Thousands(career::SpecialPrize(*e, 3)));
-        if (e->endurance) y = Wrapped(c, small, kSideX, y + 4, kSideW - 14, "A long one: tyres wear out. In the pit lane the crew takes over, {S} picks tyres, oil or a full repair. A B-Spec driver decides by himself.", kBlue) + 4;
+        if (e->endurance) y = Wrapped(c, small, kSideX, y + 4, kSideW - 14, "A long one: tyres wear out. In the pit lane the crew takes over, {S} picks tyres, oil or a full repair. A B-Spec driver decides by himself.", kSteel) + 4;
         y += 6;
         c.Text(small, kSideX, y, "Against", kDim), y += 27;
         std::set<std::string> seen;
@@ -107,7 +107,7 @@ std::vector<uint32_t> EventsPage::Draw() const {
         for (const char* rule : {"The longer you hold a slide, the more its points are multiplied, up to x5.", "Change direction within a second and the slide goes on.",
                                  "A spin, a wall or the grass takes the points of the running slide away.", "Always with the Street physics, without TCS and ASM."})
             y = Wrapped(c, small, kSideX, y, kSideW - 14, rule, Grey(200)) + 8;
-        y = Wrapped(c, small, kSideX, y + 6, kSideW - 14, "Best with a rear-driven car. The Tuning Shop has a Welded Differential and a Steering Angle Kit.", kBlue);
+        y = Wrapped(c, small, kSideX, y + 6, kSideW - 14, "Best with a rear-driven car. The Tuning Shop has a Welded Differential and a Steering Angle Kit.", kSteel);
     } else {
         y = Wrapped(c, medium, kSideX, y, kSideW - 14, "Any course", kText) + 4;
         y = Wrapped(c, small, kSideX, y, kSideW - 14, "All the GT4 courses with the car you are driving, against cars of about its strength. No prizes.", Grey(200)) + 12;

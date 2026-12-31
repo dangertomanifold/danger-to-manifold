@@ -158,19 +158,19 @@ private:
 struct Status { std::string first, second; uint32_t colour; };
 inline Status StatusOf(const Entry& e) { // says what is in the game now, not what is planned
     using namespace page;
-    if (e.kind == kOurs) return {"OUR OWN CAR", "Built for this game.", kBlue};
+    if (e.kind == kOurs) return {"OUR OWN CAR", "Built for this game.", kSteel};
     if (e.kind == kGt4) return e.twin ? Status{"GT4 CAR, GT2 HAS IT TOO", "The dealers already hide this one.", kDim} : Status{"GT4 CAR", "It has its GT4 model.", kDim};
     if (gt2::OwnCarBodies().contains(e.code)) return {"REPLACED", "It already wears the better GT4 model.", kGood};
     if (Has(kRestored, e.code)) return {"IMPROVED", "Restored GT2 model, since version 102.", kGood};
-    if (Has(kSame, e.code)) return {"GT4 HAS THIS CAR", "Not replaced yet, still the GT2 model.", kOrange};
-    if (Has(kClose, e.code)) return {"GT4 HAS A CLOSE VERSION", "Not replaced yet, still the GT2 model.", kOrange};
+    if (Has(kSame, e.code)) return {"GT4 HAS THIS CAR", "Not replaced yet, still the GT2 model.", kMain};
+    if (Has(kClose, e.code)) return {"GT4 HAS A CLOSE VERSION", "Not replaced yet, still the GT2 model.", kMain};
     if (e.code[4] != 'n') return {"GT2 RACE CAR", "Not compared with GT4 yet.", kDim};
     return {"ONLY IN GT2", "To improve from photos, or to remove.", kWarn};
 }
 
 inline constexpr int kTop = 76, kRow = 36, kRows = 15, kListX = 40, kListW = 744, kListTop = kTop + 40;
 
-inline uint32_t MarkColour(Mark m) { return m == kRemove ? page::kBad : m == kImprove ? page::kOrange : m == kKeep ? page::kGood : page::Grey(70); }
+inline uint32_t MarkColour(Mark m) { return m == kRemove ? page::kBad : m == kImprove ? page::kMain : m == kKeep ? page::kGood : page::Grey(70); }
 inline const char* MarkName(Mark m) { return m == kRemove ? "Remove" : m == kImprove ? "Improve" : m == kKeep ? "Keep" : ""; }
 
 inline std::string Fit(const page::font::Font& f, std::string s, int width) {
@@ -195,8 +195,8 @@ inline std::vector<uint32_t> Draw(const List& l, const gt2::career::CareerData& 
         const Entry& e = l.cars[size_t(l.shown[size_t(i)])];
         const bool on = i == l.at;
         const int y = kListTop + (i - first) * kRow;
-        const uint32_t ink = on ? Grey(8) : kText, faint = on ? Rgb(60, 34, 0) : kDim;
-        c.Box(kListX, y, kListW - 12, kRow - 4, on ? kOrange : kPanel);
+        const uint32_t ink = on ? Grey(8) : kText, faint = on ? Rgb(12, 30, 58) : kDim;
+        c.Box(kListX, y, kListW - 12, kRow - 4, on ? kMain : kPanel);
         c.Box(kListX, y, 14, kRow - 4, StatusOf(e).colour == kGood && e.mark == kNone ? Rgb(50, 90, 50) : MarkColour(e.mark));
         c.Text(small, kListX + 34, y + 3, Fit(small, e.name, yearX - 46 - kListX - 40), ink);
         c.Text(small, yearX, y + 3, e.year ? std::to_string(e.year) : "-", faint, 2);
@@ -208,7 +208,7 @@ inline std::vector<uint32_t> Draw(const List& l, const gt2::career::CareerData& 
     if (!count) c.Text(medium, kListX + 20, kListTop + 20, "No cars here.", kDim);
     if (count > kRows) {
         const int height = kRow * kRows - 4, bar = std::max(24, height * kRows / count);
-        c.Box(kListX + kListW - 4, kListTop, 4, height, kBrown), c.Box(kListX + kListW - 4, kListTop + (height - bar) * first / (count - kRows), 4, bar, Grey(90));
+        c.Box(kListX + kListW - 4, kListTop, 4, height, kMainDark), c.Box(kListX + kListW - 4, kListTop + (height - bar) * first / (count - kRows), 4, bar, Grey(90));
     }
 
     ShowroomStand(c);
