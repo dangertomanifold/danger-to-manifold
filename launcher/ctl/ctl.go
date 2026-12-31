@@ -21,14 +21,17 @@ import (
 type Host interface {
 	PickFile(title, name, pattern, dir string) string // "" when cancelled
 	PickFolder(title, dir string) string
-	Open(path string)         // in Explorer or the default program
+	Open(path string)         // in Explorer or the default program, also a web or mailto address
+	Reveal(path string)       // the folder, with this file picked
+	Copy(text string)         // to the clipboard
+	About(r *core.Report)     // Windows, graphics card and the like
 	Free(path string) int64   // free bytes on that drive
 	SearchDirs() []string     // where discs usually are, best first
 	Folder(need int64) string // a good place to install
 	Remember(root string)     // so that Setup finds a broken installation again
 	Finish(root string) error // shortcuts and the entry in Windows settings
 	Guard(on bool)            // no sleep, and helpers end with this program
-	Launch(exe, dir string, args, env []string) (wait func() error, err error)
+	Launch(exe, dir string, args, env []string, out *os.File) (wait func() error, err error)
 	Show(bool)
 	Minimize()
 	Quit()
@@ -49,6 +52,7 @@ type Ctl struct {
 	toast int
 	leave time.Time
 	from  app.Screen // where About was opened
+	came  app.Screen // where the report page was opened
 	setup bool
 }
 
@@ -191,7 +195,7 @@ func (c *Ctl) Move(dx, dy int) {
 }
 
 func first(list []ui.Hit) string {
-	for _, want := range []string{"play", "next", "install", "retry"} {
+	for _, want := range []string{"play", "next", "install", "go", "retry", "mail"} {
 		for _, h := range list {
 			if h.ID == want {
 				return want
@@ -272,6 +276,10 @@ func (c *Ctl) Click(id string) {
 			switch {
 			case s.Screen == app.About:
 				s.Screen = c.from
+			case s.Screen == app.Report:
+				s.Screen = c.came
+			case s.Screen == app.Notice:
+				s.Screen = app.Place
 			case s.Screen == app.Place:
 				s.Screen = app.Discs
 			default:
@@ -301,7 +309,26 @@ func (c *Ctl) Click(id string) {
 			c.place()
 		}
 	case "install":
+		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover = app.Notice, "go", "" })
+	case "go":
 		c.install()
+	case "report":
+		c.change(func(s *app.State) {
+			c.came, s.Screen, s.Focus, s.Hover, s.Toast = s.Screen, app.Report, "", "", ""
+			if c.came == app.Failed {
+				s.Topic = 3
+			}
+		})
+	case "topic":
+		c.change(func(s *app.State) { s.Topic = int(arg[0]-'0') % len(app.Topics) })
+	case "mail", "issue", "seereport", "showreport":
+		c.report(kind)
+	case "copymail":
+		c.mu.Lock()
+		to := c.s.Email
+		c.mu.Unlock()
+		c.Host.Copy(to)
+		c.say("The address is copied.")
 	case "discs":
 		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover, s.Err = app.Discs, "", "", "" })
 	case "retry":
@@ -538,7 +565,7 @@ func (c *Ctl) install() {
 		err = CopySelf(c.Self, filepath.Join(root, core.LauncherFile))
 	}
 	if err != nil {
-		c.change(func(s *app.State) { s.Err = "This folder cannot be written to. Pick another one." })
+		c.change(func(s *app.State) { s.Screen, s.Err = app.Place, "This folder cannot be written to. Pick another one." })
 		return
 	}
 	c.in = in
@@ -556,7 +583,7 @@ func (c *Ctl) work() {
 	c.Host.Guard(true)
 	log := c.in.OpenLog()
 	go func() {
-		t := time.NewTicker(30 * time.Second)
+		t := time.NewTicker(10 * time.Second) // a new card
 		defer t.Stop()
 		for {
 			select {
@@ -660,6 +687,57 @@ func CopySelf(from, to string) error {
 	}
 	os.Remove(old) // fails while the old one runs; the next start removes it
 	return nil
+}
+
+// ended describes how the game stopped; Windows gives a crash a number like 0xC0000005.
+func ended(err error) string {
+	var x interface{ ExitCode() int }
+	if errors.As(err, &x) {
+		return fmt.Sprintf("ended with code %#x", uint32(x.ExitCode()))
+	}
+	if err != nil {
+		return "ended: " + err.Error()
+	}
+	return "closed normally"
+}
+
+// ---- bug reports
+
+func (c *Ctl) report(what string) {
+	c.mu.Lock()
+	r := core.Report{Topic: app.Topics[c.s.Topic], Version: c.s.Version, Discs: "GT2 Simulation USA v1.2, GT4 USA v1.01"}
+	if c.came == app.Failed {
+		r.Error = c.s.Err
+	}
+	to := c.s.Email
+	c.mu.Unlock()
+	if c.in != nil && r.Version == "" {
+		r.Version = c.in.Conf().Version
+	}
+	go func() {
+		c.Host.About(&r)
+		p, err := r.Write(c.in)
+		if err != nil {
+			c.say("The report file could not be written. Check that there is some free space.")
+			return
+		}
+		switch what {
+		case "seereport":
+			c.Host.Open(p)
+			return
+		case "showreport":
+			c.Host.Reveal(p)
+			return
+		}
+		c.Host.Reveal(p)
+		time.Sleep(700 * time.Millisecond) // so that the message ends up in front of the folder
+		if what == "mail" {
+			c.Host.Open(r.Mail(to))
+		} else {
+			c.Host.Open(r.Issue())
+		}
+		c.say("Drag " + core.ReportFile + " into your message.")
+	}()
 }
 
 // ---- launcher
@@ -820,7 +898,10 @@ func (c *Ctl) refresh() {
 		if m != nil {
 			s.Email = m.Contact
 			if core.Newer(m.Version, q.Version) && !c.in.Has(m.Version) {
-				s.Update, s.UpdSize = &app.Release{Version: m.Version}, size(c.in.Download(m))+" download"
+				s.Update, s.UpdSize = &app.Release{Version: m.Version}, "Nothing to download"
+				if d := c.in.Download(m); d > 0 {
+					s.UpdSize = size(d) + " download"
+				}
 			}
 		} else if len(here) > 0 {
 			s.Email = here[0].Contact
@@ -908,9 +989,13 @@ func (c *Ctl) play() {
 	if q.Windowed {
 		args = append(args, "--windowed")
 	}
-	start := time.Now()
-	wait, err := c.Host.Launch(filepath.Join(c.in.Program(q.Version), "tools", "gt2game.exe"), data, args, []string{"GT2_RELEASE=" + q.Version})
+	start, out := time.Now(), c.in.OpenGameLog()
+	wait, err := c.Host.Launch(filepath.Join(c.in.Program(q.Version), "tools", "gt2game.exe"), data, args, []string{"GT2_RELEASE=" + q.Version}, out)
 	if err != nil {
+		if out != nil {
+			fmt.Fprintf(out, "did not start: %v\r\n", err)
+			out.Close()
+		}
 		c.say("The game did not start. Check that your antivirus is not blocking it.")
 		return
 	}
@@ -925,11 +1010,16 @@ func (c *Ctl) play() {
 	})
 	go func() {
 		err := wait()
+		if out != nil {
+			fmt.Fprintf(out, "\r\n== version %s ran for %s, %s\r\n", q.Version, time.Since(start).Round(time.Second), ended(err))
+			out.Close()
+		}
 		c.change(func(s *app.State) { s.Running = false })
 		c.Host.Show(true)
 		c.refresh()
-		if err != nil && time.Since(start) < time.Minute {
-			c.say("The game closed by itself. Update your graphics driver, or go back to an older version.")
+		if err != nil { // the game ends with an error only when something broke
+			c.change(func(s *app.State) { s.Topic = 0 })
+			c.say("The game closed by itself. Press Report a bug, so that it gets fixed.")
 		}
 	}()
 }

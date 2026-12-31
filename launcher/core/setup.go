@@ -472,7 +472,7 @@ func Explain(err error) string {
 		if strings.Contains(t, "download") || strings.Contains(t, "nuget") || strings.Contains(t, "urlopen") || strings.Contains(t, "connection") {
 			return "The converter for Gran Turismo 4 could not be downloaded. Check your internet connection, then press Try again."
 		}
-		return "The cars and tracks from Gran Turismo 4 could not be prepared. Press Try again. If it stops here twice, open the log and send it to us."
+		return "The cars and tracks from Gran Turismo 4 could not be prepared. Press Try again. If it stops here twice, press Report a bug."
 	case errors.Is(err, ErrOffline):
 		return "The download server does not answer. Check your internet connection, then press Try again."
 	case errors.Is(err, os.ErrPermission), strings.Contains(t, "access is denied"), strings.Contains(t, "used by another process"):

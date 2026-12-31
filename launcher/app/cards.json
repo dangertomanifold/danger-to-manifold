@@ -36,7 +36,7 @@
  },
  {
   "Title": "Limp mode is not the end of the race",
-  "Text": "When a coil fails, the engine loses power. Clear the code with the scanner on the D-pad and keep going.",
+  "Text": "When a coil fails, the engine loses power and stops revving early. Clear the code with the scanner on the D-pad and keep going.",
   "Pic": "tip8.png"
  },
  {
@@ -153,5 +153,10 @@
   "Title": "The engine note is calculated",
   "Text": "With the Computed sound there are no recordings. The game works out the gas flow of each engine while you drive.",
   "Pic": "tip31.png"
+ },
+ {
+  "Title": "Every setting explains itself",
+  "Text": "Press F10, or both sticks at once. Each option has one plain sentence, and you can always go back to the normal value.",
+  "Pic": "tip32.png"
  }
 ]

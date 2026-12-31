@@ -38,13 +38,19 @@ func main() {
 	shot("graphics", app.Graphics, "")
 	shot("saves", app.Saves, "")
 	shot("about", app.About, "")
+	shot("report-nomail", app.Report, "")
+	s.Email = "mod@example.org"
+	shot("report", app.Report, "topic:1")
 	shot("inst-1-discs", app.Discs, "next")
 	s.Discs[1] = app.Disc{Name: "Gran Turismo 4", Need: "USA v1.01. File: ISO", State: "bad", Note: "This is the European version. The mod needs the American disc, marked SCUS-97328 and v1.01."}
 	s.Owned = false
 	shot("inst-1-bad", app.Discs, "")
 	shot("inst-2-folder", app.Place, "")
+	shot("inst-2-notice", app.Notice, "go")
 	s.Progress, s.Step, s.Left = .42, "Preparing cars from your Gran Turismo 4 disc", "Step 3 of 5. This is the longest part, so go and make a tea."
-	s.Card = 5
+	s.Card = 3
+	shot("inst-3-early", app.Working, "")
+	s.Card = 6
 	shot("inst-3-tip", app.Working, "")
 	s.Card = 0
 	shot("inst-3-vision", app.Working, "")

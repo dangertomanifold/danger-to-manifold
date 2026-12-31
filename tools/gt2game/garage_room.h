@@ -1,6 +1,8 @@
 #pragma once
 // The pictures of our own garage: the room behind the turntable, drawn for the game's menu camera,
 // and a car for the card of each make. Own drawings.
+#include <algorithm>
+#include <cmath>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -9,6 +11,7 @@
 #include <vector>
 
 #include "gt2formats/png_reader.h"
+#include "gt2formats/ui_colours.h"
 
 namespace gt2game::garage_room {
 namespace data {
@@ -28,9 +31,23 @@ inline Car Decode(const uint64_t* words, size_t bytes, uint32_t opaque) {
     return out;
 }
 
+// Drawn in orange and red light: every pixel is grey with some of each, and the orange becomes the menus' blue. As sums of light, so that no glow gets an edge.
+inline Car Relit(Car room) {
+    namespace ui = gt2::ui;
+    if (ui::Old()) return room;
+    for (uint32_t& c : room.pixels) {
+        const float r = float(c & 255), g = float(c >> 8 & 255), b = float(c >> 16 & 255), more = r - b;
+        if (more <= 0 || g < b) continue;
+        const float orange = std::clamp(((g - b) - .15f * more) / .22f, 0.f, more), red = more - orange;
+        const auto mix = [&](float blue, float key) { return uint32_t(std::lround(std::min(255.f, b + orange * blue + red * key))); };
+        c = (c & 0xFF000000u) | mix(ui::kMain.r / 255.f, 1) | mix(ui::kMain.g / 255.f, .13f) << 8 | mix(1, 0) << 16;
+    }
+    return room;
+}
+
 // The whole page, 1280 x 720.
 inline const std::vector<uint32_t>& Picture(Room room) {
-    static const Car hall = Decode(data::kHallPng, data::kHallBytes, 0xFF000000u), salon = Decode(data::kSalonPng, data::kSalonBytes, 0xFF000000u);
+    static const Car hall = Relit(Decode(data::kHallPng, data::kHallBytes, 0xFF000000u)), salon = Relit(Decode(data::kSalonPng, data::kSalonBytes, 0xFF000000u));
     return room == kHall ? hall.pixels : salon.pixels;
 }
 

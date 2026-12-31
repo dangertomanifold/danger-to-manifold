@@ -52,9 +52,10 @@ for the tools it needs, the controls and the settings menu.
 - No game discs, ripped game data, or models and recordings taken from other games.
 - Third-party material is used only when its license allows it, and it is listed
   in [CREDITS.md](CREDITS.md).
-- If you believe something here infringes your rights, please open an issue
-  naming the file and the work concerned. We will review it and remove it where
-  needed.
+- If you believe something here infringes your rights, please write to
+  [dangertomanifold.mod@gmail.com](mailto:dangertomanifold.mod@gmail.com) or open
+  an issue, naming the file and the work concerned. We will review it and remove
+  it where needed.
 
 ## License
 

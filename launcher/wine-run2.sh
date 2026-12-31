@@ -11,7 +11,7 @@ shot() { import -window root "shots/$1.png"; }
 $W wine "$G/DangerToManifold.exe" --uninstall & sleep 5; shot 20-ask; xdotool key Return; sleep 3; shot 21-gone; xdotool key Return; sleep 1
 echo "after uninstall:"; find "$G" -type f; find wp/drive_c/users -name "Danger*.lnk"
 $W wine Setup.exe & sleep 7; at 280 382 2; shot 22-dialog; xdotool key Escape; sleep 1
-at 70 477; at 1140 626; at 1140 626 4; at 1251 17 .6; shot 23-close; at 1251 17 2
+at 70 477; at 1140 626; at 1140 626; at 1140 626 4; at 1251 17 .6; shot 23-close; at 1251 17 2
 echo "helpers left: $(pgrep -fc 'powershell.exe')"; tail -2 "$G/logs/install.log"
-$W wine Setup.exe & sleep 7; shot 24-resume; at 1140 626; at 1140 626 3
+$W wine Setup.exe & sleep 7; shot 24-resume; at 1140 626; at 1140 626; at 1140 626 3
 for i in $(seq 25); do grep -q " done" "$G/logs/install.log" && break; sleep 1; done; grep -c "gt2install.exe prepare" "$G/logs/install.log"; tail -1 "$G/logs/install.log"; cat "$G/data/saves/simulation/career.bin"

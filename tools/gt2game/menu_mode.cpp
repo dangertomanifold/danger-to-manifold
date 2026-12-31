@@ -8,6 +8,7 @@
 #include "game/career/car_history.h"
 #include "game/career/achievements.h"
 #include "driver_choice.h"
+#include "empty_garage.h"
 #include "parts_page.h"
 #include "grip_test.h"
 #include "gt4_track_menu.h"
@@ -181,8 +182,8 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
     actions.onDealer = [&](uint32_t page) { return (dealerRequested = pages.DealerOf(page)).has_value(); };
     gt2game::ShowroomPlace showroomPlaces[2];
     actions.onShowroom = [&](bool own) {
-        if (pages.ShowroomCars().empty()) return false;
-        showroomRequested = own && !pages.ShowroomOwnBrand().empty(); // without cars of our own the garage sells the imported ones
+        if (!own && pages.ShowroomCars().empty()) return false;
+        showroomRequested = !own ? 0 : pages.ShowroomOwnBrand().empty() ? 2 : 1; // 2 = no cars of our own: the garage is empty
         return true;
     };
     bool advertsRequested = false;
@@ -305,6 +306,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
     renderer.SetDepthOfFieldFocus(0.0f, 0.0f); // no followed car in the menus
     renderer.clearColor[0] = renderer.clearColor[1] = renderer.clearColor[2] = 0.0f;
     gt2view::MenuView view(renderer);
+    view.SetPainted(!ui::Old());
     auto carView = std::make_unique<gt2view::MenuCarView>(renderer, vol);
     std::unique_ptr<gt2game::Panels> panels;
     std::unique_ptr<gt2game::RaceBoard> raceBoard;
@@ -511,9 +513,10 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
             continue;
         }
         if (showroomRequested >= 0 || dealerRequested || advertsRequested) { // as the parts shop
-            const bool own = showroomRequested == 1;
+            const bool own = showroomRequested == 1, emptyGarage = showroomRequested == 2;
             showroomRequested = -1;
-            if (advertsRequested) gt2game::RunAdverts(window, save.state, data.career, pages, vol, {[&] { if (menuAudio) menuAudio->Frame(); }, actions.onSound}, [&](const career::Advert& advert) {
+            if (emptyGarage) gt2game::ShowEmptyGarage(window);
+            else if (advertsRequested) gt2game::RunAdverts(window, save.state, data.career, pages, vol, {[&] { if (menuAudio) menuAudio->Frame(); }, actions.onSound}, [&](const career::Advert& advert) {
                 if (!race) return false;
                 if (menuAudio) menuAudio->StopMusic();
                 menuAudio.reset(); // the drive opens its own output
@@ -709,6 +712,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
         if (vramDirty) {
             MenuVram vram;
             ComposeMenuVram(assets, runtime.Page(), vram);
+            if (!ui::Old()) PaintMenuVram(assets, vram);
             if (runtime.CarLogo()) menu::UploadMenuCarLogo(vram, *runtime.CarLogo());
             view.UploadVram(vram);
             uploadedPage = runtime.PageId();

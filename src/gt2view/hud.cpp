@@ -409,7 +409,12 @@ void Hud::PolyG4(const int xs[4], const int ys[4], const uint32_t colors[4]) {
 void Hud::Bar(int x, int y, int w) {
     const int h = tables_.barHeight;
     const int xs[4] = {x, x + w, x, x + w}, ys[4] = {y, y, y + h, y + h};
-    const uint32_t colors[4] = {tables_.barColor0, tables_.barColor1, tables_.barColor0, tables_.barColor1};
+    uint32_t left = tables_.barColor0, right = tables_.barColor1;
+    if (blueHud) { // the dark red under the orange captions, as light in the captions' own blue
+        const auto tone = [](uint32_t c) { const uint32_t v = c & 255; return (c & 0xFF000000u) | v * 36 / 100 | (v * 62 / 100) << 8 | v << 16; };
+        left = tone(left), right = tone(right);
+    }
+    const uint32_t colors[4] = {left, right, left, right};
     PolyG4(xs, ys, colors);
 }
 

@@ -146,7 +146,7 @@ std::vector<std::string> SheetStory(std::string_view story) {
 }
 
 std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
-    static const garage_room::Car studio = garage_room::Decode(kStudioPng, kStudioBytes, 0xFF000000u);
+    static const garage_room::Car studio = garage_room::Relit(garage_room::Decode(kStudioPng, kStudioBytes, 0xFF000000u));
     Canvas c;
     c.px = studio.pixels;
     c.money = s.money;

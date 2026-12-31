@@ -879,6 +879,35 @@ void ComposeMenuVram(const MenuAssets& assets, const MenuPage& page, MenuVram& v
     ComposeMenuPictures(assets, page, vram, backgroundRows, pageRows);
 }
 
+void PaintMenuVram(const MenuAssets& assets, MenuVram& vram) {
+    const auto repaint = [&](int x, int y, int count, const auto& colour) {
+        std::vector<uint8_t> row;
+        for (int i = 0; i < count; i++) {
+            const uint16_t w = vram.Word(x + i, y);
+            const uint32_t c = colour(uint32_t(w & 31) << 3 | uint32_t(w >> 5 & 31) << 11 | uint32_t(w >> 10 & 31) << 19);
+            const uint16_t n = uint16_t((w & 0x8000) | (c >> 3 & 31) | (c >> 11 & 31) << 5 | (c >> 19 & 31) << 10);
+            row.push_back(uint8_t(n)), row.push_back(uint8_t(n >> 8));
+        }
+        vram.Upload(x, y, count, 1, row);
+    };
+    // The arrow: white on something to choose, grey on nothing.
+    for (const uint32_t at : {kCursorFree, kCursorOnItem}) {
+        const MenuTableSprite s = ReadMenuTableSprite(assets.ovl4, at);
+        repaint((s.clut & 63) * 16, s.clut >> 6, (s.tpage >> 7 & 3) == 1 ? 256 : 16, [&](uint32_t c) {
+            const ui::Hue h = ui::HueOf(c);
+            if (h.s < .3f) return c;
+            return uint32_t(std::lround(h.v * (at == kCursorOnItem ? 255 : 150))) * 0x10101u;
+        });
+    }
+    // The signs of the pages drawn from the disc: the palettes of their two pictures. Only the orange and the red-orange of the signs, not the makes' yellows and reds.
+    const auto sign = [](uint32_t c) {
+        const ui::Hue h = ui::HueOf(c);
+        if (h.s < .8f || h.v < .2f) return c;
+        return h.h >= 28 && h.h < 43 ? ui::Toned(c, h, ui::kMain) : h.h >= 10 && h.h < 24 ? ui::Toned(c, h, ui::kKey) : c;
+    };
+    for (int y = 0; y < 8; y++) repaint(0, 504 + y, 512, sign), repaint(576, 248 + y, 64, sign);
+}
+
 void ComposeMenuPictures(const MenuAssets& assets, const MenuPage& page, MenuVram& vram, int* backgroundRows, int* pageRows) {
     const GtmpPicture bg = assets.Background(page.picture);
     std::vector<uint8_t> clutBytes(bg.clut.size() * 2);

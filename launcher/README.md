@@ -16,7 +16,7 @@ One Windows program in Go. Outside the game's folder it is the installer; beside
 
 3. Turn it into the files of one release:
 
-       go run ./cmd/release -program <folder> -launcher DangerToManifold.exe -version 1.0 -notes changes.txt -contact <the mod's e-mail> -out <new folder>
+       go run ./cmd/release -program <folder> -launcher DangerToManifold.exe -version 1.0 -notes changes.txt -contact dangertomanifold.mod@gmail.com -out <new folder>
 
    Later releases add `-previous manifest.json` from the release before. A beta is `-version 1.1-beta.1 -beta`,
    marked as a pre-release on GitHub.
@@ -31,6 +31,10 @@ The release tool stops if it finds a disc image or a game recording in the folde
 
 `versions/<version>` holds the program, `data` the discs' files, models, textures and saves, `backups` copies of the
 saves, and `logs/install.log` what the installer did.
+
+## Bug reports
+
+"Report a bug" is in the menu and on the page of a failed installation. It writes `logs/report/DangerToManifold-report.txt`: versions, Windows, graphics card, settings and the ends of `logs/game.log` and `install.log`. The player can read it, and sends it by e-mail (the address of `-contact`) or with the form `bug.yml` on GitHub. `Clean` in `core/report.go` takes out names and folders of the player. Saves and discs are never in it. Before an installation a page says that the game is still work in progress.
 
 ## Test
 

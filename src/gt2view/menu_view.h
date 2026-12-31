@@ -53,6 +53,8 @@ public:
     // Polygons as interpolated triangles (vertex colours, no dither; those with a drawing area of their own clipped to
     // it geometrically) instead of the exact rasterised pixels: for frames with large gouraud areas (the race overlay's
     // view headers), whose pixel runs would not fit the vertex range.
+    // The orange of the disc's lines, bars and prices in the colours of the mod's menus. The chips of the paints are shaded quads and stay.
+    void SetPainted(bool on) { if (painted_ != on) InvalidateCache(); painted_ = on; }
     void SetInterpolatedPolygons(bool on) { if (interpolated_ != on) InvalidateCache(); interpolated_ = on; }
 
 private:
@@ -96,6 +98,7 @@ private:
     gt2::MenuVram noTextures_;
     int frameWidth_ = gt2::MenuCanvas::kWidth, frameHeight_ = gt2::MenuCanvas::kHeight;
     bool interpolated_ = false;
+    bool painted_ = false;
     int hdBackground_ = -2;
     gt2::licence_page::Results hdLicences_{};
     uint64_t hdGeneration_ = ~uint64_t(0);
