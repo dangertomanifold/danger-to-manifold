@@ -51,6 +51,19 @@ def git(*args, stdin=None):
                           stdout=subprocess.PIPE).stdout
 
 
+def contents(blobs):
+    """The files' bytes, one after another, from a single git process."""
+    with subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE) as p:
+        for blob in blobs:
+            p.stdin.write(blob.encode() + b"\n")
+            p.stdin.flush()
+            size = int(p.stdout.readline().split()[2])
+            yield blob, p.stdout.read(size)
+            p.stdout.read(1)
+        p.stdin.close()
+
+
 def main():
     allowed = set()
     with open(git("rev-parse", "--show-toplevel").decode().strip() + "/" + ALLOWED,
@@ -82,20 +95,17 @@ def main():
             i += 1
 
     problems = []
-    cache = {}
+    found = {}
+    for blob, data in contents(sorted({b for b, path in files if path not in allowed})):
+        why = next((w for at, sig, w in SIGNATURES if data[at:at + len(sig)] == sig), None)
+        found[blob] = why or ("larger than 20 MB" if len(data) > MAX_SIZE else None)
     for blob, path in sorted(files, key=lambda f: f[1]):
         if path in allowed:
             continue
         name = path.rsplit("/", 1)[-1]
         why = BY_EXTENSION.get(name.rsplit(".", 1)[-1].lower()) if "." in name else None
         if not why:
-            if blob not in cache:
-                data = git("cat-file", "blob", blob)
-                cache[blob] = next((w for at, sig, w in SIGNATURES
-                                    if data[at:at + len(sig)] == sig), None)
-                if not cache[blob] and len(data) > MAX_SIZE:
-                    cache[blob] = "larger than 20 MB"
-            why = cache[blob]
+            why = found[blob]
         if why:
             problems.append(f"{path}: {why}")
 
