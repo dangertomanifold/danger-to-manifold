@@ -5,158 +5,398 @@
   "Pic": "tip1.png"
  },
  {
+  "Title": "In Advanced you open the real tables",
+  "Text": "Revs across, load down, one number in every cell. You change them one by one, like a tuner with a laptop.",
+  "Pic": "tip2.png"
+ },
+ {
   "Title": "Used car sellers lie",
   "Text": "Scan the car first, then take it for a test drive. Every fault you find is a reason to offer less.",
-  "Pic": "tip2.png"
+  "Pic": "tip3.png"
+ },
+ {
+  "Title": "A bigger turbo wakes up later",
+  "Text": "Stage 1 answers at once. Stage 4 makes the most power, but all of it is at the top.",
+  "Pic": "tip4.png"
  },
  {
   "Title": "Your ECU holds more than one map",
   "Text": "Aggressive gives all the power, but it runs hot and drinks fuel. Go back to Normal or Eco and the engine cools down.",
-  "Pic": "tip3.png"
+  "Pic": "tip5.png"
+ },
+ {
+  "Title": "You can hold the engine at one cell",
+  "Text": "In Live the rollers keep the revs and the load where you want them. Change the number and watch the torque and the knock.",
+  "Pic": "tip6.png"
  },
  {
   "Title": "There is a photo mode in the pause menu",
   "Text": "Pause a race or a replay and choose Photo mode. Your pictures land in Pictures\\GT2.",
-  "Pic": "tip4.png"
+  "Pic": "tip7.png"
+ },
+ {
+  "Title": "The Workshop knows what is wrong",
+  "Text": "Every worn part has its own bar there. A rebuild is cheaper, a new part lasts longer.",
+  "Pic": "tip8.png"
  },
  {
   "Title": "Parts wear out, and you can feel it",
   "Text": "Tyres, brakes, gearbox and more get older with every race. The Workshop puts them right.",
-  "Pic": "tip5.png"
+  "Pic": "tip9.png"
+ },
+ {
+  "Title": "There is a right order to tune in",
+  "Text": "Fuel comes first, then boost, and ignition last. Change one thing at a time, or you never know what helped.",
+  "Pic": "tip10.png"
  },
  {
   "Title": "A longer slide is a better slide",
   "Text": "The drift contest is in CIRCUITS. You have 90 seconds alone on any course, and every slide counts for its angle and speed.",
-  "Pic": "tip6.png"
+  "Pic": "tip11.png"
+ },
+ {
+  "Title": "Boost can blow out the spark",
+  "Text": "Above 1.2 bar the stock coils of a petrol engine start to misfire. Stronger ones are in Tuning, under Ignition.",
+  "Pic": "tip12.png"
  },
  {
   "Title": "The tuner never finds it all",
   "Text": "Pay for a safe map, or turn the knobs yourself. The last ten percent is only in Advanced.",
-  "Pic": "tip7.png"
+  "Pic": "tip13.png"
+ },
+ {
+  "Title": "The ECU remembers your last drive",
+  "Text": "Race the car, then open the log on the dyno, in Advanced. It shows which cells the engine used, and where it knocked.",
+  "Pic": "tip14.png"
  },
  {
   "Title": "Limp mode is not the end of the race",
   "Text": "When a coil fails, the engine loses power and stops revving early. Clear the code with the scanner on the D-pad and keep going.",
-  "Pic": "tip8.png"
+  "Pic": "tip15.png"
+ },
+ {
+  "Title": "Rivals break down too",
+  "Text": "Yours is not the only car with worn parts. If a rival slows down, the screen tells you why.",
+  "Pic": "tip16.png"
  },
  {
   "Title": "Cheap cars deserve cheap parts",
   "Text": "Old beaters have a Backyard Mods page in the garage. Some mods work, some only look like it, and some go wrong.",
-  "Pic": "tip9.png"
+  "Pic": "tip17.png"
+ },
+ {
+  "Title": "Too much ignition is worse than too little",
+  "Text": "More timing makes more torque, until the engine knocks. Then it loses power and hurts itself.",
+  "Pic": "tip18.png"
  },
  {
   "Title": "Somebody else can drive your race",
   "Text": "Hand the car to your B-Spec driver. Every kilometre teaches them the course and the car.",
-  "Pic": "tip10.png"
+  "Pic": "tip19.png"
+ },
+ {
+  "Title": "The shop tells you what you will gain",
+  "Text": "Look at the figures before you pay. The first is the part alone, the second is the part with a good map.",
+  "Pic": "tip20.png"
  },
  {
   "Title": "Your car remembers its fuel",
   "Text": "What you burn in one race is missing in the next. Fill up before the start, or refuel in the pits of a long race.",
-  "Pic": "tip11.png"
+  "Pic": "tip21.png"
+ },
+ {
+  "Title": "Auto AFR does the boring part",
+  "Text": "In Advanced one button sets the fuel in every cell. It is free, and it gives you a safe start.",
+  "Pic": "tip22.png"
  },
  {
   "Title": "You can let the car come to you",
   "Text": "Can't find the car you want? Press B in USED CARS and place a WANTED advert.",
-  "Pic": "tip12.png"
+  "Pic": "tip23.png"
+ },
+ {
+  "Title": "You can buy more steering lock",
+  "Text": "The Steering Angle Kit gives the front wheels 60 degrees. A slide that ended in a spin is now a drift.",
+  "Pic": "tip24.png"
  },
  {
   "Title": "Full throttle, and the car waits",
   "Text": "Launch control holds the revs on the grid. Set it on the dyno, under Advanced, in a car with a tunable ECU.",
-  "Pic": "tip13.png"
+  "Pic": "tip25.png"
+ },
+ {
+  "Title": "The best mixture has a number",
+  "Text": "A petrol engine is strongest around 12.6 parts of air to one of fuel. A turbo flat out likes it a little richer.",
+  "Pic": "tip26.png"
  },
  {
   "Title": "The exhaust tells you what is wrong",
   "Text": "Watch the colour of the smoke behind your car. Blue smoke starts long before the part gives in.",
-  "Pic": "tip14.png"
+  "Pic": "tip27.png"
+ },
+ {
+  "Title": "First an orange light, then a red one",
+  "Text": "The lights by the gauges tell you how much power a tired engine or turbo has lost.",
+  "Pic": "tip28.png"
  },
  {
   "Title": "Wait for the green",
   "Text": "You can drive the QUARTER MILE yourself, alone or against a rival. The leader board keeps the 100 best runs.",
-  "Pic": "tip15.png"
+  "Pic": "tip29.png"
+ },
+ {
+  "Title": "Every gear can have its own boost",
+  "Text": "Does it only make smoke in first? Take some boost out there, and keep all of it for the straight.",
+  "Pic": "tip30.png"
  },
  {
   "Title": "The gauges are as old as the car",
   "Text": "A car from the sixties has dials from the sixties. You can go back to the original gauges in F10.",
-  "Pic": "tip16.png"
+  "Pic": "tip31.png"
+ },
+ {
+  "Title": "Cold air is strong air",
+  "Text": "A turbo heats the air it pushes. An intercooler cools it again, and the tuner has more room.",
+  "Pic": "tip32.png"
  },
  {
   "Title": "You can haggle, but be polite",
   "Text": "Offer less than the seller asks. A fault you can name helps. An insult ends the talk, and the car is gone.",
-  "Pic": "tip17.png"
+  "Pic": "tip33.png"
+ },
+ {
+  "Title": "Nothing changes until you flash it",
+  "Text": "Tuning happens on the screen. Press Flash ECU, and the car drives on your new map.",
+  "Pic": "tip34.png"
  },
  {
   "Title": "The pit crew changes more than tyres",
   "Text": "In long races they can also repair worn parts. It costs money and time, but the power comes back.",
-  "Pic": "tip18.png"
+  "Pic": "tip35.png"
+ },
+ {
+  "Title": "There is more than one way to lock a diff",
+  "Text": "A looser one is easier in slow corners, a tighter one pulls you out of them. The shop has five.",
+  "Pic": "tip36.png"
  },
  {
   "Title": "No ECU? Bring a screwdriver",
   "Text": "Old diesels and carburettor cars have no maps. On the dyno you turn screws and change jets, one setting for all revs.",
-  "Pic": "tip19.png"
+  "Pic": "tip37.png"
+ },
+ {
+  "Title": "Half throttle has its own numbers",
+  "Text": "You are not flat out all the time. The cells for a half pressed pedal work on the track, too.",
+  "Pic": "tip38.png"
  },
  {
   "Title": "There are two ways to slide",
   "Text": "Street physics let you hold a slide with the throttle. Licence tests and the quarter mile keep the original.",
-  "Pic": "tip20.png"
+  "Pic": "tip39.png"
+ },
+ {
+  "Title": "Fresh oil is the cheapest tuning part",
+  "Text": "Old oil wears the engine faster and faster. The Workshop changes it in one click.",
+  "Pic": "tip40.png"
  },
  {
   "Title": "A dealer car can break for free",
   "Text": "Used cars from a dealer come with a warranty. Cars from the private adverts come with a story.",
-  "Pic": "tip21.png"
+  "Pic": "tip41.png"
+ },
+ {
+  "Title": "A new part does not change the map",
+  "Text": "The ECU keeps the map you flashed before. Fit a big turbo and forget the dyno, and you risk the engine.",
+  "Pic": "tip42.png"
  },
  {
   "Title": "Some parts are only for looks",
   "Text": "The Body Shop repaints cars and wheels and changes lights and trim. Power, weight and grip stay the same.",
-  "Pic": "tip22.png"
+  "Pic": "tip43.png"
+ },
+ {
+  "Title": "Wider tyres are not always better",
+  "Text": "You choose the width in 10 mm steps, front and rear on their own. The shop shows the grip before you pay.",
+  "Pic": "tip44.png"
  },
  {
   "Title": "The right stick turns your head",
   "Text": "Push it to look to the side or behind you while you drive.",
-  "Pic": "tip23.png"
+  "Pic": "tip45.png"
+ },
+ {
+  "Title": "The dyno can teach you to tune",
+  "Text": "The tutorial in Advanced marks the cells that need work and says why. Click the right stick to turn it off.",
+  "Pic": "tip46.png"
  },
  {
   "Title": "Keep your foot down",
   "Text": "With flat shift the turbo keeps its boost between the gears. Switch it on at the dyno, under Advanced.",
-  "Pic": "tip24.png"
+  "Pic": "tip47.png"
+ },
+ {
+  "Title": "No ECU? There is a valve for that",
+  "Text": "On an old turbo engine a Manual Boost Controller sets the boost. Nothing corrects your mistakes, so go up slowly.",
+  "Pic": "tip48.png"
  },
  {
   "Title": "Some engines have two characters",
   "Text": "A few engines change to a wilder cam at high revs. With a tunable ECU you choose when. Too early or too late costs torque.",
-  "Pic": "tip25.png"
+  "Pic": "tip49.png"
+ },
+ {
+  "Title": "More boost needs more fuel",
+  "Text": "Go up 0.1 bar at a time and pull again. When the injectors are full, more boost only makes heat.",
+  "Pic": "tip50.png"
  },
  {
   "Title": "Yellow flag means wait",
   "Text": "When a car is stuck, the marshals wave the yellow flag until it is on its way again.",
-  "Pic": "tip26.png"
+  "Pic": "tip51.png"
+ },
+ {
+  "Title": "The clutch has a limit, too",
+  "Text": "A strong engine is no use if the clutch slips. The dyno warns you, and the shop has three stronger ones.",
+  "Pic": "tip52.png"
  },
  {
   "Title": "Too much power for the race?",
   "Text": "An aftermarket ECU can hold the engine back for one event. No need to take parts off.",
-  "Pic": "tip27.png"
+  "Pic": "tip53.png"
+ },
+ {
+  "Title": "You can move the rev limit",
+  "Text": "Rev a little past the power peak, and the next gear lands where the engine is strong. Much further only wears it out.",
+  "Pic": "tip54.png"
  },
  {
   "Title": "You can set the car up at home",
   "Text": "Open Car Setup in the garage. The springs, gears and brakes are the same ones you change before a race.",
-  "Pic": "tip28.png"
+  "Pic": "tip55.png"
+ },
+ {
+  "Title": "You can hear more of the turbo",
+  "Text": "The engine, the whistle and the blow-off have their own volume. Turn one up without the others.",
+  "Pic": "tip56.png"
  },
  {
   "Title": "Replays look like television",
   "Text": "The cameras by the track follow the car and zoom in. The original cameras are one switch away in F10.",
-  "Pic": "tip29.png"
+  "Pic": "tip57.png"
+ },
+ {
+  "Title": "Some engines move their cams",
+  "Text": "Forward helps low and middle revs, back helps the top. On the dyno you set it in five rpm zones.",
+  "Pic": "tip58.png"
  },
  {
   "Title": "Somebody is keeping score",
   "Text": "There are 44 achievements in My Home. Fourteen of them stay secret until you have done them.",
-  "Pic": "tip30.png"
+  "Pic": "tip59.png"
+ },
+ {
+  "Title": "One pull, and the tail is out",
+  "Text": "The hydraulic handbrake locks the rear wheels much harder than the stock lever. Drivers who drift want one.",
+  "Pic": "tip60.png"
  },
  {
   "Title": "The engine note is calculated",
   "Text": "With the Computed sound there are no recordings. The game works out the gas flow of each engine while you drive.",
-  "Pic": "tip31.png"
+  "Pic": "tip61.png"
+ },
+ {
+  "Title": "A diesel has its own tables",
+  "Text": "Fuel quantity, smoke limiter, torque limiter. The lowest one decides, so find out which it is before you change it.",
+  "Pic": "tip62.png"
  },
  {
   "Title": "Every setting explains itself",
   "Text": "Press F10, or both sticks at once. Each option has one plain sentence, and you can always go back to the normal value.",
-  "Pic": "tip32.png"
+  "Pic": "tip63.png"
+ },
+ {
+  "Title": "What you feel is worth money",
+  "Text": "Every fault you notice on the test drive goes into the talk about the price. The seller has heard it all before.",
+  "Pic": "tip64.png"
+ },
+ {
+  "Title": "Stock rods have a limit",
+  "Text": "Forged Internals hold big boost, and the engine knocks a little later. Fit them before the big turbo, not after.",
+  "Pic": "tip65.png"
+ },
+ {
+  "Title": "A smooth map drives better",
+  "Text": "Big steps between two cells are steps under your foot. Mark the cells and let the dyno smooth them.",
+  "Pic": "tip66.png"
+ },
+ {
+  "Title": "You can build your own gearbox",
+  "Text": "With the Full Custom Gearbox you set every ratio. One slider moves all of them for the top speed you want.",
+  "Pic": "tip67.png"
+ },
+ {
+  "Title": "You decide how loud it is off the throttle",
+  "Text": "Overrun fires the spark late when you lift. You set it on the dyno in steps of five degrees.",
+  "Pic": "tip68.png"
+ },
+ {
+  "Title": "Tyres give up all at once",
+  "Text": "A half worn tyre still grips well. The last third is where it goes, so change them before the race and not after.",
+  "Pic": "tip69.png"
+ },
+ {
+  "Title": "Antilag keeps the turbo awake",
+  "Text": "It burns fuel in the manifold while you brake, so the boost is there when you come back. The turbo pays for it.",
+  "Pic": "tip70.png"
+ },
+ {
+  "Title": "Power needs fuel",
+  "Text": "With a big turbo the stock injectors run short, and the engine runs lean. Buy the fuel parts together with the turbo.",
+  "Pic": "tip71.png"
+ },
+ {
+  "Title": "There is a dashboard in the pause menu",
+  "Text": "Pause a race and look at the bottom left corner. The switches there do what the D-pad does while you drive.",
+  "Pic": "tip72.png"
+ },
+ {
+  "Title": "Race cams take before they give",
+  "Text": "They move the power up the rev range. You lose some torque low down, and a small turbo gives it back.",
+  "Pic": "tip73.png"
+ },
+ {
+  "Title": "Your car keeps its own record",
+  "Text": "Every car in your garage remembers what it has done, and its page compares it with the day it left the factory.",
+  "Pic": "tip74.png"
+ },
+ {
+  "Title": "Two gauges tell you almost everything",
+  "Text": "One shows the boost, the other the mixture. Keep the second one green and the engine lives.",
+  "Pic": "tip75.png"
+ },
+ {
+  "Title": "The stiffer end lets go first",
+  "Text": "Does the car push wide? Make the front softer or the rear stiffer in Car Setup. Does it spin? Do the opposite.",
+  "Pic": "tip76.png"
+ },
+ {
+  "Title": "Less weight helps everywhere",
+  "Text": "A light car speeds up, slows down and turns better. More power only helps with the first one.",
+  "Pic": "tip77.png"
+ },
+ {
+  "Title": "The small needle shows your fuel",
+  "Text": "In a car with a computer it moves with your right foot. In F10 you choose between litres and miles per gallon.",
+  "Pic": "tip78.png"
+ },
+ {
+  "Title": "Your mate can fit it for half the price",
+  "Text": "Home-made parts go wrong now and then. Sometimes there are bolts left on the floor.",
+  "Pic": "tip79.png"
+ },
+ {
+  "Title": "Brakes can turn the car",
+  "Text": "With a Brake Balance Controller you set front and rear on their own. A little to the rear helps it turn in.",
+  "Pic": "tip80.png"
  }
 ]
