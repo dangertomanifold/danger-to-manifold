@@ -146,7 +146,7 @@ Description SubaruBoxer();
 Description FourInLine();
 Description RallyFour();
 Description NissanSr20();
-Description ToyotaJz(), NissanRb(), Toyota4a(), HondaB16(), Mercedes16v(), Mazda13b();
+Description ToyotaJz(), NissanRb(), Toyota4a(), HondaB16(), Mercedes16v(), Mazda13b(), AlfaV6();
 Description CrossplaneV8();
 Description BmwM54SmallTurbo();
 Description BmwM54BigTurbo();
@@ -167,7 +167,7 @@ struct Car {
     bool diesel = false, racing = false;
     int exhaustStage = 0;        // 0..3 of the bought silencers
     bool sr20 = false;           // Nissan's SR20
-    enum Own { kNone, kJz, kRb, k4a, kB16, kEvo2, k13b } own = kNone; // famous engines with a voice of their own
+    enum Own { kNone, kJz, kRb, k4a, kB16, kEvo2, k13b, kAlfaV6 } own = kNone; // famous engines with a voice of their own
     bool ownM54 = false;         // BMW's M54: its own manifolds
     int carburettors = 0;        // how readily it pops (exhaust_pops.h, CarburettorPops::strength), 0 = none
     bool twoValve = false;       // an old engine with two valves a cylinder: it rumbles

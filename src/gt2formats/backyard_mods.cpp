@@ -30,11 +30,11 @@ constexpr uint16_t kDieselSpeaker = WordBit(kBricks);
 constexpr uint8_t kInteriorFlag = 0x20;
 // The diesels with an electronic distributor pump, the only ones the resistor fools: no common rail, no unit injectors.
 bool ElectronicPump(uint32_t carId) {
-    for (const char* id : {"zaa9n", "zse1n", "zvgsn", "zvl7n"}) if (PackCarId(id) == carId) return true;
+    for (const char* id : {"zaa9n", "zse1n", "zvgsn", "zvl7n", "zaa3n", "zov2n"}) if (PackCarId(id) == carId) return true;
     return false;
 }
 bool CommonRail(uint32_t carId) { // a pressure sensor on the rail to lie about
-    for (const char* id : {"zbdbn", "zbddn", "zbcdn", "zbcdr", "zbn3n", "zia4n", "zaj4n", "zph2n", "z0395"}) if (PackCarId(id) == carId) return true;
+    for (const char* id : {"zbdbn", "zbddn", "zbcdn", "zbcdr", "zbn3n", "zia4n", "zaj4n", "zph2n", "z0395", "zhd2n", "zff8n"}) if (PackCarId(id) == carId) return true;
     return false;
 }
 bool Older(const CarParamTables& t, uint32_t carId, int before) { // 96: no diagnostic socket for the dongle; 86: no exhaust gas recirculation, no catalyst (about)

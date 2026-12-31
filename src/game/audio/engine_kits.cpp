@@ -50,7 +50,7 @@ EngineFamily EngineFamilyOf(uint32_t carId) {
         "h2cfn", "h2crn", "h2csn", "h2m2n", "h2mcn", "h2mdn", "h2scn", "hcfnn", "hcfon", "hcrxn", "hcvnn", "hcvon", "hcvrn", "hdern", "hdesn", "z0037",
         "z0204", "z0213", "z0660", "z0684", "z0685", "z0686", "z0687", "z0758", "z0821"});
     static const std::set<uint32_t> dieselSix = Pack({"zbcdn", "zbcdr", "zbddn", "zbn3n"}); // BMW 330d, 330Cd and its race car: a new diesel six goes here
-    static const std::set<uint32_t> dieselFour = Pack({"zse1n", "zvgdn", "zbdbn", "zaa9n", "zia4n", "zmc2n", "zph2n", "zaj4n"}); // BMW 320d: a new diesel four with a turbo goes here
+    static const std::set<uint32_t> dieselFour = Pack({"zse1n", "zvgdn", "zbdbn", "zaa9n", "zia4n", "zmc2n", "zph2n", "zaj4n", "ztc2n", "zhd2n", "zff8n", "zaa3n", "zov2n"}); // BMW 320d: a new diesel four with a turbo goes here
     static const std::set<uint32_t> oldDieselFour = Pack({"zvgsn", "zct5n", "zpa6n", "zpd3n", "zvl7n", "zcx2n"}); // Citroen C15 D, Peugeot 106 D: a new diesel four sold without a turbo goes here
     static const std::set<uint32_t> evo2 = Pack({"zmt3n", "z0362", "z0575"}); // Mercedes 190 E 2.5-16 Evolution II, the touring car and the road car
     static const std::set<uint32_t> b58 = Pack({"zbh5n", "zbj5n"}); // sold with a turbo: M140i, M135i
