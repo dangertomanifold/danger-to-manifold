@@ -1,0 +1,55 @@
+# Game discs and data extracted from them
+*.iso
+*.cue
+*.bin
+*.img
+*.mdf
+*.mds
+*.chd
+*.ecm
+*.vol
+*.VOL
+/data/
+/GT2 Data/
+
+# Assetto Corsa models, data and sound banks
+*.kn5
+*.acd
+*.bank
+*.fsb
+
+# Recordings and music
+*.wav
+*.ogg
+*.mp3
+*.flac
+*.m4a
+*.aac
+*.wma
+*.aif
+*.aiff
+*.ads
+*.vag
+*.xa
+
+# Saves and memory cards
+*.mcr
+*.mcd
+*.mc
+*.ps2
+*.srm
+*.sav
+
+# Packages, archives and build output
+*.7z
+*.rar
+*.zip
+*.exe
+*.dll
+*.msi
+*.obj
+*.o
+*.pdb
+/build*/
+/out/
+__pycache__/
