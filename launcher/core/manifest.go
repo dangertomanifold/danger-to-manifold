@@ -19,10 +19,10 @@ import (
 )
 
 // Feed is where releases live. A test build points it at a local server with -ldflags "-X dtm/core.Feed=…".
-var Feed = "https://github.com/adrianglasgow/danger-to-manifold/releases"
+var Feed = "https://github.com/dangertomanifold/danger-to-manifold/releases"
 
 // List is GitHub's own list of releases, needed only for the Beta channel ("latest" never points at a pre-release).
-var List = "https://api.github.com/repos/adrianglasgow/danger-to-manifold/releases?per_page=20"
+var List = "https://api.github.com/repos/dangertomanifold/danger-to-manifold/releases?per_page=20"
 
 const manifestName = "manifest.json"
 

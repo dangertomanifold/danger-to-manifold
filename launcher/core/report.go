@@ -12,7 +12,7 @@ import (
 )
 
 // Repo is where bug reports go for players with a GitHub account. The form is .github/ISSUE_TEMPLATE/bug.yml there.
-const Repo = "https://github.com/adrianglasgow/danger-to-manifold"
+const Repo = "https://github.com/dangertomanifold/danger-to-manifold"
 
 const ReportFile = "DangerToManifold-report.txt"
 
