@@ -16,7 +16,7 @@ One Windows program in Go. Outside the game's folder it is the installer; beside
 
 3. Turn it into the files of one release:
 
-       go run ./cmd/release -program <folder> -launcher DangerToManifold.exe -version 1.0 -notes changes.txt -contact <the mod's e-mail> -out <new folder>
+       go run ./cmd/release -program <folder> -launcher DangerToManifold.exe -version 1.0 -notes changes.txt -contact dangertomanifold.mod@gmail.com -out <new folder>
 
    Later releases add `-previous manifest.json` from the release before. A beta is `-version 1.1-beta.1 -beta`,
    marked as a pre-release on GitHub.

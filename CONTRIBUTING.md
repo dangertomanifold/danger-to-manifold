@@ -1,7 +1,8 @@
 # Contributing
 
 Bug reports and ideas are welcome as issues. For a larger change, please open an
-issue before you start.
+issue before you start. Without a GitHub account, write to
+[dangertomanifold.mod@gmail.com](mailto:dangertomanifold.mod@gmail.com).
 
 ## What can be added
 
