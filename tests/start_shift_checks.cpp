@@ -11,6 +11,7 @@
 #include "gt2vfs/disc_image.h"
 #include "gt2vfs/gtfs.h"
 #include "race_common.h"
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iostream>
@@ -117,7 +118,7 @@ void Faults(const char* path, const char* id, bool rival) {
     DataOptions options;
     options.shell = &shell;
     const uint32_t car = PackCarId(id);
-    struct Run { double limped = 0, top = 0; int revs = 0, limit = 0, was = 0, sagged = 0, least = 100; bool blown = false; bool whole = true; std::vector<uint8_t> body; };
+    struct Run { double limped = 0, top = 0; int revs = 0, shifts = 0, limit = 0, was = 0, sagged = 0, least = 100; bool blown = false; bool whole = true; std::vector<uint8_t> body; };
     const auto drive = [&](int how) { // 0 nothing, 1 limp mode from 7 s to 12 s, 2 misfires from 7 s to 12 s
         CarConfig config = Tuned(tables, car, 0);
         RaceData data;
@@ -136,7 +137,7 @@ void Faults(const char* path, const char* id, bool rival) {
             const auto& b = race->CarAt(0).body;
             if (how == 1 && k == 200) {
                 sim::RaceSim::PitWork work;
-                work.torque.fill(0xA00), work.limpRevs = r.was / 2, work.boost = 0;
+                work.torque.fill(0xA00), work.limpRevs = wear::LimpRevs(r.was / 100, dyno::Diesel(PackCarId(id))) * 100, work.boost = 0;
                 race->ChangeEngine(0, work), r.limit = b.revLimitRpm;
             } else if (how == 1 && k == 360) {
                 sim::RaceSim::PitWork work;
@@ -146,7 +147,9 @@ void Faults(const char* path, const char* id, bool rival) {
                 for (int i = 0; i < b.engineTorqueCount; i++) r.whole = r.whole && std::abs(b.engineTorqueYs[i] - start.engineTorqueYs[i]) <= 4 + std::abs(start.engineTorqueYs[i]) / 500;
             } else if (how == 2 && k >= 200 && k <= 360) race->Misfire(0, k < 360 && k % 5 < 3);
             if (how == 3 && k == 60) race->Surge(0, 80);
+            const int gear = b.gear;
             race->Step(&pad);
+            if (k > 230 && k < 360) r.shifts += b.gear != gear;
             if (how == 3 && k > 200 && k < 360) r.sagged = std::max<int>(r.sagged, b.boostSag), r.least = std::min<int>(r.least, b.boostSag);
             if (k > 260 && k < 360) r.revs = std::max<int>(r.revs, b.engineRpm);
             if (k == 359) r.limped = b.forwardSpeed / 4096. * 3.6;
@@ -158,7 +161,8 @@ void Faults(const char* path, const char* id, bool rival) {
     };
     const Run plain = drive(0), limp = drive(1), again = drive(1), cough = drive(2);
     std::printf("%s%s after 12 s: %.0f km/h, limp mode %.0f (%d rpm of %d, limit %d), misfires %.0f; after 14 s %.0f, %.0f, %.0f\n", id, rival ? " driven by the AI" : "", plain.limped, limp.limped, limp.revs, limp.was, limp.limit, cough.limped, plain.top, limp.top, cough.top);
-    Check(limp.limit == limp.was / 2 && limp.revs < limp.limit + 700 && limp.limped < plain.limped * .95 && limp.limped > 15, "the limp mode");
+    std::printf("%s %d gear changes in the limp mode\n", id, limp.shifts);
+    Check(limp.shifts <= 6 && limp.limit == wear::LimpRevs(limp.was / 100, dyno::Diesel(PackCarId(id))) * 100 && limp.revs < limp.limit + 700 && limp.limped < plain.limped * .95 && limp.limped > 15, "the limp mode");
     Check(limp.whole, "the engine is not whole again after the scanner");
     Check(cough.limped < plain.limped - 1, "a misfire costs nothing");
     Check(limp.body == again.body, "a replay is another race");
@@ -323,6 +327,7 @@ int main(int argc, char** argv) { try {
         if (parts.original) { career::BuildMenuRecord(t, rival, p = {}); Check(!p.reserved15E[16], "a rival's"); }
     }
     if (argc > 3) for (const bool rival : {false, true}) for (const char* id : {"nr34n", "h2s2n"}) Faults(argv[3], id, rival);
+    if (argc > 3 && std::getenv("GT2_CAR_EXPANSION")) for (const bool rival : {false, true}) Faults(argv[3], "zse1n", rival); // a diesel, one of ours
     if (argc > 3) for (const char* id : {"nr34n", "h2s2n"}) Chassis(argv[3], id);
     if (argc > 3) Races(argv[3], "nr34n", 0), Races(argv[3], "n2rnn", 3), Races(argv[3], "h2s2n", 0);
     std::cout << "start and shift checks passed\n";

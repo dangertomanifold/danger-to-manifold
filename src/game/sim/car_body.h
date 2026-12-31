@@ -383,7 +383,10 @@ struct CarBody {
     uint8_t lockLoss;                // 0x7A6
     uint8_t engineLoss;              // 0x7A7
     int8_t shake;                    // 0x7A8
-    uint8_t reserved7A9[0xA60 - 0x7A9];
+    // Ours: a worn gearbox threw the lever back (RaceSim::StepWorn): the gear that did not go in, 0 = none, and since then: how long, or whether the lever was let go.
+    uint8_t missedGear;              // 0x7A9
+    uint8_t missedSteps;             // 0x7AA
+    uint8_t reserved7AB[0xA60 - 0x7AB];
     // ---- the shell's HUD request fields of the car record (car + 0xA8C..) ----
     int8_t hudInvalid;               // 0xA60  (car + 0xA8C) the displayed lap / split is flagged
     uint8_t hudMessageKind;          // 0xA61  (car + 0xA8D) 2 = reset request (0x800156B8)

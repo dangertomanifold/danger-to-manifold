@@ -6,6 +6,7 @@
 
 #include "game/audio/engine_kits.h"
 #include "gt2formats/backyard_mods.h"
+#include "game/audio/sound_files.h"
 #include "game/audio/turbo_recordings.h"
 
 namespace gt2::audio {
@@ -55,6 +56,8 @@ TurboRelease TurboReleaseOf(const TurboFit& fit) {
 }
 
 TurboSpool TurboSpoolOf(TurboFit::Spool spool) {
+    if (spool == TurboFit::kBig)
+        if (const auto air = SoundFile("turbo-air.adpcm"); !air.empty()) return {air, 53};
     if (spool != TurboFit::kSmall) return {};
     const EngineKitData kit = EngineKitDataOf(EngineKit::kTjet);
     return {kit.whine, kit.whinePercent};
@@ -63,7 +66,9 @@ TurboSpool TurboSpoolOf(TurboFit::Spool spool) {
 int TurboSteps(int sound) { return int(TurboData(sound).size() / 16 * 28 * 30 / 31183) + 1; }
 
 std::span<const uint8_t> TurboData(int sound) {
-    const auto& t = turbo_recordings::kTurbos[std::clamp(sound, 0, kTurboSounds - 1)];
+    sound = std::clamp(sound, 0, kTurboSounds - 1);
+    if (const auto file = SoundFile("turbo-" + std::to_string(sound) + ".adpcm"); file.size() >= 32 && file.size() % 16 == 0) return file;
+    const auto& t = turbo_recordings::kTurbos[sound];
     return {t.data, t.size};
 }
 

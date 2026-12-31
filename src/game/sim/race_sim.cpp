@@ -1231,8 +1231,15 @@ void RaceSim::StepWorn(size_t car) {
     const double speed = std::abs(body.forwardSpeed) / 4096.0, revs = double(body.engineRpm) / std::max<int>(1, body.revLimitRpm);
     const bool pulls = body.throttle > 0xA00;
     if (body.gear != now.gear) {
-        if (now.gear > 0 && body.gear > 0 && speed > 3 && dice(surgeClock_) < s.grind) now.grind = 6 + s.grind / 8; // up to half a second between the gears
-        now.gear = body.gear;
+        const bool rolls = now.gear > 0 && body.gear > 0 && speed > 3, mine = body.controlClass == 0 && body.raceState == 0 && body.penaltyFrames == 0;
+        if (rolls && mine && !now.missed && body.forwardGears > 2 && dice(surgeClock_ + 977) < s.miss) { // it does not go in at all; never twice running
+            body.missedGear = body.gear, body.missedSteps = 0, body.gear = uint8_t(now.gear);
+            body.clutchRequest = 0, body.clutchState = 0;
+            now.grind = 12, now.missed = true;
+        } else {
+            if (rolls && dice(surgeClock_) < s.grind) now.grind = 6 + s.grind / 8; // up to half a second between the gears
+            now.gear = body.gear, now.missed = false;
+        }
     } else if (now.grind) now.grind--;
     if (pulls && now.warm < 450) now.warm++;
     now.cuts = pulls && revs > .35 && dice(surgeClock_ / 3 + 77) < s.plugs;

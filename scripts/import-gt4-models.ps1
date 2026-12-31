@@ -42,6 +42,7 @@ function Invoke-Gt4Python([string[]]$Arguments) {
 $resumeStage = $null
 $result = 1
 $transcribing = $false
+$direct = $false
 $log = $null
 try {
 if (!$PrepareToolsOnly) {
@@ -181,6 +182,12 @@ try {
         }
     }
     if ($result -eq 0) {
+      if ($Target -eq 'PC' -and $Runtime -and !$Arcade) {
+        # Straight into the game on this PC. A bundle would write, check and unpack every file once more.
+        $result = Invoke-Gt4Python @((Join-Path $PSScriptRoot 'install-gt4-direct.py'), '--pack', (Join-Path $Output 'modelsets/gt4'),
+            '--simulation-expansion', (Join-Path $Output 'expansions/simulation'), '--runtime', $Runtime)
+        $direct = $true
+      } else {
         $bundle = Join-Path $Output 'gt4-models.tar'
         $partial = "$bundle.$([guid]::NewGuid().ToString('N')).partial"
         $bundleArgs = @((Join-Path $PSScriptRoot 'package-quest-gt4.py'), '--pack', (Join-Path $Output 'modelsets/gt4'),
@@ -192,13 +199,16 @@ try {
             [IO.File]::Move($partial, $bundle)
             Write-Host ("Packaging and verification took {0:N1}s" -f $timer.Elapsed.TotalSeconds)
         }
+      }
     }
 } finally { Pop-Location }
 } else {
     $Bundle = (Resolve-Path -LiteralPath $Bundle).Path
     $result = Invoke-Gt4Python @((Join-Path $PSScriptRoot 'package-quest-gt4.py'), '--verify', $Bundle)
 }
-if ($result -eq 0) {
+if ($direct) {
+    if ($result -eq 0) { Write-Host "GT4 INSTALLATION COMPLETE ON PC / PCVR: $Runtime" }
+} elseif ($result -eq 0) {
     if (!(Test-Path -LiteralPath $Bundle -PathType Leaf)) { throw 'Packaging reported success but the GT4 bundle is missing.' }
     [IO.File]::WriteAllText((Join-Path $gt4Repo 'work/last-gt4-bundle.txt'), $Bundle, [Text.UTF8Encoding]::new($true))
     $resultFile = Join-Path (Split-Path $Bundle) 'INSTALL-GT4.txt'

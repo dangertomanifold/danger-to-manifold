@@ -373,7 +373,26 @@ int32_t SelectGear(CarBody& body, const GearRequest& request) { // 0x800449C8
     return -1;
 }
 
+// Ours: out of gear after a miss. The next pull of the lever puts the gear in (the other way: the old one again), an automatic tries by itself.
+static void EngageAfterMiss(CarBody& body, const GearRequest& request) {
+    const bool wheel = (request.reserved[1] & 0x80) != 0;
+    const int lever = wheel ? request.reserved[0] & 15 : 0, missed = body.missedGear;
+    int gear = -1;
+    if (body.raceState != 0 || body.penaltyFrames != 0 || body.forwardSpeed < 2 * 4096) gear = missed; // at walking pace it slips in
+    else if (lever >= 1 && lever <= 9) { // a gate: out of it and in again, or straight into another gear
+        if (lever - 2 != missed) body.missedSteps = 1;
+        if (body.missedSteps && lever >= 3 && lever - 2 <= body.forwardGears) gear = lever - 2;
+    } else if (lever == 15 || (!wheel && body.transmissionMode == 1)) {
+        if (request.shift == 0) body.missedSteps = 1;
+        else if (body.missedSteps) gear = (request.shift > 0) == (missed > body.gear) ? missed : body.gear;
+    } else if (++body.missedSteps >= 15) gear = missed; // half a second
+    if (gear < 0) return;
+    body.gear = uint8_t(gear), body.missedGear = body.missedSteps = 0;
+    body.clutchState = 3, body.shiftTimer = 1;
+}
+
 void UpdateGear(CarBody& body, const GearRequest& request) { // 0x8003991C
+    if (body.missedGear) return EngageAfterMiss(body, request);
     const int32_t gear = SelectGear(body, request);
     if (gear == -1) return;
     if (body.clutchState != 0) body.clutchState = uint8_t(gear != 0 && body.gear != 0 ? 3 : 2);

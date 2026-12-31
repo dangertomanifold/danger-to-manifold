@@ -243,7 +243,8 @@ def verify(path):
     print(f'GT4 bundle verified: {len(expected)} files.', flush=True)
 
 
-def build(args):
+def collect(args):
+    """Every file that belongs to the installation: {name in the runtime: where it is now}."""
     spec=importlib.util.spec_from_file_location('gt2_authored_cockpits',Path(__file__).with_name('authored_cockpit_pack.py'))
     family=importlib.util.module_from_spec(spec);spec.loader.exec_module(family)
     cockpit_assets=family.assets
@@ -329,6 +330,11 @@ def build(args):
                 path = Path(directory)/name
                 add(path, mode+'/expansions/gt4/'+path.relative_to(expansion).as_posix())
     validate_catalogue(set(files), lambda name: files[name].read_bytes())
+    return files, manifest
+
+
+def build(args):
+    files, manifest = collect(args)
     if args.output.exists():
         raise ValueError('Bundle already exists; choose a new output path')
     args.output.parent.mkdir(parents=True, exist_ok=True)

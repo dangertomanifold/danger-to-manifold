@@ -58,6 +58,14 @@ inline uint8_t ObjectPositionOfView(int view, bool originalCycle) {
     const uint8_t position = (view >= 0 && view <= 4) ? kPositions[view] : 0;
     return originalCycle && position == 3 ? 0 : position;
 }
+// Ours: the cockpit is a view only of a car whose model has a real interior. In any other car the camera button goes
+// past it, and a player who last drove from a cockpit gets the driver camera without a cabin (as view 4) until he
+// picks another; the choice itself is kept for the next car with an interior.
+inline int NextRaceView(int view, bool interior) {
+    const int next = (view + 1) % 5;
+    return next == 0 && !interior ? 1 : next;
+}
+inline int ShownRaceView(int view, bool interior) { return view == 0 && !interior ? 4 : view; }
 // The Camera Position option (career + 0xAF: 0 Driver, 1 Chase 1, 2 Chase 2) as a PC view.
 inline int ViewOfCameraPosition(int position) {
     static constexpr int kViews[] = {0, 2, 3};

@@ -62,8 +62,8 @@ int main(int argc, char** argv) {
         Check(ours.Listed() == 4 && ours.InHall() && ours.CurrentMake().name == "Alfa", "our own cars");
         save(ours, "garage-hall.png");
         Check(!ours.MoveTile(-1, 0) && !ours.MoveTile(0, -1), "the row of makes ends");
-        Check(ours.MoveTile(0, 1) && ours.CurrentMake().name == "Mercedes" && ours.MoveTile(0, 1) && ours.CurrentMake().name == "Subaru" && !ours.MoveTile(0, 1) && ours.MoveTile(0, -1) && ours.MoveTile(0, -1) && ours.CurrentMake().name == "Alfa", "more makes than cards: a screenful at a time");
-        for (const char* make : {"Audi", "BMW", "Caterham", "Citroen", "Honda", "Mercedes", "Nissan", "Opel", "Peugeot", "Renault", "Seat", "Subaru", "Toyota", "Volkswagen"}) Check(ours.MoveTile(1, 0) && ours.CurrentMake().name == make && (std::string(make) == "BMW" ? ours.Listed() == 22 && ours.ShowNext() : std::string(make) == "Opel" || std::string(make) == "Peugeot" ? ours.Listed() == 3 && ours.ShowNext() : std::string(make) == "Volkswagen" ? ours.Listed() == 7 && ours.ShowNext() : std::string(make) == "Nissan" || std::string(make) == "Seat" || std::string(make) == "Toyota" || std::string(make) == "Subaru" || std::string(make) == "Honda" ? ours.Listed() == 2 && ours.ShowNext() : ours.Listed() == 1 && !ours.ShowNext()), std::string("the hall's makes: ") + make);
+        Check(ours.MoveTile(0, 1) && ours.CurrentMake().name == "Mercedes" && ours.MoveTile(0, 1) && ours.CurrentMake().name == "Toyota" && !ours.MoveTile(0, 1) && ours.MoveTile(0, -1) && ours.MoveTile(0, -1) && ours.CurrentMake().name == "Alfa", "more makes than cards: a screenful at a time");
+        for (const char* make : {"Audi", "BMW", "Caterham", "Citroen", "Honda", "Mercedes", "Nissan", "Opel", "Peugeot", "Renault", "Subaru", "Toyota", "Volkswagen"}) Check(ours.MoveTile(1, 0) && ours.CurrentMake().name == make && (std::string(make) == "BMW" ? ours.Listed() == 18 && ours.ShowNext() : std::string(make) == "Opel" || std::string(make) == "Peugeot" ? ours.Listed() == 3 && ours.ShowNext() : std::string(make) == "Volkswagen" ? ours.Listed() == 7 && ours.ShowNext() : std::string(make) == "Nissan" || std::string(make) == "Subaru" || std::string(make) == "Honda" ? ours.Listed() == 2 && ours.ShowNext() : ours.Listed() == 1 && !ours.ShowNext()), std::string("the hall's makes: ") + make);
         save(ours, "garage-hall-last.png");
         Check(!ours.MoveTile(1, 0) && !ours.Leave(), "the hall is left by its door");
         while (ours.MoveTile(-1, 0)) {}
@@ -78,7 +78,7 @@ int main(int argc, char** argv) {
         for (bool more = true; more; more = ours.MoveCar(1)) Check(ours.Current()->make == "BMW", "another make in the salon");
         save(ours, "garage-salon.png");
         Check(!ours.ShowNext(), "only the hall turns the cars by itself");
-        Check(ours.MoveMake(1) && ours.CurrentMake().name == "Caterham" && ours.MoveMake(1) && ours.CurrentMake().name == "Citroen" && ours.MoveMake(1) && ours.CurrentMake().name == "Honda" && ours.MoveMake(1) && ours.CurrentMake().name == "Mercedes" && ours.MoveMake(1) && ours.CurrentMake().name == "Nissan" && ours.MoveMake(1) && ours.CurrentMake().name == "Opel" && ours.MoveMake(1) && ours.CurrentMake().name == "Peugeot" && ours.MoveMake(1) && ours.CurrentMake().name == "Renault" && ours.MoveMake(1) && ours.CurrentMake().name == "Seat" && ours.MoveMake(1) && ours.CurrentMake().name == "Subaru" && ours.MoveMake(1) && ours.CurrentMake().name == "Toyota" && ours.MoveMake(1) && ours.CurrentMake().name == "Volkswagen" && ours.MoveMake(1) && ours.CurrentMake().name == "Alfa" && ours.MoveMake(1) && ours.CurrentMake().name == "Audi" && ours.MoveMake(1) && ours.CurrentMake().name == "BMW", "the next salon");
+        Check(ours.MoveMake(1) && ours.CurrentMake().name == "Caterham" && ours.MoveMake(1) && ours.CurrentMake().name == "Citroen" && ours.MoveMake(1) && ours.CurrentMake().name == "Honda" && ours.MoveMake(1) && ours.CurrentMake().name == "Mercedes" && ours.MoveMake(1) && ours.CurrentMake().name == "Nissan" && ours.MoveMake(1) && ours.CurrentMake().name == "Opel" && ours.MoveMake(1) && ours.CurrentMake().name == "Peugeot" && ours.MoveMake(1) && ours.CurrentMake().name == "Renault" && ours.MoveMake(1) && ours.CurrentMake().name == "Subaru" && ours.MoveMake(1) && ours.CurrentMake().name == "Toyota" && ours.MoveMake(1) && ours.CurrentMake().name == "Volkswagen" && ours.MoveMake(1) && ours.CurrentMake().name == "Alfa" && ours.MoveMake(1) && ours.CurrentMake().name == "Audi" && ours.MoveMake(1) && ours.CurrentMake().name == "BMW", "the next salon");
         Check(ours.Leave() && ours.InHall() && !ours.Leave(), "back to the hall");
         Showroom s(*garage, d, pages, false, nullptr, &colours, {});
         size_t sum = 0;
@@ -185,7 +185,7 @@ int main(int argc, char** argv) {
             Check(std::none_of(cars.begin(), cars.end(), [&](const AdvertCar& c) { return c.id == gone; }) && std::none_of(pages.ShowroomCars().begin(), pages.ShowroomCars().end(), [&](const auto& c) { return c.id == gone; }), std::string(id) + " is for sale");
             for (const size_t i : CheatCatalogue(d)) Check(d.cars.At(i).carId != gone, std::string(id) + " among all cars");
         }
-        for (const char* id : {"zse1n", "zbc3n"}) Check(!WithdrawnCar(PackCarId(id)), std::string(id) + " stays");
+        for (const char* id : {"zsu1n", "zbc3n"}) Check(!WithdrawnCar(PackCarId(id)), std::string(id) + " stays");
         for (const auto& g : GridGuests(d, kLanguageUsa, [](const std::string&) { return true; })) Check(!WithdrawnCar(g.carId), "a rival");
         int listed = 0, mods = 0, mapped = 0, ourAds = 0, dead = 0, liars = 0, clocks = 0, erased = 0, gems = 0;
         std::map<uint32_t, std::string> before;

@@ -22,6 +22,7 @@
 #include "gt2formats/json.h"
 #include "gt2formats/model_set.h"
 #include "gt2formats/car_info.h"
+#include "gt2formats/authored_cockpit_catalogue.h"
 #include "gt2formats/units.h"
 #include "game/shell/shared_vr_settings.h"
 #include "movie_player.h"
@@ -89,7 +90,7 @@ CockpitSettings cockpitSettings;
 int raceView = -1;
 std::map<std::string,int> carSeatHeights;
 std::string cockpitCar;
-bool cockpitCarHasGt4 = false, cockpitCarRequiresGt4 = false;
+bool cockpitCarHasGt4 = false, cockpitCarRequiresGt4 = false, cockpitCarInterior = false;
 std::string CarSeatKey(const std::string& car, bool gt4) { return std::string(gt4?"gt4_":"gt2_")+car; }
 bool CockpitCarGt4() { return cockpitCarRequiresGt4 || (gt2::gt4ModelSetEnabled && cockpitCarHasGt4); }
 
@@ -486,7 +487,12 @@ CockpitSettings OverlayCockpitSettings(const std::string& car,bool gt4) {
 }
 void SetOverlayCockpitCar(const std::string& car,bool requiredGt4) {
     cockpitCar=car;cockpitCarRequiresGt4=requiredGt4;
-    cockpitCarHasGt4=!car.empty() && gt2::ModelSet(gt2::gt4ModelSetRoot).Has(car);
+    cockpitCarHasGt4=false,cockpitCarInterior=false;
+    if(!car.empty()) {
+        gt2::ModelSet set(gt2::gt4ModelSetRoot);
+        cockpitCarHasGt4=set.Has(car);
+        cockpitCarInterior=set.HasNativeInterior(car) || gt2::AuthoredCockpitCars().contains(gt2::PackCarId(car));
+    }
 }
 int OverlayRaceView() { return raceView; }
 void RememberRaceView(int view) {

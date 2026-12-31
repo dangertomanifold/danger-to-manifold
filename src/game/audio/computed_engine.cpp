@@ -210,7 +210,7 @@ void Engine::Sample(double rpm, float throttle, bool fuel, float& out) {
     block *= 0.02f;
     // Beyond the tailpipe's own width the sound beams away from the listener, and the bodywork covers the intake.
     toneA_ += toneK_ * (exhaust - toneA_), toneB_ += 0.20f * (intake - toneB_), toneC_ += 0.20f * (toneB_ - toneC_);
-    exhaust = 12 * float(d_.exhaustLevel) * (toneA_ + 0.10f * (exhaust - toneA_));
+    exhaust = 12 * float(d_.exhaustLevel) * (toneA_ + float(d_.edge) * (exhaust - toneA_));
     if (d_.resonatorHz > 0) { // takes its own note out and leaves the rest alone
         constexpr float kWide = 0.6f;
         const float f = float(2 * std::sin(kPi * d_.resonatorHz / kRate));
@@ -233,7 +233,7 @@ void Engine::Sample(double rpm, float throttle, bool fuel, float& out) {
     // Without fire there is little left to hear: only the air that is pumped through. An idling engine does fire.
     const float coasting = float(std::clamp((rpm - 1.3 * d_.idle) / (0.25 * d_.limit), 0.0, 1.0)) * (fuel ? 1 - std::min(1.0f, throttle * 2.5f) : 1.0f);
     if (valve < 1) exhaust = muffler_(exhaust, valve, mufflerCut_);
-    const float dry = (exhaust + intake * (1 + 0.8f * cockpit) + block * (1 + cockpit)) * (1 - 0.35f * coasting) * engineLevel + turbo;
+    const float dry = (exhaust + intake * (1 + 0.8f * cockpit) + block * (1 + cockpit)) * (1 - float(d_.coasting) * coasting) * engineLevel + turbo;
     // Outdoors: the ground and a few things around send a little back, duller.
     static constexpr uint32_t kTap[6] = {97, 331, 613, 1129, 1787, 2903};
     static constexpr float kGain[6] = {.38f, .17f, -.13f, .10f, -.08f, .06f};
@@ -272,10 +272,10 @@ void Engine::Charge(double rpm, float throttle, bool fuel) {
     const float gas = float(std::min(1.0, std::pow(rpm / d_.spool, 1.6))) * (fuel ? 0.12f + 0.88f * throttle : 0.5f);
     const float rate = float((gas > spin_ ? 1 / d_.lag : 0.55 / d_.lag) / kRate);
     spin_ += (gas - spin_) * rate;
-    const bool shut = !d_.diesel && (throttle < 0.35f || lifted);
-    if (shut && !shut_ && boost_ > std::max(0.12, 0.25 * d_.boost)) release_ = 1, held_ = boost_, surge_ = 0, beat_ = strong_ = 1; // the throttle slams: the air has nowhere to go
-    if (!shut) release_ *= 0.9997f; // a gear change: the valve is still open for a moment
-    shut_ = shut;
+    const bool closed = throttle < 0.35f || lifted, shut = !d_.diesel && closed;
+    if (closed && !shut_ && boost_ > std::max(0.12, 0.25 * d_.boost)) release_ = 1, held_ = boost_, surge_ = 0, beat_ = strong_ = 1; // the throttle slams: the air has nowhere to go
+    if (!closed) release_ *= 0.9997f; // a gear change: the valve is still open for a moment
+    shut_ = closed;
     const float want = float(d_.boost) * spin_ * spin_;
     boost_ += (shut ? -boost_ * 0.0009f : (want - boost_) * 0.0004f);
     const float white = Random();
@@ -295,7 +295,17 @@ void Engine::Charge(double rpm, float throttle, bool fuel) {
     turbo += spoolLevel * float(d_.whistle) * 0.0007f * tone * spin_ * spin_ * (0.25f + 0.75f * pressure);
     turbo += spoolLevel * float(d_.rush) * 0.0035f * band(rushLow_, rushMid_, white, 900 + 1500 * spin_, 0.9f) * pressure * pressure;
     const Valve& v = d_.valve;
-    if (release_ > 0.002f) {
+    if (release_ > 0.002f && v.owl > 0) {
+        const float full = release_ * std::min(1.0f, held_ / float(d_.boost)), start = std::min(1.0f, (1 - release_) * 60);
+        release_ *= 1 - float(1 / (v.seconds * kRate));
+        surge_ += v.gulps * (0.75 + 0.25 * release_) / kRate, surge_ -= std::floor(surge_);
+        gulp_ += 0.004f * (float(std::pow(0.5 + 0.5 * std::cos(2 * kPi * surge_), 1.5)) - gulp_);
+        const float body = band(blowLow_, blowMid_, white, 620, 1.3f), hiss = band(airLow_, airMid_, white, 3300, 1.5f);
+        chirp_ += (v.low + (v.high - v.low) * release_) * (1 + 0.4 * drift_) / kRate, chirp_ -= std::floor(chirp_);
+        const float sing = float(std::sin(2 * kPi * chirp_)) * v.sing * (1 + 4 * drift_);
+        // It ends at once: the rustle stays even while there is pressure, then the wheel lets go of the air.
+        turbo += blowOffLevel * float(d_.blowOff) * 0.024f * start * std::min(1.0f, full * 3.2f) * (0.25f + 0.75f * full) * (2.2f * body * (0.75f + 0.25f * gulp_) + v.air * hiss * (0.30f + 0.70f * gulp_) + sing);
+    } else if (release_ > 0.002f) {
         const float left = release_ * held_ / float(d_.boost), through = 1 - release_;
         release_ *= 1 - float(1 / (v.seconds * kRate));
         float open = 1;
@@ -396,6 +406,85 @@ Description NissanSr20() { // a cast manifold of very unequal runners and a thin
     return d;
 }
 
+Description ToyotaJz() { // Toyota's 2JZ with a turbo: deep and smooth, little noise in it
+    Description d = BmwM54();
+    d.bore = 86, d.stroke = 86, d.compression = 8.5;
+    d.runner = {0.135, 0.125, 0.131, 0.122, 0.133, 0.127};
+    d.runnerArea = 13.6, d.exhaustValve = 6.43, d.intakeValve = 7.72;
+    d.front[0] = {0.759, 20.8, 540}, d.front[1] = {0.851, 20.8, 540}, d.rear[0] = d.rear[1] = {0.589, 24.9, 490};
+    d.middle = {2.5, 41.3, 455}, d.tail = {0.931, 30.7, 410};
+    d.catalyst = 0.765, d.chamberArea = 110, d.chamberA = 0.43, d.chamberB = 0.299, d.wool = 0.1, d.silencerHz = 2090, d.toneHz = 226, d.edge = 0.0214;
+    d.noise = 0.129, d.steepen = 0.72, d.intakeLevel = 1.28, d.blockLevel = 0.717, d.uneven = 0.12, d.rough = 0.126;
+    d.idle = 600, d.limit = 6500, d.seed = 21;
+    return d;
+}
+
+Description NissanRb() { // Nissan's RB26: hard and metallic, brighter as it revs
+    Description d = BmwM54();
+    d.bore = 86, d.stroke = 73.7, d.compression = 8.5;
+    d.runner = {0.932, 0.692, 0.827, 0.632, 0.887, 0.752};
+    d.runnerArea = 10.7, d.exhaustValve = 5.33, d.intakeValve = 6.4;
+    d.front[0] = {0.284, 15.1, 540}, d.front[1] = {0.318, 15.1, 540}, d.rear[0] = d.rear[1] = {1.1, 40, 490};
+    d.middle = {2.8, 21.5, 455}, d.tail = {0.887, 18, 410};
+    d.catalyst = 0.899, d.chamberArea = 217, d.chamberA = 0.164, d.chamberB = 0.0801, d.wool = 0.542, d.silencerHz = 2680, d.toneHz = 219, d.edge = 0.0643;
+    d.noise = 0.774, d.steepen = 0.948, d.intakeLevel = 0.166, d.blockLevel = 0.0502, d.uneven = 0.186, d.rough = 0.128;
+    d.idle = 600, d.limit = 8400, d.seed = 23;
+    return d;
+}
+
+Description Toyota4a() { // the 4A-GE of the AE86: rough and hoarse, wide open at the top
+    Description d = FourInLine();
+    d.runner = {0.897, 0.489, 0.719, 0.387};
+    d.runnerArea = 20.9, d.exhaustValve = 12, d.intakeValve = 14.4;
+    d.front[0] = d.front[1] = {0.638, 31.9, 540}, d.rear[0] = d.rear[1] = {1.06, 12, 490};
+    d.middle = {2.53, 54.8, 455}, d.tail = {0.679, 18.5, 410};
+    d.catalyst = 0.666, d.chamberArea = 324, d.chamberA = 0.566, d.chamberB = 0.086, d.wool = 0.496, d.silencerHz = 3490, d.toneHz = 127, d.edge = 0.0997;
+    d.noise = 0.751, d.steepen = 1.19, d.intakeLevel = 0.115, d.blockLevel = 0.05, d.uneven = 0.0573, d.rough = 0.0693;
+    d.idle = 600, d.limit = 7500, d.seed = 25;
+    return d;
+}
+
+Description HondaB16() { // Honda's B16: a hollow, even drone that turns sharp at the top
+    Description d = FourInLine();
+    d.bore = 81, d.stroke = 77.4;
+    d.runner = {0.704, 0.43, 0.584, 0.362};
+    d.runnerArea = 17.3, d.exhaustValve = 9.24, d.intakeValve = 11.1;
+    d.front[0] = d.front[1] = {0.997, 13.5, 540}, d.rear[0] = d.rear[1] = {1.25, 37, 490};
+    d.middle = {2.52, 24.4, 455}, d.tail = {0.881, 31, 410};
+    d.catalyst = 0.648, d.chamberArea = 171, d.chamberA = 0.149, d.chamberB = 0.193, d.wool = 0.1, d.silencerHz = 3270, d.toneHz = 118, d.edge = 0.0229;
+    d.noise = 0.304, d.steepen = 0.2, d.intakeLevel = 0.506, d.blockLevel = 0.308, d.uneven = 0.0577, d.rough = 0.0322;
+    d.idle = 600, d.limit = 8500, d.seed = 27;
+    return d;
+}
+
+Description Mercedes16v() { // the 2.5-16 of the 190 E Evolution II and the M3 E30's like: raw, with every cylinder in it
+    Description d = FourInLine();
+    d.bore = 95.5, d.stroke = 86;
+    d.runner = {0.282, 0.157, 0.227, 0.125};
+    d.runnerArea = 21.1, d.exhaustValve = 4.03, d.intakeValve = 4.83;
+    d.front[0] = d.front[1] = {0.579, 14.1, 540}, d.rear[0] = d.rear[1] = {1.4, 25.1, 490};
+    d.middle = {2.47, 29.7, 455}, d.tail = {0.924, 18.5, 410};
+    d.catalyst = 0.874, d.chamberArea = 224, d.chamberA = 0.223, d.chamberB = 0.0836, d.wool = 0.347, d.silencerHz = 1310, d.toneHz = 280, d.edge = 0.0206;
+    d.noise = 1.43, d.steepen = 0.412, d.intakeLevel = 0.407, d.blockLevel = 0.0821, d.uneven = 0.0485, d.rough = 0.0888;
+    d.coasting = 0.65, d.idle = 1000, d.limit = 8200, d.seed = 29;
+    return d;
+}
+
+Description Mazda13b() { // two rotors and a turbo: ports instead of valves, a buzz that opens up
+    Description d = FourInLine();
+    d.bore = 95.2, d.stroke = 91.9, d.compression = 9;
+    d.firing = {0, 180, 360, 540}, d.bank = {0, 0, 0, 0};
+    d.exhaustOpens = 105, d.exhaustCloses = 395, d.intakeOpens = 335, d.intakeCloses = 600;
+    d.runner = {0.409, 0.14, 0.409, 0.14};
+    d.runnerArea = 21.3, d.exhaustValve = 11.5, d.intakeValve = 13.8;
+    d.front[0] = d.front[1] = {0.787, 25.5, 540}, d.rear[0] = d.rear[1] = {1.25, 12, 490};
+    d.middle = {2.39, 52.7, 455}, d.tail = {1.09, 54.5, 410};
+    d.catalyst = 0.847, d.chamberArea = 60, d.chamberA = 0.353, d.chamberB = 0.115, d.wool = 0.316, d.silencerHz = 3070, d.toneHz = 110, d.edge = 0.0673;
+    d.noise = 0.464, d.steepen = 0.802, d.intakeLevel = 0.61, d.blockLevel = 0.0906, d.uneven = 0.188, d.rough = 0.077;
+    d.idle = 600, d.limit = 8000, d.seed = 31;
+    return d;
+}
+
 Description CrossplaneV8() { // 1-8-4-3-6-5-7-2: each bank fires unevenly
     Description d;
     d.cylinders = 8, d.bore = 101.6, d.stroke = 88.4, d.compression = 9.5;
@@ -417,6 +506,13 @@ Valve SingingFlutter() { return {.seconds = 0.38, .high = 3900, .low = 1100, .sh
 Valve RallySurge() { return {.seconds = 0.36, .high = 1700, .low = 520, .sharp = 0.7f, .air = 0.35f, .thud = 0.6f, .gulps = 17, .bounce = 0.25f, .wild = 0.4f, .dull = 2300}; } // low, uneven gulps without a hiss: picked by ear, sample 34 A
 Valve Surge() { return {.seconds = 0.50, .high = 2100, .low = 600, .sharp = 0.5f, .air = 0.35f, .sing = 0.04f, .thud = 0.14f, .gulps = 11, .wild = 0.12f, .dull = 3200}; } // slow, each gulp by itself: picked by ear, sample 36, no. 2
 Valve BreathThenSurge() { return {.seconds = 0.50, .high = 3000, .low = 750, .sharp = 0.6f, .air = 0.6f, .thud = 0.35f, .gulps = 10, .after = 0.38f, .wild = 0.12f, .dull = 4200}; } // a long breath, then a few slow gulps: his 330Ci, no. 4
+
+Valve Owl(int size) { // the bigger the wheel, the deeper and the longer
+    static constexpr double kSeconds[3] = {0.42, 0.75, 0.95};
+    static constexpr float kHigh[3] = {5200, 3500, 3000}, kLow[3] = {2600, 1700, 1400};
+    const size_t i = size_t(std::clamp(size, 0, 2));
+    return {.seconds = kSeconds[i], .high = kHigh[i], .low = kLow[i], .air = 1.0f, .sing = 0.16f, .gulps = 6.8f, .owl = 1};
+}
 
 Description BmwM54SmallTurbo() { // 0.6 bar: early, a whistle, a valve that lets the air out in one breath
     Description d = BmwM54();
@@ -485,7 +581,8 @@ Description DescriptionOf(const Car& car) {
     const int cylinders = rotary ? 2 * n : n; // each rotor fires once a turn of the shaft
     const double each = car.cc > 300 && car.cc < 9000 && !rotary ? double(car.cc) / n : rotary ? 654 : car.racing ? 450 : 420; // cm3
     const bool rally = car.racing && car.boost > 0.05 && !car.diesel && !flat && !rotary && n == 4;
-    Description d = rally ? RallyFour() : car.sr20 ? NissanSr20() : car.ownM54 ? BmwM54() : car.diesel ? cylinders >= 5 ? BmwM57() : Tdi19() : flat && n == 4 ? SubaruBoxer()
+    const Car::Own own = rally ? Car::kNone : car.own;
+    Description d = own == Car::kJz ? ToyotaJz() : own == Car::kRb ? NissanRb() : own == Car::k4a ? Toyota4a() : own == Car::kB16 ? HondaB16() : own == Car::kEvo2 ? Mercedes16v() : own == Car::k13b ? Mazda13b() : rally ? RallyFour() : car.sr20 ? NissanSr20() : car.ownM54 ? BmwM54() : car.diesel ? cylinders >= 5 ? BmwM57() : Tdi19() : flat && n == 4 ? SubaruBoxer()
                   : vee && n == 8 && car.limit < 8000 ? CrossplaneV8() : cylinders >= 5 ? BmwM54() : FourInLine();
     const Description family = d;
     const double was = kPi / 4 * d.bore * d.bore * d.stroke / 1000, scale = each / was, size = each * cylinders / (was * d.cylinders);
@@ -504,7 +601,7 @@ Description DescriptionOf(const Car& car) {
     } else if (flat && n == 6) {
         d.firing = {0, 240, 480, 120, 360, 600}, d.bank = {0, 0, 0, 1, 1, 1}, d.runner = {.42, .45, .40, .44, .41, .46};
     }
-    if (rotary) { // ports instead of valves: wide open at once, short runners, hot and hardly silenced
+    if (rotary && own != Car::k13b) { // ports instead of valves: wide open at once, short runners, hot and hardly silenced
         d.exhaustOpens = 105, d.exhaustCloses = 395, d.intakeOpens = 335, d.intakeCloses = 600, d.compression = 9;
         for (double& r : d.runner) r *= 0.55;
         d.wool = .22, d.silencerHz = 2000, d.toneHz = 560;
@@ -512,7 +609,7 @@ Description DescriptionOf(const Car& car) {
     if (car.twoValve && !rally && !car.diesel && !rotary) Rumble(d, cylinders);
     uint32_t dice = car.seed * 2654435761u ^ 0x9E3779B9u;
     const auto vary = [&](double by) {
-        if (rally || car.sr20) by *= 0.3; // the character hangs on these lengths
+        if (rally || car.sr20 || own != Car::kNone) by *= 0.25; // the character hangs on these lengths
         dice ^= dice << 13, dice ^= dice >> 17, dice ^= dice << 5;
         return 1 + by * (double(dice % 2001) / 1000 - 1);
     };
@@ -532,13 +629,14 @@ Description DescriptionOf(const Car& car) {
     if (car.diesel) d.loudness = 0.75; // its deep notes carry it already
     d.boost = 0, d.blowOff = 0;
     if (car.boost > 0.05) {
-        d.boost = std::min(car.boost, 2.5), d.catalyst *= rally || car.sr20 ? 1 : 0.88;
+        d.boost = std::min(car.boost, 2.5), d.catalyst *= rally || car.sr20 || own != Car::kNone ? 1 : 0.88;
         d.spool = car.limit * (car.diesel ? 0.46 : car.bigTurbo ? 0.62 : car.smallTurbo ? 0.42 : 0.52);
         d.lag = car.bigTurbo ? 0.5 : car.smallTurbo ? 0.22 : 0.35;
         if (!car.diesel) d.compression = std::min(d.compression, 9.0), d.whistleHz = car.bigTurbo ? 4600 : car.smallTurbo ? 7200 : 6000;
         d.whistle = !car.player ? 0 : car.diesel ? d.whistle : car.bigTurbo ? 0.25 : car.smallTurbo ? 1.6 : 0.8;
         d.rush = !car.player ? 0 : car.diesel ? d.rush : car.bigTurbo ? 1 : 0.4;
         d.whistle *= 0.42, d.rush *= 0.42; // every spool was too loud beside its engine
+        if (car.player && car.diesel) d.valve = Owl(car.turbo == Car::kRace ? 1 : car.turbo == Car::kFlutter ? 2 : 0), d.blowOff = 1;
         if (car.player && !car.diesel) {
             switch (car.turbo) {
                 case Car::kFactory: break; // the valve the game has always had (race_audio.cpp)

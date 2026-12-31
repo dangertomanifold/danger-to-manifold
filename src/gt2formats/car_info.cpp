@@ -33,10 +33,12 @@ uint32_t PackCarId(const std::string& id) {
     return packed;
 }
 
-bool ForgottenCar(uint32_t carId) { // the four FSO Polonez, the Citroen C15 and its body kit, both Fiat 126p, the M140i, the M135i, the Punto Evo
+bool ForgottenCar(uint32_t carId) { // the four FSO Polonez, the Citroen C15 and its body kit, both Fiat 126p, the M140i, the M135i, the Punto Evo, both Leons, the E36 328i and M3, the M3 E30, the street AE86:
+                                    // their 3D models had no licence. Their rows stay in the tables; a car with a new model is taken off this list.
     static const std::unordered_set<uint32_t> cars = [] {
         std::unordered_set<uint32_t> out;
-        for (const char* id : {"zfs1n", "zfs2n", "zfs8n", "zfs9n", "zct5n", "zct5r", "zft6n", "zft2n", "zbh5n", "zbj5n", "zfp1n"}) out.insert(PackCarId(id));
+        for (const char* id : {"zfs1n", "zfs2n", "zfs8n", "zfs9n", "zct5n", "zct5r", "zft6n", "zft2n", "zbh5n", "zbj5n", "zfp1n",
+                               "zse1n", "zse2n", "zbe8n", "zbe8r", "zbf8n", "zbf8r", "zbm3n", "zmt3n", "zto6n"}) out.insert(PackCarId(id));
         return out;
     }();
     return cars.contains(carId);

@@ -75,17 +75,22 @@ struct Symptoms {
     int pump = 0;    // of the torque gone at the red line at full throttle
     int plugs = 0;   // of the time without a spark at full throttle
     int cold = 0;    // of the torque gone for the first seconds: no glow
+    int miss = 0;    // of the shifts do not go in at all
     bool operator==(const Symptoms&) const = default;
 };
 inline Symptoms SymptomsOf(const Wear& w, const Kit& kit) {
     const auto bad = [&](int part, double from, double most) { return kit.Has(part) ? int(std::lround(most * std::pow(std::clamp((w.more[size_t(part)] - from) / (1 - from), 0.0, 1.0), 1.3))) : 0; };
     Symptoms s;
-    s.dampers = bad(kDampers, .2, 88), s.lock = bad(kDiff, .4, 90), s.grind = bad(kGearbox, .5, 60), s.shake = bad(kShaft, .5, 100);
+    s.dampers = bad(kDampers, .2, 88), s.lock = bad(kDiff, .4, 90), s.grind = bad(kGearbox, .5, 60), s.miss = bad(kGearbox, .78, 30), s.shake = bad(kShaft, .5, 100);
     s.drag = bad(kGearbox, .5, 3) + bad(kDiff, .5, 3) + bad(kShaft, .5, 4) + bad(kExhaust, .4, 9);
     s.leak = bad(kCooler, .4, 60), s.pump = bad(kPump, .4, 55), s.plugs = kit.diesel ? 0 : bad(kPlugs, .5, 22), s.cold = kit.diesel ? bad(kPlugs, .5, 45) : 0;
     s.drag += kit.odd.power, s.shake = std::max(s.shake, kit.odd.shake);
     return s;
 }
+
+// The worn driveshaft as the player gets it, 0..1 of CarBody::shake: the pad and the picture take the same number, so they come and go together.
+inline double ShakeLevel(int shake) { return std::clamp(std::abs(shake) / 22.0, 0.0, 1.0); }
+inline int ShakeMotor(int shake) { return std::abs(shake) < 2 ? 0 : int(std::lround(80 + 140 * ShakeLevel(shake))); }
 
 struct Note { int kind; std::string title, text, cure; };
 inline std::vector<Note> NotesOf(const Wear& w, bool diesel = false) {
@@ -96,7 +101,7 @@ inline std::vector<Note> NotesOf(const Wear& w, bool diesel = false) {
     } else if (w.old) out.push_back({kTyres, "Expired tyres", "The rubber is as old as the car. It slides early.", "The Workshop fits a new set."});
     if (w.pads >= kThinPads) out.push_back({kPads, w.pads >= .97 ? "Brake pads gone" : "Brake pads worn", w.pads >= .97 ? "Iron on iron: it hardly stops, and the discs go too." : "Longer stops, and they fade sooner.", "The Workshop fits new ones."});
     if (w.discs >= kWarped) out.push_back({kDiscs, "Brake discs warped", "The brakes judder and bite unevenly.", "The Workshop turns or replaces them."});
-    static constexpr const char* kTexts[kMore] = {"It grinds into gear, so the shifts take longer.", "The inside wheel spins out of corners.", "It vibrates at high speed.", "The car hops and floats over bumps.", "It blows at the joints. Some power is gone.",
+    static constexpr const char* kTexts[kMore] = {"It grinds into gear, so the shifts take longer. A bad one may not go in at all.", "The inside wheel spins out of corners.", "It vibrates at high speed.", "The car hops and floats over bumps.", "It blows at the joints. Some power is gone.",
         "Boost leaks out on the way to the engine.", "It runs out of fuel at the top of the revs.", "Misfires under load."};
     static constexpr const char* kTitles[kMore] = {"Gearbox worn", "Differential worn", "Driveshaft worn", "Dampers worn", "Exhaust leaks", "Boost leak, intercooler", "Fuel pump weak", "Spark plugs worn"};
     std::vector<Note> others;

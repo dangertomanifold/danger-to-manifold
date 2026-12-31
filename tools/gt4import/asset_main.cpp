@@ -3,6 +3,7 @@
 //
 //   gt4tool info <file>
 //   gt4tool tex <file> <out dir> [--offset N]           Tex1 -> PNG (all textures, all CLUT variants)
+//   gt4tool paints <file> --body N --size N --pat N --colors N --images set.tex@offset,...   every paint to stdout
 //   gt4tool obj <file> <out dir> [--color C] [--pat P] [--lod L]   CAR4 parts / MDLS model 0 -> OBJ + MTL + PNG
 //   gt4tool digest <vol root> <out.tsv> [--jobs N]      canonical SHA-256 per file (same TSV as the Python scout)
 //   gt4tool compare <a.tsv> <b.tsv>
@@ -23,6 +24,11 @@
 #include <thread>
 
 #include "gt4formats/car4.h"
+
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 namespace fs = std::filesystem;
 using namespace gt4fmt;
@@ -193,6 +199,84 @@ int cmdTex(const fs::path& path, const fs::path& outDir, std::size_t offset) {
     }
     std::printf("%d PNG -> %s\n", n, outDir.string().c_str());
     return 0;
+}
+
+// ---------------------------------------------------------------- paints
+// All paints of a CAR4 in one go, without a file for any of them: starting a program and writing PNG files for every
+// colour of every car takes hours on a PC whose antivirus looks at each of them.
+// Out: for the unpainted body and then every colour, one byte (0: the paint does not fit this body) and, if it fits,
+// width, height and RGBA (alpha as in `tex`) of every asked image; "DONE" at the end.
+int cmdPaints(const fs::path& path, std::size_t body, std::size_t size, std::size_t pat, int colors, const std::string& list) {
+    struct Want {
+        std::size_t tex, offset;
+    };
+    std::vector<Want> want;
+    std::istringstream names(list);
+    for (std::string n; std::getline(names, n, ',');) {
+        std::size_t dot = n.find('.'), at = n.find('@');
+        if (dot == std::string::npos || at == std::string::npos) throw FormatError("bad --images");
+        want.push_back({std::stoull(n.substr(dot + 1)), std::stoull(n.substr(at + 1))});
+    }
+    const auto data = readFile(path);
+    Bytes b(data);
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
+    auto put = [](const void* p, std::size_t n) {
+        if (std::fwrite(p, 1, n, stdout) != n) throw std::runtime_error("cannot write");
+    };
+    std::uint32_t total = 0, entries = 0;
+    if (colors > 0) {
+        need(b, pat, 32, "Pat0");
+        if (std::memcmp(&b[pat], "Pat0", 4) != 0) throw FormatError("Invalid Pat0");
+        total = rd16(b, pat + 16);
+        entries = rd16(b, pat + 18);
+        if (static_cast<std::uint32_t>(colors) > total) throw FormatError("Invalid paint index");
+        need(b, pat + 32, 4ull * total * entries, "Pat0 table");
+    }
+    std::vector<std::uint8_t> out;
+    for (int c = -1; c < colors; ++c) {
+        std::vector<std::uint8_t> image = data;
+        bool fits = true;
+        for (std::uint32_t i = 0; c >= 0 && i < entries; ++i) {
+            std::uint32_t p = rd32(b, pat + 32 + 4ull * (static_cast<std::uint32_t>(c) * entries + i));
+            if (!p) continue;
+            need(b, pat + p, 8, "Pat0 entry");
+            std::uint32_t dest = rd32(b, pat + p), length = rd32(b, pat + p + 4);
+            need(b, pat + p + 8, length, "Pat0 entry");
+            if (static_cast<std::uint64_t>(dest) + length > size) {
+                fits = false;
+                break;
+            }
+            if (body + dest + length > image.size()) throw FormatError("Pat0 entry outside the file");
+            std::copy_n(data.begin() + static_cast<std::ptrdiff_t>(pat + p + 8), length,
+                        image.begin() + static_cast<std::ptrdiff_t>(body + dest));
+        }
+        char status = fits ? 1 : 0;
+        put(&status, 1);
+        if (!fits) continue;
+        std::map<std::size_t, std::pair<Tex1, GsMemory>> sets;
+        for (const Want& w : want) {
+            auto it = sets.find(w.offset);
+            if (it == sets.end()) {
+                Tex1 t = parseTex1(Bytes(image), w.offset);
+                if (!t.clutPatches.empty() && !t.clutPatches[0]) throw FormatError("no first CLUT variant");
+                GsMemory gs = buildGs(t);
+                it = sets.emplace(w.offset, std::pair<Tex1, GsMemory>(std::move(t), std::move(gs))).first;
+            }
+            Image img = decodeTexture(it->second.second, it->second.first.variantTex0(w.tex, 0));
+            out.clear();
+            for (std::uint32_t v : {img.w, img.h})
+                for (int k = 0; k < 4; ++k) out.push_back(static_cast<std::uint8_t>(v >> (8 * k)));
+            for (std::uint32_t v : img.rgba) {
+                for (int k = 0; k < 3; ++k) out.push_back(static_cast<std::uint8_t>(v >> (8 * k)));
+                out.push_back(static_cast<std::uint8_t>(std::min<std::uint32_t>(255, (v >> 24) * 2)));
+            }
+            put(out.data(), out.size());
+        }
+    }
+    put("DONE", 4);
+    return std::fflush(stdout) == 0 ? 0 : 1;
 }
 
 // ---------------------------------------------------------------- obj
@@ -441,6 +525,7 @@ int usage() {
     std::fprintf(stderr,
                  "usage: gt4tool info <file>\n"
                  "       gt4tool tex <file> <out dir> [--offset N]\n"
+                 "       gt4tool paints <file> --body N --size N --pat N --colors N --images set.tex@offset,...\n"
                  "       gt4tool obj <file> <out dir> [--color C] [--pat P] [--lod L]\n"
                  "       gt4tool digest <vol root> <out.tsv> [--jobs N]\n"
                  "       gt4tool compare <a.tsv> <b.tsv>\n"
@@ -464,6 +549,10 @@ int main(int argc, char** argv) {
         if (cmd == "info" && pos.size() == 1) return cmdInfo(pos[0]);
         if (cmd == "tex" && pos.size() == 2)
             return cmdTex(pos[0], pos[1], opt.count("--offset") ? std::stoull(opt["--offset"], nullptr, 0) : 0);
+        if (cmd == "paints" && pos.size() == 1) {
+            auto n = [&](const char* k) { return std::stoull(opt.at(k), nullptr, 0); };
+            return cmdPaints(pos[0], n("--body"), n("--size"), n("--pat"), static_cast<int>(n("--colors")), opt.at("--images"));
+        }
         if (cmd == "obj" && pos.size() == 2)
             return cmdObj(pos[0], pos[1], opt.count("--color") ? std::stoi(opt["--color"]) : -1,
                           opt.count("--pat") ? fs::path(opt["--pat"]) : fs::path(),

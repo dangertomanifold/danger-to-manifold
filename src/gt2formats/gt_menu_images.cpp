@@ -777,7 +777,10 @@ const Image& Picture(int number) {
     if (number >= licence_page::kFirstPicture) return Licence(size_t(number - licence_page::kFirstPicture));
     if (number >= 3) return Town(size_t(number - 3));
     static constexpr ui::Region kMark[] = {{0, 1228, kWidth, kHeight, false}}; // the name under the frame has its own colours
-    static const Image map = [] { Image p = Decode(kMapPng, kMapBytes, kWidth, kHeight); Painted(p, ui::Picture::kMap, kMark); return p; }();
+    static int shown = 0;
+    static Image map;
+    if (number = number == 2 ? 2 : 1; number != shown)
+        map = number == 2 ? Decode(kMapDistrictsPng, kMapDistrictsBytes, kWidth, kHeight) : Decode(kMapPng, kMapBytes, kWidth, kHeight), Painted(map, ui::Picture::kMap, kMark), shown = number;
     return map;
 }
 bool Old(bool cities) {
@@ -971,7 +974,7 @@ MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const M
         list.push_back(p);
     };
     const bool drawn = !page.cityMap && !page.townMap && !page.tunePicture && !page.licencePage && !page.homePage && !page.raceBoard && !page.baked; // else our picture has all of it
-    if (page.cityMap) out.cityMap = 1;
+    if (page.cityMap) out.cityMap = page.cityMap;
     if (page.townMap) out.cityMap = page.townMap;
     if (page.tunePicture) {
         out.cityMap = page.tunePicture;

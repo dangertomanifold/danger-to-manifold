@@ -119,21 +119,21 @@ bool SellsFuel(int kind, const dyno::Parts& p) { // every engine has both groups
 }
 const MenuPages::PartText& FuelText(int kind, const dyno::Parts& p) {
     static const MenuPages::PartText kInjectors[] = {
-        {"Walbro 255 Pump, 440 cc Injectors", "The stock injectors run short with a big turbo. This set feeds every turbo kit for this car.", "fuel-injectors"},
-        {"Walbro 450 Pump, 1000 cc Injectors", "Fuel to spare for the biggest turbo. A small one gains no more than with the smaller set.", "fuel-injectors"}};
+        {"Palbro 255 Pump, 440 cc Injectors", "The stock injectors run short with a big turbo. This set feeds every turbo kit for this car.", "fuel-injectors"},
+        {"Palbro 450 Pump, 1000 cc Injectors", "Fuel to spare for the biggest turbo. A small one gains no more than with the smaller set.", "fuel-injectors"}};
     static const MenuPages::PartText kDiesel[] = {
         {"Bigger Nozzles, Uprated Fuel Pump", "The stock nozzles and pump run short with a big turbo. This set feeds every turbo kit for this car.", "fuel-injectors"},
         {"Race Nozzles, Twin Fuel Pumps", "Fuel to spare for the biggest turbo. A small one gains no more than with the smaller set.", "fuel-injectors"}};
     static const MenuPages::PartText kCarburettor[] = {
-        {"Facet Red Top Pump, Filter King", "An electric pump and a regulator keep the float bowls full under boost.", "fuel-pump"},
-        {"Twin Facet Pumps, Filter King", "Fuel to spare for the biggest turbo. A small one gains no more than with the smaller set.", "fuel-pump"}};
-    static const MenuPages::PartText kFacet = {"Facet Pump, Filter King Regulator", "Steady fuel for any carburettor. No more power, but the filter keeps the jets clean twice as long.", "fuel-pump"};
-    static const MenuPages::PartText kGlow = {"Bosch Duraterm Glow Plugs, Relay", "Easy cold starts. No more power, but the engine wears a little slower.", "ignition-plugs"};
-    static const MenuPages::PartText kMsdNa = {"MSD 6AL Ignition, Blaster Coil", "A stronger spark that lasts: this coil wears much slower than the stock one. The colder plugs come with it.", "ignition-box"};
-    static const MenuPages::PartText kPlugs = {"NGK Iridium Plugs, One Step Colder", "The engine knocks later, so the dyno can add some ignition.", "ignition-plugs"};
-    static const MenuPages::PartText kLumenition = {"Lumenition Ignition, Colder Plugs", "No points to wear out, and the engine knocks later. Set the distributor on the dyno to use it.", "ignition-plugs"};
+        {"Faucet Red Top Pump, Filter Ring", "An electric pump and a regulator keep the float bowls full under boost.", "fuel-pump"},
+        {"Twin Faucet Pumps, Filter Ring", "Fuel to spare for the biggest turbo. A small one gains no more than with the smaller set.", "fuel-pump"}};
+    static const MenuPages::PartText kFacet = {"Faucet Pump, Filter Ring Regulator", "Steady fuel for any carburettor. No more power, but the filter keeps the jets clean twice as long.", "fuel-pump"};
+    static const MenuPages::PartText kGlow = {"Posch Glow Plugs, Relay", "Easy cold starts. No more power, but the engine wears a little slower.", "ignition-plugs"};
+    static const MenuPages::PartText kMsdNa = {"MSG Ignition Box, Blister Coil", "A stronger spark that lasts: this coil wears much slower than the stock one. The colder plugs come with it.", "ignition-box"};
+    static const MenuPages::PartText kPlugs = {"NGO Iridium Plugs, One Step Colder", "The engine knocks later, so the dyno can add some ignition.", "ignition-plugs"};
+    static const MenuPages::PartText kLumenition = {"Lumenation Ignition, Colder Plugs", "No points to wear out, and the engine knocks later. Set the distributor on the dyno to use it.", "ignition-plugs"};
     static const MenuPages::PartText kCoils = {"High-Output Coil Packs, Colder Plugs", "A full spark at any boost. The stock coils start to misfire above 1.2 bar. The colder plugs come with them.", "ignition-coils"};
-    static const MenuPages::PartText kMsd = {"MSD 6AL Ignition, Blaster Coil", "A full spark at any boost. The stock coil starts to misfire above 1.2 bar. The colder plugs come with it.", "ignition-box"};
+    static const MenuPages::PartText kMsd = {"MSG Ignition Box, Blister Coil", "A full spark at any boost. The stock coil starts to misfire above 1.2 bar. The colder plugs come with it.", "ignition-box"};
     if (p.diesel && FuelGroup(kind) == fuel::kIgnition) return kGlow;
     if (p.carburettor && !p.diesel && !p.Turbo() && FuelGroup(kind) == fuel::kFuel && FuelStage(kind) == 1) return kFacet;
     if (p.carburettor && !p.Turbo() && FuelGroup(kind) == fuel::kIgnition && FuelStage(kind) == 2) return kMsdNa;
@@ -207,9 +207,9 @@ const std::map<int, MenuPages::PartText>& CommonTexts() {
         {0x31, {"Turbo Kit, Stage 4", "The biggest turbo. All of its power is at the top.", "turbo"}},
         {kWeldedDiff, {"Welded Differential", "Both rear wheels always turn together. Easy to slide, stubborn in slow corners. Replaces the differential on the car.", "diff"}},
         {kSteeringKit, {"Steering Angle Kit", "New knuckles and arms, 60 degrees of lock. Catches slides that end in a spin on the stock steering.", "steering-kit"}},
-        {kHydro, {"Wilwood Hydraulic Handbrake", "A tall lever with a cylinder of its own on the rear brakes. One pull locks the rear wheels and throws the tail out.", "hydro-handbrake"}},
+        {kHydro, {"Milwood Hydraulic Handbrake", "A tall lever with a cylinder of its own on the rear brakes. One pull locks the rear wheels and throws the tail out.", "hydro-handbrake"}},
         {kScrew, {"Manual Boost Controller", "No ECU on this engine: the spring of the wastegate holds the boost. This valve in its hose lets you set the boost on the dyno.", "manual-boost-controller"}},
-        {kController, {"GReddy Profec Boost Controller", "No longer sold. On an engine without an ECU it sets the boost on the dyno. With an ECU the map does that, and the D-pad picks the map.", "boost-controller"}},
+        {kController, {"Greedy Profet Boost Controller", "No longer sold. On an engine without an ECU it sets the boost on the dyno. With an ECU the map does that, and the D-pad picks the map.", "boost-controller"}},
         {kFrontWidth, {"Front Tyre Width", "Wider holds more and turns in better. It is heavier and drags more.", "tyre-sport"}},
         {kRearWidth, {"Rear Tyre Width", "Wider puts more power down. Much wider than the front, the car pushes wide in corners.", "tyre-sport"}},
         {kBoostGauge, {"Digital Boost Gauge", "Shows boost in figures and LEDs. Replaces the stock dial in races.", "gauge-boost"}},

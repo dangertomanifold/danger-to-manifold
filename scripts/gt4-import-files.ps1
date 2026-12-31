@@ -14,6 +14,8 @@
     'scripts/authored_cockpit_pack.py',
     'scripts/gt4_iso.py',
     'scripts/gt4_mesh.py',
+    'scripts/gt4_jobs.py',
+    'scripts/install-gt4-direct.py',
     'scripts/import_gt4_models.py',
     'scripts/gt4_tool_patch.py',
     'scripts/gt4_vif_positions.cs',

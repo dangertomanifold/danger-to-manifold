@@ -323,4 +323,11 @@ std::filesystem::path RecordedEngineFolder() {
     return path && *path ? path : "silniki";
 }
 
+bool AnyRecordedEngine() {
+    std::error_code none;
+    for (std::filesystem::directory_iterator at(RecordedEngineFolder(), none), end; !none && at != end; at.increment(none))
+        if (at->path().extension() == ".ack") return true;
+    return false;
+}
+
 } // namespace gt2::audio

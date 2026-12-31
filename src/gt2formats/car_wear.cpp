@@ -150,7 +150,10 @@ double MixtureOff(const Wear& w, const dyno::Parts& parts) {
 }
 double ExhaustHotter(const Wear& w) { return w.drops ? 0 : 90 * std::clamp((w.injectors - .3) / .7, 0.0, 1.0); }
 int Surge(const Wear& w, const dyno::Parts& parts) { return !parts.Turbo() || w.turbo < kSurges ? 0 : int(std::lround(12 + 38 * std::min(1.0, (w.turbo - kSurges) / (.95 - kSurges)))); }
-int LimpRevs(int limit) { return limit = limit ? limit : 60, std::min(limit, std::max(35, limit * 55 / 100)); }
+int LimpRevs(int limit, bool diesel) {
+    if (!limit) limit = diesel ? 45 : 60;
+    return std::min(limit, diesel ? std::clamp(limit * 60 / 100, 25, 30) : std::max(35, limit * 55 / 100));
+}
 double ClutchHold(const Wear& w) { return 1 - .5 * std::pow(w.clutch, 1.6); }
 int TurboLag100(const Wear& w, const dyno::Parts& parts) { return parts.turboStage ? int(std::lround(8 * TurboTired(w))) : 0; }
 
@@ -158,7 +161,7 @@ void Apply(sim::CarParams& p, const Wear& w, const dyno::Parts& parts, const dyn
     if (w.engine <= 0 && w.turbo <= 0 && w.clutch <= 0 && w.coils < 1 && w.injectors <= 0) return;
     const bool limp = LimpMode(w, parts);
     if (limp) {
-        p.reserved1B2[0] = uint8_t(LimpRevs(p.revLimitRpm100)), p.reserved1B2[1] = sim::kLimpMark;
+        p.reserved1B2[0] = uint8_t(LimpRevs(p.revLimitRpm100, parts.diesel)), p.reserved1B2[1] = sim::kLimpMark;
     }
     for (int i = 0; i < p.torquePointCount && i < 16; i++) p.torque[i] = uint16_t(std::max(1L, std::lround(p.torque[i] * PowerLeft(w, parts, map, p.torqueRpm100[i] * 100.0))));
     if (const int share = limp ? 0 : int(std::lround(TurboBoost(w) * 0x1000)); parts.Turbo() && share < 0x1000)

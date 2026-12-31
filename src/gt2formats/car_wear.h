@@ -73,7 +73,7 @@ double MixtureOff(const Wear& wear, const dyno::Parts& parts);
 double ExhaustHotter(const Wear& wear);
 constexpr double kSurges = .45; // a turbo worn so far cannot hold its boost: it wavers
 int Surge(const Wear& wear, const dyno::Parts& parts); // by so many per cent
-int LimpRevs(int revLimitRpm100); // the limit of the limp mode, rpm / 100; 0 = the car names none
+int LimpRevs(int revLimitRpm100, bool diesel); // the limit of the limp mode, rpm / 100 (a diesel: 2500 to 3000); 0 = the car names none
 
 // The service: 0x50 oil, 0x51 clutch, 0x52 turbo, 0x53 engine; those the pit crew can do. In the Workshop also 0x54 coils, 0x55 injectors.
 constexpr int kService = 0x50, kServices = 4, kRepairs = 6;

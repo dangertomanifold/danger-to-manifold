@@ -797,7 +797,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 v.vibrationOff = players[0].block[input::pad_block::kVibrationOff];
                 v.finishTime = car.finishTime;
                 v.word760 = car.body.word760;
-                v.loadLevel = car.body.loadSoundLevel;
+                v.loadLevel = uint8_t(std::max<int>(car.body.loadSoundLevel, chassis::ShakeMotor(car.body.shake)));
                 v.impactFlag = car.body.impactSoundFlag;
                 if (!replaying) input::FeedVibration(players[0].object.data(), v);
             }

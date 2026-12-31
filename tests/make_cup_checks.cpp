@@ -38,7 +38,7 @@ int main(int argc, char** argv) try {
         const auto has = [&](const char* id) { return std::find(now.begin(), now.end(), PackCarId(id)) != now.end(); };
         if (has("zbc3n")) {
             threeSeries = true;
-            for (const char* id : {"zbc3r", "zbe8n", "zbt6n", "zbddn"}) check(has(id), std::string(id) + " is a 3 Series");
+            for (const char* id : {"zbc3r", "zbt6n", "zbddn"}) check(has(id), std::string(id) + " is a 3 Series");
             for (const char* id : {"zbh5n", "zbn3n", "zbq7n", "zvg1n"}) check(!has(id), std::string(id) + " is no 3 Series");
         }
         if (has("zvg1n")) golf = true, check(has("zvgsn") && !has("zvl7n"), "Golfs only");

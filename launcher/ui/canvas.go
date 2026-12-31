@@ -60,6 +60,8 @@ type Canvas struct {
 	faces map[[2]int]font.Face
 	pics  map[string]image.Image
 	scale map[string]*image.RGBA
+	key   string
+	kept  *image.RGBA
 }
 
 // Hit is something the player can point at or reach with the keyboard or pad.
@@ -89,6 +91,20 @@ func (c *Canvas) Begin(w, h int) {
 		c.S, c.faces, c.scale = s, map[[2]int]font.Face{}, map[string]*image.RGBA{}
 	}
 	c.Hits = c.Hits[:0]
+}
+
+// Keep draws what does not change under a key only once and copies it from then on. Nothing in it may be a Hit.
+func (c *Canvas) Keep(key string, draw func()) {
+	if c.kept != nil && c.key == key && c.kept.Rect == c.Img.Rect {
+		copy(c.Img.Pix, c.kept.Pix)
+		return
+	}
+	draw()
+	if c.kept == nil || c.kept.Rect != c.Img.Rect {
+		c.kept = image.NewRGBA(c.Img.Rect)
+	}
+	copy(c.kept.Pix, c.Img.Pix)
+	c.key = key
 }
 
 func (c *Canvas) face(f Face, size float64) font.Face {

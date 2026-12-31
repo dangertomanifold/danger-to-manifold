@@ -125,5 +125,6 @@ private:
 
 // Where the files are: GT2_ENGINE_SOUNDS, else `silniki` in the current folder.
 std::filesystem::path RecordedEngineFolder();
+bool AnyRecordedEngine(); // one *.ack at least: an engine missing there is computed instead of the disc's own
 
 } // namespace gt2::audio

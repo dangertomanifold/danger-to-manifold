@@ -4,6 +4,8 @@ Keeps only the first model / highest detail level, excluding PS2 reflection,
 shadow and destination-alpha passes. No dependency on Blender or Python packages.
 """
 import collections
+import functools
+import itertools
 import json
 import math
 from pathlib import Path
@@ -32,6 +34,36 @@ def shape_commands(path):
         elif shape:
             shapes[shape].append(line.strip())
     return {name: '\n'.join(commands) for name, commands in shapes.items()}
+
+
+@functools.lru_cache(maxsize=1)
+def parse_obj(path, stamp):
+    """Positions, texture coordinates, normals and the triangles by shape and material, in file order.
+
+    The outside and the cockpit of a car come from the same large file, which is read once for both.
+    The stamp (size and time of the file) is there so that a changed file is read again."""
+    positions, uv, normals = [], [], []
+    groups = collections.defaultdict(list)
+    shape, material = '', ''
+    for line in path.read_text(encoding='utf-8-sig').splitlines():
+        t = line.split()
+        if not t:
+            continue
+        if t[0] == 'v':
+            positions.append([number(x) for x in t[1:]])
+        elif t[0] == 'vt':
+            uv.append([number(x) for x in t[1:3]])
+        elif t[0] == 'vn':
+            normals.append([number(x) for x in t[1:4]])
+        elif t[0] == 'o':
+            shape = t[1]
+        elif t[0] == 'usemtl':
+            material = t[1]
+        elif t[0] == 'f':
+            if len(t) != 4:
+                raise ValueError('Expected triangle OBJ faces')
+            groups[(shape, material)].extend(tuple(int(x) if x else 0 for x in token.split('/')) for token in t[1:])
+    return positions, uv, normals, dict(groups)
 
 
 def convert(dump, output, *, cockpit=False, exclude_shapes=(), cockpit_skip_textures=(),
@@ -74,38 +106,20 @@ def convert(dump, output, *, cockpit=False, exclude_shapes=(), cockpit_skip_text
             current['texture'] = ' '.join(t[1:])
         elif current is not None and t[0] == 'Ks':
             current['reflection'] = max(number(x) for x in t[1:4]) > 0
-    positions, uv, normals = [], [], []
-    groups = collections.defaultdict(list)
-    shape, material = '', ''
-    for line in obj.read_text(encoding='utf-8-sig').splitlines():
-        t = line.split()
-        if not t:
+    positions, uv, normals, parsed = parse_obj(obj, (obj.stat().st_size, obj.stat().st_mtime_ns))
+    groups = {}
+    for (shape, material), corners in parsed.items():
+        cmd = commands.get(shape, '')
+        if shape not in include_shapes and (shape.endswith('_tail_lamp_on') or shape in exclude_shapes or 'UseExternalTexture: true' in cmd or
+                'UseUnknownShadowFlag: true' in cmd or 'EnableDestinationAlphaTest' in cmd or
+                'ColorMask(0x00FFFFFF)' in cmd or
+                ('DisableDepthMask' in cmd and 'BlendFunction(0, 2, 1, 1, 0)' in cmd)):
             continue
-        if t[0] == 'v':
-            positions.append([number(x) for x in t[1:]])
-        elif t[0] == 'vt':
-            uv.append([number(x) for x in t[1:3]])
-        elif t[0] == 'vn':
-            normals.append([number(x) for x in t[1:4]])
-        elif t[0] == 'o':
-            shape = t[1]
-        elif t[0] == 'usemtl':
-            material = t[1]
-        elif t[0] == 'f':
-            if len(t) != 4:
-                raise ValueError('Expected triangle OBJ faces')
-            cmd = commands.get(shape, '')
-            if shape not in include_shapes and (shape.endswith('_tail_lamp_on') or shape in exclude_shapes or 'UseExternalTexture: true' in cmd or
-                    'UseUnknownShadowFlag: true' in cmd or 'EnableDestinationAlphaTest' in cmd or
-                    'ColorMask(0x00FFFFFF)' in cmd or
-                    ('DisableDepthMask' in cmd and 'BlendFunction(0, 2, 1, 1, 0)' in cmd)):
-                continue
-            # Glass is omitted for the seated view so no opaque baked window
-            # texture blocks the headset; the exterior retains the original UVs.
-            if cockpit and Path(mats.get(material, {}).get('texture', '')).name in cockpit_skip_textures:
-                continue
-            for token in t[1:]:
-                groups[(shape, material)].append(tuple(int(x) if x else 0 for x in token.split('/')))
+        # Glass is omitted for the seated view so no opaque baked window
+        # texture blocks the headset; the exterior retains the original UVs.
+        if cockpit and Path(mats.get(material, {}).get('texture', '')).name in cockpit_skip_textures:
+            continue
+        groups[(shape, material)] = corners
     gltf = {'asset': {'version': '2.0', 'generator': 'GT2 GT4 model set importer'},
             'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'mesh': 0}],
             'meshes': [{'primitives': []}], 'materials': [], 'images': [], 'textures': [],
@@ -117,8 +131,7 @@ def convert(dump, output, *, cockpit=False, exclude_shapes=(), cockpit_skip_text
         while len(binary) % 4:
             binary.append(0)
         at = len(binary)
-        for value in values:
-            binary.extend(struct.pack('<' + 'f' * width, *value))
+        binary.extend(struct.pack(f'<{len(values)*width}f', *itertools.chain.from_iterable(values)))
         view = len(gltf['bufferViews'])
         gltf['bufferViews'].append({'buffer': 0, 'byteOffset': at, 'byteLength': len(binary) - at})
         index = len(gltf['accessors'])

@@ -60,6 +60,16 @@ inline gt2::audio::computed::Car ComputedCarOf(const gt2::CarParamTables& tables
     static const std::set<std::string> gt4Sr20{"z0104", "z0307", "z0482", "z0512", "z0526", "z0608", "z0644", "z0835", "z0920", "z0921", "z0922", "z0923", "z0996", "z0873"};
     car.sr20 = car.cc == 1998 && !car.racing && (id[0] == 'n' || gt4Sr20.contains(id));
     car.ownM54 = audio::EngineFamilyOf(row.carId) == audio::EngineFamily::kM54;
+    using Family = audio::EngineFamily;
+    switch (audio::EngineFamilyOf(row.carId)) {
+        case Family::kJz: car.own = Computed::kJz; break;
+        case Family::kRb: car.own = Computed::kRb; break;
+        case Family::kAe86: case Family::kAe86Street: car.own = Computed::k4a; break;
+        case Family::kB16: car.own = Computed::kB16; break;
+        case Family::kEvo2: car.own = Computed::kEvo2; break;
+        case Family::kRotary: car.own = Computed::k13b; break;
+        default: break;
+    }
     car.vtec = vtec::ChangeoverOf(tables, config);
     car.breathThenSurge = id == "zbc3n";
     car.twoValve = audio::OldTwoValve(id);

@@ -3,7 +3,9 @@ package main
 
 import (
 	"image/png"
+	"math"
 	"os"
+	"time"
 
 	"dtm/app"
 	"dtm/ui"
@@ -45,15 +47,27 @@ func main() {
 	s.Discs[1] = app.Disc{Name: "Gran Turismo 4", Need: "USA v1.01. File: ISO", State: "bad", Note: "This is the European version. The mod needs the American disc, marked SCUS-97328 and v1.01."}
 	s.Owned = false
 	shot("inst-1-bad", app.Discs, "")
+	s.Slow = "a hard disk"
 	shot("inst-2-folder", app.Place, "")
 	shot("inst-2-notice", app.Notice, "go")
-	s.Progress, s.Step, s.Left = .42, "Preparing cars from your Gran Turismo 4 disc", "Step 3 of 5. This is the longest part, so go and make a tea."
+	s.Progress, s.Step, s.Left = .69, "Finishing the car bodies and interiors", "Step 3 of 4, the longest one. 120 of 640 cars done. Your antivirus checks every new file, so it can take a while."
+	s.Ran = 41 * time.Minute
+	for i := 0; i < 40; i++ {
+		s.Pulse = append(s.Pulse, .5+.4*math.Sin(float64(i)*.7))
+	}
+	s.Files = []string{"modelsets/gt4/nr32n/body.gltf.gz", "modelsets/gt4/nr32n/cockpit.gltf.gz", "modelsets/gt4/nr32n/textures/0.12.png"}
+	s.Made, s.Rate = 18342, 23.4
 	s.Card = 2
 	shot("inst-3-early", app.Working, "")
 	s.Card = 1
 	shot("inst-3-tip", app.Working, "")
 	s.Card = 0
 	shot("inst-3-vision", app.Working, "")
+	s.Quiet = 3 * time.Minute
+	shot("inst-3-quiet", app.Working, "")
+	s.Quiet = 12 * time.Minute
+	shot("inst-3-stuck", app.Working, "")
+	s.Quiet = 0
 	s.Card = 7
 	shot("inst-3-words", app.Working, "")
 	s.Card = len(app.Cards) - 2

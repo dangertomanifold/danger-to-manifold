@@ -4,15 +4,14 @@ Development inputs: owned CAR4 files and the gt4formats metadata tool.
 All generated data must stay in a fresh directory under work.
 """
 import argparse
-import concurrent.futures
 import hashlib
 import json
 import re
 import struct
 import statistics
-import subprocess
 from pathlib import Path
 from PIL import Image
+from gt4_jobs import run_jobs, run_tool
 
 def write(path,value):
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -26,8 +25,8 @@ def build(job,args):
     raw=dump.with_name(dump.name.removesuffix('_dump'))
     if not raw.is_file():raise ValueError('Missing original CAR4: '+str(raw))
     native=args.output/'native'/parent
-    if not (native/'draws.json').is_file():
-        subprocess.run([str(args.tool),str(raw),str(native)],check=True,capture_output=True)
+    # Without a row this model did not get finished: do not trust half a file.
+    if run_tool([str(args.tool),str(raw),str(native)]).returncode:raise RuntimeError('Material tool failed: '+parent)
     states=json.loads((native/'draws.json').read_text())['states']
     geometry={}
     for state in states:
@@ -156,10 +155,9 @@ def main():
         if a.cars and id not in a.cars:continue
         parent=Path(e['mesh']).parent.as_posix();jobs.setdefault(parent,[parent,e,[],dumps[parent]])[2].append(id)
     a.output.mkdir(parents=True,exist_ok=True);report=[];index={'format':'gt4-material-overlay','version':1,'cars':{}}
-    with concurrent.futures.ThreadPoolExecutor(a.workers) as pool:
-        for row in pool.map(lambda j:build(j,a),jobs.values()):
-            report.append(row)
-            for id in row['ids']:index['cars'][id]=row['parent']+'/materials.json'
+    for row in run_jobs(build,jobs.values(),a):
+        report.append(row)
+        for id in row['ids']:index['cars'][id]=row['parent']+'/materials.json'
     write(a.output/'materials'/'manifest.json',index);write(a.output/'report.json',report)
     print(json.dumps({'models':len(report),'cars':len(index['cars']),
         'glassPrimitives':sum(r['glassPrimitives'] for r in report),'lampPrimitives':sum(r['lampPrimitives'] for r in report)}))

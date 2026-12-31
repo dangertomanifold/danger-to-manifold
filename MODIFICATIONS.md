@@ -18,6 +18,9 @@ The screenshots and the release workflow of the original project are left out; i
 - **Street physics** (F10), variable valve timing, fuel use and refuelling, soft tyre smoke, exhaust smoke and flames, looking around with
   the right stick, a time difference to the best lap, a photo mode and a television camera in replays.
 - **Gauges and pause menu switches of each decade.**
+- **"Did you know" cards** on the loading screens, 80 of them, drawn for this mod.
+- **Worn gearboxes** grind and miss gears, a worn driveshaft shakes the car. The cockpit view is there only in cars with a real interior.
+- **The conversion of a GT4 disc** is faster and carries on after an interruption.
 
 Not every feature has been tested with this public version yet.
 

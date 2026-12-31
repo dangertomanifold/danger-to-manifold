@@ -120,7 +120,9 @@ bool RunTestDrive(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
     RaceViewConfig view = options.view;
     view.hudMode = 2, view.testDrive = true, view.bspec.reset();
     view.pitCar = [&] {
-        auto pit = PitCarOf(state, car, tables, 0);
+        career::GarageCar tried = car; // an advert's car has no number of the garage yet, and without one it would drive like new
+        tried.config.word7E = 0xFFFF;
+        auto pit = PitCarOf(state, tried, tables, 0);
         if (pit) pit->chassis = advert.chassis, pit->money = 0; // it is not in the garage's history yet
         return pit;
     };

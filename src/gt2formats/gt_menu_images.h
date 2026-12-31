@@ -245,7 +245,7 @@ struct MenuRender {
 struct MenuFrame {
     int backgroundId = -1;
     size_t backgroundPrims = 0;
-    int cityMap = 0;            // ours: city_map::Picture lies under the primitives, 1 the map, a city's from 3
+    int cityMap = 0;            // ours: city_map::Picture lies under the primitives, 1 the map, 2 with the second districts, a city's from 3
     const city_map::Image* board = nullptr; // ours: ... or this one, `cityMap` a number of its own for every change
     licence_page::Results licences{}; // ours: ... the medals to put on it (empty on the other pages)
     const city_map::Image& Picture() const; // the picture of `cityMap`; valid until the next call

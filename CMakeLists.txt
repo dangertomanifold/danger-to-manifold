@@ -210,6 +210,7 @@ add_library(gt2audio STATIC
   src/game/audio/computed_engines.cpp
   src/game/audio/exhaust_pops.cpp
   src/game/audio/turbo_sounds.cpp
+  src/game/audio/sound_files.cpp
   src/game/audio/engine_kits.cpp
   src/game/audio/music_player.cpp
   src/game/audio/race_music.cpp
@@ -236,6 +237,7 @@ add_library(gt2career STATIC
   src/game/career/career_state.cpp
   src/game/career/cheats.cpp
   src/game/career/garage.cpp
+  src/game/career/retired_cars.cpp
   src/game/career/results.cpp
   src/game/career/events.cpp
   src/game/career/tuning.cpp

@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <iterator>
 
 #include "game/audio/computed_engine.h"
 #include "game/audio/exhaust_pop_recordings.h"
+#include "game/audio/sound_files.h"
 #include "game/audio/turbo_recordings.h"
 #include "game/sim/car_body.h"
 
@@ -130,6 +132,12 @@ Pop ExhaustPops::Step(const PopInputs& in) {
 }
 
 std::vector<int16_t> PopWave(int sample, bool diesel) {
+    sample = std::clamp(sample, 0, (diesel ? kDieselShots : kPopShots) - 1);
+    if (const auto file = SoundFile((diesel ? "diesel-shot-" : "pop-") + std::to_string(sample) + ".pcm"); file.size() >= 2) {
+        std::vector<int16_t> wave(file.size() / 2);
+        std::memcpy(wave.data(), file.data(), wave.size() * 2);
+        return wave;
+    }
     if (diesel) {
         const auto& shot = turbo_recordings::kDieselShots[std::clamp(sample, 0, kDieselShots - 1)];
         return {shot.data, shot.data + shot.size};

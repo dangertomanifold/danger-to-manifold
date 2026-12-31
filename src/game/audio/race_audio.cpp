@@ -1,5 +1,6 @@
 #include "game/sim/vtec.h"
 #include "game/audio/race_audio.h"
+#include "game/audio/gear_grind.h"
 
 #include <algorithm>
 #include <cmath>
@@ -186,7 +187,7 @@ void RaceAudio::Load(const GtfsVolume& vol, const GuestImage& exe, const GuestIm
     turboFit_.clear();
     speakerArmed_.assign(cars.size(), 0);
     turboTurn_.clear();
-    turboSamples_ = {};
+    turboSamples_ = {}, grindSamples_ = {}, grinding_ = ground_ = false;
     benchLoad_ = 0;
     twoPlayerPrimed_ = false;
     nextAddress_ = 0x1000;
@@ -197,6 +198,7 @@ void RaceAudio::Load(const GtfsVolume& vol, const GuestImage& exe, const GuestIm
     engines_.Clear();
     computed_.Clear();
     computedCars_.clear();
+    computedOnly_.clear();
     silenced_.clear();
     sources_.recorded = &engines_, sources_.computed = &computed_;
     mixer_.SetVoiceSource(&sources_);
@@ -250,6 +252,7 @@ void RaceAudio::Load(const GtfsVolume& vol, const GuestImage& exe, const GuestIm
         diesel_.push_back(car.diesel);
         carburettors_.push_back(car.carburettors), carburettorPops_.push_back(car.carburettorPops);
         computedCars_.push_back(car.computed);
+        computedOnly_.push_back(car.kit != EngineKit::kNone && !RecordingOf(car.kit) && AnyRecordedEngine());
         turboFit_.push_back(car.turboFit);
         turboTurn_.emplace_back();
         previousPosition_.push_back({0, 0, 0});
@@ -289,6 +292,7 @@ void RaceAudio::Load(const GtfsVolume& vol, const GuestImage& exe, const GuestIm
     if (gainEnabled_) BindPlayerGains();
     BindLevels();
     try { // our own samples last: a race whose banks fill the memory makes do with fewer
+        if (std::any_of(cars.begin(), cars.end(), [](const CarSoundSetup& c) { return c.controlClass >= 2; })) for (size_t i = 0; i < grindSamples_.size(); i++) grindSamples_[i] = PopSample(uint32_t(Upload(FuelShotData(GearGrind(kGrindKinds[i])))));
         fuelShots_.assign(cars_.size(), {});
         for (size_t i = 0; i < cars.size() && i < cars_.size(); i++)
             if (cars[i].controlClass >= 2 && cars[i].carburettors.base > 0)
@@ -301,6 +305,11 @@ void RaceAudio::Load(const GtfsVolume& vol, const GuestImage& exe, const GuestIm
         std::printf("sound: only %d exhaust pops (%s)\n", loadedPops_[0] + loadedPops_[1], e.what());
     }
     BindLevels(); // the pops have their places now
+    LoadAlternatives(vol, cars, ids);
+    SetComputed(true); // the engines that are computed whatever the setting
+}
+
+void RaceAudio::LoadAlternatives(const GtfsVolume& vol, std::span<const CarSoundSetup> cars, std::span<const std::string> ids) {
     if (ids.empty() || gt4ModelSetRoot.empty()) return;
     const auto root = gt4ModelSetRoot / "audio";
     try {
@@ -345,7 +354,7 @@ void RaceAudio::Load(const GtfsVolume& vol, const GuestImage& exe, const GuestIm
 
 void RaceAudio::SetEngineMode(int mode) {
     if (mode == engineMode_) return;
-    if (engineMode_ == kComputedEngines) SetComputed(false);
+    SetComputed(false);
     for (size_t i = 0; i < alternatives_.size(); ++i) {
         auto& other = alternatives_[i];
         auto enabled = [&](int m) { return m == 1 || (m == 2 && other.replacement); };
@@ -362,14 +371,16 @@ void RaceAudio::SetEngineMode(int mode) {
         change(cars_[i].exhaust, other.exhaust);
     }
     engineMode_ = mode;
-    if (mode == kComputedEngines) SetComputed(true);
+    SetComputed(true);
 }
 
 void RaceAudio::SetComputed(bool on) {
+    if (on && std::none_of(computedOnly_.begin(), computedOnly_.end(), [&](uint8_t only) { return only || engineMode_ == kComputedEngines; })) return;
     if (on && computed_.Empty())
         for (size_t i = 0; i < computedCars_.size(); i++) computed_.Add(i, computed::DescriptionOf(computedCars_[i]));
     if (on) silenced_.assign(cars_.size(), {});
     for (size_t i = 0; i < cars_.size() && i < silenced_.size(); i++) {
+        if (!Computed(i)) continue;
         auto layers = [&](EngineSound& sound, uint8_t& kept) {
             for (auto& slot : sound.slots) {
                 driver_.Release(&slot.handle);
@@ -541,7 +552,7 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
         quiet->engineVisual0 = uint8_t(body.engineVisual0 * 7 / 10);
     }
     const bool ownTurbo = player && turboFit_[car].sound >= 0 && turboSamples_[size_t(turboFit_[car].sound)];
-    const bool computed = engineMode_ == kComputedEngines && computed_.Has(car);
+    const bool computed = Computed(car) && computed_.Has(car);
     // A computed engine on its factory petrol turbo keeps the valve the game has always had; the tuned ones are computed as well.
     const bool original = computed && player && !diesel_[car] && computedCars_[car].boost > 0 && computedCars_[car].turbo == computed::Car::kFactory;
     const double boost = !ownTurbo && !original ? 0 : benchBoost_ ? *benchBoost_ : // against what this turbo can make: many cars never reach the tables' cap
@@ -550,7 +561,7 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
         if (!quiet) quiet = body;
         quiet->blowOffState = -1;
     }
-    if (computed && player && (body.exhaustFlame || (body.blowOffState > 0 && !diesel_[car]))) { // its own turbo; a diesel's surge stays the recorded one
+    if (computed && player && (body.exhaustFlame || (body.blowOffState > 0 && !diesel_[car]))) { // its own turbo
         if (!quiet) quiet = body;
         quiet->exhaustFlame = 0;
         if (!diesel_[car]) quiet->blowOffState = int16_t(original && body.blowOffState > 0 && boost > 0.3 ? std::lround(kOriginalValve * std::min(boost, 1.0)) : -1);
@@ -573,7 +584,7 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
     // let out before the clutch is in again, so the valve opens at once and stays open long enough to be heard.
     const bool shut = (release || (computed && player)) && body.clutchState == 3 && body.effectiveThrottle < 0x200;
     // Antilag holds the boost of the simulation up; the valve opens all the same.
-    const bool lifted = player && pedal_[car].Lifted(body.throttle) && !diesel_[car];
+    const bool lifted = player && pedal_[car].Lifted(body.throttle) && (computed || !diesel_[car]);
     if (turboFit_[car].fake && player && !in.attract) { // its switch is on the pedal
         const bool up = body.throttle < 0x400;
         if (up && speakerArmed_[car]) PlayFakeValve(car);
@@ -603,8 +614,13 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
         else engines_.Set(car, e);
     }
     if (!player) return;
+    if (const auto& grind = grindSamples_[body.mass >= kBigGearsKg * 4]; std::exchange(ground_, grinding_) != grinding_ && grinding_ && grind && !in.attract)
+        PlaySample(context_, *grind, ((sound.pan + 0x1000) >> 1) * 0x7F >> 12, (kGrindVolume * int32_t(sound.masterVolume)) >> 14, int32_t(sound.index) * 6 + 5);
     turboTurn_[car].Step();
-    if (ownTurbo && body.blowOffState > 0 && (!computed || diesel_[car])) PlayTurbo(car, boost);
+    if (ownTurbo && body.blowOffState > 0) {
+        if (!computed) PlayTurbo(car, boost);
+        else if (diesel_[car] && turboTurn_[car].Free() && TurboShotOf(turboFit_[car], boost).volume > 0) turboTurn_[car].Start(TurboSteps(turboFit_[car].sound)); // computed: only its pops wait for it
+    }
     const bool diesel = diesel_[car];
     const Pop pop = lastPops_[car] = pops_[car].Step({uint8_t(body.ecuFlags | (body.launchArmed && body.launchRpm100 ? sim::kEcuHardCut : 0)) /* held for the start, every cut bangs */, body.engineRpm, body.throttle, body.revLimiterActive != 0, body.shiftTimer != 0, diesel, diesel && turboTurn_[car].Heard(), carburettorPops_[car], body.flatShift != 0, int(car) == overrunCar_ ? overrun_ : -1});
     if (pop.sample < 0 || (pop.fuel ? size_t(pop.sample) >= fuelShots_[car].size() : !loadedPops_[diesel])) return;
@@ -649,14 +665,14 @@ void RaceAudio::StepBench(int rpm, double load, double spool, bool cutting, uint
     body.engineVisual1 = uint8_t(std::clamp(32 + int(96 * load), 0, 255)); // as the governed engine: 32 off the throttle, 128 on it
     body.turboSpoolMax = int16_t(std::lround(std::clamp(spool, 0.0, 1.0) * 6000));
     body.exhaustFlame = uint8_t(std::lround(std::clamp(spool, 0.0, 1.0) * load * 90));
-    if (engineMode_ == kComputedEngines && benchLoad_ >= .9 && load < .9) body.blowOffState = 0x1000;
+    if (Computed(0) && benchLoad_ >= .9 && load < .9) body.blowOffState = 0x1000;
     CarSoundInputs in;
     in.distanceVolume = 0x3000;
     in.rank = 1, in.focused = true, in.controlClass = 2;
     benchBoost_ = spool / std::max(load, .01);
     Sound(0, in, body);
     benchBoost_.reset();
-    if (benchLoad_ >= .9 && load < .9 && (engineMode_ != kComputedEngines || diesel_[0])) PlayTurbo(0, spool / std::max(load, .01)); // the end of a pull
+    if (benchLoad_ >= .9 && load < .9 && !Computed(0)) PlayTurbo(0, spool / std::max(load, .01)); // the end of a pull
     benchLoad_ = load;
 }
 

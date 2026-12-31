@@ -18,6 +18,7 @@ import sys
 
 from authored_cockpit_pack import attach as attach_cockpits
 from gt4_iso import inventory, read_at
+from gt4_jobs import default_workers, row_path
 from gt4_mesh import convert
 from gt4_sources import for_toc, names as disc_names
 from import_gt4_models import extract, build_tool, TOOL_COMMIT
@@ -55,7 +56,57 @@ def relocate_evidence(output, previous):
     for relative in ('alignment.json', 'alignment/report.json', 'paints/report.json',
                      'native/report.json', 'modelsets/gt4/provenance.json'):
         path = output/relative
-        write(path, relocated(read(path)))
+        if path.is_file():
+            write(path, relocated(read(path)))
+    for path in output.glob('*/rows/*.json'):
+        path.write_text(json.dumps(relocated(read(path))), encoding='utf-8')
+
+
+# Raise this whenever a change makes finished parts of an older, interrupted conversion unusable.
+CONVERSION = 1
+
+
+def intact(path):
+    try:
+        return bool(read(path))
+    except (OSError, ValueError):
+        return False
+
+
+def resumable(stage):
+    """What an interrupted run has finished: None, 'disc' or 'models'. Without the marker it is a run from
+    before resuming existed; the finished list of models is what shows that its models are complete."""
+    marker = stage/'RESUME.json'
+    if marker.exists():
+        if not intact(marker) or read(marker).get('conversion') != CONVERSION:
+            return None
+    pack = stage/'modelsets/gt4'
+    if (intact(pack/'provenance.json') and intact(pack/'manifest.json') and (stage/'vol').is_dir() and
+            intact(stage/'expansions/simulation/assets/carparam/gt4_expansion.json')):
+        return 'models'
+    return 'disc' if marker.exists() else None
+
+
+def adopt_reports(stage):
+    """Steps that were finished before rows existed: their reports, written last, hold the same rows."""
+    for step in ('alignment', 'paints', 'native'):
+        report = stage/step/'report.json'
+        if (stage/step/'rows').exists() or not intact(report):
+            continue
+        rows = read(report)
+        for row in rows['models'] if step == 'paints' else rows:
+            path = row_path(stage/step, row['parent'])
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(row), encoding='utf-8')
+
+
+def clear(*paths):
+    """Remove half-made results of a step that is about to run again."""
+    for path in paths:
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink(missing_ok=True)
 
 
 def finalize_evidence(output, previous):
@@ -256,6 +307,9 @@ def convert_group(group):
             command([*model_command(tool), 'dump', '-i', raw], pack.parent/'logs'/f'obj-{parent}.log', quiet=True)
         if not (dump/'texture_addressing.json').is_file():
             raise ValueError('Model tool lacks TEX0/CLAMP metadata; rebuild the pinned adapter')
+        if intact(pack/parent/'conversion.json'):  # written last: finished before an interruption
+            results.append(dict(mesh=parent+'/body.gltf', dump=str(dump), sourceSha256=sha(raw)))
+            continue
         stats = {}
         for part, file, seated in [('exterior', 'body.gltf', False), ('cockpit', 'cockpit.gltf', True)]:
             include = (profile.get('cockpitIncludeShapes', profile.get('includeShapes', []) if profile.get('nativeInterior') else [])
@@ -399,13 +453,21 @@ def main():
     parser.add_argument('--pdtools-root', type=Path, help='Pinned PDTools source checkout when building gt4catalog')
     parser.add_argument('--offline', action='store_true', help='Require prebuilt model and catalogue tools; never fetch sources')
     parser.add_argument('--models', nargs='+', help='Diagnostic subset only; does not create activation-ready overlays')
-    parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--workers', type=int, default=default_workers())
     args = parser.parse_args()
     for field in ('iso','simulation','arcade','output','build','model_tool','tool_cache','catalog_tool','pdtools_root'):
         value = getattr(args, field)
         if value is not None:
             setattr(args, field, value.resolve())
-    if args.output.exists() or args.output.with_name(args.output.name+'.preparing').exists():
+    stage = args.output.with_name(args.output.name+'.preparing')
+    for finished in (args.output, stage):
+        if not args.models and intact(finished/'READY.json'):
+            print('GT4 expansion prepared:', finished, flush=True)
+            return
+    if not stage.exists() and args.output.is_dir() and resumable(args.output):
+        args.output.rename(stage)  # stopped between the last rename and READY.json
+    resume = resumable(stage) if stage.is_dir() and not args.models and not args.arcade else None
+    if args.output.exists() or (stage.exists() and not resume):
         parser.error('Output or its .preparing directory already exists; choose a new directory')
     if not args.output.is_relative_to((ROOT/'work').resolve()):
         parser.error('Generated owned data must be written under this checkout work/')
@@ -414,7 +476,9 @@ def main():
     names = ('gt2tool','gt4assettool','gt4nativemetadata','gt4materialmetadata','gt4specdbexport','gt4showroomexport')
     tools = {name: native_tool(args.build, name) for name in names}
     model_tool = args.model_tool
-    if model_tool is None:
+    if resume == 'models':
+        model_tool = Path(sys.executable)  # not needed any more, so neither built nor downloaded
+    elif model_tool is None:
         if args.offline:
             model_tool = args.tool_cache/'bin/GTPS2ModelTool.dll'
         else:
@@ -423,14 +487,13 @@ def main():
         parser.error('Source-built model tool not found; pass --model-tool')
     if args.offline and (args.catalog_tool is None or not args.catalog_tool.is_file()):
         parser.error('--offline requires --catalog-tool pointing to a prebuilt gt4catalog.dll')
-    stage = args.output.with_name(args.output.name+'.preparing')
-    stage.mkdir(parents=True)
+    stage.mkdir(parents=True, exist_ok=True)
     # Prepared discs can already have an expansion. Export only their original
     # tables, so a second preparation never appends the expansion to itself.
     os.environ['GT2_CAR_EXPANSION'] = str(stage/'disabled-expansion')
     logs = stage/'logs'
     catalog_tool = args.catalog_tool
-    if catalog_tool is None:
+    if catalog_tool is None and not resume:
         pdtools = args.pdtools_root
         if pdtools is None:
             candidates = list((args.tool_cache/('GTPS2ModelTool-'+TOOL_COMMIT)).glob('*/PDTools'))
@@ -444,15 +507,29 @@ def main():
         catalog_tool = target/'gt4catalog.dll'
     profiles = read(ROOT/'scripts/gt4_profiles.json')
     start = time.monotonic()
-    source, source_disc = extract_gt4(args.iso, stage/'vol', profiles,
-                                      music=None if args.models else stage/'music')
+    if resume:
+        print('Continuing an interrupted conversion:', resume, flush=True)
+        if resume == 'models':
+            # The folder may have moved since, together with everything in it.
+            dump = read(stage/'modelsets/gt4/provenance.json')['models'][0]['dump'].replace(chr(92), '/')
+            previous = dump[:dump.index('/vol/car/')]
+            adopt_reports(stage)
+            relocate_evidence(stage, Path(previous.replace('/', os.sep)))
+            source = read(stage/'modelsets/gt4/manifest.json')['source']
+        else:
+            source = read(stage/'RESUME.json')['source']
+        source_disc = for_toc(profiles, source['tocSha256'])
+    else:
+        source, source_disc = extract_gt4(args.iso, stage/'vol', profiles,
+                                          music=None if args.models else stage/'music')
     print(f'GT4 disc extraction: {time.monotonic()-start:.1f}s', flush=True)
     specdb = stage/'vol/specdb'/source_disc['specdb']
-    command([*model_command(catalog_tool),specdb,stage/'catalog.json','american','--physics'], logs/'catalog.log')
+    if not resume:
+        command([*model_command(catalog_tool),specdb,stage/'catalog.json','american','--physics'], logs/'catalog.log')
     added_catalog = read(stage/'catalog.json')
     if len(added_catalog) != source_disc['catalogueCars']:
         raise ValueError(f"Expected {source_disc['catalogueCars']} named GT4 catalogue records")
-    for mode, disc in [('simulation',args.simulation),('arcade',args.arcade)]:
+    for mode, disc in [] if resume else [('simulation',args.simulation),('arcade',args.arcade)]:
         if disc is None:
             continue
         extract_gt2(tools['gt2tool'],disc,stage/'gt2-assets'/mode,stage/'gt2-catalog'/mode,logs/mode)
@@ -461,10 +538,18 @@ def main():
             '--maker-names',ROOT/'db/gt4-maker-map.json','--output',stage/'expansions'/mode],logs/f'expansion-{mode}.log')
     added = read(stage/'expansions/simulation/assets/carparam/gt4_expansion.json')['cars']
     pack = stage/'modelsets/gt4'
+    if not args.models and not resume:
+        write(stage/'RESUME.json', dict(conversion=CONVERSION, source=source))
     start = time.monotonic()
-    manifest = build_models(pack,stage/'vol',profiles,added,read(ROOT/'db/gt4-expansion-models.json')['cars'],
-                            model_tool,args.models,source,args.workers)
+    if resume == 'models':
+        manifest = read(pack/'manifest.json')
+        active = len({Path(e['mesh']).parent.as_posix() for e in manifest['cars'].values()})
+        print(f'Converting {active} models: done before', flush=True)
+    else:
+        manifest = build_models(pack,stage/'vol',profiles,added,read(ROOT/'db/gt4-expansion-models.json')['cars'],
+                                model_tool,args.models,source,args.workers)
     print(f'Model conversion: {time.monotonic()-start:.1f}s', flush=True)
+    # Of these three, models that were finished before an interruption are not done again.
     script('build_gt4_materials.py',['--pack',pack,'--output',stage/'alignment','--tool',tools['gt4materialmetadata'],
                                   '--workers',args.workers],logs/'alignment.log')
     alignment = read(stage/'alignment/report.json')
@@ -482,9 +567,11 @@ def main():
     if not source_disc.get('core', True):
         native_args.append('--skip-reviewed-cabins')
     script('build_gt4_native.py',native_args,logs/'native.log')
+    clear(stage/'specdb-json', stage/'showroom.json', stage/'native/native-v16/wheels.json', stage/'course-data',
+          *(pack/name for name in ('audio', 'native-v16', 'authored', 'physics', 'gt4-tracks', 'gt4-tracks.preparing')))
     command([tools['gt4specdbexport'],specdb,stage/'specdb-json'],logs/'specdb-json.log')
     if source_disc.get('core', True):
-        if not args.models:
+        if not args.models and not (pack/'music').is_dir():
             (stage/'music').rename(pack/'music')
         export_engine_audio(stage/'vol', stage/'specdb-json', pack, manifest, added)
     wheels = ['--specdb',stage/'specdb-json','--alignment',stage/'native/report.json',

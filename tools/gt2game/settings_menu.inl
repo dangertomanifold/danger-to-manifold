@@ -239,7 +239,7 @@ struct Menu {
             Option& o = Add("Cars on the grid", "You and your rivals, in Arcade and in GT Mode road races.");
             for (int n : from(gt2::shell::kOpponentChoices, raceOpponents, 5, o)) o.labels.push_back(std::to_string(n + 1));
         }
-        Pick("Rivals' cars", "Which cars you meet in Arcade races.", {"Mixed", "GT2 only", "GT4 only"}, raceOpponentSource, 0, When::kRace);
+        Pick("Rivals' cars", "Which cars you race against, in GT Mode and in Arcade. Mixed adds cars from GT4.", {"Mixed", "GT2 only", "GT4 only"}, raceOpponentSource, 0, When::kRace);
         Switch("Smarter rivals", "They drive differently from each other and make mistakes. Off is the original.", cpuVariation, true, When::kRace);
         Switch("Rivals wait for you", "Slower rivals are helped, faster ones held back, so the race stays close.", aiCatchUp, false, When::kRace);
         Head("The race");
@@ -340,8 +340,8 @@ struct Menu {
             o.labels = {"Original", "TV"};
         }
         Head("Behind the wheel");
-        Range("Seat height", "For all cars.", cockpitSettings.seatHeightCm, C::kMinHeightCm, C::kMaxHeightCm, 2, " cm", 0, When::kResume);
-        if (!cockpitCar.empty()) {
+        Range("Seat height", "The cockpit view is there in cars with a real interior.", cockpitSettings.seatHeightCm, C::kMinHeightCm, C::kMaxHeightCm, 2, " cm", 0, When::kResume);
+        if (!cockpitCar.empty() && cockpitCarInterior && CockpitCarGt4()) {
             const bool gt4 = CockpitCarGt4();
             const std::string key = CarSeatKey(cockpitCar, gt4);
             Option& o = Add("Seat height in this car", "Only for the car you drive now. Restoring it follows the height above.");
@@ -413,15 +413,6 @@ struct Menu {
     void BuildCheats() {
         const bool gtMode = cheatSave && cheatData;
         const std::string only = gtMode ? "" : "Works in the menus of GT Mode, not in a race.";
-        Head("Arcade");
-        {
-            Option& o = Add("All tracks open", "Every track can be chosen.");
-            o.labels = {"Off", "On"}, o.get = [] { return int(gt2::pc::unlockCourses); }, o.set = [](int v) { gt2::pc::SetUnlocks(v != 0, gt2::pc::unlockCars); }, o.usual = 0, o.when = When::kNow;
-        }
-        {
-            Option& o = Add("All cars open", "Every car can be chosen.");
-            o.labels = {"Off", "On"}, o.get = [] { return int(gt2::pc::unlockCars); }, o.set = [](int v) { gt2::pc::SetUnlocks(gt2::pc::unlockCourses, v != 0); }, o.usual = 0, o.when = When::kNow;
-        }
         Head("GT Mode");
         Switch("All events open", "No licence and no wins are asked for.", gt2::pc::unlockSimulationEvents, false, When::kNow);
         const auto cheat = [&](const char* name, const char* help, int number) {

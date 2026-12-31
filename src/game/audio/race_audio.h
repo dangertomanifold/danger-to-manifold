@@ -87,6 +87,7 @@ public:
     void SetChangeover(size_t car, int rpm) { if (car < computedCars_.size() && computedCars_[car].vtec) computedCars_[car].vtec = rpm; } // set on the dyno
     void SetOverrun(size_t car, int degrees) { overrunCar_ = int(car), overrun_ = degrees; } // the player's: how far the ignition is retarded off the throttle
     void SetMisfire(bool on) { misfire_ = on; } // the player's engine has no spark right now
+    void SetGrinding(bool on) { grinding_ = on; } // the player's worn gearbox goes into gear right now
     void SetStalled(int car); // this car's engine has run dry and is silent, -1 = none
     // Opens the sound device (false with `error`: the game keeps running silently).
     bool OpenDevice(std::string& error);
@@ -196,6 +197,9 @@ private:
     struct BankLayers { uint8_t engine = 0, exhaust = 0; };
     std::vector<BankLayers> silenced_; // the layers of the cars' banks while the computed engines play
     void SetComputed(bool on);
+    std::vector<uint8_t> computedOnly_; // by car: it has an engine of its own and the recordings are here, but not that one
+    bool Computed(size_t car) const { return engineMode_ == kComputedEngines || (car < computedOnly_.size() && computedOnly_[car]); }
+    void LoadAlternatives(const GtfsVolume& vol, std::span<const CarSoundSetup> cars, std::span<const std::string> ids); // the GT4 banks
     std::array<int, 3> spoolWhine_{};                       // by TurboFit::Spool, as kitWhine_
     std::array<int, kEngineKits> kitWhine_{};                // index in effects_.samples; -1 = none
     std::vector<CarSound> cars_;
@@ -208,6 +212,8 @@ private:
     Levels levels_;
     int shutCar_ = -1; // the car with its valve closed
     int stalled_ = -1; bool misfire_ = false;
+    bool grinding_ = false, ground_ = false; // now and at the last step
+    std::array<std::optional<InstSample>, 2> grindSamples_; // of a small car and of a big one
     int overrunCar_ = -1, overrun_ = 0;
     std::vector<int32_t> controlClass_;
     std::vector<std::array<int32_t, 3>> previousPosition_; // car + 0x85C: 16.16 m, for the car velocity (car + 0x868)

@@ -26,7 +26,7 @@
  },
  {
   "Title": "You can hold the engine at one cell",
-  "Text": "In Live the rollers keep the revs and the load where you want them. Change the number and watch the torque and the knock.",
+  "Text": "In Live the dyno brake holds the revs and the throttle sets the load. The ECU only reads that cell. Change its number and watch the knock.",
   "Pic": "tip6.png"
  },
  {

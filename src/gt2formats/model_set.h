@@ -53,7 +53,7 @@ inline const std::map<std::string, OwnCarBody>& OwnCarBodies() {
         const std::filesystem::path root(path);
         if (!std::filesystem::is_regular_file(root / "own.json")) return r;
         const auto doc = json::ReadFile((root / "own.json").string());
-        if (doc.StringOr("format", "") != "gt2-own-cars" || doc.IntOr("version", 0) != 1) throw std::runtime_error("own cars: unsupported list");
+        if (const auto format = doc.StringOr("format", ""); (format != "gt2-own-cars" && !format.ends_with("-own-cars")) || doc.IntOr("version", 0) != 1) throw std::runtime_error("own cars: unsupported list");
         for (const auto& [id, car] : doc.Require("cars").Members()) {
             r[id] = {car.Require("base").AsString(), root, car.StringOr("mesh", ""), car.StringOr("sound", ""),
                                                                                car.Get("wheelInset") ? float(car.Require("wheelInset").AsDouble()) : 0.f, car.Get("wheelWidth") ? float(car.Require("wheelWidth").AsDouble()) : 0.f};
