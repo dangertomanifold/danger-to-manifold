@@ -533,13 +533,20 @@ func (s *State) card(c *Canvas) {
 	panel(c, 40, 124, 1200, 440)
 	c.Box(40, 146, 5, 396, 2, Blue)
 	k := Cards[s.Card%len(Cards)]
-	n := float64(len(Cards))
-	for i := range Cards {
-		col := C{58, 64, 78, 255}
-		if i == s.Card%len(Cards) {
-			col = Blue
+	// Dots for a short set, a plain bar for a long one.
+	n, at := float64(len(Cards)), float64(s.Card%len(Cards))
+	if step := 16.0; n <= 60 {
+		for i := range Cards {
+			col := C{58, 64, 78, 255}
+			if i == s.Card%len(Cards) {
+				col = Blue
+			}
+			c.Box(640-n*step/2+float64(i)*step, 542, 8, 8, 4, col)
 		}
-		c.Box(640-n*8+float64(i)*16, 542, 8, 8, 4, col)
+	} else {
+		c.Box(440, 544, 400, 4, 2, C{58, 64, 78, 255})
+		w := max(400/n, 14)
+		c.Box(440+(400-w)*at/(n-1), 543, w, 6, 3, Blue)
 	}
 	if k.Pic != "" {
 		c.Text(Bold, 17, 84, 178, -1, Blue, "Did you know?")

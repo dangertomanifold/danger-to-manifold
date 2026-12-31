@@ -38,16 +38,15 @@ func build() []Card {
 		panic(err)
 	}
 	out := []Card{{Text: Vision}}
-	n := max(len(tips), len(words))
-	for i := 0; i < n; i++ {
+	w := 0
+	for i, t := range tips {
 		if i == 1 {
 			out = append(out, Card{Title: "Work in progress", Text: Early})
 		}
-		if i < len(tips) {
-			out = append(out, tips[i])
-		}
-		if i < len(words) {
-			out = append(out, Card{Text: words[i]})
+		out = append(out, t)
+		for w < len(words) && (i+1)*(len(words)+1) >= (w+1)*len(tips) { // spread evenly, however many tips there are
+			out = append(out, Card{Text: words[w]})
+			w++
 		}
 	}
 	return append(out, Card{Title: "About this mod", Text: RightsText}, Card{Text: last})
