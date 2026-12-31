@@ -4,8 +4,8 @@
 import base64, json, sys
 from pathlib import Path
 FONT,OUT=sys.argv[1:3]; W,H=1920,1080
-# The name's mark (logo.svg beside this file), 440 wide under the frame.
-MARK=(Path(__file__).with_name('logo.svg').read_text()).replace('<svg ','<svg x="740" y="938" width="440" height="84" ',1)
+# The name's mark (logo.svg beside this file), 620 wide under the frame.
+MARK=(Path(__file__).with_name('logo.svg').read_text()).replace('<svg ','<svg x="650" y="946" width="620" height="74" ',1)
 FX0,FY0,FX1,FY1=262,42,1658,912                       # the orange frame
 X=lambda x:FX0+(x-120)*(FX1-FX0)/(1885-120); Y=lambda y:FY0+(y-128)*.80   # from the traced picture of the disc's map
 def curve(p,closed=False,k=.16):

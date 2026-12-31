@@ -33,7 +33,7 @@ Other engine sounds are calculated by the program.
 ## Fonts added by this project
 
 All under the SIL Open Font License 1.1, with the license texts in
-`third_party`: Anton, Archivo, Archivo Narrow, Kanit (the letters of the name), Barlow (Condensed and Semi
+`third_party`: Anton, Archivo, Archivo Narrow, Exo 2 (the letters of the name), Barlow (Condensed and Semi
 Condensed), League Gothic, Liberation Sans, Michroma and Poppins.
 
 ## Launcher and installer

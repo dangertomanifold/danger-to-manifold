@@ -219,8 +219,8 @@ func (s *State) Draw(c *Canvas) {
 
 func (s *State) home(c *Canvas) {
 	scene(c, false)
-	c.Pic("logo.png", 52, 110, 540, 102)
-	c.Text(Bold, 17, 202, 246, -1, Soft, "Car Enthusiast Game")
+	c.Pic("logo.png", 52, 132, 520, 62)
+	c.Text(Bold, 17, 57, 220, -1, Soft, "Car Enthusiast Game")
 
 	hit(c, "play", 52, 294, 356, 88)
 	focus(c, s, "play", 52, 294, 356, 88, 12)
@@ -387,7 +387,7 @@ func (s *State) discs(c *Canvas) {
 	c.Text(Regular, 15.5, 40, 548, -1, Soft, "Nothing from your discs leaves this PC. The discs and your saves are never changed.")
 	ok := s.Owned && s.Discs[0].State == "ok" && s.Discs[1].State == "ok"
 	plain(c, s, "about", "About this mod", 40, 604, 180, 48)
-	c.Pic("logo.png", 250, 606, 233, 44)
+	c.Pic("logo.png", 250, 610, 293, 35)
 	primary(c, s, "next", "Next", 1040, 596, 200, 60, 34, ok)
 	if !ok {
 		c.Text(Regular, 15.5, 1020, 632, 1, Grey, s.missing())
@@ -425,7 +425,7 @@ func (s *State) place(c *Canvas) {
 		c.Text(Bold, 17, 40, 520, -1, C{255, 104, 104, 255}, s.Err)
 	}
 	plain(c, s, "back", "Back", 40, 604, 120, 48)
-	c.Pic("logo.png", 250, 606, 233, 44)
+	c.Pic("logo.png", 250, 610, 293, 35)
 	primary(c, s, "install", "Install", 1040, 596, 200, 60, 34, s.Err == "")
 	footer(c)
 }
@@ -624,7 +624,7 @@ func (s *State) page(c *Canvas) {
 		plain(c, s, "channel", t, 1060, 604, 180, 48)
 		c.Text(Regular, 15, 1044, 633, 1, Grey, "Beta gets new things earlier, and more bugs.")
 	case About:
-		c.Pic("logo.png", 1007, 606, 233, 44)
+		c.Pic("logo.png", 947, 610, 293, 35)
 	}
 	footer(c)
 }
