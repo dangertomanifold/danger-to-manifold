@@ -257,6 +257,7 @@ struct MenuFrame {
     std::vector<std::string> notes;
 };
 // The VRAM a page needs (section "VRAM layout" above); `backgroundRows` / `pageRows` get the rows filled.
+void PaintMenuVram(const MenuAssets& assets, MenuVram& vram); // ours: a composed page's arrow in white, its signs in the mod's colours
 void ComposeMenuVram(const MenuAssets& assets, const MenuPage& page, MenuVram& vram, int* backgroundRows = nullptr, int* pageRows = nullptr);
 // ... its part without the fonts, the cursor and the icons: the background and the page's own picture.
 void ComposeMenuPictures(const MenuAssets& assets, const MenuPage& page, MenuVram& vram, int* backgroundRows = nullptr, int* pageRows = nullptr);

@@ -19,10 +19,15 @@ const (
 	About
 	Discs
 	Place
+	Notice // "work in progress", right before the installation starts
 	Working
 	Done
 	Failed
+	Report
 )
+
+// Topics are what a bug report can be about.
+var Topics = []string{"The game closed by itself", "Something looks or sounds wrong", "A car or a race is wrong", "Installer or launcher", "Something else"}
 
 type Disc struct {
 	Name, Need string
@@ -72,6 +77,7 @@ type State struct {
 	Email    string
 	Beta     bool // which updates the player gets
 	Running  bool // the game is open
+	Topic    int  // picked on the report page
 }
 
 const Tagline = "You’re still playing Gran Turismo 2. Danger to Manifold just takes it further."
@@ -179,6 +185,15 @@ func icon(c *Canvas, name string, x, y float64, col C) {
 		c.Lines(2, col, x-9, y-6, x+9, y-6)
 		c.Lines(2, col, x-9, y, x+9, y)
 		c.Lines(2, col, x-9, y+6, x+3, y+6)
+	case "report":
+		c.Edge(x-5.5, y-5, 11, 14, 5.5, 2, col)
+		c.Lines(1.8, col, x, y-4, x, y+8)
+		for _, k := range []float64{-1, 1} {
+			c.Lines(1.8, col, x+k*5, y-1, x+k*9, y-4)
+			c.Lines(1.8, col, x+k*5, y+2.5, x+k*10, y+2.5)
+			c.Lines(1.8, col, x+k*5, y+6, x+k*9, y+9)
+			c.Lines(1.8, col, x+k*2, y-5, x+k*4.5, y-9)
+		}
 	case "about":
 		c.Lines(2, col, x, y-1, x, y+6)
 		c.Lines(2.6, col, x, y-6, x, y-5.8)
@@ -195,12 +210,14 @@ func (s *State) Draw(c *Canvas) {
 	switch s.Screen {
 	case Home:
 		s.home(c)
-	case Versions, News, Graphics, Saves, About:
+	case Versions, News, Graphics, Saves, About, Report:
 		s.page(c)
 	case Discs:
 		s.discs(c)
 	case Place:
 		s.place(c)
+	case Notice:
+		s.notice(c)
 	case Working:
 		s.working(c)
 	case Done:
@@ -210,9 +227,13 @@ func (s *State) Draw(c *Canvas) {
 	}
 	if s.Toast != "" {
 		w := c.TextW(Bold, 17, s.Toast) + 56
-		c.Box(W/2-w/2, 556, w, 46, 23, C{30, 36, 50, 250})
-		c.Edge(W/2-w/2, 556, w, 46, 23, 1.5, Blue)
-		c.Text(Bold, 17, W/2, 585, 0, White, s.Toast)
+		y := 556.0
+		if s.Screen == Report {
+			y = 605
+		}
+		c.Box(W/2-w/2, y, w, 46, 23, C{30, 36, 50, 250})
+		c.Edge(W/2-w/2, y, w, 46, 23, 1.5, Blue)
+		c.Text(Bold, 17, W/2, y+29, 0, White, s.Toast)
 	}
 	window(c, s)
 }
@@ -233,19 +254,19 @@ func (s *State) home(c *Canvas) {
 		c.Text(Bold, 16, 386, 344, 1, White, "Version "+s.Version)
 	}
 
-	y := 398.0
-	for _, m := range [][3]string{{"versions", "Older versions", s.older()}, {"saves", "Save backups", s.Backup}, {"graphics", "Graphics", s.gfx()}, {"news", "What’s new", ""}, {"about", "About this mod", ""}} {
-		hit(c, m[0], 52, y, 356, 46)
+	y := 393.0
+	for _, m := range [][3]string{{"versions", "Older versions", s.older()}, {"saves", "Save backups", s.Backup}, {"graphics", "Graphics", s.gfx()}, {"news", "What’s new", ""}, {"report", "Report a bug", ""}, {"about", "About this mod", ""}} {
+		hit(c, m[0], 52, y, 356, 42)
 		tx, ic := White, Blue
 		if s.hot(m[0]) {
-			c.Box(52, y, 356, 46, 8, A(Blue, 46))
-			c.Box(52, y+8, 4, 30, 2, Blue)
+			c.Box(52, y, 356, 42, 8, A(Blue, 46))
+			c.Box(52, y+7, 4, 28, 2, Blue)
 			ic = White
 		}
-		icon(c, m[0], 80, y+23, ic)
-		c.Text(Bold, 18, 106, y+29, -1, tx, m[1])
-		c.Text(Regular, 14.5, 396, y+29, 1, Soft, m[2])
-		y += 50
+		icon(c, m[0], 80, y+21, ic)
+		c.Text(Bold, 18, 106, y+27, -1, tx, m[1])
+		c.Text(Regular, 14.5, 396, y+27, 1, Soft, m[2])
+		y += 45
 	}
 	if u := s.Update; u != nil {
 		panel(c, 872, 48, 368, 92)
@@ -430,6 +451,69 @@ func (s *State) place(c *Canvas) {
 	footer(c)
 }
 
+func (s *State) notice(c *Canvas) {
+	scene(c, true)
+	header(c, s, "Work in progress", "")
+	s.steps(c, 1)
+	panel(c, 40, 140, 1200, 420)
+	c.Box(40, 162, 5, 376, 2, Blue)
+	y := c.Para(Title, 46, 84, 214, 1080, 54, White, "This mod is still being built, so there will be bugs.")
+	c.Para(Regular, 20, 84, y-4, 1080, 30, Soft, "Some are small, some are weird. New versions fix them, and your saves are backed up before every update.")
+	c.Lines(1, Line, 84, 326, 1196, 326)
+	c.Text(Title, 38, 84, 386, -1, White, "Found one? Please report it.")
+	c.Para(Regular, 20, 84, 424, 640, 30, Soft, "Press Report a bug in the launcher. It collects the technical details for you, so you only write what happened. Every report makes the next version better.")
+	// the row to look for, as it stands in the launcher
+	c.Box(800, 384, 356, 62, 10, A(Blue, 46))
+	c.Box(800, 394, 4, 42, 2, Blue)
+	icon(c, "report", 838, 415, White)
+	c.Text(Bold, 22, 868, 423, -1, White, "Report a bug")
+	c.Text(Regular, 15, 978, 474, 0, Grey, "You will find it in the launcher’s menu")
+	plain(c, s, "back", "Back", 40, 604, 120, 48)
+	c.Pic("logo.png", 250, 610, 293, 35)
+	primary(c, s, "go", "Got it, install", 980, 596, 260, 60, 34, true)
+	footer(c)
+}
+
+func (s *State) report(c *Canvas) {
+	header(c, s, "Report a bug", "")
+	c.Text(Regular, 18, 40, 132, -1, Soft, "The launcher collects the technical details. You only write what happened.")
+	panel(c, 40, 156, 1200, 128)
+	c.Text(Bold, 17, 64, 190, -1, Blue, "1. What went wrong?")
+	x := 64.0
+	for i, t := range Topics {
+		id := fmt.Sprintf("topic:%d", i)
+		w := c.TextW(Bold, 16, t) + 32
+		hit(c, id, x, 212, w, 46)
+		focus(c, s, id, x, 212, w, 46, 9)
+		if i == s.Topic {
+			c.Grad(x, 212, w, 46, 9, C{104, 176, 255, 255}, C{46, 112, 214, 255})
+		} else {
+			c.Box(x, 212, w, 46, 9, C{46, 52, 66, 255})
+		}
+		c.Text(Bold, 16, x+w/2, 241, 0, White, t)
+		x += w + 12
+	}
+	panel(c, 40, 298, 1200, 132)
+	c.Text(Bold, 17, 64, 332, -1, Blue, "2. Write to us")
+	if s.Email != "" {
+		primary(c, s, "mail", "Write an e-mail", 64, 352, 240, 54, 30, true)
+		plain(c, s, "copymail", "Copy the address", 320, 355, 180, 48)
+		plain(c, s, "issue", "Use GitHub instead", 516, 355, 200, 48)
+		c.Text(Regular, 15, 740, 374, -1, Soft, c.Fit(Regular, 15, 476, s.Email))
+		c.Text(Regular, 15, 740, 396, -1, Grey, "GitHub needs an account there, and everybody can read it.")
+	} else {
+		primary(c, s, "issue", "Report on GitHub", 64, 352, 260, 54, 30, true)
+		c.Text(Regular, 15, 346, 385, -1, Grey, "Needs a free GitHub account. Everybody can read what you write there.")
+	}
+	panel(c, 40, 444, 1200, 132)
+	c.Text(Bold, 17, 64, 478, -1, Blue, "3. Add the report file")
+	c.Text(Regular, 16, 64, 508, -1, White, "Its folder opens by itself. Drag the file into your message.")
+	c.Text(Regular, 15, 64, 534, -1, Soft, "Inside: versions, Windows, graphics card, settings and logs.")
+	c.Text(Regular, 15, 64, 556, -1, Soft, "Not inside: your Windows name, your saves or anything from your discs.")
+	plain(c, s, "seereport", "See what is in it", 836, 486, 180, 48)
+	plain(c, s, "showreport", "Open its folder", 1032, 486, 180, 48)
+}
+
 func (s *State) working(c *Canvas) {
 	scene(c, true)
 	header(c, s, "Building your game", "")
@@ -498,7 +582,7 @@ func (s *State) done(c *Canvas) {
 	scene(c, false)
 	header(c, s, "Ready to drive", "")
 	c.Para(Regular, 21, 40, 160, 440, 32, White, "Your game is built and checked. A shortcut called Danger to Manifold is on your desktop.")
-	c.Para(Regular, 17, 40, 300, 420, 26, Soft, "New versions show up in the launcher. Your saves stay where they are when you update.")
+	c.Para(Regular, 17, 40, 300, 420, 26, Soft, "New versions show up in the launcher. Your saves stay where they are when you update. If you find a bug, press Report a bug there.")
 	primary(c, s, "play", "Play", 40, 396, 300, 84, 54, true)
 	plain(c, s, "home", "Open the launcher", 40, 504, 200, 48)
 	footer(c)
@@ -513,6 +597,7 @@ func (s *State) failed(c *Canvas) {
 	primary(c, s, "retry", "Try again", 1040, 596, 200, 60, 34, true)
 	plain(c, s, "log", "Open the log", 40, 604, 160, 48)
 	plain(c, s, "discs", "Change discs", 216, 604, 160, 48)
+	plain(c, s, "report", "Report a bug", 392, 604, 160, 48)
 	footer(c)
 }
 
@@ -614,6 +699,9 @@ func (s *State) page(c *Canvas) {
 		y = c.Para(Regular, 18, 72, y+12, 1130, 28, Soft, "Danger to Manifold is built on gt-2-pc by dubrovskiy-yevhen-stakelogic, shared under the MIT licence. The HD textures are downloaded from the gt-2-pc releases.")
 		c.Para(Regular, 18, 72, y+12, 1130, 28, Soft, Legal)
 	}
+	if s.Screen == Report {
+		s.report(c)
+	}
 	plain(c, s, "back", "Back", 40, 604, 120, 48)
 	switch s.Screen {
 	case Versions:
@@ -623,6 +711,11 @@ func (s *State) page(c *Canvas) {
 		}
 		plain(c, s, "channel", t, 1060, 604, 180, 48)
 		c.Text(Regular, 15, 1044, 633, 1, Grey, "Beta gets new things earlier, and more bugs.")
+	case Report:
+		if s.Toast == "" {
+			c.Text(Regular, 15, 180, 633, -1, Grey, "Thank you. Every report makes the next version better.")
+		}
+		c.Pic("logo.png", 947, 610, 293, 35)
 	case About:
 		c.Pic("logo.png", 947, 610, 293, 35)
 	}

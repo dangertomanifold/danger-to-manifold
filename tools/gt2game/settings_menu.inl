@@ -741,7 +741,9 @@ struct Menu {
             const float shift = kx * float(kPanelW) / float(Canvas::W);
             for (auto& it : items) for (int k = 0; k < 4; k++) it.mvp[k * 4] += shift * it.mvp[k * 4 + 3];
         }
-        const uint32_t kTexels = gt2view::MovieView::kTexelBase + (scene ? 0 : 2048 * 1024); // behind the pages of the menus, before the title's words; a race keeps its gauges, smoke and map there (hud.h)
+        // Over a race in the place of the menus' pages, which it does not show: the gauges, the map and the smoke lie behind it.
+        // Over a menu behind its page.
+        const uint32_t kTexels = gt2view::MovieView::kTexelBase + (scene ? 0 : 2048 * 1024);
         auto& r = window.Renderer();
         if (!sent.empty()) r.UploadExternalTexture(kTexels, uint32_t(sent.size()), sent.data()), sent.clear();
         std::vector<gt2view::SceneVertex> vertices;

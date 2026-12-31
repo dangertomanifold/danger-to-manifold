@@ -11,6 +11,7 @@
 
 #include "gt2formats/car_info.h"
 #include "gt2formats/city_map.h"
+#include "gt2formats/ui_colours.h"
 #include "gt2view/scene_assets.h"
 
 namespace gt2view {
@@ -27,7 +28,11 @@ bool SamePrim(const gt2::MenuPrim& a, const gt2::MenuPrim& b) {
 
 void MenuView::UploadVram(const gt2::MenuVram& vram) { InvalidateCache(); renderer_.UploadVram(rowBase_, gt2::MenuVram::kHeight, vram.Words().data()); }
 
-void MenuView::Emit(const gt2::MenuPrim& p) {
+void MenuView::Emit(const gt2::MenuPrim& source) {
+    gt2::MenuPrim p = source;
+    if (painted_ && p.kind != gt2::MenuPrim::kPolyG4 && p.kind != gt2::MenuPrim::kPolyFT4)
+        for (uint32_t& c : p.colour)
+            if (const auto h = gt2::ui::HueOf(c); h.s > .5f && h.h >= 15 && h.h < 50) c = gt2::ui::Toned(c, h, gt2::ui::kMain);
     const uint32_t mode = uint32_t(p.tpage >> 5) & 3;
     auto rgb = [](uint32_t c, float out[3], bool quantise) {
         for (int k = 0; k < 3; k++) {

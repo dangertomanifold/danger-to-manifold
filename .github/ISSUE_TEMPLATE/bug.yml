@@ -41,6 +41,6 @@ body:
     id: log
     attributes:
       label: Log
-      description: The launcher makes a zip with the logs. Drag it into this box, or leave it empty.
+      description: The launcher makes a report file, DangerToManifold-report.txt. Drag it into this box, or leave it empty.
     validations:
       required: false

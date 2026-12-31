@@ -78,6 +78,73 @@ func (host) Open(p string) {
 	call(shell, "ShellExecuteW", wnd, u("open"), u(p), 0, 0, 1)
 }
 
+func (host) Reveal(p string) {
+	call(shell, "ShellExecuteW", wnd, u("open"), u("explorer.exe"), u(`/select,"`+p+`"`), 0, 1)
+}
+
+func (host) Copy(t string) {
+	q, err := windows.UTF16FromString(t)
+	if err != nil || call(user, "OpenClipboard", wnd) == 0 {
+		return
+	}
+	defer call(user, "CloseClipboard")
+	call(user, "EmptyClipboard")
+	h := call(k32, "GlobalAlloc", 2, uintptr(len(q)*2)) // movable, as the clipboard wants it
+	if p := call(k32, "GlobalLock", h); p != 0 {
+		call(k32, "RtlMoveMemory", p, uintptr(unsafe.Pointer(&q[0])), uintptr(len(q)*2))
+		call(k32, "GlobalUnlock", h)
+		call(user, "SetClipboardData", 13, h) // the clipboard owns it from here
+	}
+}
+
+func (host) About(r *core.Report) {
+	v := windows.RtlGetVersion()
+	name := "Windows 10"
+	if v.BuildNumber >= 22000 {
+		name = "Windows 11"
+	} else if v.MajorVersion < 10 {
+		name = fmt.Sprintf("Windows %d.%d", v.MajorVersion, v.MinorVersion)
+	}
+	r.Win = fmt.Sprintf("%s (build %d)", name, v.BuildNumber)
+	type device struct {
+		size     uint32
+		name     [32]uint16
+		text     [128]uint16
+		flags    uint32
+		id, key_ [128]uint16
+	}
+	seen := map[string]bool{}
+	var cards []string
+	for i := uintptr(0); i < 32; i++ {
+		var d device
+		d.size = uint32(unsafe.Sizeof(d))
+		if call(user, "EnumDisplayDevicesW", 0, i, uintptr(unsafe.Pointer(&d)), 0) == 0 {
+			break
+		}
+		if t := strings.TrimSpace(windows.UTF16ToString(d.text[:])); t != "" && d.flags&8 == 0 && !seen[t] { // 8: a mirror, not a card
+			seen[t] = true
+			cards = append(cards, t)
+		}
+	}
+	r.GPU = strings.Join(cards, " and ")
+	if k, err := registry.OpenKey(registry.LOCAL_MACHINE, `HARDWARE\DESCRIPTION\System\CentralProcessor\0`, registry.QUERY_VALUE); err == nil {
+		if s, _, err := k.GetStringValue("ProcessorNameString"); err == nil {
+			r.PC = append(r.PC, fmt.Sprintf("%s, %d threads", strings.TrimSpace(s), runtime.NumCPU()))
+		}
+		k.Close()
+	}
+	var m struct {
+		size, load uint32
+		total      uint64
+		rest       [6]uint64
+	}
+	m.size = uint32(unsafe.Sizeof(m))
+	if call(k32, "GlobalMemoryStatusEx", uintptr(unsafe.Pointer(&m))) != 0 {
+		r.PC = append(r.PC, fmt.Sprintf("%.0f GB of memory", float64(m.total)/(1<<30)))
+	}
+	r.PC = append(r.PC, fmt.Sprintf("Screen %d x %d", call(user, "GetSystemMetrics", 0), call(user, "GetSystemMetrics", 1)))
+}
+
 func (host) Free(p string) int64 {
 	for {
 		var n uint64
@@ -203,10 +270,13 @@ func (host) Guard(on bool) {
 
 var guard atomic.Bool
 
-func (host) Launch(exe, dir string, args, env []string) (func() error, error) {
+func (host) Launch(exe, dir string, args, env []string, out *os.File) (func() error, error) {
 	x := exec.Command(exe, args...)
 	x.Dir = dir
 	x.Env = append(os.Environ(), env...)
+	if out != nil {
+		x.Stdout, x.Stderr = out, out
+	}
 	x.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
 	if job != 0 {
 		x.SysProcAttr.CreationFlags |= windows.CREATE_BREAKAWAY_FROM_JOB

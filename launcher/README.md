@@ -32,6 +32,10 @@ The release tool stops if it finds a disc image or a game recording in the folde
 `versions/<version>` holds the program, `data` the discs' files, models, textures and saves, `backups` copies of the
 saves, and `logs/install.log` what the installer did.
 
+## Bug reports
+
+"Report a bug" is in the menu and on the page of a failed installation. It writes `logs/report/DangerToManifold-report.txt`: versions, Windows, graphics card, settings and the ends of `logs/game.log` and `install.log`. The player can read it, and sends it by e-mail (the address of `-contact`) or with the form `bug.yml` on GitHub. `Clean` in `core/report.go` takes out names and folders of the player. Saves and discs are never in it. Before an installation a page says that the game is still work in progress.
+
 ## Test
 
     go test ./...

@@ -44,6 +44,10 @@ func main() {
 		put(d, "modelsets", "gt4", "x.json")
 	default: // the game: notes how it was started and "plays" for three seconds
 		os.WriteFile("played.txt", []byte(strings.Join(os.Args[1:], "\n")+"\nGT2_RELEASE="+os.Getenv("GT2_RELEASE")+"\n"), 0o644)
+		fmt.Fprintln(os.Stderr, `vulkan: using C:\Users\Somebody Else\x`)
 		time.Sleep(3 * time.Second)
+		if _, err := os.Stat("crash"); err == nil {
+			os.Exit(3)
+		}
 	}
 }

@@ -21,6 +21,9 @@ var words = []string{
 	"Drive it. Break it. Fix it. Love it.",
 }
 
+// Shown early, so that everybody sees it.
+const Early = "This mod is a work in progress, so there will be bugs. Found one? Press Report a bug in the launcher."
+
 const last = "See you at the next car meet."
 
 //go:embed cards.json
@@ -37,6 +40,9 @@ func build() []Card {
 	out := []Card{{Text: Vision}}
 	n := max(len(tips), len(words))
 	for i := 0; i < n; i++ {
+		if i == 1 {
+			out = append(out, Card{Title: "Work in progress", Text: Early})
+		}
 		if i < len(tips) {
 			out = append(out, tips[i])
 		}
