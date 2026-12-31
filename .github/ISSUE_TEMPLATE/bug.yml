@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in the game does not work as it should
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Please do not attach disc images, extracted game data or links to them.
+  - type: input
+    id: version
+    attributes:
+      label: Version of Danger to Manifold
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+      description: Include the car, track and race if they matter.
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: Windows version and graphics card
+    validations:
+      required: true
+  - type: input
+    id: discs
+    attributes:
+      label: Disc versions
+      description: For example GT2 Simulation USA v1.2, and GT4 USA v1.01 if you imported it.
+    validations:
+      required: true
