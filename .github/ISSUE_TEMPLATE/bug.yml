@@ -4,7 +4,7 @@ title: "[Bug] "
 body:
   - type: markdown
     attributes:
-      value: Please do not attach disc images, extracted game data or links to them.
+      value: Please do not attach disc images, extracted game data or links to them. Reports are public, so leave out private details such as your name in a folder path.
   - type: input
     id: version
     attributes:
@@ -37,3 +37,10 @@ body:
       description: For example GT2 Simulation USA v1.2, and GT4 USA v1.01 if you imported it.
     validations:
       required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The launcher makes a zip with the logs. Drag it into this box, or leave it empty.
+    validations:
+      required: false
