@@ -302,6 +302,8 @@ func (c *Ctl) Click(id string) {
 		}
 	case "install":
 		c.install()
+	case "discs":
+		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover, s.Err = app.Discs, "", "", "" })
 	case "retry":
 		c.work()
 	case "log":

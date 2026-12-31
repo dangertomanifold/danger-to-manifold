@@ -466,6 +466,8 @@ func Explain(err error) string {
 		return r.Text
 	case errors.Is(err, ErrNoSpace), strings.Contains(t, "no space left"), strings.Contains(t, "not enough space"), strings.Contains(t, "disk is full"), strings.Contains(t, "winerror 112"):
 		return "Your drive ran out of space. Free some up, then press Try again."
+	case strings.Contains(t, "gran turismo 2 could not"):
+		return "Your Gran Turismo 2 disc image could not be read to the end. Make a new copy from your disc, or choose another file."
 	case strings.Contains(t, "gran turismo 4 could not"):
 		if strings.Contains(t, "download") || strings.Contains(t, "nuget") || strings.Contains(t, "urlopen") || strings.Contains(t, "connection") {
 			return "The converter for Gran Turismo 4 could not be downloaded. Check your internet connection, then press Try again."

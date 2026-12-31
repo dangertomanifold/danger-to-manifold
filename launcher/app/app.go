@@ -512,6 +512,7 @@ func (s *State) failed(c *Canvas) {
 	c.Para(Regular, 18, 72, 330, 1130, 28, Soft, "Nothing was lost. Your discs and saves are untouched, and the parts that are already done will be kept.")
 	primary(c, s, "retry", "Try again", 1040, 596, 200, 60, 34, true)
 	plain(c, s, "log", "Open the log", 40, 604, 160, 48)
+	plain(c, s, "discs", "Change discs", 216, 604, 160, 48)
 	footer(c)
 }
 

@@ -602,6 +602,7 @@ func main() {
 	}
 	windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED)
 	hand, arrow = call(user, "LoadCursorW", 0, 32649), call(user, "LoadCursorW", 0, 32512)
+	trial(self)
 	c = ctl.New(host{}, self, remembered())
 
 	inst := call(k32, "GetModuleHandleW", 0)
