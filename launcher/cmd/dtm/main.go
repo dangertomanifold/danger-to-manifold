@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -248,6 +249,108 @@ func (host) Finish(root string) error {
 }
 
 type ioCounters struct{ ReadOps, WriteOps, OtherOps, Read, Write, Other uint64 }
+
+// Slow asks Windows what kind of drive a folder is on. No administrator rights are needed for that.
+func (host) Slow(p string) string {
+	q, _ := windows.UTF16PtrFromString(`\\.\` + filepath.VolumeName(p))
+	h, err := windows.CreateFile(q, 0, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, nil, windows.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		return ""
+	}
+	defer windows.CloseHandle(h)
+	ask := func(id uint32, out []byte) uint32 { // IOCTL_STORAGE_QUERY_PROPERTY
+		in, n := [3]uint32{id}, uint32(0)
+		if windows.DeviceIoControl(h, 0x2D1400, (*byte)(unsafe.Pointer(&in[0])), 12, &out[0], uint32(len(out)), &n, nil) != nil {
+			return 0
+		}
+		return n
+	}
+	var d [1024]byte
+	if ask(0, d[:]) >= 32 && d[28] == 7 { // STORAGE_DEVICE_DESCRIPTOR.BusType
+		return "a USB drive"
+	}
+	var s [12]byte
+	if ask(7, s[:]) >= 9 && s[8] != 0 { // DEVICE_SEEK_PENALTY_DESCRIPTOR
+		return "a hard disk"
+	}
+	return ""
+}
+
+// Moved is what the job counts for this program and everything it has started, also for programs that are gone.
+func (host) Moved() (uint64, bool) {
+	if job == 0 {
+		return 0, false
+	}
+	var q struct {
+		times [4]int64
+		count [4]uint32
+		io    ioCounters
+	}
+	if windows.QueryInformationJobObject(job, windows.JobObjectBasicAndIoAccountingInformation, uintptr(unsafe.Pointer(&q)), uint32(unsafe.Sizeof(q)), nil) != nil {
+		return 0, false
+	}
+	return q.io.Read + q.io.Write, true
+}
+
+// Watch lets Windows report new files, so nobody has to search the folders for them.
+func (host) Watch(ctx context.Context, root string, wrote func(string, bool)) {
+	q, err := windows.UTF16PtrFromString(root)
+	if err != nil {
+		return
+	}
+	h, err := windows.CreateFile(q, windows.FILE_LIST_DIRECTORY, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil,
+		windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS|windows.FILE_FLAG_OVERLAPPED, 0)
+	if err != nil {
+		return
+	}
+	defer windows.CloseHandle(h)
+	ev, err := windows.CreateEvent(nil, 1, 0, nil)
+	if err != nil {
+		return
+	}
+	defer windows.CloseHandle(ev)
+	buf, o := make([]uint32, 16<<10), &windows.Overlapped{HEvent: ev}
+	from := ""
+	for {
+		windows.ResetEvent(ev)
+		if windows.ReadDirectoryChanges(h, (*byte)(unsafe.Pointer(&buf[0])), uint32(len(buf)*4), true, windows.FILE_NOTIFY_CHANGE_FILE_NAME, nil, o, 0) != nil {
+			return
+		}
+		for {
+			if w, _ := windows.WaitForSingleObject(ev, 500); w == windows.WAIT_OBJECT_0 {
+				break
+			}
+			if ctx.Err() != nil {
+				windows.CancelIoEx(h, o)
+			}
+		}
+		var n uint32
+		if windows.GetOverlappedResult(h, o, &n, true) != nil || ctx.Err() != nil {
+			return
+		}
+		if n == 0 { // more at once than fits
+			wrote("", true)
+		}
+		for at := uint32(0); at < n; {
+			i := (*windows.FileNotifyInformation)(unsafe.Add(unsafe.Pointer(&buf[0]), at))
+			name := windows.UTF16ToString(unsafe.Slice(&i.FileName, i.FileNameLength/2))
+			switch i.Action {
+			case windows.FILE_ACTION_ADDED:
+				wrote(name, false)
+			case windows.FILE_ACTION_RENAMED_OLD_NAME:
+				from = name
+			case windows.FILE_ACTION_RENAMED_NEW_NAME:
+				if ctl.Unfinished(from) {
+					wrote(name, false)
+				}
+			}
+			if i.NextEntryOffset == 0 {
+				break
+			}
+			at += i.NextEntryOffset
+		}
+	}
+}
 
 // Helpers finds everything that was started from here, however deep.
 func (host) Helpers() []ctl.Helper {

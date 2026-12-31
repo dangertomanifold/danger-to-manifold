@@ -34,13 +34,13 @@ func TestFollow(t *testing.T) {
 	f.line(`Running: C:\t\python.exe C:\t\scripts\build_gt4_materials.py --pack`)
 	is(.42, "Preparing glass and lights", longest+" "+slower)
 	for i := range 100 {
-		os.MkdirAll(filepath.Join(f.dir, "alignment", "native", fmt.Sprint(i)), 0o755)
+		os.MkdirAll(filepath.Join(f.dir, "alignment", "rows", fmt.Sprint(i)), 0o755)
 	}
 	f.look()
-	is(.44, "Preparing glass and lights", longest+" 100 of 400 cars done. "+slower)
+	is(.4325, "Preparing glass and lights", longest+" 100 of 400 cars done. "+slower)
 	f.line("alignment: 300.0s")
 	f.line(`Running: C:\t\python.exe C:\t\scripts\build_gt4_native.py --pack`)
-	is(.62, "Finishing the car bodies and interiors", longest+" "+slower)
+	is(.55, "Finishing the car bodies and interiors", longest+" "+slower)
 	f.line("Exporting GT4 circuits and AI...")
 	f.line(`Running: C:\t\python.exe C:\t\scripts\import_gt4_tracks.py --iso`)
 	is(.83, "Building the tracks", longest+" "+slower)

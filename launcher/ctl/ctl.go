@@ -22,17 +22,20 @@ import (
 type Host interface {
 	PickFile(title, name, pattern, dir string) string // "" when cancelled
 	PickFolder(title, dir string) string
-	Open(path string)         // in Explorer or the default program, also a web or mailto address
-	Reveal(path string)       // the folder, with this file picked
-	Copy(text string)         // to the clipboard
-	About(r *core.Report)     // Windows, graphics card and the like
-	Free(path string) int64   // free bytes on that drive
-	SearchDirs() []string     // where discs usually are, best first
-	Folder(need int64) string // a good place to install
-	Remember(root string)     // so that Setup finds a broken installation again
-	Finish(root string) error // shortcuts and the entry in Windows settings
-	Guard(on bool)            // no sleep, and helpers end with this program
-	Helpers() []Helper        // the programs that this one started, and those that they started
+	Open(path string)                                                           // in Explorer or the default program, also a web or mailto address
+	Reveal(path string)                                                         // the folder, with this file picked
+	Copy(text string)                                                           // to the clipboard
+	About(r *core.Report)                                                       // Windows, graphics card and the like
+	Free(path string) int64                                                     // free bytes on that drive
+	SearchDirs() []string                                                       // where discs usually are, best first
+	Folder(need int64) string                                                   // a good place to install
+	Remember(root string)                                                       // so that Setup finds a broken installation again
+	Finish(root string) error                                                   // shortcuts and the entry in Windows settings
+	Guard(on bool)                                                              // no sleep, and helpers end with this program
+	Slow(path string) string                                                    // "a hard disk" or the like when that drive is a slow one, else empty
+	Moved() (uint64, bool)                                                      // bytes read and written so far by this program and all it started, ended ones too
+	Watch(ctx context.Context, root string, wrote func(name string, lost bool)) // tells every file that appears
+	Helpers() []Helper                                                          // the programs that this one started, and those that they started
 	Launch(exe, dir string, args, env []string, out *os.File) (wait func() error, err error)
 	Show(bool)
 	Minimize()
@@ -538,7 +541,7 @@ func (c *Ctl) place() {
 	root, m := c.s.Folder, c.m
 	c.mu.Unlock()
 	need, down := (&core.Install{Root: root}).Need(m)
-	free := c.Host.Free(root)
+	free, slow := c.Host.Free(root), c.Host.Slow(root)
 	msg := ""
 	switch {
 	case len(root) > 90:
@@ -551,7 +554,7 @@ func (c *Ctl) place() {
 		msg = "Not enough space here. Free up " + size(need-free) + " or pick another drive."
 	}
 	c.change(func(s *app.State) {
-		s.NeedStr, s.Free, s.Down, s.Err = size(need), size(free), size(down), msg
+		s.NeedStr, s.Free, s.Down, s.Err, s.Slow = size(need), size(free), size(down), msg, slow
 		if m == nil {
 			s.NeedStr, s.Down = "about 30 GB", "about 2 GB"
 		}
@@ -589,11 +592,14 @@ func (c *Ctl) work() {
 	c.stop = stop
 	c.s.Screen, c.s.Progress, c.s.Step, c.s.Left, c.s.Card, c.s.Focus, c.s.Hover, c.s.Err = app.Working, 0, "Getting ready", "", 0, "", "", ""
 	c.s.Ran, c.s.Quiet, c.s.Pulse = 0, 0, nil
+	c.s.Files, c.s.Made, c.s.Over, c.s.Rate = nil, 0, false, 0
 	c.mu.Unlock()
 	c.Host.Redraw()
 	c.Host.Guard(true)
 	log := c.in.OpenLog()
-	go c.pulse(ctx, log)
+	fl := &flow{}
+	go c.Host.Watch(ctx, c.in.Root, fl.wrote)
+	go c.pulse(ctx, log, fl)
 	go func() {
 		t := time.NewTicker(10 * time.Second) // a new card
 		defer t.Stop()
@@ -652,15 +658,17 @@ func (c *Ctl) work() {
 }
 
 // beat is how often pulse looks: often enough to be believed, rare enough to cost nothing on a slow PC.
-var beat = 2 * time.Second
+var beat = time.Second
 
 // pulse shows whether the work really goes on. It looks at what the helper programs use and at the progress, so
 // it stops as soon as they do: an animation would keep turning over a program that hangs.
-func (c *Ctl) pulse(ctx context.Context, log *core.Log) {
+func (c *Ctl) pulse(ctx context.Context, log *core.Log, fl *flow) {
 	t := time.NewTicker(beat)
 	defer t.Stop()
 	last, was := time.Now(), map[uint32]Helper{}
 	seen, noted, busy := -1.0, time.Duration(0), 0.0
+	moved, exact := c.Host.Moved()
+	sum, rate, made := uint64(0), 0.0, 0
 	for {
 		select {
 		case <-ctx.Done():
@@ -683,11 +691,18 @@ func (c *Ctl) pulse(ctx context.Context, log *core.Log) {
 			cpu, io = cpu+h.CPU-o.CPU, io+h.IO-o.IO
 		}
 		was = is
+		// What programs that have ended moved counts too, where Windows keeps the total.
+		if now, ok := c.Host.Moved(); ok && exact && now >= moved {
+			moved, io = now, max(io, now-moved)
+		}
+		sum += io
+		rate += (float64(io)/1e6/dt.Seconds() - rate) * .3
+		names3, n, over := fl.now()
 		share := min(cpu.Seconds()/dt.Seconds()/float64(runtime.NumCPU()), 1)
 		busy += share
 		var ran, quiet time.Duration
 		c.change(func(s *app.State) {
-			if cpu > dt/50 || io > 16<<10 || s.Progress != seen {
+			if cpu > dt/50 || io > 16<<10 || n != made || s.Progress != seen {
 				s.Quiet = 0
 			} else {
 				s.Quiet += dt
@@ -696,6 +711,7 @@ func (c *Ctl) pulse(ctx context.Context, log *core.Log) {
 				share = max(share, .06) // copying and downloading hardly use the processor
 			}
 			s.Ran += dt
+			s.Files, s.Made, s.Over, s.Rate, made = names3, n, over, rate, n
 			s.Pulse = append(s.Pulse, share)
 			if n := len(s.Pulse) - app.PulseLen; n > 0 {
 				s.Pulse = append([]float64(nil), s.Pulse[n:]...)
@@ -703,8 +719,8 @@ func (c *Ctl) pulse(ctx context.Context, log *core.Log) {
 			ran, quiet = s.Ran, s.Quiet
 		})
 		if ran-noted >= 2*time.Minute { // for the log that comes with a bug report
-			log.Line(fmt.Sprintf("-- %s: processor %.0f%%, quiet for %s, running: %s", ran.Round(time.Second), 100*busy/(ran-noted).Seconds(), quiet.Round(time.Second), strings.Join(names, ", ")))
-			noted, busy = ran, 0
+			log.Line(fmt.Sprintf("-- %s: processor %.0f%%, quiet for %s, %d files, %.1f MB/s, running: %s", ran.Round(time.Second), 100*busy/(ran-noted).Seconds(), quiet.Round(time.Second), n, float64(sum)/1e6/(ran-noted).Seconds(), strings.Join(names, ", ")))
+			noted, busy, sum = ran, 0, 0
 		}
 	}
 }

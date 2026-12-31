@@ -67,6 +67,11 @@ type State struct {
 	Ran      time.Duration // since the installation started
 	Quiet    time.Duration // since anything last moved
 	Pulse    []float64     // how busy the helper programs were, moment by moment
+	Files    []string      // the last few that were written, newest last
+	Made     int           // files written so far
+	Over     bool          // more than that: some came too fast to be counted
+	Rate     float64       // megabytes read and written in a second
+	Slow     string        // what makes the chosen drive a slow one, empty when it is not
 
 	Version  string // the one Play starts
 	Releases []Release
@@ -448,6 +453,8 @@ func (s *State) place(c *Canvas) {
 	c.Text(Regular, 16, 40, 464, -1, Soft, "You can keep using your PC. If something interrupts it, the installer carries on from where it stopped.")
 	if s.Err != "" {
 		c.Text(Bold, 17, 40, 520, -1, C{255, 104, 104, 255}, s.Err)
+	} else if s.Slow != "" {
+		c.Text(Bold, 17, 40, 520, -1, C{255, 190, 70, 255}, "This is "+s.Slow+". It works, but an SSD inside the PC is usually much faster.")
 	}
 	plain(c, s, "back", "Back", 40, 604, 120, 48)
 	c.Pic("logo.png", 250, 610, 293, 35)
@@ -519,21 +526,55 @@ func (s *State) report(c *Canvas) {
 }
 
 func (s *State) working(c *Canvas) {
-	scene(c, true)
-	header(c, s, "Building your game", "")
-	s.steps(c, 2)
-	s.card(c)
-	c.Text(Bold, 18, 40, 600, -1, White, s.Step)
-	c.Text(Title, 34, 1240, 604, 1, White, fmt.Sprintf("%d%%", int(s.Progress*100)))
-	c.Box(40, 616, 1200, 14, 7, C{38, 44, 58, 255})
-	if w := 1200 * s.Progress; w > 14 {
-		c.Grad(40, 616, w, 14, 7, C{104, 176, 255, 255}, C{46, 112, 214, 255})
+	// All that stays the same until the next card is drawn once: the processor belongs to the converter.
+	c.Keep(fmt.Sprint("working ", s.Card), func() {
+		scene(c, true)
+		header(c, s, "Building your game", "")
+		s.steps(c, 2)
+		s.card(c)
+		c.Box(40, 594, 1200, 12, 6, C{38, 44, 58, 255})
+		footer(c)
+	})
+	c.Text(Bold, 18, 40, 580, -1, White, s.Step)
+	c.Text(Title, 34, 1240, 584, 1, White, fmt.Sprintf("%d%%", int(s.Progress*100)))
+	if w := 1200 * s.Progress; w > 12 {
+		c.Grad(40, 594, w, 12, 6, C{104, 176, 255, 255}, C{46, 112, 214, 255})
 	}
 	s.pulse(c)
-	footer(c)
+	s.files(c)
 }
 
-// PulseLen is how many moments the little graph shows, two seconds each.
+// files shows what the converter writes right now, the newest name at the bottom.
+func (s *State) files(c *Canvas) {
+	if s.Quiet >= 2*time.Minute { // the advice above matters more
+		return
+	}
+	for i, n := range s.Files {
+		back := len(s.Files) - 1 - i
+		col := []C{Soft, C{124, 132, 148, 255}, C{84, 92, 108, 255}}[min(back, 2)]
+		c.Text(Regular, 13, 40, 680-float64(back)*15, -1, col, c.Fit(Regular, 13, 860, n))
+	}
+	if s.Made > 0 {
+		t := thousands(s.Made) + " files made"
+		if s.Over {
+			t = "Over " + t
+		}
+		c.Text(Bold, 14, 1240, 652, 1, Soft, t)
+	}
+	if s.Rate >= .05 {
+		c.Text(Regular, 13, 1240, 672, 1, Grey, fmt.Sprintf("Moving %.1f MB of data a second", s.Rate))
+	}
+}
+
+func thousands(n int) string {
+	t := fmt.Sprint(n)
+	for i := len(t) - 3; i > 0; i -= 3 {
+		t = t[:i] + "," + t[i:]
+	}
+	return t
+}
+
+// PulseLen is how many moments the little graph shows, one second each.
 const PulseLen = 40
 
 func minutes(d time.Duration) string {
@@ -553,7 +594,7 @@ func (s *State) pulse(c *Canvas) {
 	at := Soft
 	switch {
 	case s.Quiet >= 10*time.Minute:
-		left, at = "It looks stuck. Close this window and start it again. Finished steps are kept, only the current one starts over.", White
+		left, at = "It looks stuck. Close this window and start it again. It carries on from where it was.", White
 		word, col = "Nothing has moved for "+minutes(s.Quiet), Red
 	case s.Quiet >= 2*time.Minute:
 		left, at = "Look behind this window for a message from Windows or your antivirus. If there is none, wait a little longer.", White
@@ -564,21 +605,21 @@ func (s *State) pulse(c *Canvas) {
 	if s.Quiet < 2*time.Minute {
 		word += ", " + minutes(s.Ran) + " so far"
 	}
-	c.Text(Regular, 15, 40, 654, -1, at, left)
-	c.Text(Bold, 15, 1240, 654, 1, col, word)
+	c.Text(Regular, 15, 40, 628, -1, at, left)
+	c.Text(Bold, 15, 1240, 628, 1, col, word)
 	x := 1240 - c.TextW(Bold, 15, word) - 16 - PulseLen*4
 	for i := 0; i < PulseLen; i++ {
 		h, k := 2.0, C{58, 64, 78, 255}
 		if j := i - PulseLen + len(s.Pulse); j >= 0 && s.Pulse[j] > .01 {
 			h, k = 3+13*s.Pulse[j], col
 		}
-		c.Box(x+float64(i)*4, 656-h, 3, h, 0, k)
+		c.Box(x+float64(i)*4, 630-h, 3, h, 0, k)
 	}
 }
 
 func (s *State) card(c *Canvas) {
-	panel(c, 40, 124, 1200, 440)
-	c.Box(40, 146, 5, 396, 2, Blue)
+	panel(c, 40, 112, 1200, 440)
+	c.Box(40, 134, 5, 396, 2, Blue)
 	k := Cards[s.Card%len(Cards)]
 	// Dots for a short set, a plain bar for a long one.
 	n, at := float64(len(Cards)), float64(s.Card%len(Cards))
@@ -588,26 +629,26 @@ func (s *State) card(c *Canvas) {
 			if i == s.Card%len(Cards) {
 				col = Blue
 			}
-			c.Box(640-n*step/2+float64(i)*step, 542, 8, 8, 4, col)
+			c.Box(640-n*step/2+float64(i)*step, 530, 8, 8, 4, col)
 		}
 	} else {
-		c.Box(440, 544, 400, 4, 2, C{58, 64, 78, 255})
+		c.Box(440, 532, 400, 4, 2, C{58, 64, 78, 255})
 		w := max(400/n, 14)
-		c.Box(440+(400-w)*at/(n-1), 543, w, 6, 3, Blue)
+		c.Box(440+(400-w)*at/(n-1), 531, w, 6, 3, Blue)
 	}
 	if k.Pic != "" {
-		c.Text(Bold, 17, 84, 178, -1, Blue, "Did you know?")
-		y := 232.0
+		c.Text(Bold, 17, 84, 166, -1, Blue, "Did you know?")
+		y := 220.0
 		for _, l := range c.Wrap(Title, 46, 450, k.Title) {
 			c.Text(Title, 46, 84, y, -1, White, l)
 			y += 50
 		}
 		c.Para(Regular, 19, 84, y+6, 440, 28, Soft, k.Text)
-		c.Pic(k.Pic, 590, 140, 620, 388)
+		c.Pic(k.Pic, 590, 128, 620, 388)
 		return
 	}
 	if k.Title != "" {
-		c.Text(Bold, 17, 84, 178, -1, Blue, k.Title)
+		c.Text(Bold, 17, 84, 166, -1, Blue, k.Title)
 	}
 	size, lead := 52.0, 62.0
 	f, col := Title, White
@@ -618,7 +659,7 @@ func (s *State) card(c *Canvas) {
 	}
 	t := strings.ReplaceAll(k.Text, "[email]", s.mail())
 	lines := c.Wrap(f, size, 1080, t)
-	y := 336 - float64(len(lines)-1)*lead/2 + size*.3
+	y := 324 - float64(len(lines)-1)*lead/2 + size*.3
 	for _, l := range lines {
 		c.Text(f, size, 640, y, 0, col, l)
 		y += lead

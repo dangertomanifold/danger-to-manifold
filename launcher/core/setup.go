@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -25,6 +26,7 @@ import (
 const (
 	gt2Space   = int64(2) << 30
 	gt4Space   = int64(25) << 30
+	gt4Rest    = int64(10) << 30  // when the cars are converted already
 	toolsDown  = int64(380) << 20 // Python, numpy, Pillow and the .NET SDK that the converter fetches
 	packUnpack = int64(1100) << 20
 )
@@ -59,7 +61,11 @@ func (in *Install) Need(m *Manifest) (space, down int64) {
 		space += gt2Space
 	}
 	if !in.GT4Ready() {
-		space += gt4Space
+		if len(in.halfway()) > 0 {
+			space += gt4Rest
+		} else {
+			space += gt4Space
+		}
 		down += toolsDown
 	}
 	if m != nil && m.Textures != nil && !in.TexturesReady() {
@@ -260,21 +266,22 @@ type stage struct {
 }
 
 var (
-	reCount = regexp.MustCompile(`^(Converted|GT4 bundle:) (\d+)/(\d+)`)
+	reCount = regexp.MustCompile(`^(Converted|GT4 bundle:|GT4 install:) (\d+)/(\d+)`)
 	reCars  = regexp.MustCompile(`^Converting (\d+) models`)
 	stages  = []stage{
 		{"Downloading python", 0, .02, "Getting the converter", "", "", 0},
 		{"Python ready", .03, .1, "Copying the data from your Gran Turismo 4 disc", "", "", 0},
 		{"GT4 disc extraction", .1, .12, "Matching the car lists of both games", "", "", 0},
 		{"Converting ", .12, .42, "Converting the cars", "", "cars", 0},
-		{"build_gt4_materials.py", .42, .5, "Preparing glass and lights", "alignment/native", "cars", 0},
-		{"build_gt4_paints.py", .5, .62, "Matching the paint colours", "paints", "cars", 0},
-		{"build_gt4_native.py", .62, .8, "Finishing the car bodies and interiors", "native/native-v16", "cars", 0},
+		{"build_gt4_materials.py", .42, .47, "Preparing glass and lights", "alignment/rows", "cars", 0},
+		{"build_gt4_paints.py", .47, .55, "Matching the paint colours", "paints/rows", "cars", 0},
+		{"build_gt4_native.py", .55, .8, "Finishing the car bodies and interiors", "native/rows", "cars", 0},
 		{"gt4specdbexport", .8, .81, "Adding engine sounds and music", "", "", 0},
 		{"build_gt4_showroom.py", .81, .82, "Fitting the wheels", "", "", 0},
 		{"Exporting GT4 circuits", .83, .93, "Building the tracks", "modelsets/gt4/gt4-tracks.preparing/tracks", "tracks", 81},
 		{"GT4 expansion prepared", .93, .96, "Packing everything together", "", "files", 0},
 		{"GT4 bundle verified", .97, .99, "Putting the cars and tracks into the game", "", "", 0},
+		{"GT4 files checked", .97, .99, "Putting the cars and tracks into the game", "", "files", 0},
 		{"GT4 INSTALLATION COMPLETE", 1, 1, "", "", "", 0},
 	}
 )
@@ -356,7 +363,69 @@ func (f *follow) look() {
 	f.count(len(names), all)
 }
 
+// halfway lists the converter's folders that it can carry on with, the newest last. The converter decides for good.
+func (in *Install) halfway() (out []string) {
+	l, _ := filepath.Glob(in.Path("versions", "*", "work", "g*"))
+	for _, p := range l {
+		for _, f := range []string{"RESUME.json", "READY.json", "modelsets/gt4/provenance.json"} {
+			if _, err := os.Stat(filepath.Join(p, filepath.FromSlash(f))); err == nil {
+				out = append(out, p)
+				break
+			}
+		}
+	}
+	slices.SortStableFunc(out, func(a, b string) int {
+		x, _ := os.Stat(a)
+		y, _ := os.Stat(b)
+		if x == nil || y == nil {
+			return 0
+		}
+		return x.ModTime().Compare(y.ModTime())
+	})
+	return
+}
+
+// carryOn brings an interrupted conversion to this version's work folder and returns the output name to give to
+// the converter, "" when there is none.
+func (s *Setup) carryOn(work string) string {
+	l := s.In.halfway()
+	if len(l) == 0 {
+		return ""
+	}
+	from := l[len(l)-1]
+	to := filepath.Join(work, filepath.Base(from))
+	if from != to {
+		var err error
+		for i := 0; i < 5; i++ { // a scanner may hold a file for a moment
+			if err = os.Rename(from, to); err == nil {
+				break
+			}
+			time.Sleep(time.Duration(i+1) * 300 * time.Millisecond)
+		}
+		if err != nil {
+			s.Log.Line("cannot carry on with " + from + ": " + err.Error())
+			return ""
+		}
+	}
+	if q, _ := filepath.Glob(filepath.Join(to, "*.partial")); len(q) > 0 {
+		for _, p := range q {
+			os.Remove(p)
+		}
+	}
+	return strings.TrimSuffix(to, ".preparing")
+}
+
 func (s *Setup) gt4(ctx context.Context) error {
+	err := s.convert(ctx, true)
+	if err != nil && ctx.Err() == nil && errors.Is(err, errStale) {
+		err = s.convert(ctx, false)
+	}
+	return err
+}
+
+var errStale = errors.New("the interrupted conversion cannot be used")
+
+func (s *Setup) convert(ctx context.Context, resume bool) error {
 	if s.In.GT4Ready() {
 		return nil
 	}
@@ -377,22 +446,28 @@ func (s *Setup) gt4(ctx context.Context) error {
 		if _, err := CheckDisc(1, disc); err != nil {
 			return err
 		}
-		// What an interrupted try left behind only takes up space.
+		if err := os.MkdirAll(work, 0o755); err != nil {
+			return err
+		}
+		if resume {
+			out = s.carryOn(work)
+		}
+		// What else an interrupted try left behind only takes up space.
 		if l, _ := filepath.Glob(filepath.Join(works, "g*")); len(l) > 0 {
 			for _, p := range l {
-				if !strings.HasSuffix(p, "gt4-tools") {
+				if !strings.HasSuffix(p, "gt4-tools") && (out == "" || strings.TrimSuffix(p, ".preparing") != out) {
 					os.RemoveAll(p)
 				}
 			}
 		}
-		if err := os.MkdirAll(work, 0o755); err != nil {
-			return err
+		if out == "" {
+			resume = false
+			out = filepath.Join(work, "g"+strconv.FormatInt(time.Now().Unix()%1e6, 10))
 		}
-		out = filepath.Join(work, "g"+strconv.FormatInt(time.Now().Unix()%1e6, 10))
 		args = append(args, "-Iso", disc, "-Simulation", s.In.Path("data", "simulation"),
 			"-Output", out)
 	}
-	why := ""
+	why, stale := "", false
 	f := &follow{s: s, at: -1}
 	if out != "" {
 		f.dir = out + ".preparing"
@@ -413,6 +488,9 @@ func (s *Setup) gt4(ctx context.Context) error {
 	}()
 	err := s.run(ctx, prog, func(l string) {
 		f.line(l)
+		if resume && strings.Contains(l, "choose a new directory") {
+			stale = true
+		}
 		if strings.Contains(l, "failed") || strings.Contains(l, "Error") || strings.Contains(l, "error") {
 			why = l
 		}
@@ -420,6 +498,9 @@ func (s *Setup) gt4(ctx context.Context) error {
 	if err != nil {
 		if ctx.Err() != nil {
 			return err
+		}
+		if stale {
+			return errStale
 		}
 		return fmt.Errorf("Gran Turismo 4 could not be prepared (%v). %s", err, why)
 	}

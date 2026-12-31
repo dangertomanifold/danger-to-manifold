@@ -38,7 +38,9 @@ saves, and `logs/install.log` what the installer did.
 
 ## Progress of an installation
 
-Every two seconds `pulse` in `ctl/ctl.go` looks at the processor time and disk traffic of the helper programs and at the bar. After two minutes without any movement the page asks the player to look for a message from Windows, after ten it says that the installation looks stuck. The log gets a line about it every two minutes. The parts of the GT4 conversion and the counting of finished files are in `stages` and `follow` in `core/setup.go`. Wine reports wrong processor times for other programs, so a hang is tested in `ctl/pulse_test.go`.
+An interrupted GT4 conversion is carried on, also one left by an older version (`carryOn` in `core/setup.go`).
+
+Every second `pulse` in `ctl/ctl.go` looks at the processor time and disk traffic of the helper programs, at the new files that Windows reports (`flow.go`) and at the bar. After two minutes without any movement the page asks the player to look for a message from Windows, after ten it says that the installation looks stuck. The log gets a line about it every two minutes. The parts of the GT4 conversion and the counting of finished files are in `stages` and `follow` in `core/setup.go`. Wine reports wrong processor times for other programs, so a hang is tested in `ctl/pulse_test.go`.
 
 ## Test
 
