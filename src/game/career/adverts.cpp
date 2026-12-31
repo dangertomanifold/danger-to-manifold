@@ -135,7 +135,7 @@ std::string Tinker(Dice& d, Advert& a, GarageCar& car, const CarParamTables& t) 
         {"RACING sticker, +5 hp.", "Rare RACING edition (sticker)."},
         {"NitroOBD2 inside, 35% more power.", "Performance chip, it blinks."},
         {"Turbo! (electric)", "Extra turbo from AliExpress, 12 V."},
-        {"Big red brakes.", "BREMBOO brakes, stops on a coin."}};
+        {"Big red brakes.", "BRAMBOO brakes, stops on a coin."}};
     std::string s = d.Roll() < .3 ? Said(words::kWorld, a.number, 0) : Said(words::kStarts, a.number, 0);
     for (size_t i = 0; i < std::min<size_t>(2, a.backyard.size()); i++) {
         const std::string says = d.Pick(kSays[a.backyard[i]]);

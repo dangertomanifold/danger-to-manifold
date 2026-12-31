@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <set>
+#include <span>
 #include <cstring>
 #include <stdexcept>
 
@@ -420,9 +421,10 @@ std::vector<uint8_t> MenuPages::Bytes(uint32_t id) const { return MenuPackEntry(
 static void PlaceOnCityMap(MenuPage& page, const std::vector<MenuPages::District>& districts) {
     std::vector<MenuItem> items = page.items;
     if (const MenuItem* wash = page.CarWashSign()) items.erase(items.begin() + (wash - page.items.data())); // no car wash in the game: a race's dirt is gone after it
-    const auto disc = std::count_if(std::begin(city_map::kPlaces), std::end(city_map::kPlaces), [](const auto& p) { return !p.ours; });
+    const std::span<const city_map::Place> places = districts.empty() ? std::span<const city_map::Place>(city_map::kPlaces) : city_map::kDistrictPlaces;
+    const auto disc = std::count_if(places.begin(), places.end(), [](const auto& p) { return !p.ours; });
     if (city_map::Old(false) || items.size() != size_t(disc) || !page.CarWashSign()) return;
-    for (const auto& p : city_map::kPlaces) {
+    for (const auto& p : places) {
         if (p.ours) {
             if (p.target >= MenuPages::kDistrictPage && p.target < MenuPages::kDealerPage && p.target - MenuPages::kDistrictPage >= districts.size()) return;
             MenuItem sign;
@@ -437,7 +439,7 @@ static void PlaceOnCityMap(MenuPage& page, const std::vector<MenuPages::District
         it->x0 = p.x0, it->y0 = p.y0, it->x1 = p.x1, it->y1 = p.y1;
     }
     page.items = std::move(items);
-    page.cityMap = true;
+    page.cityMap = districts.empty() ? 1 : 2;
 }
 
 // The same for a city and its second district: every dealer, the ways out and the bar's texts, or nothing.

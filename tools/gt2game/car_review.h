@@ -1,10 +1,11 @@
 #pragma once
 // Ours, a working page: every car of the game in one list with its 3D model, and a mark on each: remove, improve or keep. It hides
 // and deletes nothing, the marks only go to saves/car-review.txt. Opened with Select in the garage.
-// A tool for making the game, off in this version: kOn.
+// A tool for making the game: GT2_CAR_CHECK=1.
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -25,7 +26,7 @@
 #include "showroom_page.h"
 
 namespace gt2game::review {
-inline constexpr bool kOn = false;
+inline const bool kOn = [] { const char* v = std::getenv("GT2_CAR_CHECK"); return v && *v == '1'; }();
 
 enum Mark : char { kNone = '-', kRemove = 'R', kImprove = 'I', kKeep = 'K' };
 enum Kind { kGt2, kGt4, kOurs };

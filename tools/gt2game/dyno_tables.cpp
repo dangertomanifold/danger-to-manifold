@@ -305,7 +305,7 @@ void DynoVisit::TellCells() { // which limit is in the way, and whether the engi
 void DynoVisit::ToggleLive() {
     if (OpenTable() < 0) return;
     live_ = !live_;
-    message_ = live_ ? "Live: the rollers hold the engine at this cell. Change it and watch." : "";
+    message_ = live_ ? "Live: the dyno brake holds the revs here. Change the cell and watch." : "";
     if (!live_) return;
     liveMap_ = map_;
     if (liveMap_.tables && !liveMap_.tables->ready) live_ = false;
@@ -689,7 +689,7 @@ void DynoVisit::DrawTable(Canvas& c, const DynoFrame& frame) const {
         for (int j = 0; j < 7 && tip.way; j++) { const int half = tip.way > 0 ? j : 6 - j; c.Box(ax + 4 - half * 2 / 3, ay + j, half * 4 / 3 + 1, 1, troubled(r * kColumns + k) ? kBack : tip.way > 0 ? kGood : tip.state == kTrouble ? kBad : kWarn); }
     }
     c.Frame(left + c0 * cw - 3, top + r0 * kPitch - 3, (c1 - c0 + 1) * cw + 4, (r1 - r0 + 1) * kPitch + 4, kMain, 3);
-    if (const Held held = Holding(); held.on) { // where the engine is, a ring around the cell the rollers hold
+    if (const Held held = Holding(); held.on) { // where the engine is, a ring around the cell the dyno brake holds
         const double x = X(HeldZone()), y = R == 1 || ByPedal(t) ? top + cellRow_ * kPitch + kPitch / 2. : Y(held.load);
         c.Arc(x, y, 17, 20, -181, 181, kText);
     }

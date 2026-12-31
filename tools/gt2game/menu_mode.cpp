@@ -9,6 +9,7 @@
 #include "game/career/achievements.h"
 #include "driver_choice.h"
 #include "empty_garage.h"
+#include "retired_cars_page.h"
 #include "parts_page.h"
 #include "grip_test.h"
 #include "gt4_track_menu.h"
@@ -751,7 +752,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
         if(viewport && car.shown)gt2view::AppendCockpitBadge(frame.prims,carView->HasNativeInterior(),viewport->x0+(ownPage?160:8),viewport->y0+(ownPage?4:44));
         std::vector<gt2view::DrawItem> items;
         view.Build(frame, renderer.AspectRatio(), items, options.squarePixels, layer3d);
-        if (frame.cityMap == 1 && options.compare.empty() && window.NativeMenuEnabled()) gt2game::AppendMenuHint(renderer, items);
+        if ((frame.cityMap == 1 || frame.cityMap == 2) && options.compare.empty() && window.NativeMenuEnabled()) gt2game::AppendMenuHint(renderer, items);
         std::string shotPath, comparePath;
         for (size_t k = 0; k < options.shots.size(); k++)
             if (options.shots[k].first == field) {
@@ -791,6 +792,12 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
 int RunMenuSession(GameWindow& window, const DiscImage& disc, const GtfsVolume& vol, career::CareerSave& save, const MenuModeOptions& options, const MenuRaceHook& race) {
     MenuModeOptions next = options;
     for (;;) {
+        TakeBackRetiredCars(window, save.state, options.saveOut.empty() ? options.careerPath : options.saveOut, [&](uint32_t id) {
+            static const CarInfoDirectory names = CarInfoDirectory::Load(vol);
+            const auto* info = names.FindBase(id);
+            return info ? info->name : UnpackCarId(id);
+        });
+        if (window.Closed()) return 0;
         bool again = false;
         const int rc = RunMenus(window, disc, vol, save, next, race, again);
         if (!again || window.Closed()) return rc;

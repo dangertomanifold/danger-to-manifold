@@ -88,7 +88,7 @@ int main(int argc, char** argv) {
             const MenuPage map = pages.Page(0);
             Check(map.cityMap && !map.CarWashSign(), "the map is not our picture");
             const auto leads = [&](uint16_t type, uint32_t target) { return std::count_if(map.items.begin(), map.items.end(), [&](const auto& i) { return i.Type() == type && i.Target() == target; }) == 1; };
-            Check(map.items.size() == 20 && leads(0, MenuPages::kServicePage) && !leads(0xAD, 0x32A) && leads(0, MenuPages::kDynoPage) && leads(0xAE, MenuPages::kWheelShopPage) && leads(0xAE, MenuPages::kRimsPage) && leads(0, MenuPages::kSavePage) && leads(0, MenuPages::kLoadPage), "the dyno and the shops, no wash");
+            Check(map.items.size() == 20 + pages.Districts().size() && leads(0, MenuPages::kServicePage) && !leads(0xAD, 0x32A) && leads(0, MenuPages::kDynoPage) && leads(0xAE, MenuPages::kWheelShopPage) && leads(0xAE, MenuPages::kRimsPage) && leads(0, MenuPages::kSavePage) && leads(0, MenuPages::kLoadPage), "the dyno and the shops, no wash");
             for (const auto& d : pages.Districts()) Check(leads(0, d.city) && leads(0, MenuPages::kDistrictPage + uint32_t(&d - pages.Districts().data())), "a city or its second district is not on the map");
             std::vector<const MenuItem*> signs_;
             for (const auto& it : map.items) if (MenuItemSelectable(it) || it.Type() == 0xAE) signs_.push_back(&it);

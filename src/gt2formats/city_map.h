@@ -31,7 +31,33 @@ inline constexpr Place kPlaces[] = {
     {0, 0x1FFD8, true, 324, 336, 353, 378}, // load
     {0, 0x1FFD5, true, 381, 336, 410, 378}, // menu
 };
-// The pictures by number: 1 this map, from 3 on the cities (town_map.h).
+inline constexpr Place kDistrictPlaces[] = { // with the second districts
+    {0, 0x869, false, 172, 30, 205, 77}, // north
+    {0, 0xD39, false, 18, 151, 50, 198}, // west
+    {0, 0x407, false, 428, 41, 461, 89}, // east
+    {0, 0xB39, false, 326, 257, 359, 305}, // south
+    {0, 0x398, false, 239, 139, 283, 203}, // home
+    {0, 0x3A1, false, 162, 329, 195, 377}, // test
+    {0xAE, 0x3B9, false, 361, 34, 394, 81}, // body
+    {0xB0, 0x39F, false, 346, 145, 378, 193}, // license
+    {0xAF, 0x33F, false, 136, 137, 174, 193}, // race
+    {0x0B, 0, false, 446, 361, 497, 395}, // exit
+    {0, 0x1FFFF, false, 433, 156, 466, 203}, // garage
+    {0, 0x1FFFE, false, 234, 265, 267, 313}, // tuning
+    {0, 0x1FFFD, false, 126, 253, 159, 300}, // circuits
+    {0, 0x1FFFC, false, 33, 261, 65, 308}, // used
+    {0, 0x1FFE8, true, 82, 329, 114, 377}, // workshop
+    {0, 0x1FFDB, true, 27, 34, 60, 81}, // dyno
+    {0xAE, 0x1FFDA, true, 283, 47, 316, 94}, // wheel
+    {0, 0x1FFD9, true, 278, 336, 307, 378}, // save
+    {0, 0x1FFD8, true, 324, 336, 353, 378}, // load
+    {0, 0x1FFD5, true, 381, 336, 410, 378}, // menu
+    {0, 0x1E000, true, 462, 53, 487, 89}, // east2
+    {0, 0x1E001, true, 206, 41, 231, 77}, // north2
+    {0, 0x1E002, true, 361, 269, 385, 305}, // south2
+    {0, 0x1E003, true, 52, 162, 77, 198}, // west2
+};
+// The pictures by number: 1 this map, 2 the same with the second districts, from 3 on the cities (town_map.h).
 struct Image { int width = 0, height = 0; std::vector<uint32_t> rgba; };
 const Image& Picture(int number); // from licence_page::kFirstPicture on a page of the licence centre, without marks;
                                   // decoded once; of the cities the last one is kept, until the next call for another

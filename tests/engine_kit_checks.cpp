@@ -92,7 +92,7 @@ static void CheckRecordedEngines() {
     Check(names.size() == size_t(kEngineKits) && !names.contains(""), "the files' names");
     if (!std::getenv("GT2_ENGINE_SOUNDS")) { std::puts("no GT2_ENGINE_SOUNDS: the files themselves not checked"); return; }
     for (const auto& name : names) {
-        std::ifstream in(RecordedEngineFolder() / (name + ".ack"), std::ios::binary); Check(bool(in), name + ".ack is missing");
+        std::ifstream in(RecordedEngineFolder() / (name + ".ack"), std::ios::binary); if (!in) { std::printf("%s is computed\n", name.c_str()); continue; }
         const auto kit = std::make_shared<const RecordedEngine>(ParseRecordedEngine(std::vector<uint8_t>{std::istreambuf_iterator<char>(in), {}}));
         for (bool cockpit : {false, true}) {
             RecordedEngines e; e.Add(0, kit); float peak = 0;

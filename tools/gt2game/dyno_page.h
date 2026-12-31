@@ -68,7 +68,7 @@ public:
     void AutoAfr();            // the wideband does the mixture, all of its table; the tuner does not work on tables
     void CellsToBase();
     void ToggleSurface() { surface_ = !surface_; }
-    void ToggleLive();         // the rollers hold the engine at the cell
+    void ToggleLive();         // the dyno brake holds the engine at the cell
     void ToggleDrive();        // the maps show the last drive instead of the last pull
     bool HasDrive() const { return bool(drivenLog_); }
     struct Held { bool on = false, reached = true; double rpm = 0, load = 0, throttle = 0, torqueNm = 0, power = 0; gt2::dyno::Reading now; };

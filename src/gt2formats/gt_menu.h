@@ -119,7 +119,7 @@ struct MenuPage {
     bool gt4Sign = false;                       // ours: ... and the showroom of the GT4 cars (packs without districts)
     bool moreSign = false;                      // ours: the city has a second district
     int tuneSign = 0;                           // ours: a parts page of the Tuning Shop, 1 its departments, 2 one of them
-    bool cityMap = false;                       // ours: the map is our own picture, its items stand on it (city_map.h)
+    int cityMap = 0;                            // ours: the map is our own picture, its items stand on it (city_map.h)
     int townMap = 0;                            // ours: the same for a city, the number of its picture (town_map.h)
     int tunePicture = 0;                        // ours: the same for a page of the Tuning Shop (tuning_pages.h)
     int licencePage = 0;                        // ours: a page of the licence centre, the number of its picture (licence_pages.h)

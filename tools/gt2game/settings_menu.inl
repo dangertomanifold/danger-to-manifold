@@ -239,7 +239,7 @@ struct Menu {
             Option& o = Add("Cars on the grid", "You and your rivals, in Arcade and in GT Mode road races.");
             for (int n : from(gt2::shell::kOpponentChoices, raceOpponents, 5, o)) o.labels.push_back(std::to_string(n + 1));
         }
-        Pick("Rivals' cars", "Which cars you meet in Arcade races.", {"Mixed", "GT2 only", "GT4 only"}, raceOpponentSource, 0, When::kRace);
+        Pick("Rivals' cars", "Which cars you race against, in GT Mode and in Arcade. Mixed adds cars from GT4.", {"Mixed", "GT2 only", "GT4 only"}, raceOpponentSource, 0, When::kRace);
         Switch("Smarter rivals", "They drive differently from each other and make mistakes. Off is the original.", cpuVariation, true, When::kRace);
         Switch("Rivals wait for you", "Slower rivals are helped, faster ones held back, so the race stays close.", aiCatchUp, false, When::kRace);
         Head("The race");

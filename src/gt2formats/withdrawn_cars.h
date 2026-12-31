@@ -1,5 +1,5 @@
 #pragma once
-// The cars of the disc and of GT4 we took out of the game on 30.12.2026 (his marks in saves/car-review.txt), and what stands in for them.
+// The cars of the disc and of GT4 we took out of the game on 30.12.2026, and what stands in for them.
 // Nothing is deleted: the rows stay in the tables for the saves, a car in the garage goes on working. Included by car_info.cpp only.
 #include <utility>
 namespace gt2::withdrawn {

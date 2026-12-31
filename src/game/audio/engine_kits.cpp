@@ -1,4 +1,5 @@
 #include "game/audio/engine_kits.h"
+#include "game/audio/sound_files.h"
 
 #include <initializer_list>
 #include <set>
@@ -100,7 +101,13 @@ const char* EngineKitName(EngineKit kit) {
     return kit == EngineKit::kNone ? "" : kNames[size_t(kit)];
 }
 
-// This version has no recordings: the engines are computed (computed_engines.h) or the disc's own. A build with recordings returns them here.
-EngineKitData EngineKitDataOf(EngineKit) { return {}; }
+// The program has no recordings: the engines are computed (computed_engines.h), the disc's own or in files beside it. A turbo is heard
+// beside its engine and never over it: each whine about 10 dB below.
+EngineKitData EngineKitDataOf(EngineKit kit) {
+    static constexpr unsigned kPercent[] = {140, 110, 100, 100, 75, 100, 120, 100, 100, 100, 100, 100, 110, 100, 160, 100, 100, 110};
+    static_assert(std::size(kPercent) >= size_t(kEngineKits));
+    if (kit == EngineKit::kNone) return {};
+    return {{}, {}, SoundFile(std::string(EngineKitName(kit)) + "-whine.adpcm"), kPercent[size_t(kit)]};
+}
 
 } // namespace gt2::audio

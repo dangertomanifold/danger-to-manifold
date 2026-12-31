@@ -197,6 +197,9 @@ private:
     struct BankLayers { uint8_t engine = 0, exhaust = 0; };
     std::vector<BankLayers> silenced_; // the layers of the cars' banks while the computed engines play
     void SetComputed(bool on);
+    std::vector<uint8_t> computedOnly_; // by car: it has an engine of its own and the recordings are here, but not that one
+    bool Computed(size_t car) const { return engineMode_ == kComputedEngines || (car < computedOnly_.size() && computedOnly_[car]); }
+    void LoadAlternatives(const GtfsVolume& vol, std::span<const CarSoundSetup> cars, std::span<const std::string> ids); // the GT4 banks
     std::array<int, 3> spoolWhine_{};                       // by TurboFit::Spool, as kitWhine_
     std::array<int, kEngineKits> kitWhine_{};                // index in effects_.samples; -1 = none
     std::vector<CarSound> cars_;
