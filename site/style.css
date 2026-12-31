@@ -1,5 +1,7 @@
 @font-face { font-family: "League Gothic"; src: url(fonts/league-gothic.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "League Gothic"; src: url(fonts/league-gothic-pl.woff2) format("woff2"); font-display: swap; unicode-range: U+104-107, U+118-119, U+141-144, U+15A-15B, U+179-17C; }
+@font-face { font-family: Archivo; src: url(fonts/archivo-pl.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+104-107, U+118-119, U+141-144, U+15A-15B, U+179-17C; }
 :root {
   --night: #090a10; --slate: #151925; --graphite: #8d96a6; --steel: #c9d0dc; --white: #f3f5f9; --blue: #4e9cff; --red: #d81f26;
   --edge: clamp(20px, 5vw, 88px); --gap: clamp(80px, 11vw, 160px);
@@ -19,6 +21,10 @@ h2 { font-size: clamp(2.75rem, 5.6vw, 5rem); text-wrap: balance; }
 .hero-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #090a10e0 0%, #090a1088 38%, #090a1000 62%), linear-gradient(0deg, var(--night) 0%, #090a1000 22%); }
 .hot { animation: heat 5s .6s ease-in both; }
 @keyframes heat { from { opacity: 0; } to { opacity: 1; } }
+.lang { position: absolute; z-index: 1; top: 24px; right: var(--edge); display: flex; background: #090a10cc; border-radius: 10px; }
+.lang button { font: 600 1rem/1 Archivo, system-ui, sans-serif; color: var(--steel); background: none; border: 0; border-radius: 10px; padding: 14px 16px; cursor: pointer; }
+.lang button:hover { color: var(--white); }
+.lang [aria-pressed="true"] { background: #2c3344; color: var(--white); }
 .hero-text { position: relative; max-width: 640px; }
 .hero h1 img { width: min(640px, 100%); }
 .line { margin-top: 32px; font-size: 1.375rem; line-height: 1.4; color: var(--white); max-width: 30em; }
@@ -58,7 +64,9 @@ figcaption { margin-top: 12px; font-size: 1rem; color: var(--graphite); }
 
 .news { display: grid; grid-template-columns: 2fr 3fr; gap: 24px 64px; }
 .news h3 { font-size: 1.875rem; }
-.news pre { font: inherit; white-space: pre-wrap; margin: 10px 0 32px; }
+.news ul { padding-left: 1.2em; margin: 14px 0 32px; }
+.news li + li { margin-top: 8px; }
+.news p + h3 { margin-top: 28px; }
 
 footer { margin-top: var(--gap); padding: 56px var(--edge) 64px; border-top: 1px solid #1f2533; display: grid; grid-template-columns: 2fr 3fr; gap: 32px 64px; align-items: start; }
 .small { font-size: .9375rem; color: #a3abb9; max-width: 44em; }
@@ -67,7 +75,7 @@ footer { margin-top: var(--gap); padding: 56px var(--edge) 64px; border-top: 1px
 @media (max-width: 900px) {
   .dash, .discs, .news, footer { grid-template-columns: 1fr; }
   .does dl, .install ol { grid-template-columns: 1fr 1fr; }
-  .hero { align-items: flex-start; padding-top: 40px; }
+  .hero { align-items: flex-start; padding-top: 92px; }
   .hero-art img { object-position: 76% 50%; }
   .hero-art { top: auto; bottom: 0; height: 54%; }
   .hero-art::after { background: linear-gradient(180deg, var(--night) 0%, #090a1099 30%, #090a1000 60%, var(--night) 100%); }

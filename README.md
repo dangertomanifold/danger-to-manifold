@@ -9,8 +9,8 @@ the cars enthusiasts care about. It is built on
 [gt-2-pc](https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc), a native C++
 port released under the MIT License.
 
-> **Status: in preparation.** The source code is here, but there is no release
-> to download yet. This page will be updated when the first one is ready.
+**[Download for Windows](https://github.com/dangertomanifold/danger-to-manifold/releases/latest)** and follow the
+[installation guide](docs/INSTALL.md). It is a hobby project and still work in progress, so expect bugs.
 
 ## You need your own discs
 
@@ -37,8 +37,7 @@ exactly what that release contains.
 
 ## Platform
 
-Windows is the target platform. A [draft installation guide](docs/INSTALL.md)
-describes the expected steps until the first release is ready.
+64-bit Windows with a graphics card that supports Vulkan. The [installation guide](docs/INSTALL.md) has the steps.
 
 ## Building from source
 
