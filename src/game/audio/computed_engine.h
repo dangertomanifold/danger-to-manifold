@@ -21,7 +21,7 @@ struct Valve { // how the boost leaves when the throttle shuts
     double seconds = 0.13;
     float high = 3900, low = 1300;                             // Hz, from full pressure to none
     float sharp = 0.55f, air = 0.35f, sing = 0, thud = 0;      // the smaller `sharp`, the narrower its note
-    float gulps = 0, after = 0, bounce = 0, wild = 0, dull = 0; // gulps a second: stu-tu-tu; after = the part let out before them; bounce = each comes back once; wild = how unlike each other they are; dull = Hz, what the pipework lets out
+    float gulps = 0, after = 0, bounce = 0, wild = 0, dull = 0, owl = 0; // gulps a second: stu-tu-tu; after = the part let out before them; bounce = each comes back once; wild = how unlike each other they are; dull = Hz, what the pipework lets out; owl = a diesel's, which has no valve: the air rustles back through the wheel and flutters `gulps` times a second while its whistle sinks
 };
 struct Description {
     int cylinders = 6;
@@ -33,12 +33,13 @@ struct Description {
     double exhaustOpens = 130, exhaustCloses = 372, intakeOpens = 348, intakeCloses = 588; // degrees after the firing point
     Pipe front[2], rear[2], middle, tail;                      // collector -> catalyst -> the two banks' meeting -> silencer -> tail
     double catalyst = 0.82;                                    // what passes a catalyst
-    double chamberArea = 230, chamberA = 0.30, chamberB = 0.21, wool = 0.4, silencerHz = 1100, toneHz = 400; // silencer: two chambers, how much they absorb
+    double chamberArea = 230, chamberA = 0.30, chamberB = 0.21, wool = 0.4, silencerHz = 1100, toneHz = 400, edge = 0.10; // silencer: two chambers, how much they absorb; edge = what is left above toneHz
     double resonatorHz = 0, resonator = 0.5;                   // a side chamber tuned to the pipes' own howl (0 = none), and what it leaves of it
     double intakeRunner = 0.38, plenum = 0.42, snorkel = 0.55; // metres
     double exhaustLevel = 1, intakeLevel = 1, blockLevel = 1, noise = 1, steepen = 1;
     double rough = 0.05;                                       // how much two firings of a cylinder differ
     double uneven = 0.06;                                      // how much its cylinders differ from each other, always the same way
+    double coasting = 0.35;                                    // how much quieter it is off the throttle than its pipes say
     double loudness = 1;                                       // against the other cars
     bool diesel = false;
     double overrun = 0;                                        // carburettors go on giving fuel off the throttle: how much of it still burns, now in this cylinder, now in that
@@ -145,6 +146,7 @@ Description SubaruBoxer();
 Description FourInLine();
 Description RallyFour();
 Description NissanSr20();
+Description ToyotaJz(), NissanRb(), Toyota4a(), HondaB16(), Mercedes16v(), Mazda13b();
 Description CrossplaneV8();
 Description BmwM54SmallTurbo();
 Description BmwM54BigTurbo();
@@ -154,6 +156,7 @@ Valve Breath();
 Valve Long();
 Valve Singing();
 Valve Flutter();
+Valve Owl(int size); // of a diesel's turbo, 0..2
 Valve SingingFlutter(), Surge(), BreathThenSurge(), RallySurge();
 
 // What the game knows about a car's engine.
@@ -164,6 +167,7 @@ struct Car {
     bool diesel = false, racing = false;
     int exhaustStage = 0;        // 0..3 of the bought silencers
     bool sr20 = false;           // Nissan's SR20
+    enum Own { kNone, kJz, kRb, k4a, kB16, kEvo2, k13b } own = kNone; // famous engines with a voice of their own
     bool ownM54 = false;         // BMW's M54: its own manifolds
     int carburettors = 0;        // how readily it pops (exhaust_pops.h, CarburettorPops::strength), 0 = none
     bool twoValve = false;       // an old engine with two valves a cylinder: it rumbles

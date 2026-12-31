@@ -561,7 +561,7 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
         if (!quiet) quiet = body;
         quiet->blowOffState = -1;
     }
-    if (computed && player && (body.exhaustFlame || (body.blowOffState > 0 && !diesel_[car]))) { // its own turbo; a diesel's surge stays the recorded one
+    if (computed && player && (body.exhaustFlame || (body.blowOffState > 0 && !diesel_[car]))) { // its own turbo
         if (!quiet) quiet = body;
         quiet->exhaustFlame = 0;
         if (!diesel_[car]) quiet->blowOffState = int16_t(original && body.blowOffState > 0 && boost > 0.3 ? std::lround(kOriginalValve * std::min(boost, 1.0)) : -1);
@@ -584,7 +584,7 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
     // let out before the clutch is in again, so the valve opens at once and stays open long enough to be heard.
     const bool shut = (release || (computed && player)) && body.clutchState == 3 && body.effectiveThrottle < 0x200;
     // Antilag holds the boost of the simulation up; the valve opens all the same.
-    const bool lifted = player && pedal_[car].Lifted(body.throttle) && !diesel_[car];
+    const bool lifted = player && pedal_[car].Lifted(body.throttle) && (computed || !diesel_[car]);
     if (turboFit_[car].fake && player && !in.attract) { // its switch is on the pedal
         const bool up = body.throttle < 0x400;
         if (up && speakerArmed_[car]) PlayFakeValve(car);
@@ -617,7 +617,10 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
     if (const auto& grind = grindSamples_[body.mass >= kBigGearsKg * 4]; std::exchange(ground_, grinding_) != grinding_ && grinding_ && grind && !in.attract)
         PlaySample(context_, *grind, ((sound.pan + 0x1000) >> 1) * 0x7F >> 12, (kGrindVolume * int32_t(sound.masterVolume)) >> 14, int32_t(sound.index) * 6 + 5);
     turboTurn_[car].Step();
-    if (ownTurbo && body.blowOffState > 0 && (!computed || diesel_[car])) PlayTurbo(car, boost);
+    if (ownTurbo && body.blowOffState > 0) {
+        if (!computed) PlayTurbo(car, boost);
+        else if (diesel_[car] && turboTurn_[car].Free() && TurboShotOf(turboFit_[car], boost).volume > 0) turboTurn_[car].Start(TurboSteps(turboFit_[car].sound)); // computed: only its pops wait for it
+    }
     const bool diesel = diesel_[car];
     const Pop pop = lastPops_[car] = pops_[car].Step({uint8_t(body.ecuFlags | (body.launchArmed && body.launchRpm100 ? sim::kEcuHardCut : 0)) /* held for the start, every cut bangs */, body.engineRpm, body.throttle, body.revLimiterActive != 0, body.shiftTimer != 0, diesel, diesel && turboTurn_[car].Heard(), carburettorPops_[car], body.flatShift != 0, int(car) == overrunCar_ ? overrun_ : -1});
     if (pop.sample < 0 || (pop.fuel ? size_t(pop.sample) >= fuelShots_[car].size() : !loadedPops_[diesel])) return;
@@ -669,7 +672,7 @@ void RaceAudio::StepBench(int rpm, double load, double spool, bool cutting, uint
     benchBoost_ = spool / std::max(load, .01);
     Sound(0, in, body);
     benchBoost_.reset();
-    if (benchLoad_ >= .9 && load < .9 && (!Computed(0) || diesel_[0])) PlayTurbo(0, spool / std::max(load, .01)); // the end of a pull
+    if (benchLoad_ >= .9 && load < .9 && !Computed(0)) PlayTurbo(0, spool / std::max(load, .01)); // the end of a pull
     benchLoad_ = load;
 }
 
