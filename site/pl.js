@@ -34,7 +34,7 @@ const PL = {
   "i2": "Pokaż płyty",
   "i2b": "Wskaż obrazy obu gier. Instalator sprawdzi, czy to właściwe wersje.",
   "i3": "Wybierz folder i poczekaj",
-  "i3b": "Twój PC przerabia auta i tory. Obrazy płyt są tylko czytane, nic się w nich nie zmienia.",
+  "i3b": "Twój PC przerabia auta i tory, co może potrwać dwie godziny albo dłużej. Obrazy płyt są tylko czytane, nic się w nich nie zmienia.",
   "i4": "Graj",
   "i4b": "Launcher uruchamia grę, robi kopie zapisów i daje znać, gdy jest aktualizacja.",
   "news": "Co nowego",
