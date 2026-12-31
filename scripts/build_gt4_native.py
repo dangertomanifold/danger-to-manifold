@@ -3,9 +3,10 @@
 Generated assets and source extracts stay under work. The baseline pack and
 the GT4 parser checkout are read-only inputs.
 """
-import argparse, concurrent.futures, gzip, hashlib, json, os, re, struct, subprocess
+import argparse, gzip, hashlib, json, os, re, struct
 from pathlib import Path
 from PIL import Image
+from gt4_jobs import run_jobs, run_tool
 import numpy as np
 from gt4_native_instances import resolve_draws
 from gt4_native_cabins import merge_cabin,split_exterior_glazing
@@ -105,7 +106,7 @@ def build(job,a):
     try:version=json.loads(cached.read_text()).get('version')
     except (OSError,ValueError):version=0
     if version!=8 or previous_inputs!=inputs:
-        r=subprocess.run([str(a.tool),str(raw),str(native),str(external)],capture_output=True,text=True,env=env)
+        r=run_tool([str(a.tool),str(raw),str(native),str(external)],text=True,env=env)
         if r.returncode:raise RuntimeError(parent+': '+r.stderr)
         write(stamp,inputs)
 
@@ -123,7 +124,7 @@ def build(job,a):
         try:menu_version=json.loads(menu_cache.read_text()).get('version')
         except (OSError,ValueError):menu_version=0
         if menu_version!=8:
-            r=subprocess.run([str(a.tool),str(menu),str(menu_native)],capture_output=True,text=True,env=env)
+            r=run_tool([str(a.tool),str(menu),str(menu_native)],text=True,env=env)
             if r.returncode:raise RuntimeError(parent+': '+r.stderr)
         menu_meta=json.loads(menu_cache.read_text())
         menu_triangles=sum(len(d['vertices'])//3 for state in menu_meta['states'] for d in state)
@@ -135,7 +136,7 @@ def build(job,a):
         if hashlib.sha256(donor_raw.read_bytes()).hexdigest()!=donor['sourceSha256']:raise ValueError('Cabin donor source changed')
         donor_native=a.output/'decode'/(parent+'-cabin');donor_native.mkdir(parents=True,exist_ok=True)
         # Only the cabin's materials and textures are merged; its paints are unused.
-        r=subprocess.run([str(a.tool),str(donor_raw),str(donor_native)],capture_output=True,text=True,
+        r=run_tool([str(a.tool),str(donor_raw),str(donor_native)],text=True,
             env=dict(os.environ,GT4_MAX_PAINTS='1'))
         if r.returncode:raise RuntimeError(parent+': '+r.stderr)
         donor_meta=json.loads((donor_native/'draws.json').read_text())
@@ -297,11 +298,10 @@ def main():
         parent=Path(e['mesh']).parent.as_posix();jobs.setdefault(parent,[parent,e,[],dumps[parent]])[2].append(id)
     for job in jobs.values():job.append(model_paint_limit(job[2],manifest,paint_counts))
     report=[];index={'format':'gt4-native-overlay','version':1,'cars':{}}
-    with concurrent.futures.ThreadPoolExecutor(a.workers) as pool:
-        for r in pool.map(lambda j:build(j,a),jobs.values()):
-            report.append(r)
-            for id in r['ids']:index['cars'][id]=r['parent']+'/body.gltf.gz'
-            if len(report)%20==0:print(f'Native cars {len(report)}/{len(jobs)}',flush=True)
+    for r in run_jobs(build,jobs.values(),a):
+        report.append(r)
+        for id in r['ids']:index['cars'][id]=r['parent']+'/body.gltf.gz'
+        if len(report)%20==0:print(f'Native cars {len(report)}/{len(jobs)}',flush=True)
     write(a.output/'native-v16'/'manifest.json',index);write(a.output/'report.json',report)
     cabins={'format':'gt4-native-interiors','version':1,'cars':{}}
     for row in report:

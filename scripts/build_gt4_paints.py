@@ -4,29 +4,49 @@ Uses the native gt4tool Tex1 decoder. Alpha masks, meshes and UVs stay
 byte-identical. Only RGB texels actually changed by a validated paint patch are
 replaced. Original data and every decoder output remain under work.
 """
-import argparse, concurrent.futures, hashlib, json, re, shutil, struct, subprocess
+import argparse, hashlib, json, re, struct, subprocess, threading
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from gt4_jobs import row_path, run_jobs
 
 # CarInfoRecord::PaintCount is five bits: colours above this are never selected.
 MAX_PAINTS = 32
 
 def u32(data, at): return struct.unpack_from('<I', data, at)[0]
 def sha(data): return hashlib.sha256(data).hexdigest()
-def patch(data, at, color, body, size):
-    if data[at:at+4] != b'Pat0': raise ValueError('Invalid Pat0')
-    colors, entries = struct.unpack_from('<HH', data, at+16)
-    if not 0 <= color < colors: raise ValueError('Invalid paint index')
-    result = bytearray(data)
-    for i in range(entries):
-        p = u32(data, at+32+4*(color*entries+i))
-        if not p: continue
-        dest, length = struct.unpack_from('<II', data, at+p)
-        if at+p+8+length > len(data): raise ValueError('Truncated Pat0 entry')
-        if dest+length > size: return None  # A mod may pair a replacement body with the stock paint table.
-        result[body+dest:body+dest+length] = data[at+p+8:at+p+8+length]
-    return result
+def decode_paints(a, parent, raw, data, body, size, pat, colors, sets, images):
+    """Yield {image: RGBA} for the unpainted body and then every paint, None for a paint that does not fit.
+
+    One start of the tool decodes all of them and sends them through a pipe."""
+    temp = None
+    source = raw
+    if len(data) != raw.stat().st_size:  # the paints come from a separate .pat file
+        temp = a.output/'_decode'/(row_path(a.output,parent).stem+'.car'); temp.parent.mkdir(parents=True,exist_ok=True)
+        temp.write_bytes(data); source = temp
+    if not images:
+        yield from ({} for _ in range(-1,colors)); return
+    wanted = ','.join(f'{setid}.{index}@{sets[setid]}' for setid,index,_ in images.values())
+    process = subprocess.Popen([str(a.tool),'paints',str(source.resolve()),'--body',str(body),'--size',str(size),
+        '--pat',str(pat),'--colors',str(colors),'--images',wanted],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    watch = threading.Timer(600,process.kill); watch.start()
+    def take(count):
+        block = process.stdout.read(count)
+        if len(block) != count: raise ValueError(f'Paint decoder stopped at {parent}: '+process.stderr.read().decode('utf-8','replace'))
+        return block
+    try:
+        for _ in range(-1,colors):
+            if not take(1)[0]:
+                yield None; continue
+            result = {}
+            for key in images:
+                w,h = struct.unpack('<II',take(8))
+                result[key] = np.frombuffer(take(w*h*4),dtype=np.uint8).reshape(h,w,4)
+            yield result
+        if take(4) != b'DONE' or process.wait(): raise ValueError('Paint decoder failed: '+parent)
+    finally:
+        watch.cancel(); process.kill(); process.stdout.close(); process.stderr.close(); process.wait()
+        if temp: temp.unlink(missing_ok=True)
 
 def build(job, a):
     parent, entry, ids, dump = job
@@ -53,24 +73,16 @@ def build(job, a):
             if not match: raise ValueError('Unrecognized image: '+key)
             images[key] = (int(match[1]),int(match[2]),np.array(Image.open(mesh.parent/key).convert('RGBA')))
     dest = a.output/parent; dest.mkdir(parents=True,exist_ok=True)
-    temp = a.output/'_decode'/parent; temp.mkdir(parents=True,exist_ok=True)
     baseline = {}
+    decoder = decode_paints(a, parent, raw, data, body, size, pat, min(colors,MAX_PAINTS), sets, images)
     for c in range(-1, min(colors, MAX_PAINTS)):
-        patched = data if c < 0 else patch(data,pat,c,body,size)
-        if patched is None:
+        decoded = next(decoder)
+        if decoded is None:
             print(f'Warning: {parent} paint {c} outside model bounds, using base paint',flush=True)
             continue
-        file = temp/'model'; file.write_bytes(patched)
-        for setid in sorted({v[0] for v in images.values()}):
-            target = temp/str(setid)
-            r = subprocess.run([str(a.tool),'tex',str(file.resolve()),str(target.resolve()),'--offset',str(sets[setid])],
-                stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=30)
-            if r.returncode: raise ValueError(r.stdout)
-        decoded = {}
-        for key,(setid,index,original) in images.items():
-            z = np.array(Image.open(temp/str(setid)/f'model_{index}.png').convert('RGBA'))
+        for key,(_,_,original) in images.items():
             # The importer keeps the used top-left CLAMP rectangle.
-            z = z[:original.shape[0],:original.shape[1]]
+            z = decoded[key][:original.shape[0],:original.shape[1]]
             if z.shape != original.shape: raise ValueError('Image dimensions changed')
             decoded[key] = z
         if c < 0:
@@ -101,7 +113,7 @@ def build(job, a):
     palettes[0]['chip'] = int(rgb[0])|int(rgb[1])<<8|int(rgb[2])<<16
     result = {'format':'gt4-paints','version':1,'colors':palettes}
     (dest/'colors.json').write_text(json.dumps(result,separators=(',',':'))+'\n')
-    shutil.rmtree(temp)  # temp is the verified output/_decode/parent directory
+    for _ in decoder: pass  # checks that the decoder finished properly
     return {'parent':parent,'ids':ids,'colors':len(palettes),'patchColors':colors,'rawSha256':sha(raw.read_bytes()),
         'source':str(raw),'textureTexels':sum(x[2].shape[0]*x[2].shape[1] for x in images.values())}
 
@@ -110,19 +122,18 @@ def main():
     for field in ['pack','output','vol','tool']:p.add_argument('--'+field,type=Path,required=True)
     p.add_argument('--cars',nargs='+');p.add_argument('--workers',type=int,default=4);a=p.parse_args()
     a.output = a.output.resolve();a.tool=a.tool.resolve();a.pack=a.pack.resolve();a.vol=a.vol.resolve()
-    if not a.output.is_relative_to(Path('work').resolve()) or a.output.exists():p.error('Choose a fresh output under work')
+    if not a.output.is_relative_to(Path('work').resolve()):p.error('Output must be under work')
     manifest=json.loads((a.pack/'manifest.json').read_text());provenance=json.loads((a.pack/'provenance.json').read_text())
     dumps={Path(j['mesh']).parent.as_posix():Path(j['dump']) for j in provenance['models']}
     jobs={}
     for id,e in manifest['cars'].items():
         if a.cars and id not in a.cars:continue
         parent=Path(e['mesh']).parent.as_posix();jobs.setdefault(parent,[parent,e,[],dumps.get(parent)])[2].append(id)
-    a.output.mkdir(parents=True);report=[];index={'format':'gt4-paint-overlay','version':1,'cars':{}}
-    with concurrent.futures.ThreadPoolExecutor(a.workers) as pool:
-        for r in pool.map(lambda j:build(j,a),jobs.values()):
-            report.append(r)
-            for id in r['ids']:index['cars'][id]=r['parent']+'/colors.json'
-            if len(report)%20==0:print('Paints',len(report),'/',len(jobs),flush=True)
+    a.output.mkdir(parents=True,exist_ok=True);report=[];index={'format':'gt4-paint-overlay','version':1,'cars':{}}
+    for r in run_jobs(build,jobs.values(),a):
+        report.append(r)
+        for id in r['ids']:index['cars'][id]=r['parent']+'/colors.json'
+        if len(report)%20==0:print('Paints',len(report),'/',len(jobs),flush=True)
     (a.output/'manifest.json').write_text(json.dumps(index,indent=2)+'\n')
     (a.output/'report.json').write_text(json.dumps({'sourceManifestSha256':sha((a.pack/'manifest.json').read_bytes()),'models':report},indent=2)+'\n')
     print('Ready',len(index['cars']),'cars,',len(report),'meshes',flush=True)
