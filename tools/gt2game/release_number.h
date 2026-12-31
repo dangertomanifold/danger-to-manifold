@@ -8,6 +8,13 @@
 
 namespace gt2game {
 
+// A plain version from the launcher, "1.0" or "1.1-beta.1", as it is; empty for anything else.
+inline std::string PlainVersion(std::string_view text) {
+    if (text.empty() || text.size() > 24 || text[0] < '0' || text[0] > '9' || text.find('.') == std::string_view::npos) return {};
+    for (const char c : text) if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || c == '.' || c == '-')) return {};
+    return std::string(text);
+}
+
 // The digits after the last '-' of a file name, with or without a path and an extension; empty when there are none.
 inline std::string ReleaseNumberIn(std::string_view name) {
     if (const size_t slash = name.find_last_of("/\\"); slash != std::string_view::npos) name.remove_prefix(slash + 1);
@@ -21,7 +28,8 @@ inline std::string ReleaseNumberIn(std::string_view name) {
 }
 
 inline std::string ReleaseNumber(const char* fromBat, const char* program) {
-    std::string number = fromBat ? ReleaseNumberIn(fromBat) : std::string();
+    std::string number = fromBat ? PlainVersion(fromBat) : std::string();
+    if (number.empty() && fromBat) number = ReleaseNumberIn(fromBat);
     if (number.empty() && program) number = ReleaseNumberIn(program);
     return number;
 }

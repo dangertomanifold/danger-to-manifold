@@ -10,6 +10,8 @@ int main() {
     };
     const char* exe = "C:\\Users\\a-1\\GT2 Data\\mody\\gt2game-hamownia-141.exe";
     check(ReleaseNumber("GRAJ-HAMOWNIA-144", exe), "144", "the .bat comes first");
+    check(ReleaseNumber("1.0", exe), "1.0", "the launcher's version");
+    check(ReleaseNumber("1.1-beta.1", exe), "1.1-beta.1", "a beta from the launcher");
     check(ReleaseNumber(nullptr, exe), "141", "an older .bat: the program's name");
     check(ReleaseNumber("", "gt2game-hamownia-141.exe"), "141", "an empty variable");
     check(ReleaseNumber("GRAJ", exe), "141", "a renamed .bat");

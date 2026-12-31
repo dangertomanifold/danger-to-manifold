@@ -152,3 +152,6 @@ build_macos/
 *.msi
 *.o
 /build*/
+*.syso
+!/launcher/ui/assets/*.png
+!/launcher/cmd/dtm/icon.png

@@ -1,0 +1,629 @@
+// Package app holds the screens of the launcher and the installer.
+package app
+
+import (
+	"fmt"
+	"strings"
+
+	. "dtm/ui"
+)
+
+type Screen int
+
+const (
+	Home Screen = iota
+	Versions
+	News
+	Graphics
+	Saves
+	About
+	Discs
+	Place
+	Working
+	Done
+	Failed
+)
+
+type Disc struct {
+	Name, Need string
+	Path       string // what the player chose
+	State      string // "", "checking", "ok", "bad"
+	Note       string // why it was refused, in plain words
+}
+
+type Release struct {
+	Version, Date string
+	Notes         []string
+	Installed     bool
+}
+
+type Option struct {
+	Key, Name, Help string
+	Values, Labels  []string
+	Cur             int
+}
+
+type State struct {
+	Screen  Screen
+	Focus   string
+	Hover   string
+	Discs   [2]Disc
+	Owned   bool
+	Folder  string
+	Free    string
+	NeedStr string
+	Down    string
+
+	Progress float64 // 0..1
+	Step     string
+	Left     string
+	Card     int
+
+	Version  string // the one Play starts
+	Releases []Release
+	Update   *Release
+	UpdSize  string
+	Backup   string
+	Backups  []string
+	Options  []Option
+	Toast    string
+	Err      string
+	Busy     bool
+	Email    string
+	Beta     bool // which updates the player gets
+	Running  bool // the game is open
+}
+
+const Tagline = "You’re still playing Gran Turismo 2. Danger to Manifold just takes it further."
+const Legal = "Unofficial fan mod for Gran Turismo 2. Not affiliated with Sony or Polyphony Digital."
+
+func (s *State) hot(id string) bool { return s.Hover == id || (s.Hover == "" && s.Focus == id) }
+
+func hit(c *Canvas, id string, x, y, w, h float64) {
+	c.Hits = append(c.Hits, Hit{ID: id, X: x, Y: y, W: w, H: h})
+}
+
+// The scene behind every page, darkened so that text stays easy to read.
+func scene(c *Canvas, heavy bool) {
+	c.Pic("scene.jpg", 0, 0, W, H)
+	if heavy {
+		c.Box(0, 0, W, H, 0, A(Back, 205))
+		return
+	}
+	c.Shade(0, 0, 420, H, A(Back, 246), A(Back, 214), true)
+	c.Shade(420, 0, 240, H, A(Back, 214), A(Back, 0), true)
+	c.Shade(0, 470, W, 250, A(Back, 0), A(Back, 235), false)
+}
+
+func header(c *Canvas, s *State, title, tag string) {
+	c.Text(Title, 54, 40, 68, -1, White, title)
+	w := c.TextW(Title, 54, title) + 62
+	c.Lines(2.5, Blue, 0, 86, w, 86)
+	c.Lines(2.5, Blue, w, 86, w-24, 62)
+	if tag != "" {
+		t := c.TextW(Bold, 15, tag) + 44
+		c.Box(W-t, 50, t+20, 32, 16, Red)
+		c.Text(Bold, 15, W-t+20, 71, -1, White, tag)
+	}
+}
+
+func window(c *Canvas, s *State) {
+	for i, id := range []string{"min", "close"} {
+		x := float64(W - 84 + i*42)
+		hit(c, id, x, 0, 42, 34)
+		col := Soft
+		if s.Hover == id {
+			b := A(White, 30)
+			if id == "close" {
+				b = Red
+			}
+			c.Box(x, 0, 42, 34, 0, b)
+			col = White
+		}
+		if i == 0 {
+			c.Lines(1.4, col, x+15, 18, x+27, 18)
+		} else {
+			c.Lines(1.4, col, x+16, 12, x+27, 23)
+			c.Lines(1.4, col, x+27, 12, x+16, 23)
+		}
+	}
+}
+
+func focus(c *Canvas, s *State, id string, x, y, w, h, q float64) {
+	if s.hot(id) {
+		c.Edge(x-4, y-4, w+8, h+8, q+4, 2.5, White)
+	}
+}
+
+func panel(c *Canvas, x, y, w, h float64) {
+	c.Box(x, y, w, h, 12, Panel)
+	c.Edge(x, y, w, h, 12, 1.4, Line)
+}
+
+func primary(c *Canvas, s *State, id, text string, x, y, w, h, size float64, on bool) {
+	a, b, t := C{104, 176, 255, 255}, C{46, 112, 214, 255}, White
+	if !on {
+		a, b, t = C{48, 54, 66, 255}, C{40, 45, 56, 255}, Grey
+	} else {
+		hit(c, id, x, y, w, h)
+		focus(c, s, id, x, y, w, h, 10)
+	}
+	c.Grad(x, y, w, h, 10, a, b)
+	c.Text(Title, size, x+w/2, y+h/2+size*.35, 0, t, text)
+}
+
+func plain(c *Canvas, s *State, id, text string, x, y, w, h float64) {
+	hit(c, id, x, y, w, h)
+	focus(c, s, id, x, y, w, h, 9)
+	c.Box(x, y, w, h, 9, C{46, 52, 66, 255})
+	c.Text(Bold, 16, x+w/2, y+h/2+6, 0, White, text)
+}
+
+func tick(c *Canvas, x, y, k float64, col C) { c.Lines(3*k, col, x-7*k, y, x-2*k, y+6*k, x+8*k, y-6*k) }
+
+func icon(c *Canvas, name string, x, y float64, col C) {
+	switch name {
+	case "versions":
+		c.Lines(2, col, x-8, y-1, x-5, y-7, x+1, y-9, x+7, y-6, x+9, y, x+7, y+6, x+1, y+9, x-5, y+7)
+		c.Lines(2, col, x-11, y-5, x-8, y-1, x-4, y-4)
+		c.Lines(2, col, x+1, y-5, x+1, y+1, x+5, y+3)
+	case "saves":
+		c.Lines(2, col, x, y-9, x, y+3)
+		c.Lines(2, col, x-5, y-2, x, y+3, x+5, y-2)
+		c.Lines(2, col, x-9, y+3, x-9, y+9, x+9, y+9, x+9, y+3)
+	case "graphics":
+		c.Lines(2, col, x-9, y-8, x+9, y-8, x+9, y+4, x-9, y+4, x-9, y-8)
+		c.Lines(2, col, x-5, y+9, x+5, y+9)
+		c.Lines(2, col, x, y+4, x, y+9)
+	case "news":
+		c.Lines(2, col, x-9, y-6, x+9, y-6)
+		c.Lines(2, col, x-9, y, x+9, y)
+		c.Lines(2, col, x-9, y+6, x+3, y+6)
+	case "about":
+		c.Lines(2, col, x, y-1, x, y+6)
+		c.Lines(2.6, col, x, y-6, x, y-5.8)
+		c.Edge(x-10, y-10, 20, 20, 10, 2, col)
+	}
+}
+
+func footer(c *Canvas) {
+	c.Text(Regular, 13, 40, 700, -1, Grey, Legal)
+	c.Text(Regular, 13, W-40, 700, 1, Grey, "Built on gt-2-pc, MIT licence")
+}
+
+func (s *State) Draw(c *Canvas) {
+	switch s.Screen {
+	case Home:
+		s.home(c)
+	case Versions, News, Graphics, Saves, About:
+		s.page(c)
+	case Discs:
+		s.discs(c)
+	case Place:
+		s.place(c)
+	case Working:
+		s.working(c)
+	case Done:
+		s.done(c)
+	case Failed:
+		s.failed(c)
+	}
+	if s.Toast != "" {
+		w := c.TextW(Bold, 17, s.Toast) + 56
+		c.Box(W/2-w/2, 556, w, 46, 23, C{30, 36, 50, 250})
+		c.Edge(W/2-w/2, 556, w, 46, 23, 1.5, Blue)
+		c.Text(Bold, 17, W/2, 585, 0, White, s.Toast)
+	}
+	window(c, s)
+}
+
+func (s *State) home(c *Canvas) {
+	scene(c, false)
+	c.Pic("logo.png", 52, 110, 540, 102)
+	c.Text(Bold, 17, 202, 246, -1, Soft, "Car Enthusiast Game")
+
+	hit(c, "play", 52, 294, 356, 88)
+	focus(c, s, "play", 52, 294, 356, 88, 12)
+	c.Grad(52, 294, 356, 88, 12, C{104, 176, 255, 255}, C{40, 104, 206, 255})
+	c.Poly(White, 80, 316, 112, 338, 80, 360)
+	c.Text(Title, 60, 130, 359, -1, White, "Play")
+	if s.Running {
+		c.Text(Bold, 16, 386, 344, 1, White, "Running…")
+	} else {
+		c.Text(Bold, 16, 386, 344, 1, White, "Version "+s.Version)
+	}
+
+	y := 398.0
+	for _, m := range [][3]string{{"versions", "Older versions", s.older()}, {"saves", "Save backups", s.Backup}, {"graphics", "Graphics", s.gfx()}, {"news", "What’s new", ""}, {"about", "About this mod", ""}} {
+		hit(c, m[0], 52, y, 356, 46)
+		tx, ic := White, Blue
+		if s.hot(m[0]) {
+			c.Box(52, y, 356, 46, 8, A(Blue, 46))
+			c.Box(52, y+8, 4, 30, 2, Blue)
+			ic = White
+		}
+		icon(c, m[0], 80, y+23, ic)
+		c.Text(Bold, 18, 106, y+29, -1, tx, m[1])
+		c.Text(Regular, 14.5, 396, y+29, 1, Soft, m[2])
+		y += 50
+	}
+	if u := s.Update; u != nil {
+		panel(c, 872, 48, 368, 92)
+		c.Box(890, 67, 8, 8, 4, Red)
+		head := "Update available"
+		if s.Busy {
+			head = "Updating"
+		}
+		c.Text(Bold, 17, 906, 77, -1, White, head)
+		c.Text(Regular, 15, 890, 104, -1, Soft, "Version "+u.Version)
+		c.Text(Regular, 15, 890, 124, -1, Soft, s.UpdSize)
+		if s.Busy {
+			c.Text(Title, 34, 1222, 106, 1, White, fmt.Sprintf("%d%%", int(s.Progress*100)))
+			c.Box(872, 136, 368*s.Progress, 4, 2, Blue)
+		} else {
+			primary(c, s, "update", "Update", 1096, 66, 126, 56, 30, true)
+		}
+	}
+	if len(s.Releases) > 0 {
+		r := s.Releases[0]
+		n := r.Notes
+		if len(n) > 3 {
+			n = n[:3]
+		}
+		panel(c, 660, 540, 580, 124)
+		c.Text(Bold, 16, 682, 568, -1, Blue, "New in version "+r.Version)
+		c.Lines(1, Line, 682, 578, 1218, 578)
+		for i, t := range n {
+			c.Box(682, 594+float64(i)*24, 6, 6, 3, Red)
+			c.Text(Regular, 16, 698, 602+float64(i)*24, -1, White, c.Fit(Regular, 16, 516, t))
+		}
+	}
+	footer(c)
+}
+
+func (s *State) older() string {
+	n := 0
+	for _, r := range s.Releases {
+		if r.Installed && r.Version != s.Version {
+			n++
+		}
+	}
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d kept", n)
+}
+
+func (s *State) gfx() string {
+	for _, o := range s.Options {
+		if len(o.Labels) > 0 {
+			return o.Labels[o.Cur]
+		}
+	}
+	return ""
+}
+
+func (s *State) steps(c *Canvas, n int) {
+	for i, t := range []string{"Your discs", "Folder", "Install", "Play"} {
+		x := 700 + float64(i)*138
+		col, tx := C{58, 64, 78, 255}, Grey
+		if i < n {
+			col, tx = C{40, 92, 170, 255}, Soft
+		}
+		if i == n {
+			col, tx = Blue, White
+		}
+		if i < 3 {
+			c.Lines(2, C{58, 64, 78, 255}, x+20, 66, x+118, 66)
+		}
+		c.Box(x-14, 52, 28, 28, 14, col)
+		if i < n {
+			tick(c, x, 66, .8, White)
+		} else {
+			c.Text(Bold, 15, x, 71, 0, White, fmt.Sprint(i+1))
+		}
+		c.Text(Bold, 14, x, 100, 0, tx, t)
+	}
+}
+
+func (s *State) discs(c *Canvas) {
+	scene(c, true)
+	header(c, s, "Get your discs ready", "")
+	s.steps(c, 0)
+	c.Text(Regular, 19, 40, 150, -1, Soft, "The game is built on your PC from your own discs. Choose a disc image of each game.")
+	for i, d := range s.Discs {
+		x := 40 + float64(i)*610
+		panel(c, x, 178, 590, 246)
+		// a plain disc, drawn here
+		cx, cy := x+92, 268.0
+		edge, mark := C{70, 78, 94, 255}, ""
+		switch d.State {
+		case "ok":
+			edge, mark = Blue, "ok"
+		case "bad":
+			edge = Red
+		}
+		c.Box(cx-58, cy-58, 116, 116, 58, C{26, 31, 44, 255})
+		c.Edge(cx-58, cy-58, 116, 116, 58, 3, edge)
+		c.Edge(cx-40, cy-40, 80, 80, 40, 1.2, A(edge, 120))
+		c.Box(cx-17, cy-17, 34, 34, 17, Back)
+		c.Edge(cx-17, cy-17, 34, 34, 17, 2, edge)
+		if mark == "ok" {
+			c.Box(cx+24, cy+24, 36, 36, 18, Green)
+			tick(c, cx+42, cy+42, 1, DarkTx)
+		}
+		c.Text(Bold, 24, x+178, 222, -1, White, d.Name)
+		c.Text(Regular, 16, x+178, 248, -1, Soft, d.Need)
+		switch d.State {
+		case "ok":
+			c.Text(Bold, 17, x+178, 290, -1, Green, "Found and checked")
+			c.Text(Regular, 14.5, x+178, 314, -1, Grey, c.Fit(Regular, 14.5, 390, d.Path))
+		case "bad":
+			c.Text(Bold, 17, x+178, 290, -1, C{255, 104, 104, 255}, "This one will not work")
+			c.Para(Regular, 15, x+178, 313, 390, 20, Soft, d.Note)
+		case "checking":
+			c.Text(Bold, 17, x+178, 290, -1, Blue, "Checking the disc…")
+		default:
+			c.Text(Regular, 16, x+178, 290, -1, Soft, d.Note)
+		}
+		id := fmt.Sprintf("disc%d", i)
+		if d.State == "ok" {
+			plain(c, s, id, "Change", x+178, 364, 120, 40)
+		} else if d.State != "checking" {
+			primary(c, s, id, "Choose file", x+178, 358, 190, 48, 26, true)
+		}
+	}
+	hit(c, "own", 40, 446, 1200, 62)
+	panel(c, 40, 446, 1200, 62)
+	focus(c, s, "own", 40, 446, 1200, 62, 12)
+	if s.Owned {
+		c.Box(60, 463, 28, 28, 6, Blue)
+		tick(c, 74, 477, .9, White)
+	} else {
+		c.Box(60, 463, 28, 28, 6, C{30, 36, 50, 255})
+		c.Edge(60, 463, 28, 28, 6, 2, Grey)
+	}
+	c.Text(Bold, 18, 106, 483, -1, White, "I own original physical copies of Gran Turismo 2 and Gran Turismo 4.")
+	c.Text(Regular, 15.5, 40, 548, -1, Soft, "Nothing from your discs leaves this PC. The discs and your saves are never changed.")
+	ok := s.Owned && s.Discs[0].State == "ok" && s.Discs[1].State == "ok"
+	plain(c, s, "about", "About this mod", 40, 604, 180, 48)
+	c.Pic("logo.png", 250, 606, 233, 44)
+	primary(c, s, "next", "Next", 1040, 596, 200, 60, 34, ok)
+	if !ok {
+		c.Text(Regular, 15.5, 1020, 632, 1, Grey, s.missing())
+	}
+	footer(c)
+}
+
+func (s *State) missing() string {
+	for _, d := range s.Discs {
+		if d.State != "ok" {
+			return "Still needed: " + d.Name
+		}
+	}
+	return "Tick the box about your original copies"
+}
+
+func (s *State) place(c *Canvas) {
+	scene(c, true)
+	header(c, s, "Where should it live?", "")
+	s.steps(c, 1)
+	c.Text(Regular, 19, 40, 150, -1, Soft, "This folder is fine for most people. Pick another drive if you are short on space.")
+	panel(c, 40, 178, 1200, 104)
+	c.Text(Bold, 15, 64, 212, -1, Blue, "Install in")
+	c.Text(Bold, 23, 64, 250, -1, White, c.Fit(Bold, 23, 900, s.Folder))
+	plain(c, s, "folder", "Change folder", 1050, 206, 166, 48)
+	for i, q := range [][2]string{{"Space needed", s.NeedStr}, {"Free on this drive", s.Free}, {"To download", s.Down}} {
+		x := 40 + float64(i)*406
+		panel(c, x, 304, 388, 96)
+		c.Text(Bold, 15, x+24, 336, -1, Blue, q[0])
+		c.Text(Title, 38, x+24, 380, -1, White, q[1])
+	}
+	c.Text(Regular, 16, 40, 440, -1, Soft, "The longest part is preparing the cars and tracks from your Gran Turismo 4 disc.")
+	c.Text(Regular, 16, 40, 464, -1, Soft, "You can keep using your PC. If something interrupts it, the installer carries on from where it stopped.")
+	if s.Err != "" {
+		c.Text(Bold, 17, 40, 520, -1, C{255, 104, 104, 255}, s.Err)
+	}
+	plain(c, s, "back", "Back", 40, 604, 120, 48)
+	c.Pic("logo.png", 250, 606, 233, 44)
+	primary(c, s, "install", "Install", 1040, 596, 200, 60, 34, s.Err == "")
+	footer(c)
+}
+
+func (s *State) working(c *Canvas) {
+	scene(c, true)
+	header(c, s, "Building your game", "")
+	s.steps(c, 2)
+	s.card(c)
+	c.Text(Bold, 18, 40, 600, -1, White, s.Step)
+	c.Text(Title, 34, 1240, 604, 1, White, fmt.Sprintf("%d%%", int(s.Progress*100)))
+	c.Box(40, 616, 1200, 14, 7, C{38, 44, 58, 255})
+	if w := 1200 * s.Progress; w > 14 {
+		c.Grad(40, 616, w, 14, 7, C{104, 176, 255, 255}, C{46, 112, 214, 255})
+	}
+	c.Text(Regular, 15, 40, 654, -1, Soft, s.Left)
+	footer(c)
+}
+
+func (s *State) card(c *Canvas) {
+	panel(c, 40, 124, 1200, 440)
+	c.Box(40, 146, 5, 396, 2, Blue)
+	k := Cards[s.Card%len(Cards)]
+	n := float64(len(Cards))
+	for i := range Cards {
+		col := C{58, 64, 78, 255}
+		if i == s.Card%len(Cards) {
+			col = Blue
+		}
+		c.Box(640-n*8+float64(i)*16, 542, 8, 8, 4, col)
+	}
+	if k.Pic != "" {
+		c.Text(Bold, 17, 84, 178, -1, Blue, "Did you know?")
+		y := 232.0
+		for _, l := range c.Wrap(Title, 46, 450, k.Title) {
+			c.Text(Title, 46, 84, y, -1, White, l)
+			y += 50
+		}
+		c.Para(Regular, 19, 84, y+6, 440, 28, Soft, k.Text)
+		c.Pic(k.Pic, 590, 140, 620, 388)
+		return
+	}
+	if k.Title != "" {
+		c.Text(Bold, 17, 84, 178, -1, Blue, k.Title)
+	}
+	size, lead := 52.0, 62.0
+	f, col := Title, White
+	if len(k.Text) > 260 {
+		size, lead, f, col = 22, 34, Regular, White
+	} else if len(k.Text) > 160 {
+		size, lead = 40, 50
+	}
+	t := strings.ReplaceAll(k.Text, "[email]", s.mail())
+	lines := c.Wrap(f, size, 1080, t)
+	y := 336 - float64(len(lines)-1)*lead/2 + size*.3
+	for _, l := range lines {
+		c.Text(f, size, 640, y, 0, col, l)
+		y += lead
+	}
+}
+
+func (s *State) mail() string {
+	if s.Email == "" {
+		return "the address on our GitHub page"
+	}
+	return s.Email
+}
+
+func (s *State) done(c *Canvas) {
+	scene(c, false)
+	header(c, s, "Ready to drive", "")
+	c.Para(Regular, 21, 40, 160, 440, 32, White, "Your game is built and checked. A shortcut called Danger to Manifold is on your desktop.")
+	c.Para(Regular, 17, 40, 300, 420, 26, Soft, "New versions show up in the launcher. Your saves stay where they are when you update.")
+	primary(c, s, "play", "Play", 40, 396, 300, 84, 54, true)
+	plain(c, s, "home", "Open the launcher", 40, 504, 200, 48)
+	footer(c)
+}
+
+func (s *State) failed(c *Canvas) {
+	scene(c, true)
+	header(c, s, "That didn’t work", "")
+	panel(c, 40, 140, 1200, 300)
+	c.Para(Bold, 23, 72, 196, 1130, 34, White, s.Err)
+	c.Para(Regular, 18, 72, 330, 1130, 28, Soft, "Nothing was lost. Your discs and saves are untouched, and the parts that are already done will be kept.")
+	primary(c, s, "retry", "Try again", 1040, 596, 200, 60, 34, true)
+	plain(c, s, "log", "Open the log", 40, 604, 160, 48)
+	footer(c)
+}
+
+func (s *State) page(c *Canvas) {
+	scene(c, true)
+	switch s.Screen {
+	case Versions:
+		header(c, s, "Older versions", "")
+		c.Text(Regular, 18, 40, 132, -1, Soft, "Pick the version that Play starts. Your saves are backed up before every change.")
+		y := 158.0
+		for i, r := range s.Releases {
+			if i > 5 {
+				break
+			}
+			panel(c, 40, y, 1200, 66)
+			c.Text(Title, 32, 64, y+45, -1, White, "Version "+r.Version)
+			c.Text(Regular, 15, 220, y+41, -1, Grey, r.Date)
+			if len(r.Notes) > 0 {
+				c.Text(Regular, 16, 350, y+41, -1, Soft, c.Fit(Regular, 16, 640, r.Notes[0]))
+			}
+			switch {
+			case r.Version == s.Version:
+				c.Text(Bold, 16, 1216, y+41, 1, Blue, "In use")
+			case s.Busy:
+				c.Text(Bold, 16, 1216, y+41, 1, Grey, fmt.Sprintf("%d%%", int(s.Progress*100)))
+			case r.Installed:
+				plain(c, s, "use:"+r.Version, "Use this one", 1066, y+12, 150, 42)
+			default:
+				plain(c, s, "get:"+r.Version, "Download", 1066, y+12, 150, 42)
+			}
+			y += 74
+		}
+	case News:
+		header(c, s, "What’s new", "")
+		y := 134.0
+		for _, r := range s.Releases {
+			h := 60 + float64(len(r.Notes))*27
+			if y+h > 588 {
+				break
+			}
+			panel(c, 40, y, 1200, h)
+			c.Text(Title, 30, 64, y+40, -1, White, "Version "+r.Version)
+			c.Text(Regular, 15, 1216, y+38, 1, Grey, r.Date)
+			for i, t := range r.Notes {
+				c.Box(66, y+62+float64(i)*27, 6, 6, 3, Red)
+				c.Text(Regular, 17, 84, y+70+float64(i)*27, -1, White, c.Fit(Regular, 17, 1110, t))
+			}
+			y += h + 14
+		}
+	case Graphics:
+		header(c, s, "Graphics", "")
+		c.Text(Regular, 18, 40, 132, -1, Soft, "The settings that matter most. Everything else is in the game, under F10.")
+		for i, o := range s.Options {
+			y := 158 + float64(i)*78
+			panel(c, 40, y, 1200, 68)
+			c.Text(Bold, 19, 64, y+30, -1, White, o.Name)
+			c.Text(Regular, 15, 64, y+52, -1, Grey, o.Help)
+			id := "opt:" + o.Key
+			hit(c, id+":-", 850, y+10, 48, 48)
+			hit(c, id+":+", 1168, y+10, 48, 48)
+			for _, q := range []struct{ id, t string }{{id + ":-", "‹"}, {id + ":+", "›"}} {
+				x := 850.0
+				if q.id[len(q.id)-1] == '+' {
+					x = 1168
+				}
+				focus(c, s, q.id, x, y+10, 48, 48, 9)
+				c.Box(x, y+10, 48, 48, 9, C{46, 52, 66, 255})
+				if x < 900 {
+					c.Lines(3, White, x+28, y+25, x+19, y+34, x+28, y+43)
+				} else {
+					c.Lines(3, White, x+20, y+25, x+29, y+34, x+20, y+43)
+				}
+			}
+			c.Text(Bold, 18, 1033, y+40, 0, Blue, o.Labels[o.Cur])
+		}
+	case Saves:
+		header(c, s, "Save backups", "")
+		c.Text(Regular, 18, 40, 132, -1, Soft, "A backup is made before every update. You can also make one whenever you like.")
+		primary(c, s, "backup", "Back up now", 40, 154, 220, 54, 28, true)
+		plain(c, s, "savefolder", "Open save folder", 280, 157, 190, 48)
+		y := 230.0
+		for i, b := range s.Backups {
+			if i > 4 {
+				break
+			}
+			panel(c, 40, y, 1200, 60)
+			c.Text(Bold, 18, 64, y+37, -1, White, b)
+			plain(c, s, fmt.Sprintf("restore:%d", i), "Restore", 1086, y+10, 130, 40)
+			y += 68
+		}
+		if len(s.Backups) == 0 {
+			c.Text(Regular, 17, 40, 256, -1, Grey, "No backups yet.")
+		}
+	case About:
+		header(c, s, "About this mod", "")
+		panel(c, 40, 118, 1200, 456)
+		y := c.Para(Bold, 21, 72, 164, 1130, 32, White, Tagline)
+		y = c.Para(Regular, 18, 72, y+12, 1130, 28, Soft, strings.ReplaceAll(RightsText, "[email]", s.mail()))
+		y = c.Para(Regular, 18, 72, y+12, 1130, 28, Soft, "Danger to Manifold is built on gt-2-pc by dubrovskiy-yevhen-stakelogic, shared under the MIT licence. The HD textures are downloaded from the gt-2-pc releases.")
+		c.Para(Regular, 18, 72, y+12, 1130, 28, Soft, Legal)
+	}
+	plain(c, s, "back", "Back", 40, 604, 120, 48)
+	switch s.Screen {
+	case Versions:
+		t := "Updates: Stable"
+		if s.Beta {
+			t = "Updates: Beta"
+		}
+		plain(c, s, "channel", t, 1060, 604, 180, 48)
+		c.Text(Regular, 15, 1044, 633, 1, Grey, "Beta gets new things earlier, and more bugs.")
+	case About:
+		c.Pic("logo.png", 1007, 606, 233, 44)
+	}
+	footer(c)
+}

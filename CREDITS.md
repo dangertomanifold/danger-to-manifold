@@ -36,6 +36,11 @@ All under the SIL Open Font License 1.1, with the license texts in
 `third_party`: Anton, Archivo, Archivo Narrow, Kanit (the letters of the name), Barlow (Condensed and Semi
 Condensed), League Gothic, Liberation Sans, Michroma and Poppins.
 
+## Launcher and installer
+
+Written in [Go](https://go.dev) with the golang.org/x packages image, sys and text, all
+under the [BSD 3-Clause License](launcher/licences/Go-BSD-3-Clause.txt).
+
 ## Original games
 
 Gran Turismo 2 and Gran Turismo 4 were developed by Polyphony Digital and

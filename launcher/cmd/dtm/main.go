@@ -1,0 +1,651 @@
+//go:build windows
+
+// Danger to Manifold: the launcher, and the installer when it runs outside an installation. One file, nothing to set up.
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync/atomic"
+	"syscall"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
+
+	"dtm/core"
+	"dtm/ctl"
+	"dtm/ui"
+)
+
+const appName = "Danger to Manifold"
+
+var (
+	user  = windows.NewLazySystemDLL("user32.dll")
+	gdi   = windows.NewLazySystemDLL("gdi32.dll")
+	k32   = windows.NewLazySystemDLL("kernel32.dll")
+	shell = windows.NewLazySystemDLL("shell32.dll")
+	dlg   = windows.NewLazySystemDLL("comdlg32.dll")
+	dwm   = windows.NewLazySystemDLL("dwmapi.dll")
+
+	wnd    uintptr
+	cv     = ui.New()
+	c      *ctl.Ctl
+	dirty  atomic.Bool
+	hidden atomic.Bool
+	pix    []byte
+	hand   uintptr
+	arrow  uintptr
+	job    windows.Handle
+)
+
+func u(s string) uintptr { p, _ := windows.UTF16PtrFromString(s); return uintptr(unsafe.Pointer(p)) }
+
+func call(d *windows.LazyDLL, name string, a ...uintptr) uintptr {
+	r, _, _ := d.NewProc(name).Call(a...)
+	return r
+}
+
+const (
+	wmPaint = 0x0F
+	wmApp   = 0x8000 // redraw
+	wmShow  = 0x8001
+)
+
+type host struct{}
+
+func (host) Redraw() {
+	if wnd != 0 && !dirty.Swap(true) {
+		call(user, "PostMessageW", wnd, wmApp, 0, 0)
+	}
+}
+func (host) Quit()     { call(user, "PostMessageW", wnd, 0x12, 0, 0) }
+func (host) Minimize() { call(user, "ShowWindow", wnd, 6) }
+func (host) Show(on bool) {
+	v := uintptr(0)
+	if on {
+		v = 1
+	}
+	call(user, "PostMessageW", wnd, wmShow, v, 0)
+}
+
+func (host) Open(p string) {
+	call(shell, "ShellExecuteW", wnd, u("open"), u(p), 0, 0, 1)
+}
+
+func (host) Free(p string) int64 {
+	for {
+		var n uint64
+		q, err := windows.UTF16PtrFromString(p)
+		if err == nil && windows.GetDiskFreeSpaceEx(q, &n, nil, nil) == nil {
+			return int64(n)
+		}
+		up := filepath.Dir(p)
+		if up == p {
+			return -1
+		}
+		p = up
+	}
+}
+
+func fixedDrives() []string {
+	var out []string
+	m, _ := windows.GetLogicalDrives()
+	for i := 0; i < 26; i++ {
+		d := string(rune('A'+i)) + `:\`
+		if m&(1<<i) != 0 {
+			q, _ := windows.UTF16PtrFromString(d)
+			if windows.GetDriveType(q) == windows.DRIVE_FIXED {
+				out = append(out, d)
+			}
+		}
+	}
+	return out
+}
+
+func (host) SearchDirs() []string {
+	self, _ := os.Executable()
+	out := []string{filepath.Dir(self)}
+	for _, id := range []*windows.KNOWNFOLDERID{windows.FOLDERID_Downloads, windows.FOLDERID_Desktop, windows.FOLDERID_Documents} {
+		if p, err := windows.KnownFolderPath(id, 0); err == nil {
+			out = append(out, p)
+		}
+	}
+	out = append(out, fixedDrives()...)
+	m, _ := windows.GetLogicalDrives()
+	for i := 2; i < 26; i++ {
+		d := string(rune('A'+i)) + `:\`
+		q, _ := windows.UTF16PtrFromString(d)
+		if m&(1<<i) != 0 && windows.GetDriveType(q) == windows.DRIVE_REMOVABLE {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+func (h host) Folder(need int64) string {
+	sys := filepath.VolumeName(os.Getenv("SystemRoot")) + `\`
+	best := sys
+	if need += 20 << 30; h.Free(sys) < need { // leave Windows some air
+		for _, d := range fixedDrives() {
+			if h.Free(d) > h.Free(best) {
+				best = d
+			}
+		}
+	}
+	return filepath.Join(best, "Games", appName)
+}
+
+const regHome = `Software\DangerToManifold`
+const regUninstall = `Software\Microsoft\Windows\CurrentVersion\Uninstall\DangerToManifold`
+
+func remembered() string {
+	k, err := registry.OpenKey(registry.CURRENT_USER, regHome, registry.QUERY_VALUE)
+	if err != nil {
+		return ""
+	}
+	defer k.Close()
+	s, _, _ := k.GetStringValue("Folder")
+	return s
+}
+
+func (host) Remember(root string) {
+	if k, _, err := registry.CreateKey(registry.CURRENT_USER, regHome, registry.SET_VALUE); err == nil {
+		k.SetStringValue("Folder", root)
+		k.Close()
+	}
+}
+
+func (host) Finish(root string) error {
+	exe := filepath.Join(root, core.LauncherFile)
+	for _, id := range []*windows.KNOWNFOLDERID{windows.FOLDERID_Desktop, windows.FOLDERID_Programs} {
+		if p, err := windows.KnownFolderPath(id, 0); err == nil {
+			shortcut(filepath.Join(p, appName+".lnk"), exe, root)
+		}
+	}
+	if k, _, err := registry.CreateKey(registry.CURRENT_USER, regUninstall, registry.SET_VALUE); err == nil {
+		k.SetStringValue("DisplayName", appName)
+		k.SetStringValue("DisplayIcon", exe)
+		k.SetStringValue("InstallLocation", root)
+		k.SetStringValue("UninstallString", `"`+exe+`" --uninstall`)
+		k.SetDWordValue("NoModify", 1)
+		k.SetDWordValue("NoRepair", 1)
+		k.Close()
+	}
+	return nil // the game is ready even when Windows refuses a shortcut
+}
+
+func (host) Guard(on bool) {
+	if !on {
+		guard.Store(false)
+		return
+	}
+	// ES_CONTINUOUS counts for the thread that asks, so the window's thread repeats it with its timer (see WM_TIMER).
+	guard.Store(true)
+	if job == 0 {
+		h, err := windows.CreateJobObject(nil, nil)
+		if err != nil {
+			return
+		}
+		i := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{}
+		i.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | windows.JOB_OBJECT_LIMIT_BREAKAWAY_OK
+		windows.SetInformationJobObject(h, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&i)), uint32(unsafe.Sizeof(i)))
+		if windows.AssignProcessToJobObject(h, windows.CurrentProcess()) == nil {
+			job = h
+		}
+	}
+}
+
+var guard atomic.Bool
+
+func (host) Launch(exe, dir string, args, env []string) (func() error, error) {
+	x := exec.Command(exe, args...)
+	x.Dir = dir
+	x.Env = append(os.Environ(), env...)
+	x.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
+	if job != 0 {
+		x.SysProcAttr.CreationFlags |= windows.CREATE_BREAKAWAY_FROM_JOB
+	}
+	call(user, "AllowSetForegroundWindow", 0xFFFFFFFF)
+	if err := x.Start(); err != nil {
+		return nil, err
+	}
+	return x.Wait, nil
+}
+
+func (host) PickFile(title, name, pattern, dir string) string {
+	type ofn struct {
+		size                      uint32
+		owner, inst               uintptr
+		filter, custom            uintptr
+		maxCustom, index          uint32
+		file                      uintptr
+		maxFile                   uint32
+		fileTitle                 uintptr
+		maxTitle                  uint32
+		initial, title            uintptr
+		flags                     uint32
+		offFile, offExt           uint16
+		def, data, hook, tmpl, pv uintptr
+		reserved, flagsEx         uint32
+	}
+	buf := make([]uint16, 4096)
+	var f []uint16
+	for _, s := range []string{name, pattern, "All files", "*.*"} {
+		q, _ := windows.UTF16FromString(s)
+		f = append(f, q...)
+	}
+	f = append(f, 0)
+	o := ofn{owner: wnd, filter: uintptr(unsafe.Pointer(&f[0])), index: 1, file: uintptr(unsafe.Pointer(&buf[0])), maxFile: 4096,
+		title: u(title), flags: 0x00080000 | 0x1000 | 0x800 | 0x4 | 0x8} // EXPLORER, FILE/PATHMUSTEXIST, HIDEREADONLY, NOCHANGEDIR
+	if dir != "" {
+		o.initial = u(dir)
+	}
+	o.size = uint32(unsafe.Sizeof(o))
+	r := call(dlg, "GetOpenFileNameW", uintptr(unsafe.Pointer(&o)))
+	runtime.KeepAlive(f)
+	if r == 0 {
+		return ""
+	}
+	return windows.UTF16ToString(buf)
+}
+
+func (host) PickFolder(title, dir string) string {
+	type info struct {
+		owner, root, name, title uintptr
+		flags                    uint32
+		cb, param                uintptr
+		image                    int32
+	}
+	name := make([]uint16, 260)
+	b := info{owner: wnd, name: uintptr(unsafe.Pointer(&name[0])), title: u(title), flags: 0x1 | 0x40} // file system only, new look with "New folder"
+	id := call(shell, "SHBrowseForFolderW", uintptr(unsafe.Pointer(&b)))
+	if id == 0 {
+		return ""
+	}
+	out := make([]uint16, 1024)
+	call(shell, "SHGetPathFromIDListW", id, uintptr(unsafe.Pointer(&out[0])))
+	windows.CoTaskMemFree(unsafe.Pointer(id))
+	return windows.UTF16ToString(out)
+}
+
+// shortcut writes a .lnk through the shell's own IShellLink.
+func shortcut(to, exe, dir string) error {
+	clsid := windows.GUID{Data1: 0x21401, Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
+	iid := windows.GUID{Data1: 0x214F9, Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
+	file := windows.GUID{Data1: 0x10B, Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED) == nil {
+		defer windows.CoUninitialize()
+	}
+	var l, f *struct{ vt *[32]uintptr }
+	ole := windows.NewLazySystemDLL("ole32.dll")
+	if r := call(ole, "CoCreateInstance", uintptr(unsafe.Pointer(&clsid)), 0, 1, uintptr(unsafe.Pointer(&iid)), uintptr(unsafe.Pointer(&l))); int32(r) < 0 || l == nil {
+		return fmt.Errorf("shortcut: %x", r)
+	}
+	me := uintptr(unsafe.Pointer(l))
+	do := func(i int, a ...uintptr) uintptr {
+		r, _, _ := syscall.SyscallN(l.vt[i], append([]uintptr{me}, a...)...)
+		return r
+	}
+	defer do(2)
+	do(20, u(exe)) // SetPath
+	do(9, u(dir))  // SetWorkingDirectory
+	do(17, u(exe), 0)
+	if r := do(0, uintptr(unsafe.Pointer(&file)), uintptr(unsafe.Pointer(&f))); int32(r) < 0 || f == nil {
+		return fmt.Errorf("shortcut: %x", r)
+	}
+	os.MkdirAll(filepath.Dir(to), 0o755)
+	r, _, _ := syscall.SyscallN(f.vt[6], uintptr(unsafe.Pointer(f)), u(to), 1) // Save
+	syscall.SyscallN(f.vt[2], uintptr(unsafe.Pointer(f)))
+	if int32(r) < 0 {
+		return fmt.Errorf("shortcut: %x", r)
+	}
+	return nil
+}
+
+type point struct{ X, Y int32 }
+type rect struct{ L, T, R, B int32 }
+
+func logical(l uintptr) (float64, float64) {
+	return float64(int16(l)) / cv.S, float64(int16(l>>16)) / cv.S
+}
+
+func client() (int, int) {
+	var r rect
+	call(user, "GetClientRect", wnd, uintptr(unsafe.Pointer(&r)))
+	return int(r.R), int(r.B)
+}
+
+func paint() {
+	var ps [128]byte
+	dc := call(user, "BeginPaint", wnd, uintptr(unsafe.Pointer(&ps[0])))
+	defer call(user, "EndPaint", wnd, uintptr(unsafe.Pointer(&ps[0])))
+	w, h := client()
+	if w < 100 || h < 100 || cv.Img == nil || cv.Img.Rect.Dx() != w || cv.Img.Rect.Dy() != h {
+		return
+	}
+	hdr := struct {
+		size          uint32
+		w, h          int32
+		planes, bits  uint16
+		comp, sizeImg uint32
+		x, y          int32
+		used, imp     uint32
+	}{40, int32(w), -int32(h), 1, 32, 0, 0, 0, 0, 0, 0}
+	call(gdi, "SetDIBitsToDevice", dc, 0, 0, uintptr(w), uintptr(h), 0, 0, 0, uintptr(h), uintptr(unsafe.Pointer(&pix[0])), uintptr(unsafe.Pointer(&hdr)), 0)
+}
+
+func draw() {
+	w, h := client()
+	if w < 100 || h < 100 {
+		return
+	}
+	c.Draw(cv, w, h)
+	if len(pix) != len(cv.Img.Pix) {
+		pix = make([]byte, len(cv.Img.Pix))
+	}
+	for i, p := 0, cv.Img.Pix; i+3 < len(p); i += 4 {
+		pix[i], pix[i+1], pix[i+2] = p[i+2], p[i+1], p[i]
+	}
+	call(user, "InvalidateRect", wnd, 0, 0)
+}
+
+func proc(h, m, w, l uintptr) uintptr {
+	switch m {
+	case wmPaint:
+		paint()
+		return 0
+	case 0x14: // ERASEBKGND
+		return 1
+	case wmApp:
+		dirty.Store(false)
+		draw()
+		return 0
+	case wmShow:
+		hidden.Store(w == 0)
+		if w == 0 {
+			call(user, "ShowWindow", h, 0)
+		} else {
+			call(user, "ShowWindow", h, 9)
+			call(user, "SetForegroundWindow", h)
+		}
+		return 0
+	case 0x05: // SIZE
+		if w != 1 {
+			host{}.Redraw()
+		}
+	case 0x84: // NCHITTEST: any empty place moves the window
+		p := point{int32(int16(l)), int32(int16(l >> 16))}
+		call(user, "ScreenToClient", h, uintptr(unsafe.Pointer(&p)))
+		if cv.S > 0 && c.At(float64(p.X)/cv.S, float64(p.Y)/cv.S) == "" {
+			return 2
+		}
+		return 1
+	case 0xA0, 0x2A3: // NCMOUSEMOVE, MOUSELEAVE
+		c.Hover("")
+	case 0xA3: // no maximising by double click
+		return 0
+	case 0x200:
+		x, y := logical(l)
+		c.Hover(c.At(x, y))
+		t := struct {
+			size, flags uint32
+			wnd         uintptr
+			time        uint32
+		}{flags: 2, wnd: h}
+		t.size = uint32(unsafe.Sizeof(t))
+		call(user, "TrackMouseEvent", uintptr(unsafe.Pointer(&t)))
+		return 0
+	case 0x20: // SETCURSOR
+		if l&0xffff == 1 {
+			call(user, "SetCursor", hand)
+			return 1
+		}
+	case 0x202: // LBUTTONUP
+		x, y := logical(l)
+		if id := c.At(x, y); id != "" {
+			c.Click(id)
+		}
+		return 0
+	case 0x100:
+		switch w {
+		case 0x25:
+			c.Move(-1, 0)
+		case 0x26:
+			c.Move(0, -1)
+		case 0x27:
+			c.Move(1, 0)
+		case 0x28:
+			c.Move(0, 1)
+		case 0x09:
+			c.Tab(int16(call(user, "GetKeyState", 0x10)) < 0)
+		case 0x0D, 0x20:
+			c.Enter()
+		case 0x1B:
+			c.Back()
+		}
+		return 0
+	case 0x10: // CLOSE
+		c.Close()
+		return 0
+	case 0x113: // TIMER
+		if w == 1 {
+			pad()
+		} else if on := guard.Load(); on {
+			call(k32, "SetThreadExecutionState", 0x80000001)
+		} else {
+			call(k32, "SetThreadExecutionState", 0x80000000)
+		}
+		return 0
+	case 0x02E0: // DPICHANGED
+		r := (*rect)(unsafe.Pointer(l))
+		call(user, "SetWindowPos", h, 0, uintptr(r.L), uintptr(r.T), uintptr(r.R-r.L), uintptr(r.B-r.T), 0x14)
+		return 0
+	case 0x02, 0x12:
+		call(user, "PostQuitMessage", 0)
+		return 0
+	}
+	return call(user, "DefWindowProcW", h, m, w, l)
+}
+
+// The pad works like in the game: A chooses, X goes back (B too, because that is what a Windows user tries first).
+var xinput *windows.LazyProc
+var last [4]uint16
+var again time.Time
+
+func pad() {
+	if hidden.Load() || call(user, "GetForegroundWindow") != wnd {
+		return
+	}
+	if xinput == nil {
+		for _, n := range []string{"xinput1_4.dll", "xinput9_1_0.dll", "xinput1_3.dll"} {
+			if p := windows.NewLazySystemDLL(n).NewProc("XInputGetState"); p.Find() == nil {
+				xinput = p
+				break
+			}
+		}
+		if xinput == nil {
+			call(user, "KillTimer", wnd, 1)
+			return
+		}
+	}
+	for i := range last {
+		var s struct {
+			n              uint32
+			b              uint16
+			lt, rt         byte
+			lx, ly, rx, ry int16
+		}
+		if r, _, _ := xinput.Call(uintptr(i), uintptr(unsafe.Pointer(&s))); r != 0 {
+			last[i] = 0xffff // a pad that appears with a button held does nothing yet
+			continue
+		}
+		b := s.b
+		if s.ly > 18000 {
+			b |= 1
+		} else if s.ly < -18000 {
+			b |= 2
+		}
+		if s.lx < -18000 {
+			b |= 4
+		} else if s.lx > 18000 {
+			b |= 8
+		}
+		now := b &^ last[i]
+		if now != 0 {
+			again = time.Now().Add(450 * time.Millisecond)
+		} else if b&15 != 0 && last[i] != 0xffff && time.Now().After(again) {
+			now, again = b&15, time.Now().Add(130*time.Millisecond)
+		}
+		last[i] = b
+		switch {
+		case now&1 != 0:
+			c.Move(0, -1)
+		case now&2 != 0:
+			c.Move(0, 1)
+		case now&4 != 0:
+			c.Move(-1, 0)
+		case now&8 != 0:
+			c.Move(1, 0)
+		case now&0x1000 != 0, now&0x10 != 0: // A, Start
+			c.Enter()
+		case now&0x4000 != 0, now&0x2000 != 0: // X, B
+			c.Back()
+		}
+	}
+}
+
+func box(text string, flags uintptr) uintptr {
+	return call(user, "MessageBoxW", wnd, u(text), u(appName), flags)
+}
+
+// uninstall removes what the installer made. Saves and their backups always stay.
+func uninstall(root string) {
+	if !core.IsInstall(root) {
+		return
+	}
+	in, err := core.Open(root)
+	if err != nil {
+		return
+	}
+	if box("Remove Danger to Manifold from this PC?\n\nYour saves and their backups stay in\n"+root, 0x24) != 6 {
+		return
+	}
+	bad := false
+	rm := func(p ...string) {
+		if os.RemoveAll(in.Path(p...)) != nil {
+			bad = true
+		}
+	}
+	list, _ := os.ReadDir(in.Data())
+	for _, e := range list {
+		if e.Name() != "saves" {
+			rm("data", e.Name())
+		}
+	}
+	for _, n := range []string{"versions", "converter", "logs", core.LauncherFile, core.LauncherFile + ".old", "install.json"} {
+		rm(n)
+	}
+	os.Remove(in.Data()) // only when empty
+	os.Remove(root)
+	for _, id := range []*windows.KNOWNFOLDERID{windows.FOLDERID_Desktop, windows.FOLDERID_Programs} {
+		if p, err := windows.KnownFolderPath(id, 0); err == nil {
+			os.Remove(filepath.Join(p, appName+".lnk"))
+		}
+	}
+	registry.DeleteKey(registry.CURRENT_USER, regUninstall)
+	registry.DeleteKey(registry.CURRENT_USER, regHome)
+	if bad {
+		box("Almost done. A few files were in use. Close the game and delete the folder yourself:\n"+root, 0x40)
+	} else {
+		box("Danger to Manifold is removed. Drive safe.", 0x40)
+	}
+}
+
+func main() {
+	runtime.LockOSThread()
+	self, err := os.Executable()
+	if err != nil {
+		return
+	}
+	if len(os.Args) > 2 && os.Args[1] == "--remove" {
+		time.Sleep(700 * time.Millisecond) // the program that started this one has to be gone
+		uninstall(strings.Join(os.Args[2:], " "))
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "--uninstall" {
+		// A running program cannot delete itself, so a copy in the temporary folder does it.
+		to := filepath.Join(os.TempDir(), "DangerToManifold-remove.exe")
+		if ctl.CopySelf(self, to) == nil {
+			exec.Command(to, "--remove", filepath.Dir(self)).Start()
+		}
+		return
+	}
+	mu, err := windows.CreateMutex(nil, false, windows.StringToUTF16Ptr("DangerToManifold.Launcher"))
+	if err == windows.ERROR_ALREADY_EXISTS {
+		if w := call(user, "FindWindowW", u("DangerToManifold"), 0); w != 0 {
+			call(user, "PostMessageW", w, wmShow, 1, 0)
+			call(user, "SetForegroundWindow", w)
+		}
+		return
+	}
+	defer windows.CloseHandle(mu)
+	core.Hide = func(x *exec.Cmd) {
+		x.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW}
+	}
+	windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED)
+	hand, arrow = call(user, "LoadCursorW", 0, 32649), call(user, "LoadCursorW", 0, 32512)
+	c = ctl.New(host{}, self, remembered())
+
+	inst := call(k32, "GetModuleHandleW", 0)
+	wc := struct {
+		size, style            uint32
+		proc                   uintptr
+		clsExtra, wndExtra     int32
+		inst, icon, cursor, bg uintptr
+		menu, name, smallIcon  uintptr
+	}{style: 0x20000, proc: syscall.NewCallback(proc), inst: inst, icon: call(user, "LoadIconW", inst, 1), cursor: arrow, name: u("DangerToManifold")}
+	wc.size = uint32(unsafe.Sizeof(wc))
+	call(user, "RegisterClassExW", uintptr(unsafe.Pointer(&wc)))
+
+	var area rect
+	call(user, "SystemParametersInfoW", 0x30, 0, uintptr(unsafe.Pointer(&area)), 0)
+	dpi := 96.0
+	if p := user.NewProc("GetDpiForSystem"); p.Find() == nil {
+		r, _, _ := p.Call()
+		dpi = float64(r)
+	}
+	k := dpi / 96
+	aw, ah := float64(area.R-area.L), float64(area.B-area.T)
+	k = max(.5, min(k, aw/ui.W*.96, ah/ui.H*.96))
+	if ah > 1300 && k < 1.5 { // a big screen without scaling: 1280x720 would look lost
+		k = 1.5
+	}
+	w, h := int(ui.W*k), int(ui.H*k)
+	wnd = call(user, "CreateWindowExW", 0x40000, u("DangerToManifold"), u(appName), 0x80000000|0x20000|0x80000,
+		uintptr(int(area.L)+(int(aw)-w)/2), uintptr(int(area.T)+(int(ah)-h)/2), uintptr(w), uintptr(h), 0, 0, inst, 0)
+	if wnd == 0 {
+		box("The window could not be opened.", 0x10)
+		return
+	}
+	if dwm.Load() == nil { // rounded corners on Windows 11
+		v := uint32(2)
+		dwm.NewProc("DwmSetWindowAttribute").Call(wnd, 33, uintptr(unsafe.Pointer(&v)), 4)
+	}
+	draw()
+	call(user, "ShowWindow", wnd, 1)
+	call(user, "SetForegroundWindow", wnd)
+	call(user, "SetTimer", wnd, 1, 30, 0)
+	call(user, "SetTimer", wnd, 2, 30000, 0)
+	var msg [48]byte
+	for int32(call(user, "GetMessageW", uintptr(unsafe.Pointer(&msg[0])), 0, 0, 0)) > 0 {
+		call(user, "DispatchMessageW", uintptr(unsafe.Pointer(&msg[0])))
+	}
+}

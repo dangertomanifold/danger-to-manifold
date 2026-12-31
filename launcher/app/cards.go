@@ -1,0 +1,48 @@
+package app
+
+import (
+	"embed"
+	"encoding/json"
+)
+
+type Card struct{ Title, Text, Pic string }
+
+// The author's own words, shown between the "Did you know" cards.
+const Vision = "I’m not sharing a game. I’m sharing a vision.\nThis mod was made by a car enthusiast, for car enthusiasts.\nBut it’s dedicated to game developers.\nThis is what a car game could be."
+
+const RightsText = "This mod was made with respect for the people who own the originals. It’s free, unofficial, and you need your own copies of GT2 and GT4 to play.\nIf you own the rights to something here and want it changed or removed, write to [email]. I’ll sort it out quickly.\nOr, if you like what I made... just hand me the licence?"
+
+var words = []string{
+	"Thank you to the people who made Gran Turismo 2. You raised a generation of car enthusiasts.",
+	"Thank you to the author of gt-2-pc. Without you, none of this would run.",
+	"Take any idea you like. Just make the game.",
+	"We don’t need more cars. We need more reasons to love the ones we have.",
+	"May your turbo spool early and your head gasket hold.",
+	"Drive it. Break it. Fix it. Love it.",
+}
+
+const last = "See you at the next car meet."
+
+//go:embed cards.json
+var cardFile embed.FS
+
+var Cards = build()
+
+func build() []Card {
+	var tips []Card
+	b, _ := cardFile.ReadFile("cards.json")
+	if err := json.Unmarshal(b, &tips); err != nil {
+		panic(err)
+	}
+	out := []Card{{Text: Vision}}
+	n := max(len(tips), len(words))
+	for i := 0; i < n; i++ {
+		if i < len(tips) {
+			out = append(out, tips[i])
+		}
+		if i < len(words) {
+			out = append(out, Card{Text: words[i]})
+		}
+	}
+	return append(out, Card{Title: "About this mod", Text: RightsText}, Card{Text: last})
+}

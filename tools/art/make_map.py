@@ -4,6 +4,8 @@
 import base64, json, sys
 from pathlib import Path
 FONT,OUT=sys.argv[1:3]; W,H=1920,1080
+# The name's mark (logo.svg beside this file), 440 wide under the frame.
+MARK=(Path(__file__).with_name('logo.svg').read_text()).replace('<svg ','<svg x="740" y="938" width="440" height="84" ',1)
 FX0,FY0,FX1,FY1=262,42,1658,912                       # the orange frame
 X=lambda x:FX0+(x-120)*(FX1-FX0)/(1885-120); Y=lambda y:FY0+(y-128)*.80   # from the traced picture of the disc's map
 def curve(p,closed=False,k=.16):
@@ -109,7 +111,6 @@ svg=f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1
 <clipPath id="in"><rect x="{FX0}" y="{FY0}" width="{FX1-FX0}" height="{FY1-FY0}"/></clipPath><linearGradient id="low" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000"/></linearGradient></defs>
 <g id="city">{sc}</g><rect width="{W}" height="{H}" fill="#000" opacity=".62"/><rect y="{FY1-40}" width="{W}" height="42" fill="url(#low)"/><rect y="{FY1}" width="{W}" height="{H-FY1}" fill="#000"/>
 <g clip-path="url(#in)"><use xlink:href="#city"/></g><rect x="{FX0}" y="{FY0}" width="{FX1-FX0}" height="{FY1-FY0}" fill="none" stroke="#5a3c04" stroke-width="10"/><rect x="{FX0}" y="{FY0}" width="{FX1-FX0}" height="{FY1-FY0}" fill="none" stroke="#e39a10" stroke-width="5.500"/>
-{''.join(o)}<text x="962" y="990" font-size="44" text-anchor="middle" letter-spacing="4" fill="url(#metal)">DANGER TO MANIFOLD</text>
-<text x="962" y="1050" font-size="25" text-anchor="middle" letter-spacing="3" fill="url(#metal)">CAR ENTHUSIAST GAME. UNOFFICIAL FAN MOD</text><path d="M560 1041H680M1244 1041H1364" stroke="#e39a10" stroke-width="3"/></svg>'''
+{''.join(o)}{MARK}<text x="960" y="1062" font-size="24" text-anchor="middle" letter-spacing="1" fill="#c9d0dc">Car Enthusiast Game. Unofficial fan mod</text></svg>'''
 O=Path(OUT); O.mkdir(exist_ok=True); (O/'map.svg').write_text(svg)
 (O/'places.json').write_text(json.dumps({n:[round((a-240)/2.8125),round(b/2.25),round((c-240)/2.8125),round(d/2.25)] for n,(a,b,c,d) in place.items()}))
