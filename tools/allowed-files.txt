@@ -1,0 +1,3 @@
+# Files that check_content.py may let through, one per line:
+#   path | where it comes from and its license
+# Add a file only if its license allows publishing it, and list it in CREDITS.md.
