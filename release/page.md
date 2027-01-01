@@ -10,7 +10,7 @@ Already have the game? Open the launcher and press **Update**. Your saves and se
 - Music: a new choice, GT2 and GT4, plays songs of both games in turn
 - Cars with an automatic gearbox say so in dealers, adverts and garage
 - Tuning Shop: new pictures of timing, water pump, coil and throttle parts, with their stage
-- Dyno: turbo cars with carburettors no longer start at 84% of their potential, and it tells you when a boost controller is missing
+- Dyno: turbo cars with carburettors show their real room for tuning, and it tells you when a boost controller is missing
 - Drift contest: front-wheel drive is turned away, four-wheel drive gets a comment
 - Our computed engine sound is now called Danger to Manifold
 - Tyre wear is on in new installs. Updates never change your settings
