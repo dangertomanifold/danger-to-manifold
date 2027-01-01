@@ -140,6 +140,7 @@ void AppendGarageOpponents(const gt2::GtfsVolume& vol, RaceData& data, size_t co
     }
 }
 } // namespace
+bool HasGt4Course(const std::string& pack,const std::string& track){return std::filesystem::is_regular_file(std::filesystem::path(pack)/"tracks"/("gt4_"+track+".json"));}
 bool HasGt4TrackMenu(const std::string& pack){return !pack.empty() && std::filesystem::is_regular_file(std::filesystem::path(pack)/"menu/catalog.json");}
 void RunGt4TrackMenu(GameWindow& window,const gt2::DiscImage& disc,const gt2::GtfsVolume& vol,const ArcadeModeOptions& options,const std::string& car,int paint,int level,char carClass,const Gt4GarageCar* garage) {
  const std::filesystem::path pack=options.gt4Tracks;std::vector<Group> groups;

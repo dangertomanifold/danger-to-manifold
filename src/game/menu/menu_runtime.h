@@ -165,6 +165,7 @@ public:
     virtual bool OpenRacingLicence() { return false; } // ours: the licence centre in place of the disc's, from the map
     virtual bool OpenQuarterMile() { return false; } // ours: the quarter mile in place of the machine test's pages
     virtual bool OpenTwoPlayers() { return false; } // ours: a race with a friend on a split screen
+    virtual bool OpenBangers() { return false; } // ours: the Banger Cup's page with the current car
     virtual bool OpenCircuits() { return false; } // ours: the GT4 course list with the current car
     virtual bool DynoReady() { return false; } // the map shows the dyno instead of the car wash
     // 0x80013A28 / 0x80021BEC: the wheel id of a wheel shop code and its colour byte for the current car.
@@ -218,6 +219,7 @@ public:
     bool OpenBackyard(int garageIndex) override { return onBackyard && garageIndex >= 0 && garageIndex < state_.garage.count && onBackyard(garageIndex); }
     bool OpenScanner(int garageIndex) override { return onScanner && garageIndex >= 0 && garageIndex < state_.garage.count && onScanner(garageIndex); }
     bool OpenCarSheet(int garageIndex) override { return onCarSheet && garageIndex >= 0 && garageIndex < state_.garage.count && onCarSheet(garageIndex); }
+    bool OpenBangers() override { return onBangers && state_.garage.currentCar >= 0 && onBangers(); }
     bool OpenCircuits() override { return onCircuits && state_.garage.currentCar >= 0 && onCircuits(); }
     bool OpenQuarterMile() override { return onQuarterMile && onQuarterMile(); }
     bool OpenShowroom(bool own) override { return onShowroom && onShowroom(own); }
@@ -232,7 +234,8 @@ public:
     std::function<void(const std::string&, int)> onPowerCap; // the event and its limit in PS
     std::function<void()> onExit;
     std::function<void()> onDyno;
-    std::function<bool()> onCircuits;
+    std::function<bool()> onCircuits, onBangers;
+    std::function<bool(const std::string& track)> hasCourse; // whether a GT4 course for our own races is installed
     std::function<bool()> onQuarterMile;
     bool OpenRacingLicence() override { return onRacingLicence && onRacingLicence(); }
     std::function<bool()> onRacingLicence;

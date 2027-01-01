@@ -15,6 +15,9 @@ struct Sheet { const char* base64; };
 constexpr Sheet kSheets[5] = {
 #include "switch_sheets.inc"
 };
+constexpr Sheet kRadios[5] = {
+#include "radio_sheets.inc"
+};
 constexpr int kSheetW = 1386, kSheetH = 1683;
 constexpr int Px(int units) { return units * 9 / 8; } // the sheets are laid out in units of 8 = 9 pixels
 
@@ -40,14 +43,16 @@ int SwitchDecade(int style) {
 }
 
 bool OnPanel(const TrimSetup& setup, int item) {
+    if (item == kPanelVolume || item == kPanelSong) return setup.musicVolume >= 0;
     if (item >= kTrimItems) return item == kPanelGauges ? setup.gaugeSet >= 0 : setup.gaugeSize > 0;
     return setup.has[size_t(item)] && (item != kTrimMap || setup.Maps());
 }
 
 int NextOnPanel(const TrimSetup& setup, int item, int way) {
-    int at = int(std::ranges::find(kPanelOrder, item) - kPanelOrder.begin()) % kPanelItems;
-    if (way) at = (at + way + kPanelItems) % kPanelItems;
-    for (int i = 0; i < kPanelItems && !OnPanel(setup, kPanelOrder[size_t(at)]); i++) at = (at + (way < 0 ? kPanelItems - 1 : 1)) % kPanelItems;
+    constexpr int kCount = int(kPanelOrder.size());
+    int at = int(std::ranges::find(kPanelOrder, item) - kPanelOrder.begin()) % kCount;
+    if (way) at = (at + way + kCount) % kCount;
+    for (int i = 0; i < kCount && !OnPanel(setup, kPanelOrder[size_t(at)]); i++) at = (at + (way < 0 ? kCount - 1 : 1)) % kCount;
     return kPanelOrder[size_t(at)];
 }
 
@@ -67,6 +72,16 @@ SwitchState SwitchStateOf(const TrimSetup& setup, const std::pair<gt2::dyno::Par
     s.valve = trim.valve >= 0 ? trim.valve != 0 : setup.valve;
     s.lights = setup.lights, s.colour = std::clamp(setup.colour, 0, kGaugeColours - 1), s.clearing = setup.clearing;
     s.size = (std::clamp(setup.gaugeSize, 70, 150) - 70) / 80.;
+    s.volume = std::clamp(setup.musicVolume, 0, kMusicSteps) / double(kMusicSteps);
+    if (setup.musicVolume >= 0) s.song = setup.song.empty() ? "- - -" : setup.song, s.loud = setup.musicVolume ? "VOL " + std::to_string(setup.musicVolume) : "OFF";
+    if (item == kPanelVolume) {
+        s.says = setup.musicVolume ? "MUSIC VOLUME " + std::to_string(setup.musicVolume) + "     Down to zero turns it off" : "MUSIC OFF     Turn it up to hear it again";
+        return s;
+    }
+    if (item == kPanelSong) {
+        s.says = setup.song.empty() ? "SONG     The music starts with the race" : "SONG " + setup.song + "     Up: the next one, down: the previous one";
+        return s;
+    }
     if (item >= kTrimItems) {
         static constexpr const char* kSets[] = {"GAUGES OF THE CAR", "GAUGES OF THE DECADE", "GAUGES OF THE 2000S", "GAUGES OF THE CAR, 2ND SET", "GAUGES OF THE CAR, 3RD SET", "GAUGES OF THE CAR, 4TH SET", "GAUGES OF THE CAR, 5TH SET", "GAUGES OF THE CAR, 6TH SET"}; // as in GaugeKind
         s.says = (item == kPanelGauges ? std::string(kSets[std::clamp(setup.gaugeSet, 0, 7)]) : "GAUGE SIZE " + std::to_string(setup.gaugeSize) + "%") + "     This car remembers it";
@@ -89,22 +104,27 @@ bool SwitchPanel::Step(const SwitchState& state) {
     };
     const double antilag = state.antilag / 2.;
     bool changed = picture_.empty() || !(state == state_);
-    if (picture_.empty() || sheet_ != state.decade) overrun_ = state.overrun, tcs_ = state.tcs, antilag_ = antilag, size_ = state.size, changed = true;
+    if (picture_.empty() || sheet_ != state.decade) overrun_ = state.overrun, tcs_ = state.tcs, antilag_ = antilag, size_ = state.size, volume_ = state.volume, changed = true;
     changed |= to(overrun_, state.overrun);
     changed |= to(tcs_, state.tcs);
     changed |= to(antilag_, antilag);
     changed |= to(size_, state.size);
+    changed |= to(volume_, state.volume);
     if (!changed) return false;
     state_ = state;
     if (sheet_ != state.decade) {
-        const gt2::PngImage png = gt2::DecodePng(Decode(kSheets[std::clamp(state.decade, 0, 4)].base64));
-        if (png.width != kSheetW || png.height != kSheetH) throw std::runtime_error("switch panel: a sheet of the wrong size");
-        sprites_.resize(png.rgba.size());
-        for (size_t i = 0; i < png.rgba.size(); i += 4) {
-            const float a = float(png.rgba[i + 3]) / 255;
-            for (size_t k = 0; k < 3; k++) sprites_[i + k] = float(png.rgba[i + k]) * a;
-            sprites_[i + 3] = a;
-        }
+        const auto load = [&](const Sheet& sheet, int w, int h, std::vector<float>& into) {
+            const gt2::PngImage png = gt2::DecodePng(Decode(sheet.base64));
+            if (int(png.width) != w || int(png.height) != h) throw std::runtime_error("switch panel: a sheet of the wrong size");
+            into.resize(png.rgba.size());
+            for (size_t i = 0; i < png.rgba.size(); i += 4) {
+                const float a = float(png.rgba[i + 3]) / 255;
+                for (size_t k = 0; k < 3; k++) into[i + k] = float(png.rgba[i + k]) * a;
+                into[i + 3] = a;
+            }
+        };
+        const size_t decade = size_t(std::clamp(state.decade, 0, 4));
+        load(kSheets[decade], kSheetW, kSheetH, sprites_), load(kRadios[decade], W, 2 * kRadioH, radio_);
         sheet_ = state.decade;
     }
     Paint();
@@ -114,7 +134,8 @@ bool SwitchPanel::Step(const SwitchState& state) {
 void SwitchPanel::Paint() {
     const SwitchState& s = state_;
     page::Canvas board;
-    const auto over = [&](int x, int y, const float* p) { // premultiplied over what is there
+    const auto over = [&](int x, int y, const float* p) { // premultiplied over what is there; the switches start under the radio
+        y += kRadioH;
         if (x < 0 || y < 0 || x >= W || y >= H || p[3] <= 0) return;
         uint32_t& d = board.px[size_t(y) * page::Canvas::W + size_t(x)];
         uint32_t out = 0xFF000000u;
@@ -131,14 +152,15 @@ void SwitchPanel::Paint() {
         const float* q = p + size_t(kSheetW) * 4;
         for (int k = 0; k < 4; k++) out[k] = (p[k] * (1 - a) + p[k + 4] * a) * (1 - b) + (q[k] * (1 - a) + q[k + 4] * a) * b;
     };
-    const auto hand = [&](double cx, double cy, double way) { // the pointer of a knob, 250 degrees from end to end
-        constexpr double sheetX = 992 * 1.125, sheetY = 80 * 1.125, r = 84;
+    const auto hand = [&](double cx, double cy, double way, double scale = 1) { // the pointer of a knob, 250 degrees from end to end
+        constexpr double sheetX = 992 * 1.125, sheetY = 80 * 1.125;
+        const double r = 84 * scale;
         const double angle = (way * 250 - 125) / 57.29578, c = std::cos(angle), n = std::sin(angle);
         for (int y = int(cy - r); y <= int(cy + r); y++) for (int x = int(cx - r); x <= int(cx + r); x++) {
             const double dx = x + .5 - cx, dy = y + .5 - cy;
             if (dx * dx + dy * dy > r * r) continue;
             float p[4];
-            sample(sheetX + dx * c + dy * n - .5, sheetY - dx * n + dy * c - .5, p), over(x, y, p);
+            sample(sheetX + (dx * c + dy * n) / scale - .5, sheetY + (dy * c - dx * n) / scale - .5, p), over(x, y, p);
         }
     };
     const auto has = [&](int item) { return s.has[size_t(item)]; };
@@ -148,6 +170,11 @@ void SwitchPanel::Paint() {
         if (chosen(item)) put(litX, litY, 140, 136, 32 + slot * 140, 16);
     };
     put(0, 0, 904, 496, 0, 0);
+    const auto radio = [&](int row, int x0, int x1) { for (int y = 0; y < kRadioH; y++) for (int x = x0; x < x1; x++) over(x, y - kRadioH, &radio_[(size_t(row * kRadioH + y) * W + size_t(x)) * 4]); };
+    radio(0, 0, W);
+    if (chosen(kPanelVolume)) radio(1, 0, W / 2);
+    if (chosen(kPanelSong)) radio(1, W / 2, W);
+    hand(88 * 1.125, 58 * 1.125 - kRadioH, volume_, .62);
     static constexpr int kMapAt[4][2] = {{840, 632}, {1008, 632}, {840, 1312}, {1008, 1312}};
     button(0, kTrimMap, kMapAt[s.map][0], kMapAt[s.map][1], 0, 1312);
     button(1, kTrimValve, s.valve ? 168 : 0, 496, 168, 1312);
@@ -185,8 +212,14 @@ void SwitchPanel::Paint() {
         if (chosen(kPanelSize)) put(528, 1176, 344, 136, kSlideX, kSizeY);
         tab(size_, kSizeY);
     }
+    static constexpr uint32_t kLetters[5] = {page::Rgb(74, 36, 16), page::Rgb(159, 240, 180), page::Rgb(255, 140, 26), page::Rgb(109, 255, 142), page::Rgb(255, 74, 56)};
+    const uint32_t letters = kLetters[std::clamp(s.decade, 0, 4)];
+    const auto& big = page::font::kMedium;
+    board.Text(big, 232, (kRadioH - big.height) / 2 + 2, s.song, letters);
+    board.Text(big, 708, (kRadioH - big.height) / 2 + 2, s.loud, letters, 2);
     const auto& f = page::font::kSmall;
-    const int foot = Px(440);
+    const int foot = Px(440) + kRadioH;
+    board.ground = page::Canvas::Ground::kDark; // the arrows of the pad in white
     board.Text(f, W / 2, foot + 4, s.says, s.warning ? page::kCoin : page::kWhite, 1);
     board.Text(f, W / 2, H - f.height - 5, "{S}choose     {U}change     {A} back to the menu", page::Raw(190), 1);
     picture_.resize(size_t(W) * H);

@@ -18,6 +18,10 @@ struct Page {
     uint32_t more = 0;              // the page with the rest of its races, shown on this one as well
 };
 const Page* Find(uint32_t id);
+// Our own pages among them, and the races of ours (game/career/special_events.h) that stand on a page: on ours or on the disc's.
+inline constexpr uint32_t kSpecial5 = 0x1FFC0, kEndurance2 = 0x1FFC1, kBangers = 0x1FFC2, kTaikyu = 0x1FFC3, kChallenge = 0x1FFC4, kDtm = 0x1FFC5, kGt300 = 0x1FFC6, kGt500 = 0x1FFC7;
+inline bool Own(uint32_t id) { return id >= kSpecial5 && id <= kGt500; }
+std::vector<std::string> OwnEvents(uint32_t id); // from the top; the Banger Cup's are its two groups, its page is not in the menus
 bool Old();
 // The page's boxes in the picture's pixels (1280 x 720): the whole row or tile, for the race `index` of `count`.
 struct Box { int x, y, w, h; };
@@ -37,6 +41,10 @@ struct Layout {
 };
 // The races behind a page of the disc: its own, those of the pages that follow an index.
 std::vector<std::string> EventsBehind(uint32_t id, const std::function<MenuPage(uint32_t)>& pageOf);
+// A page of ours, its bars as on the disc's, before it is laid out.
+MenuPage OwnPage(uint32_t id, const std::function<MenuPage(uint32_t)>& discPage);
+// Puts on a page of the disc what we have there: our races, the way to our page after it.
+void AddOwn(MenuPage& page);
 // Lays the page's items out anew; false (and nothing changed) when it is not the page we know. `more`: the page of Page::more.
 bool Place(MenuPage& page, const MenuPage* more);
 } // namespace race_page

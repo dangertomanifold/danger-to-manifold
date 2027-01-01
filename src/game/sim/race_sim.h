@@ -532,7 +532,7 @@ private:
     int pitWorkCar_ = -1;                  // SetPitWork
     int trimCar_ = -1;                     // TrimEngine: that car, its trim and its engine without one
     EngineTrim trim_;
-    struct Untrimmed { std::array<int32_t, 16> torque{}; std::array<int32_t, 2> boost{}, spoolRpm{}, coefficient{}; int32_t cap = 0, tcsFalloff = 0; uint8_t ecuFlags = 0; } untrimmed_;
+    struct Untrimmed { std::array<int32_t, 16> torque{}; std::array<int32_t, 2> boost{}, spoolRpm{}, coefficient{}; int32_t cap = 0, tcsFalloff = 0, esp = 0; uint8_t ecuFlags = 0, lockUps = 0; } untrimmed_;
     void KeepUntrimmed();
     void Untrim();
     PitWork pitWork_;

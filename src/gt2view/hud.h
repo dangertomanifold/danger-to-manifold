@@ -71,9 +71,10 @@ struct HudFrame {
     bool bannerTop = false; // larger and near the top, clear of the car: what the player reads while driving
     bool bannerMiddle = false; // large, in the middle of the picture: a short warning
     bool bannerHigh = false, bannerDark = false; // a warning over the road instead, and its blink
-    const std::vector<uint32_t>* padTag = nullptr; // kPadTagW x kPadTagH, the left `padTagW` of it: what the D-pad sets, always there
-    int padTagW = 0;
+    const std::vector<uint32_t>* padTag = nullptr; // kPadTagW x kPadTagH, `padTagW` x `padTagH` of it from the left upper corner: what the D-pad sets, always there
+    int padTagW = 0, padTagH = kPadTagH;
     uint32_t padTagVersion = 0; // changes with the picture
+    float bannerFine = 1; // the picture's pixels for one of kBannerW: a picture as sharp as the screen
     int bannerW = kBannerW, bannerH = kBannerH; // a picture of another size (at most kBannerTexels) is drawn large, times `bannerColour`
     bool bannerPause = false; // a picture in the bottom left corner
     float bannerShown = 1;    // of its width, the rest is still out of the screen
@@ -87,6 +88,7 @@ struct HudFrame {
     bool timed = false;         // our gauges: `delta` = seconds behind (+) or ahead of (-) the best lap
     double delta = 0;
     int engineLamp = 0;         // our gauges: 1 = check engine, 2 = stop engine
+    std::array<int, 3> aids{};  // our gauges: GaugeState::aids
     bool misfire = false;       // our gauges: the stock coils fail under this boost
     Consumption consumption;    // our gauges: what the engine burns, race_gauges.h
     double litres = -1;         // our gauges: in the tank, below 0 = not shown
@@ -162,7 +164,7 @@ public:
     // The gauge atlas (race_gauges.h): the end of the movie picture's space, which no movie reaches and the race does not use.
     static constexpr uint32_t kGaugeTexelBase = SceneRenderer::kHdMenuTexelBase - uint32_t(kGaugeAtlas) * kGaugeAtlasH;
     static constexpr int kBannerW = HudFrame::kBannerW, kBannerH = HudFrame::kBannerH;
-    static constexpr uint32_t kBannerTexels = 1024 * 576;
+    static constexpr uint32_t kBannerTexels = 1024 * 704;
     static constexpr uint32_t kBannerTexelBase = kGaugeTexelBase - kBannerTexels;
     static constexpr uint32_t kSmokeTexelBase = kBannerTexelBase - uint32_t(SmokeCloud::kTextures) * SmokeCloud::kTexture * SmokeCloud::kTexture;
     static constexpr uint32_t kMapTexelBase = kSmokeTexelBase - uint32_t(kMapTexelsW) * kMapTexelsH;

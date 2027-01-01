@@ -237,6 +237,7 @@ Reading Read(const Parts& parts, const Map& map, double rpm, double heat);
 double BoostPower(const Parts& parts, const Map& map, double rpm, double share);
 // Turned at the wheel (the boost controller of the Tuning Shop, an open ECU's ignition, fuel, antilag and pops, the traction control): boost, ignition
 // and fuel by the same step in every zone. The first four are for this race only, the car keeps the others (fuel_parts.h).
+constexpr int kAbsOff = 1, kEspOff = 2; // Trim::off
 struct Trim {
     int boost = 0;    // 0.1 bar against the map
     int ignition = 0; // degrees taken out, never above 0
@@ -247,6 +248,7 @@ struct Trim {
     int overrun = 0;  // as Map::overrun, with `pops` set
     int mode = -1;    // of the car's three maps; -1 = the one it started with. Boost, ignition and fuel are on top of it
     int valve = -1;   // of the exhaust: 0 closed, 1 open. Only heard
+    int off = 0;      // kAbsOff, kEspOff: switched off at the wheel. Not the engine's either
     bool operator==(const Trim&) const = default;
 };
 bool IgnitionTrims(const Parts& parts);                    // with an ECU that can be tuned; a diesel has no ignition

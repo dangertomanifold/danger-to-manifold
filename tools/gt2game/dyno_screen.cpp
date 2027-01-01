@@ -194,6 +194,7 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
                     }
                     case DynoVisit::kMaps: if (visit.NextMode(); visit.Map().sets && !visit.Advanced()) start(); break;
                     case DynoVisit::kSave:
+                        if (visit.Kept()) { visit.Say(visit.Parts().Mechanical() ? "Nothing to save. The car has this setup already." : "Nothing to flash. This map is already in the ECU."); break; }
                         flashPull = visit.Dirty();
                         if (flashPull) visit.Pull(); // the history gets the curve of what is saved
                         store(history::Entry::kMap);

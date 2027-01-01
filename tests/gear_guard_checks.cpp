@@ -106,12 +106,14 @@ int main(int argc, char** argv) { try {
         r.body->brake = 0;
         const GearGuard::Car own{r.limit, GearGuard::kMargin, false, true, true}, smg{r.limit, GearGuard::kMargin, true, true, true}, lent{r.limit, GearGuard::kMargin, false, true, false}, arcade{r.limit, GearGuard::kMargin, false, false, false};
         Check(r.Revs(3) > r.limit * GearGuard::kMargin, "the test shift is a money shift");
-        { GearGuard g; Check(pull(g, r, own, 20) == std::pair(W::kWarned, false), "the first does not go in"); Check(pull(g, r, own, 20) == std::pair(W::kForced, true), "the second does"); Check(g.Gear() == 3, "into third"); Check(pull(g, r, own, 20).first == W::kWarned, "and a first one again"); }
-        { GearGuard g; pull(g, r, own, 100); Check(pull(g, r, own, 0) == std::pair(W::kWarned, false), "three seconds later it is forgotten"); }
-        { GearGuard g; r.body->brake = 4096; for (int i = 0; i < 20; i++) Check(pull(g, r, own, 14) == std::pair(W::kWarned, false), "tapping down on the brakes is one attempt"); r.body->brake = 0; }
-        { GearGuard g; pull(g, r, own, 3); for (int i = 0; i < 2; i++) Check(pull(g, r, own, 3) == std::pair(W::kWarned, false), "a double tap is one pull"); Check(pull(g, r, own, 3) == std::pair(W::kForced, true), "and the next one is not"); }
+        { GearGuard g; for (int round = 0; round < 2; round++, g.Reset()) { // a new race starts again
+            Check(pull(g, r, own, 20) == std::pair(W::kWarned, false) && g.Saved() == 1, "the first is saved"); Check(pull(g, r, own, 900) == std::pair(W::kWarned, false) && g.Saved() == 2, "the second is saved");
+            Check(pull(g, r, own, 20) == std::pair(W::kForced, true), "the third goes in, half a minute later too"); Check(g.Gear() == 3, "into third"); Check(pull(g, r, own, 20).first == W::kForced, "no more favours this race"); } }
+        { GearGuard g; r.body->brake = 4096; for (int i = 0; i < 40; i++) Check(pull(g, r, own, 14 + i) == std::pair(W::kRefused, false), "early on the brakes costs nothing"); Check(g.Saved() == 0, "and is not counted"); r.body->brake = 0; }
+        { Road s(p, true); s.body->gear = 4, s.Roll(1); s.Put(4, s.limit * 3.2 / s.Revs(3)); s.body->brake = 4096; GearGuard g; for (int i = 0; i < 9; i++) Check(pull(g, s, own, 14) == std::pair(W::kWarned, false) && g.Saved() == 1, "far too low on the brakes, tapping: one"); pull(g, s, own, 50), pull(g, s, own, 50); Check(pull(g, s, own, 50).first == W::kForced, "and in the end it breaks"); }
+        { GearGuard g; pull(g, r, own, 3); for (int i = 0; i < 2; i++) Check(pull(g, r, own, 3) == std::pair(W::kWarned, false) && g.Saved() == 1, "a double tap is one pull"); Check(pull(g, r, own, 3).first == W::kWarned && g.Saved() == 2, "and the next one is not"); }
         { GearGuard g; for (int i = 0; i < 9; i++) Check(pull(g, r, smg, 20) == std::pair(W::kRefused, false), "the computer never lets it"); }
-        { GearGuard g; for (int i = 0; i < 9; i++) Check(pull(g, r, lent, 20) == std::pair(W::kWarned, false), "a lent car"); }
+        { GearGuard g; for (int i = 0; i < 9; i++) Check(pull(g, r, lent, 20) == std::pair(W::kWarned, false) && !g.Saved(), "a lent car"); }
         { GearGuard g; Check(pull(g, r, arcade, 20) == std::pair(W::kNothing, true), "no garage, no rule"); }
         { GearGuard g; r.body->transmissionMode = 0; Check(pull(g, r, own, 20) == std::pair(W::kNothing, true), "an automatic"); r.body->transmissionMode = 1; }
         { Road s(p, true); s.body->gear = 4, s.Roll(1); s.Put(4, s.limit * 1.2 / s.Revs(3)); GearGuard g; for (int i = 0; i < 3; i++) Check(pull(g, s, own, 20) == std::pair(W::kNothing, true), "a little over is free"); GearGuard h; Check(pull(h, s, smg, 20).first == W::kRefused, "not for the computer"); }
@@ -134,7 +136,7 @@ int main(int argc, char** argv) { try {
             GearGuard g; const auto at = [&](int gate, int steps) { W w = W::kNothing; int seen = 0; for (int i = 0; i < steps; i++) { LogicalPad pad; pad.wheel = true, pad.wheelGear = uint8_t(gate); const W now = g.Step(pad, *r.body, own); if (now != W::kNothing) w = now; seen = pad.wheelGear; } return std::pair(w, seen); };
             at(6, 5), at(1, 3);
             Check(at(5, 30) == std::pair(W::kWarned, 6), "the gate is shut, fourth stays"); Check(at(1, 5).first == W::kNothing, "neutral");
-            Check(at(5, 1) == std::pair(W::kForced, 5), "a second push");
+            at(6, 20), Check(at(5, 3) == std::pair(W::kWarned, 6), "a second push"); at(6, 20), Check(at(5, 1) == std::pair(W::kForced, 5), "a third push");
         }
     }
     const char* few[] = {"zbc3n", "zbm5n", "z0515", "z0494", "z0082", "z0205", "zvg1n", "zbdbn", "z0345", "z0440"};
@@ -151,7 +153,7 @@ int main(int argc, char** argv) { try {
         Tally sum; std::string line;
         for (size_t i = 0; i < std::size(few); i++) { auto c = CatalogueCarConfig(t, PackCarId(few[i])); if (!c) continue; sim::CarParams p{}; career::BuildMenuRecord(t, *c, p); Tally one; Brake(p, s.g, s.every, s.from, s.patience, one, s.brakes); line += std::string("  ") + names[i] + " " + std::to_string(one.warned) + "/" + std::to_string(one.broke) + " of " + std::to_string(one.stops); }
         for (const uint32_t id : all) { auto c = CatalogueCarConfig(t, id); if (!c) continue; sim::CarParams p{}; career::BuildMenuRecord(t, *c, p); Brake(p, s.g, s.every, s.from, s.patience, sum, s.brakes); }
-        Check(!s.brakes || !sum.broke, std::string("braking broke a gearbox: ") + s.name);
+        Check(!s.brakes || (!sum.broke && sum.warned * 50 < std::max(1, sum.stops) * 1), std::string("braking is punished: ") + s.name + " " + std::to_string(sum.warned));
         std::printf("%s: all cars %d stops, %d warned, %d broke, at most %.2f of the limit\n %s\n", s.name, sum.stops, sum.warned, sum.broke, sum.worst, line.c_str());
     }
     { // the kickdown

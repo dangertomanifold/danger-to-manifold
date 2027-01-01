@@ -1148,8 +1148,8 @@ void Hud::Banner(const HudFrame& f) {
         renderer_.UploadExternalTexture(kBannerTexelBase, uint32_t(f.banner->size()), f.banner->data());
         bannerVersion_ = f.bannerVersion;
     }
-    const bool large = f.bannerH != kBannerH;
-    const float across = float(f.bannerW), down = float(f.bannerH), scale = f.bannerSide ? down / 126 : f.bannerPause ? 4.057f : large ? across / 200 : f.bannerMiddle ? 2.5f : f.bannerTop ? 2.6f : f.bannerHigh ? 3.6f : 4.6f;
+    const bool large = !f.bannerMiddle && f.bannerH != kBannerH && f.bannerFine == 1;
+    const float across = float(f.bannerW), down = float(f.bannerH), scale = f.bannerSide ? down / 126 : f.bannerPause ? 4.057f : large ? across / 200 : f.bannerMiddle ? 2.5f : f.bannerTop ? 2.6f : f.bannerHigh ? 3.6f : 4.6f * f.bannerFine;
     const float w = across / scale, h = down / scale, x = f.bannerPause ? -w * (1 - f.bannerShown) : f.bannerSide ? 14 : 160 - w / 2, y = f.bannerSide ? 56 : f.bannerPause ? (h < 40 ? 232 : 240) - h : large ? 52 : f.bannerMiddle ? 120 - h / 2 : f.bannerTop ? 12 : f.bannerHigh ? 62 : 236 - h;
     Quad q;
     const float xs[4] = {x, x + w, x + w, x}, ys[4] = {y, y, y + h, y + h}, us[4] = {0, across, across, 0}, vs[4] = {0, 0, down, down};
@@ -1181,7 +1181,7 @@ void Hud::OwnGauges(const HudFrame& f, int view) { // view: of the split screen,
     s.colour = f.gaugeColour, s.size = std::clamp(f.visibility.gaugeSize, 70, 150) / 100.;
     s.rpm = f.rpm, s.shiftRpm = f.redlineRpm, s.gear = f.neutral ? -1 : f.gear, s.clutch = f.clutchEngaged;
     s.metric = f.metric, s.speed = int(f.metric ? std::lround(double(uint16_t(f.speedReadout)) * 1.609344 / 100.0) : uint16_t(f.speedReadout) / 100);
-    s.boost = f.boost / 4096.0 - 1, s.afr = f.afr, s.knock = f.knock, s.slip = f.clutchSlips, s.coolant = int(std::lround(f.coolant)), s.timed = f.timed && f.visibility.lapDelta, s.delta = f.delta, s.engineLamp = f.engineLamp, s.misfire = f.misfire, s.fuelShort = f.fuelShort, s.engineMap = f.engineMap, s.litres = f.litres, s.tankShare = f.tankShare, s.hours = f.hours, s.odometer = f.odometer, s.tampered = f.tampered, s.fuelLow = f.fuelLow, s.consumption = f.consumption;
+    s.boost = f.boost / 4096.0 - 1, s.afr = f.afr, s.knock = f.knock, s.slip = f.clutchSlips, s.coolant = int(std::lround(f.coolant)), s.timed = f.timed && f.visibility.lapDelta, s.delta = f.delta, s.engineLamp = f.engineLamp, s.aids = f.aids, s.misfire = f.misfire, s.fuelShort = f.fuelShort, s.engineMap = f.engineMap, s.litres = f.litres, s.tankShare = f.tankShare, s.hours = f.hours, s.odometer = f.odometer, s.tampered = f.tampered, s.fuelLow = f.fuelLow, s.consumption = f.consumption;
     tyreX_ = 0x128, tyreY_ = 0x7C;
     if (half) { // no larger than they start with: the cars need the room
         s.size = std::min(s.size, .8);
@@ -1264,7 +1264,11 @@ void Hud::PadTag(const HudFrame& f) {
         renderer_.UploadExternalTexture(kTagTexelBase, uint32_t(f.padTag->size()), f.padTag->data());
         padTagVersion_ = f.padTagVersion;
     }
-    PutGauge(PadTagQuad(f.padTagW, ownGauges_ && GaugesOnTheLeft(gaugeFace_, f.visibility.turbo), !ownGauges_ && f.visibility.map), kTagTexelBase, kPadTagW, kPadTagH);
+    const GaugeQuad tag = PadTagQuad(f.padTagW, f.padTagH, ownGauges_ && GaugesOnTheLeft(gaugeFace_, f.visibility.turbo), !ownGauges_ && f.visibility.map);
+    const bool below = f.banner && !f.banner->empty() && !f.bannerTop && !f.bannerMiddle && !f.bannerHigh && !f.bannerSide && !f.bannerPause && (f.bannerH == kBannerH || f.bannerFine != 1);
+    const auto screen = renderer_.Extent();
+    if (below && tag.x[1] > 120. * screen.width / std::max(1u, screen.height) - kBannerW / 9.2) return; // a notice stands there
+    PutGauge(tag, kTagTexelBase, kPadTagW, kPadTagH);
 }
 
 void Hud::OwnCourseMap(const HudFrame& f) {

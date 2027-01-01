@@ -1,9 +1,12 @@
 // Our pages of the races to choose from: <disc.raw2352> [out folder]. Every page of the disc is laid out, every race of it can be
 // started, the pad reaches everything, the texts have their facts.
+#include <algorithm>
 #include <cstdio>
 #include <iostream>
 #include <set>
 
+#include "game/career/banger_cup.h"
+#include "game/career/special_events.h"
 #include "game/menu/menu_runtime.h"
 #include "gt2export/png_writer.h"
 #include "gt2formats/gt_menu.h"
@@ -25,10 +28,13 @@ int main(int argc, char** argv) try {
     int failed = 0, count = 0;
     std::set<std::string> events;
     const auto check = [&](bool ok, const std::string& what) { if (!ok) std::printf("FAIL  %s\n", what.c_str()), failed++; };
-    for (uint32_t id = 0; id < 4000; id++) {
+    std::vector<uint32_t> all;
+    for (uint32_t id = 0; id < 4000; id++) all.push_back(id);
+    for (uint32_t id = race_page::kSpecial5; race_page::Own(id); id++) all.push_back(id);
+    for (const uint32_t id : all) {
         if (!race_page::Find(id)) continue;
         const std::string name = "page " + std::to_string(id);
-        const MenuPage old = pages.DiscPage(id), page = pages.Page(id);
+        const MenuPage old = pages.RacePage(id), page = pages.Page(id);
         if (!page.raceBoard) { check(false, name + ": the disc's page is shown"); continue; }
         count++;
         const auto& layout = *page.raceBoard;
@@ -79,6 +85,14 @@ int main(int argc, char** argv) try {
         check(!frame.prims.empty() && frame.prims.size() < 200, name + ": the disc's page shows through");
         const auto& p = board.Picture(page, lit, some);
         if (!out.empty()) WritePngRgba(out + "/races-" + std::to_string(id) + ".png", p.width, p.height, {reinterpret_cast<const uint8_t*>(p.rgba.data()), p.rgba.size() * 4});
+    }
+    for (const auto& e : career::SpecialEvents()) check(events.contains(e.id), std::string(e.id) + " stands on no page");
+    for (const auto& g : career::banger::kGroups) check(events.contains(g.id), std::string(g.id) + " stands on no page");
+    { // the home page counts ours as well, and every one once
+        const auto home = pages.Page(831);
+        for (const auto& tile : home.raceBoard->tiles)
+            if (tile.target == 861) check(std::ranges::count(tile.events, "gt500-fuji") == 1 && std::ranges::count(tile.events, "banger-rusty") == 1, "the special events without ours");
+            else if (tile.target == 866) check(tile.events.size() == 11, "the endurance races without ours");
     }
     check(count > 110 && events.size() > 200, "only " + std::to_string(count) + " pages with " + std::to_string(events.size()) + " races");
     std::printf(failed ? "%d checks FAILED\n" : "race board checks passed: %d pages, %zu races\n", failed ? failed : count, events.size());

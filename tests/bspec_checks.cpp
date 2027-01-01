@@ -1,5 +1,6 @@
 // The B-Spec driver: what it learns, how it drives, its file. argv[1] = a folder for the file.
 #include "no_drift.h"
+#include "game/career/special_events.h"
 #include "gt2formats/pit_work.h"
 #include "notice_board.h"
 #include "page_canvas.h"
@@ -69,31 +70,26 @@ int main(int argc, char** argv) {
         auto garage = std::make_unique<GarageBlock>();
         garage->money = 123456, garage->currentCar = 0, garage->count = 1;
         GarageCarAt(*garage, 0).carId = car, GarageCarAt(*garage, 0).powerFlags = 231;
-        gt2game::EventsPage page(*garage, [&](uint32_t id) { const auto* c = cars.Find(id); return c ? c->name : std::string("?"); }, [](const std::string&) { return true; });
+        gt2game::EventsPage page(*garage);
         const auto save = [&](const char* name) {
             const auto px = page.Draw();
             std::vector<uint8_t> bytes(px.size() * 4);
             std::memcpy(bytes.data(), px.data(), bytes.size());
             WritePngRgba(std::string(argv[1]) + "/" + name, 1280, 720, bytes);
         };
-        Check(page.Accept(), "the free course");
+        Check(page.Accept() && !page.Drift(), "the free course");
         save("events-free.png");
         page.Move(1);
-        for (const int drive : {0, 2, 3, 4}) GarageCarAt(*garage, 0).weightDrive = uint16_t(drive << 13 | 1300), Check(page.Accept(), "the drift contest");
+        for (const int drive : {0, 2, 3, 4}) GarageCarAt(*garage, 0).weightDrive = uint16_t(drive << 13 | 1300), Check(page.Accept() && page.Drift(), "the drift contest");
+        save("events-drift.png");
         GarageCarAt(*garage, 0).weightDrive = 1 << 13 | 1300;
         for (const char* name : {"drift-refused-1.png", "drift-refused-2.png"}) Check(!page.Accept(), "a front-driven car stays out of the drift contest"), save(name);
         Check(gt2game::NoDriftWords() != gt2game::NoDriftWords(), "two jokes in turns");
         page.Move(-1);
         Check(page.Accept(), "and drives on any course");
-        page.Move(gt2game::EventsPage::kFirstEvent);
-        Check(!page.Accept(), "a coupe in the compact cup");
-        save("events-refused.png");
-        page.Move(3);
-        Check(page.Accept(), "the 330Ci at Laguna Seca");
-        page.Move(8);
-        save("events-long.png");
-        page.Show({"Place 1, prize Cr 50000", "Your driver is now level 4.", "The oil is worn. The Workshop changes it."}, false);
-        save("events-result.png");
+        garage->currentCar = -1;
+        Check(!page.Accept(), "no car");
+        garage->currentCar = 0;
         const auto choice = gt2game::DrawDriverChoice("driver level 4, track 35%, car 20%", gt2game::RaceDriver::kDrift);
         std::vector<uint8_t> picture(choice.size() * 4);
         std::memcpy(picture.data(), choice.data(), picture.size());

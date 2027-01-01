@@ -5,6 +5,8 @@
 #include "menu_mode.h"
 #include "name_logo.h"
 #include "dyno_screen.h"
+#include "game/career/special_events.h"
+#include "banger_screen.h"
 #include "game/career/car_history.h"
 #include "game/career/achievements.h"
 #include "driver_choice.h"
@@ -199,6 +201,12 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
         pendingPath = 0;
         return true;
     };
+    actions.onBangers = [&] { // likewise; its courses are the disc's
+        if (!race) return false;
+        pendingRace = gt2game::kBangerRace, pendingPath = 0;
+        return true;
+    };
+    actions.hasCourse = [](const std::string& track) { return gt2game::HasGt4Course((gt4ModelSetRoot / "gt4-tracks").string(), track); };
     actions.onQuarterMile = [&] { // a race of its own, then this map again
         if (!race) return false;
         pendingRace = gt2game::kQuarterMileRace, pendingPath = 0;
@@ -750,6 +758,8 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
             if (!raceBoard) raceBoard = std::make_unique<gt2game::RaceBoard>(vol, pages, assets, data);
             frame.board = &raceBoard->Picture(runtime.Page(), runtime.CursorState().item, [&](const std::string& event) {
                 uint32_t message = 0;
+                if (career::SpecialEventOf(event) || event.starts_with("banger-")) // ours
+                    return gt2game::RaceStanding{career::SpecialBest(event), actions.EntryCheck(event, message)};
                 return gt2game::RaceStanding{renderState.eventResult(event), actions.EntryCheck(event, message)};
             }, gateOpen);
             frame.cityMap = raceBoard->Number();

@@ -277,9 +277,10 @@ inline void Panel(Canvas& c, int x, int y, int w, int h, bool lit = false) {
 }
 
 // A button of the shops: a leaning plate around the word, blue when chosen.
-inline void Pill(Canvas& c, int x, int y, int w, int h, std::string_view text, bool on, bool off = false) {
+inline void Pill(Canvas& c, int x, int y, int w, int h, std::string_view text, bool on, bool off = false, bool due = false) { // due: waits to be pressed, blue word and frame
     c.Plate(x, y, w, h, on ? kMain : Grey(50), 3, on ? 5 : 0);
-    c.Text(font::kSmall, x + w / 2, y + (h - font::kSmall.height) / 2, text, off ? on ? Rgb(170, 196, 250) : Grey(110) : on ? kWhite : kText, 1);
+    if (due && !on) c.Slab(x, y, w, h, kMain), c.Slab(x + 4, y + 4, w - 8, h - 8, Grey(50));
+    c.Text(font::kSmall, x + w / 2, y + (h - font::kSmall.height) / 2, text, off ? on ? Rgb(170, 196, 250) : Grey(110) : on ? kWhite : due ? kMain : kText, 1);
     if (on) c.cursor[0] = x + w - 26, c.cursor[1] = y + h / 2;
 }
 

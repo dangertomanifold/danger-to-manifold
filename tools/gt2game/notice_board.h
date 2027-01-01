@@ -11,8 +11,8 @@
 namespace gt2game {
 
 // A leaning white sticker with a dark border around what the board shows.
-inline std::vector<uint32_t> BannerPixels(const page::Canvas& board) {
-    constexpr int w = gt2view::Hud::kBannerW, h = gt2view::Hud::kBannerH;
+inline std::vector<uint32_t> BannerPixels(const page::Canvas& board, int h = gt2view::Hud::kBannerH) {
+    constexpr int w = gt2view::Hud::kBannerW;
     std::vector<uint32_t> out(size_t(w) * h);
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
@@ -34,13 +34,16 @@ inline std::vector<uint32_t> NoticeBoard(const std::string& title, const std::st
     return BannerPixels(board);
 }
 
-// A short warning in the middle of the screen, in the colour of the rev counter's end.
-inline std::vector<uint32_t> WarningBoard(const std::string& title, const std::string& detail) {
+// A short warning in the middle of the screen, in the colour of the rev counter's end. With a third line it is kLongBoardH high.
+constexpr int kLongBoardH = 93;
+inline std::vector<uint32_t> WarningBoard(const std::string& title, const std::string& detail, const std::string& more = {}) {
     constexpr int w = gt2view::Hud::kBannerW;
     page::Canvas board;
     board.Text(page::font::kSmall, w / 2, 5, title, page::kBad, 1);
     board.Text(page::font::kSmall, w / 2, 34, detail, page::kText, 1);
-    return BannerPixels(board);
+    if (more.empty()) return BannerPixels(board);
+    board.Text(page::font::kSmall, w / 2, 63, more, page::kText, 1);
+    return BannerPixels(board, kLongBoardH);
 }
 
 // The marshals' yellow flag with what it means for the driver.

@@ -231,6 +231,7 @@ public:
     uint32_t Resolve(uint32_t id) const;         // message ids -> gtmenudat entry
     std::vector<uint8_t> Bytes(uint32_t id) const; // inflated page (id resolved)
     MenuPage DiscPage(uint32_t id) const; // as the disc has it
+    MenuPage RacePage(uint32_t id) const; // the same with our races, or a page of ours (race_pages.h), not laid out yet
     MenuPage Page(uint32_t id) const;
     const SoloData& Solo() const { return solo_; }
     // The catalogue's own name of a part of its cars ("parts" of gt4_expansion.json).

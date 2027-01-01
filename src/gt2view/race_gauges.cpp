@@ -115,6 +115,8 @@ constexpr const char* kCaptions[] = {"km/h", "mph", "BAR", "AFR", "KNOCK"};
 constexpr const char* kFaults[] = {"COILS MISFIRE", "INJECTORS MAXED", "FUEL PUMP MAXED"};
 Cell FaultCell(int i) { return {i * 284, kGaugeAtlasH - 40, 280, 40}; } // by themselves: a lit band of period_gauges.h may cover all of the ring's place
 // The ECU's maps in the order of dyno::Mode: their names and colours.
+Cell AidCell(int i) { return {854 + i * 56, kGaugeAtlasH - 40, 54, 40}; } // ABS, TC, ESP, behind them
+constexpr const char* kAids[] = {"ABS", "TC", "ESP"};
 constexpr const char* kMapNames[] = {"ADVANCED", "NORMAL", "ECO", "AGGRESSIVE"};
 constexpr Rgb kMapColours[] = {{196, 128, 255}, {90, 170, 255}, {90, 220, 100}, {255, 70, 54}};
 Cell MapCell(int i) { return {i * 240, kGaugeAtlas, 240, 40}; }
@@ -486,6 +488,7 @@ std::vector<uint32_t> PaintGaugeAtlas(const GaugeFace& f) {
     PaintEngine(p, kEngine);
     for (int i = 0; i < 4; i++) PaintText(p, font::kLabel, MapCell(i).x + MapCell(i).w / 2.0, MapCell(i).y + 20, kMapNames[i], {255, 255, 255});
     PaintText(p, font::kLabel, kMapWord.x + kMapWord.w / 2.0, kMapWord.y + 20, "MAP", {255, 255, 255});
+    for (int i = 0; i < 3; i++) PaintText(p, font::kLabel, AidCell(i).x + AidCell(i).w / 2.0, AidCell(i).y + 20, kAids[i], {255, 255, 255});
     for (const auto& [cell, word] : {std::pair{kEngineWord, "ENGINE"}, std::pair{kCheckWord, "CHECK"}, std::pair{kStopWord, "STOP"}}) PaintText(p, font::kLabel, cell.x + cell.w / 2.0, cell.y + cell.h / 2.0, word, {255, 255, 255});
     for (int i = 0; i < 5; i++) {
         const Cell cell = CaptionCell(i);
@@ -674,7 +677,16 @@ std::vector<GaugeQuad> BuildGauges(const GaugeFace& f, const GaugeState& s, bool
             y -= 17;
         };
         if (s.fuelShort) fault(s.fuelShort, kRed);
-        if (s.misfire) fault(0, kOrange);
+        const bool aids = s.aids[0] || s.aids[1] || s.aids[2];
+        if (s.misfire && !(aids && y < 43)) fault(0, kOrange); // no room for both under the lap times: the engine's lamp is lit anyway
+        if (aids) { // the driver's aids, each in its own place
+            b.Box(plateX - 28, y - 8, 57, 16, kPlate);
+            for (int i = 0; i < 3; i++) {
+                const double x = plateX - 17.6 + i * 18.1;
+                if (s.aids[i] == 2) b.Box(x - 8.7, y - 6.2, 17.4, 12.4, kWhiteCell, kOrange);
+                if (s.aids[i]) b.Centred(x, y, 3.3, AidCell(i), s.aids[i] == 2 ? kFace : kDim);
+            }
+        }
     }
     if (s.timed) {
         const double shown = std::clamp(s.delta, -99.9, 99.9);
@@ -696,7 +708,7 @@ bool GaugesOnTheLeft(const GaugeFace& f, bool turbo) { return f.e46 && turbo && 
 
 namespace {
 constexpr double kMapScale = 6, kMapW = 64, kMapH = 54; // texels per HUD pixel, the room for the road's middle
-constexpr double kTagH = 12.5;
+constexpr double kTagH = kPadTagUnits;
 constexpr double kRoad = 1.05 * kMapScale, kEdge = 2.3 * kMapScale; // from the middle: the white road, the dark edge around it
 constexpr Cell MapDotCell(int i) { return {i * 64, kMapTexelsH - 64, 64, 64}; } // 0 = a disc, 1 = a soft shadow
 } // namespace
@@ -750,9 +762,9 @@ CourseMapPicture PaintCourseMap(const std::vector<std::array<float, 2>>& line, b
     return m;
 }
 
-GaugeQuad PadTagQuad(int width, bool besideGauges, bool besideDiscMap) {
+GaugeQuad PadTagQuad(int width, int height, bool besideGauges, bool besideDiscMap) {
     Builder b;
-    b.Box(besideGauges ? kLeftEdge + 83.1 * kLeftSize + 4 : besideDiscMap ? 114 : kLeftEdge, kCornerY - kTagH, width * kTagH / kPadTagH, kTagH, {0, 0, width, kPadTagH});
+    b.Box(besideGauges ? kLeftEdge + 83.1 * kLeftSize + 4 : besideDiscMap ? 114 : kLeftEdge, kCornerY - kTagH, width * kTagH / height, kTagH, {0, 0, width, height});
     b.quads[0].left = true;
     return b.quads[0];
 }

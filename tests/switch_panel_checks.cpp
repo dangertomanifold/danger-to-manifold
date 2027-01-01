@@ -15,7 +15,7 @@ static void Save(const std::vector<uint32_t>& px, int w, int h, const std::strin
 }
 static size_t Different(const std::vector<uint32_t>& a, const std::vector<uint32_t>& b, int x0, int y0, int x1, int y1) { // in the box, and none outside it above the foot
     size_t in = 0, out = 0;
-    for (int y = 0; y < 440 * 9 / 8; y++) for (int x = 0; x < SwitchPanel::W; x++) if (const size_t i = size_t(y) * SwitchPanel::W + size_t(x); a[i] != b[i]) (x >= x0 && x < x1 && y >= y0 && y < y1 ? in : out)++;
+    for (int y = 0; y < SwitchPanel::kRadioH + 440 * 9 / 8; y++) for (int x = 0; x < SwitchPanel::W; x++) if (const size_t i = size_t(y) * SwitchPanel::W + size_t(x); a[i] != b[i]) (x >= x0 && x < x1 && y >= y0 + SwitchPanel::kRadioH && y < y1 + SwitchPanel::kRadioH ? in : out)++;
     return out ? 0 : in;
 }
 int main(int argc, char** argv) {
@@ -28,9 +28,14 @@ int main(int argc, char** argv) {
     Check(!OnPanel(setup, kPanelGauges) && !OnPanel(setup, kPanelSize), "no gauges to choose: covers");
     setup.gaugeSet = 3, setup.gaugeSize = 80;
     Check(SwitchStateOf(setup, nullptr, {}, kPanelGauges, k90s).says.starts_with("GAUGES OF THE CAR, 2ND SET ") && SwitchStateOf(setup, nullptr, {}, kPanelSize, k90s).says.starts_with("GAUGE SIZE 80% "), "they say what is set");
-    int item = kTrimMap;
-    for (int i = 0; i < kPanelItems; i++) Check(item == kPanelOrder[size_t(i)], "the order on the panel"), item = NextOnPanel(setup, item, 1);
-    Check(item == kTrimMap, "round to the first");
+    Check(!OnPanel(setup, kPanelVolume) && !OnPanel(setup, kPanelSong), "no music, no radio");
+    setup.musicVolume = 0, setup.song = "GT2  3/6";
+    Check(SwitchStateOf(setup, nullptr, {}, kPanelVolume, k90s).says.starts_with("MUSIC OFF ") && SwitchStateOf(setup, nullptr, {}, kPanelVolume, k90s).loud == "OFF", "volume zero is off");
+    setup.musicVolume = 9;
+    Check(SwitchStateOf(setup, nullptr, {}, kPanelVolume, k90s).loud == "VOL 9" && SwitchStateOf(setup, nullptr, {}, kPanelSong, k90s).says.starts_with("SONG GT2  3/6 "), "the radio says what it plays");
+    int item = kPanelVolume;
+    for (size_t i = 0; i < kPanelOrder.size(); i++) Check(item == kPanelOrder[size_t(i)], "the order on the panel"), item = NextOnPanel(setup, item, 1);
+    Check(item == kPanelVolume, "round to the first");
     Check(SwitchDecade(k60s) == 0 && SwitchDecade(k90sVag) == 3 && SwitchDecade(kNone) == 4, "the decades");
     for (int d = 0; d < 5; d++) {
         SwitchPanel panel;
@@ -49,6 +54,12 @@ int main(int argc, char** argv) {
         const auto narrow = panel.Picture();
         for (s.size = 1; panel.Step(s);) {}
         Check(Different(narrow, panel.Picture(), 315, 322, 702, 477) > 100, "the slider of the size runs in its slot only");
+        const auto quiet = panel.Picture();
+        for (s.volume = .8; panel.Step(s);) {}
+        Check(Different(quiet, panel.Picture(), 44, 10 - SwitchPanel::kRadioH, 154, 120 - SwitchPanel::kRadioH) > 50, "the knob of the radio turns");
+        s.song = "GT4  12/65", s.loud = "VOL 13", s.item = d % 2 ? int(kPanelSong) : int(kPanelVolume), panel.Step(s);
+        if (argc > 1) Save(panel.Picture(), SwitchPanel::W, SwitchPanel::H, std::string(argv[1]) + "/radio" + std::to_string(d) + ".ppm");
+        s.item = kTrimLights, panel.Step(s);
         s.tcs = .5;
         int steps = 0;
         while (panel.Step(s) && steps < 100) steps++;

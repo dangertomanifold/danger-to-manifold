@@ -123,6 +123,8 @@ constexpr uint8_t kClutchMark = 0xC7;        // CarParams::reserved15E[4] when [
 constexpr int32_t kTorquePerNm = 4;          // the engine torque unit
 constexpr int32_t kAntilagRpm = 2500;       // it works above this engine speed
 
+constexpr uint8_t kAbsSwitchedOff = 2; // CarBody::lockUps
+
 struct CarBody {
     // ---- geometry and mass (written by the setup, 0x800319A8 / 0x80030D10) ----
     int32_t frontExtent;             // 0x000  distance from the reference point to the front edge
@@ -391,7 +393,7 @@ struct CarBody {
     uint8_t tyreRubber;              // 0x7AB
     uint16_t tyreHeat[4];            // 0x7AC
     // Ours: a car without ABS whose wheels lock (drivetrain.cpp, ApplyBrakeAssist), and that its brake is a button just now.
-    uint8_t lockUps;                 // 0x7B4
+    uint8_t lockUps;                 // 0x7B4  1 = no ABS, kAbsSwitchedOff = switched off at the wheel
     uint8_t brakeButton;             // 0x7B5
     // Ours: full throttle makes the automatic gearbox change down (drivetrain.cpp, SelectGear).
     uint8_t kickdown;                // 0x7B6

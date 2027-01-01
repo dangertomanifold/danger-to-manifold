@@ -1,3 +1,5 @@
+#include "game/career/special_events.h"
+#include "gt2formats/race_pages.h"
 #include "game/menu/menu_runtime.h"
 #include "gt2formats/semi_auto.h"
 #include "game/career/movie_lines.h"
@@ -338,6 +340,16 @@ uint32_t CareerMenuActions::RunTransaction(Transaction& t) { // 0x8001DDAC
 }
 
 int32_t CareerMenuActions::EntryCheck(const std::string& name, uint32_t& message) {
+    if (const auto* own = career::SpecialEventOf(name)) { // ours: the original's numbers and message pages
+        message = 0x80000002u;
+        if (state_.garage.currentCar < 0) return -1;
+        if (hasCourse && !hasCourse(own->track)) return kNotAvailable;
+        const auto& car = career::GarageCarAt(state_.garage, state_.garage.currentCar);
+        const auto* info = data_.career.cars.Find(car.carId);
+        const auto entry = career::SpecialCheck(*own, info ? info->name : UnpackCarId(car.carId), car.powerFlags & 0x3FFF);
+        message = entry == career::SpecialEntry::kTooStrong ? 0x8000002Bu : 0x8000001Eu;
+        return entry == career::SpecialEntry::kOk ? 1 : entry == career::SpecialEntry::kTooStrong ? -7 : -8;
+    }
     if (!name.empty() && name[0] == 'L') // 0x80018608 -> 0x80019B88: tests of licence L < 5 need licence L + 1
         return career::LicenceEntryCheck(state_, data_.events, name, message);
     const career::EntryCarState car = career::EntryCarStateOf(CurrentSheet());
@@ -346,6 +358,7 @@ int32_t CareerMenuActions::EntryCheck(const std::string& name, uint32_t& message
 
 bool CareerMenuActions::OfferPowerCap(const std::string& name, uint32_t& message) {
     if (!onPowerCap) return false;
+    if (const auto* own = career::SpecialEventOf(name)) return onPowerCap(name, own->maxPower), true;
     uint32_t other = 0;
     if (career::EntryCheck(state_, state_.garage, data_.events, data_.eventInfos, name, career::EntryCarStateOf(CurrentSheet()), other, true) != 1) {
         message = other;
@@ -575,6 +588,13 @@ void MenuRuntime::LoadPage(uint32_t id, uint32_t argument) { // 0x8001D2CC
             return;
         }
         id = actions_.Career().garage.currentCar < 0 ? 0x80000002u : kWorldMap; // no car, or no courses
+    }
+    if (id == race_page::kBangers) { // ours: its own page over this one
+        if (loaded_ && actions_.OpenBangers()) {
+            pageCountdown_ = 0;
+            return;
+        }
+        id = 0x80000002u; // no car
     }
     if (id == MenuPages::kTuningPage) { // ours: every part of the current car
         const bool page = pages_.Page(id).tuneSign != 0;

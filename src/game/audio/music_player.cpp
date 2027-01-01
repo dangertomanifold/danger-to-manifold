@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstring>
 #include <stdexcept>
+#include <utility>
 
 namespace gt2::audio {
 namespace {
@@ -65,13 +66,13 @@ void MusicPlayer::Play(int id, bool loop) {
     if (id < 0 || size_t(id) >= tracks_.size()) return;
     std::printf("music: play %d, XA channel %u, sectors %u..%u, gain %.4f\n", id,
         unsigned(MusicXaChannel(id)), tracks_[size_t(id)].first, tracks_[size_t(id)].end, double(cdVolume_)/32768.0);
-    request_ = {true, id, loop};
+    request_ = {true, id, loop, kAnySong};
     ended_ = false;
 }
 
 void MusicPlayer::Stop() {
     std::lock_guard<std::mutex> lock(mutex_);
-    request_ = {true, -1, false};
+    request_ = {true, -1, false, kAnySong};
     ended_ = false;
 }
 
@@ -85,7 +86,9 @@ void MusicPlayer::SetVolume(uint8_t musicVolume) {
     cdVolume_ = uint16_t(((uint32_t(musicVolume) * 0x8000u / 0xFFu) * 0x8CCu) >> 12); // 0x80080F24 -> 0x801F0528
 }
 
-void MusicPlayer::Start(int id, bool loop) {
+void MusicPlayer::Start(const Request& r) {
+    const int id = r.id;
+    const bool loop = r.loop;
     const MusicTrack& t = tracks_[size_t(id)];
     id_ = id;
     loop_ = loop;
@@ -100,17 +103,54 @@ void MusicPlayer::Start(int id, bool loop) {
     phase_ = 0;
     for (auto& h : history_) h[0] = h[1] = 0;
     if (song_.is_open()) song_.close();
-    if (loop && !songs_.empty() && (choice_ == kGt4Music || (choice_ == kBothMusic && gt4Turn_))) StartSong();
+    if (loop && !songs_.empty() && (r.song >= 0 || (r.song == kAnySong && (choice_ == kGt4Music || (choice_ == kBothMusic && gt4Turn_))))) {
+        if (r.song >= 0) nextSong_ = size_t(r.song) % songs_.size();
+        StartSong(std::exchange(way_, 1));
+    }
+    if (!song_.is_open()) songAt_ = kDiscSong;
     if (loop) gt4Turn_ = !song_.is_open();
     state_ = State::kPlaying;
     fade_ = 0;
     fadeRate_ = kFadeStep; // script op 6 after ReadS: fade in
 }
 
-bool MusicPlayer::StartSong() {
+MusicPlayer::Song MusicPlayer::Playing() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    const bool asked = request_.pending;
+    if (!(asked ? request_.loop && request_.id >= 0 : loop_ && state_ != State::kIdle)) return {};
+    const int id = asked ? request_.id : id_, song = asked ? request_.song : songAt_;
+    if (song >= 0) return {4, song + 1, int(songs_.size())};
+    if (song == kAnySong && choice_ == kGt4Music && !songs_.empty()) return {4, int(nextSong_) + 1, int(songs_.size())};
+    return {2, id + 1, id < kRaceSongs ? kRaceSongs : int(tracks_.size())};
+}
+
+bool MusicPlayer::Skip(int way) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    const bool asked = request_.pending; // pressed again before the change is heard: on from what was asked for
+    Request r = asked ? request_ : Request{true, id_, loop_, songAt_};
+    if (!r.loop || r.id < 0 || (!asked && state_ == State::kIdle)) return false;
+    const int songs = int(songs_.size());
+    const auto disc = [&](int by) { if (r.id < kRaceSongs) r.id = (r.id + by + kRaceSongs) % kRaceSongs; };
+    const auto turned = [&](int at) { return (at % songs + songs) % songs; };
+    if (!songs || choice_ == kGt2Music) disc(way), r.song = kDiscSong;
+    else if (choice_ == kGt4Music) r.song = turned(r.song >= 0 ? r.song + way : int(nextSong_) + (way < 0 ? -2 : 0));
+    else if (r.song >= 0) { // a song of each in turn, the same way back
+        if (way > 0) disc(1);
+        nextSong_ = size_t(turned(r.song + (way > 0 ? 1 : 0))), r.song = kDiscSong, gt4Turn_ = true;
+    } else {
+        r.song = turned(int(nextSong_) + (way > 0 ? 0 : -1));
+        if (way < 0) disc(-1);
+    }
+    way_ = way < 0 ? -1 : 1;
+    r.pending = true, request_ = r, ended_ = false;
+    return true;
+}
+
+bool MusicPlayer::StartSong(int way) {
     for (size_t attempt = 0; attempt < songs_.size(); ++attempt) {
         const auto& path = songs_[nextSong_];
-        nextSong_ = (nextSong_ + 1) % songs_.size();
+        const size_t at = nextSong_;
+        nextSong_ = (at + (way < 0 ? songs_.size() - 1 : 1)) % songs_.size();
         std::ifstream input(path, std::ios::binary | std::ios::ate);
         const auto length = input.tellg();
         uint32_t header[10]{};
@@ -120,6 +160,7 @@ bool MusicPlayer::StartSong() {
             header[4] != 2 || header[5] != 1024 || !header[9] || header[9] % 2048 ||
             std::streamoff(length) != std::streamoff(header[9]) + 40) continue;
         song_ = std::move(input);
+        songAt_ = int(at), nextSong_ = (at + 1) % songs_.size();
         songBytes_ = header[9];
         step_ = double(header[3]) / kSampleRate;
         for (auto& channel : predictors_) channel[0] = channel[1] = 0;
@@ -205,14 +246,14 @@ void MusicPlayer::MixStream(float* output, size_t frames) {
         // The running song stays when it is one of the newly chosen game, and always with both.
         const bool stays = selected == kBothMusic || (selected == kGt4Music) == song_.is_open();
         if (!stays && !songs_.empty() && loop_ && state_ != State::kIdle && !request_.pending)
-            request_ = {true, id_, true};
+            request_ = {true, id_, true, kAnySong};
     }
     for (size_t f = 0; f < frames; f++) {
         // Requests: the running track fades out first (script op 7 waits for level 0), then the new one starts.
         if (request_.pending) {
             if (state_ == State::kIdle || fade_ == 0) {
                 request_.pending = false;
-                if (request_.id >= 0) Start(request_.id, request_.loop);
+                if (request_.id >= 0) Start(Request(request_));
                 else state_ = State::kIdle;
             } else if (fadeRate_ >= 0) {
                 fadeRate_ = -kFadeStep;
@@ -221,7 +262,7 @@ void MusicPlayer::MixStream(float* output, size_t frames) {
         // The end sector was reached and the fade-out is over: pause, then restart (loop) or stop.
         if (state_ == State::kEnding && fade_ == 0 && !request_.pending) {
             // With both games a race goes on to GT2's next race song instead of the same one again.
-            if (loop_) Start(choice_ == kBothMusic && song_.is_open() && id_ < kRaceSongs ? (id_ + 1) % kRaceSongs : id_, true);
+            if (loop_) Start({false, choice_ == kBothMusic && song_.is_open() && id_ < kRaceSongs ? (id_ + 1) % kRaceSongs : id_, true, kAnySong});
             else { state_ = State::kIdle; ended_ = true; }
         }
         if (++fieldSamples_ >= kFieldSamples) { // 0x8007CF38

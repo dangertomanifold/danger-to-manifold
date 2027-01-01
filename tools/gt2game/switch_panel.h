@@ -9,8 +9,8 @@
 
 namespace gt2game {
 
-// The settings as they lie on the panel: along the buttons, then the lower row.
-inline constexpr std::array<int, kPanelItems> kPanelOrder{kTrimMap, kTrimValve, kTrimLights, kPanelGauges, kTrimColour, kTrimScanner, kTrimPops, kTrimAntilag, kPanelSize, kTrimTcs};
+// The settings as they lie on the panel: the radio, along the buttons, then the lower row. What is not named here is not on the panel.
+inline constexpr std::array kPanelOrder{int(kPanelVolume), int(kPanelSong), int(kTrimMap), int(kTrimValve), int(kTrimLights), int(kPanelGauges), int(kTrimColour), int(kTrimScanner), int(kTrimPops), int(kTrimAntilag), int(kPanelSize), int(kTrimTcs)};
 
 struct SwitchState {
     int decade = 4;                    // SwitchDecade
@@ -20,6 +20,8 @@ struct SwitchState {
     double overrun = 0, tcs = 0, size = 0; // 0..1 of the knob's or slider's way
     bool diesel = false, valve = false, lights = false, clearing = false;
     int colour = 0;
+    double volume = 0;                 // 0..1 of the radio's knob
+    std::string song, loud;            // in its window
     std::string says;                  // the line under the panel
     bool warning = false;
     bool operator==(const SwitchState&) const = default;
@@ -32,7 +34,7 @@ int NextOnPanel(const TrimSetup& setup, int item, int way); // way 0: the item i
 
 class SwitchPanel {
 public:
-    static constexpr int W = 1017, H = 558, kTabW = 236, kTabH = 60;
+    static constexpr int W = 1017, kRadioH = 126, H = 558 + kRadioH, kTabW = 236, kTabH = 60;
     // Once a field: the knobs turn and the slider runs to where they were set. True = the picture changed.
     bool Step(const SwitchState& state);
     const std::vector<uint32_t>& Picture() const { return picture_; }
@@ -45,8 +47,8 @@ private:
     void Paint();
     SwitchState state_;
     int sheet_ = -1;
-    std::vector<float> sprites_; // premultiplied, 4 a pixel
-    double overrun_ = 0, tcs_ = 0, antilag_ = 0, size_ = 0, shown_ = 0;
+    std::vector<float> sprites_, radio_; // premultiplied, 4 a pixel
+    double overrun_ = 0, tcs_ = 0, antilag_ = 0, size_ = 0, volume_ = 0, shown_ = 0;
     std::vector<uint32_t> picture_;
 };
 

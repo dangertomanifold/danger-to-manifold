@@ -1,8 +1,8 @@
 #pragma once
-// A downshift that would throw the engine far over its limit, the money shift. The first pull of the lever does not go in and is a
-// warning; a second one right after it does, and costs half a gearbox. A little over the limit is free, and so is tapping down the
-// gears before a corner: on the brakes a pull within kGapBraking of the last refusal counts with it. A gearbox with a computer refuses every time.
-// Reverse on the move goes the same way, only that it never goes in: a grind and a warning, then the damage.
+// A downshift that would throw the engine far over its limit, the money shift. Twice a race the lever stays out with a warning; the
+// next one goes in and wrecks the gearbox. A little over the limit is free, and so is tapping down the gears before a corner: on the
+// brakes a pull that is only early just stays out and counts for nothing, and pulls in a row are one. A gearbox with a computer refuses every time.
+// Reverse on the move never goes in: a grind and a warning, and the second time right after it the damage.
 // It changes the pad before the race sees it, so replays and the physics know nothing about the refusals.
 #include "game/sim/drivetrain.h"
 #include "gt2formats/replay.h"
@@ -12,6 +12,8 @@ namespace gt2game {
 class GearGuard {
 public:
     static constexpr double kMargin = 1.3; // of the rev limit, with an ordinary gearbox
+    static constexpr double kBrakeMargin = 2.0; // on the brakes the road speed soon fits a gear below this
+    static constexpr int kSaves = 2; // a race
     static constexpr int kGap = 15, kGapBraking = 40, kWindow = 90; // steps of 1/30 s
     static constexpr int kReverseSpeed = 22756; // 20 km/h; slower than that reverse works as it always did
     enum class What { kNothing, kRefused, kWarned, kForced, kReverseWarned, kReverseBroke };
@@ -24,6 +26,7 @@ public:
     };
 
     void Reset() { *this = {}; }
+    int Saved() const { return saved_; } // how often this race; a car that cannot break has no count
     int Gear() const { return gear_; } // the gear of the last forced shift
     static double RevsAt(const gt2::sim::CarBody& body, int gear) { // what the road speed makes of the engine in that gear
         return double(body.forwardSpeed) * body.revsPerSpeed[gear] / 4096 * 60 / 4096;
@@ -58,9 +61,11 @@ public:
         if (lever && (held_ || gate == gateBefore)) return refuse(What::kNothing); // it still leans on the gate
         if (car.computer) return refuse(What::kRefused);
         const bool brakes = body.brake > 0x400;
-        const int since = warned_ < 0 ? kWindow + 1 : clock_ - warned_, gap = brakes ? kGapBraking : kGap;
-        if (car.breaks && since >= gap && since <= kWindow) { warned_ = -1, gear_ = want; return What::kForced; }
-        if (brakes || since > kWindow) warned_ = clock_; // on the brakes every pull starts the wait again
+        if (brakes && RevsAt(body, want) <= car.limitRpm * kBrakeMargin) return refuse(What::kRefused);
+        const bool same = warned_ >= 0 && clock_ - warned_ < (brakes ? kGapBraking : kGap); // a double tap, or tapping on
+        if (!same && car.breaks && saved_ >= kSaves) { warned_ = -1, gear_ = want; return What::kForced; }
+        if (!same && car.breaks) saved_++;
+        if (brakes || !same) warned_ = clock_; // on the brakes every pull starts the wait again
         return refuse(What::kWarned);
     }
 
@@ -85,7 +90,7 @@ private:
 
     int reversed_ = -1; // the last warning about reverse
     bool asked_ = false;
-    int clock_ = 0, warned_ = -1, gate_ = -1, gear_ = 0, lastGear_ = 0;
+    int clock_ = 0, warned_ = -1, gate_ = -1, gear_ = 0, lastGear_ = 0, saved_ = 0;
     bool pulled_ = false, swallowed_ = false, held_ = false;
 };
 } // namespace gt2game

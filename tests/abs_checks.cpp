@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "game/career/tuning.h"
+#include "game/sim/aid_lamps.h"
 #include "game/sim/race_sim.h"
 #include "game/sim/simulation_mode.h"
 #include "gt2formats/abs_parts.h"
@@ -26,7 +28,7 @@ void Check(bool ok, const std::string& what) {
 }
 struct Stop { double metres = 0, seconds = 0; double locked[2] = {}, slip = 0, turned = 0, regained = 0; std::vector<int32_t> trace; };
 // Full throttle up to `from`, then the pedal as asked; `steer` while braking.
-template <class Pedal> Stop Brake(const RaceData& data, bool lockUps, bool street, bool button, double from, int steer, Pedal pedal) {
+template <class Pedal> Stop Brake(const RaceData& data, bool lockUps, bool street, bool button, double from, int steer, Pedal pedal, bool switchedOff = false) {
     RaceData d = data;
     d.constants.lockUps = lockUps, d.constants.tyreHeat = false;
     sim::RaceSim race;
@@ -34,6 +36,11 @@ template <class Pedal> Stop Brake(const RaceData& data, bool lockUps, bool stree
     options.countdown = false;
     SetupRace(race, d, 1, options);
     race.SetStreetPhysics(street);
+    if (switchedOff) {
+        sim::EngineTrim t;
+        t.torque.fill(0x1000), t.absOff = true;
+        race.TrimEngine(0, t);
+    }
     Stop s;
     bool on = false;
     int frames = 0;
@@ -152,6 +159,75 @@ int main(int argc, char** argv) try {
         Check(drive(3, false, 200, true) == 0, "not when the grass comes much later");
     }
     std::printf("%s\n", failed ? "FAILED" : "all ok");
+    // The lamps of the three systems, and each of them switched off at the wheel.
+    struct Lamps { int abs = 0, tcs = 0, esp = 0, locked = 0, flashes = 0; std::vector<int32_t> trace; };
+    const auto aids = [&](const RaceData& d, bool street, double from, int brake, int steer, bool sideways, const std::vector<sim::EngineTrim>& trims) {
+        sim::RaceSim race;
+        RaceOptions options;
+        options.countdown = false;
+        RaceData copy = d;
+        copy.constants.tyreHeat = false;
+        SetupRace(race, copy, 1, options);
+        race.SetStreetPhysics(street);
+        for (const auto& t : trims) race.TrimEngine(0, t);
+        Lamps l;
+        sim::AidLamp lamp;
+        bool on = false, lit = false;
+        for (int k = 0; k < (sideways || brake ? 900 : 200); k++) { // a straight of seven seconds
+            const auto& b = race.CarAt(0).body;
+            on |= b.forwardSpeed / 4096. * 3.6 >= from;
+            sim::PadRecord pad{};
+            pad.flags = 7, pad.throttle = uint16_t(on && brake ? 0 : 4096), pad.brake = uint16_t(on ? brake : 0), pad.steer = int16_t(on ? steer : 0);
+            if (on && sideways) pad.throttle = 4096, pad.steer = int16_t(k / 20 % 2 ? 4096 : -4096); // thrown from side to side
+            race.Step(&pad);
+            l.abs += sim::AbsWorks(b), l.tcs += sim::TcsWorks(b), l.esp += sim::EspWorks(b);
+            if (on && brake && b.forwardSpeed > 5 * 4096 && b.wheels[0].rimSpeed < b.forwardSpeed / 5) l.locked++;
+            lamp.Step(sim::AbsWorks(b) || sim::TcsWorks(b));
+            l.flashes += lamp.Lit() && !lit, lit = lamp.Lit();
+            l.trace.insert(l.trace.end(), {b.position[0], b.position[1], b.forwardSpeed, b.yawRate});
+            if (on && brake && b.forwardSpeed < 4096) break;
+        }
+        return l;
+    };
+    sim::EngineTrim on, noAbs, noEsp, noTcs;
+    on.torque.fill(0x1000), noAbs = noEsp = noTcs = on, noAbs.absOff = noEsp.espOff = true, noTcs.tcsFalloff10 = 0;
+    // Every car of the sweep locks its front wheels with the ABS switched off, and stays drivable.
+    for (const char* id : {"nr34n", "gb28n", "hnsxn", "h2crn", "s2i5n", "mlnnn", "ccrcn"}) for (const bool street : {false, true}) {
+        const RaceData d = with(id, false);
+        const Stop on = Brake(d, true, street, false, 120, 0, full), off = Brake(d, true, street, false, 120, 0, full, true);
+        Check(off.locked[0] > .5 && off.locked[1] <= off.locked[0] && off.metres < on.metres * 1.4, std::string("ABS switched off: ") + id + " " + std::to_string(on.metres) + " m, " + std::to_string(off.metres) + " without");
+    }
+    for (const bool street : {false, true}) {
+        const std::string in = street ? " (Danger to Manifold)" : " (GT2)";
+        const RaceData has = with("nr34n", false), not_ = with("ns14n", false);
+        const Lamps soft = aids(has, street, 100, 1200, 0, false, {}), hard = aids(has, street, 100, 4096, 0, false, {}), off = aids(has, street, 100, 4096, 0, false, {noAbs});
+        std::printf("lamps%s: ABS soft %d steps, hard %d in %d flashes; switched off %d, locked %d\n", in.c_str(), soft.abs, hard.abs, hard.flashes, off.abs, off.locked);
+        Check(soft.abs <= 3 && hard.abs > 15 && hard.flashes >= 3, "  ABS works under hard braking only" + in);
+        Check(!off.abs && off.locked > 5 && !hard.locked, "  switched off the wheels lock" + in);
+        Check(aids(has, street, 100, 4096, 0, false, {noAbs, on}).trace == hard.trace, "  on again as before" + in);
+        Check(aids(not_, street, 100, 4096, 0, false, {}).abs == 0, "  never in a car without it" + in);
+        RaceData part = data;
+        const uint32_t id = PackCarId("n2rnn");
+        auto config = CatalogueCarConfig(tables, id).value();
+        if (const int row = career::PartRow(tables, 0x26, id); row >= 0) config.tractionControl = uint16_t(row);
+        if (const int row = career::PartRow(tables, 0, id); row >= 0) config.activeStability = uint16_t(row);
+        AddCarRecord(vol, tables, id, config, 0, part);
+        sim::EngineTrim tcs = on;
+        tcs.torque.fill(0x3000), noTcs.torque.fill(0x3000), tcs.tcsFalloff10 = TcsFalloffGains(tables, config).back(); // enough for the wheels to spin
+        Check(part.params[0].tcsGain10 && part.params[0].asmYawGain100, "  the parts of the shop are in");
+        const Lamps start = aids(part, street, 400, 0, 0, false, {tcs}), startOff = aids(part, street, 400, 0, 0, false, {noTcs});
+        const Lamps slide = aids(part, street, 90, 0, 0, true, {}), slideOff = aids(part, street, 90, 0, 0, true, {noEsp});
+        if (std::getenv("AIDS")) for (int steer : {500, 1000, 1500, 2000, 3000, 4096}) {
+            const Lamps bend = aids(part, street, 80, 0, steer, false, {});
+            std::printf("       held at %d: esp %d of 200\n", steer, bend.esp);
+        }
+        std::printf("       TCS flat out %d steps, off %d; ESP thrown about %d, straight %d, off %d\n", start.tcs, startOff.tcs, slide.esp, start.esp, slideOff.esp);
+        Check(start.tcs > 0 && !startOff.tcs && start.trace != startOff.trace, "  the traction control" + in);
+        Check(slide.esp > 0 && !start.esp && !slideOff.esp && slide.trace != slideOff.trace, "  the stability control" + in);
+        Check(aids(part, street, 90, 0, 0, true, {noEsp, on}).trace == slide.trace, "  on again as before" + in);
+    }
+    using L = sim::AidLamps;
+    Check(L::Shown({}, false, true) == 0 && L::Shown({}, true, true) == 2 && L::Shown({}, true, false) == 0, "no lamp without the system, a steady one when it is off");
     return failed != 0;
 } catch (const std::exception& e) {
     std::printf("FAIL %s\n", e.what());
