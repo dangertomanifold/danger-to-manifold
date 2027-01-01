@@ -102,6 +102,7 @@ std::optional<CarFigures> FiguresOf(const career::CareerData& data, const CarCon
         const auto u16 = [](const auto& r, size_t o) { return int(r[o] | r[o + 1] << 8); };
         const auto nm = [](int v) { return int(std::lround(v * .980665)); }; // tenths of kgm
         CarFigures f;
+        f.abs = abs::Of(t, config);
         f.power = u16(figures, 0), f.powerRpm = u16(figures, 2), f.torque = nm(u16(figures, 4)), f.torqueRpm = u16(figures, 6);
         f.mass = record.weightKg, f.gears = record.gearCount, f.drive = std::clamp<int>(record.driveType, 0, 4);
         for (int i = 0; i < std::min(u16(figures, 0x0A), 16); i++) f.curve.push_back({u16(figures, 0x0C + size_t(i) * 2), u16(figures, 0x2C + size_t(i) * 2), nm(u16(figures, 0x4C + size_t(i) * 2))});
@@ -199,6 +200,7 @@ std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
         row("Best 1/4 mile", s.quarterMs ? Format("%.3f s", s.quarterMs / 1000.0) : "not driven yet");
         row("Engine", a.engine.empty() ? size : size + "  " + a.engine);
         row("Drive", std::string(kDrives[a.drive]) + (b.gears ? "  " + std::to_string(b.gears) + "-speed" : ""));
+        row("ABS", b.abs == abs::State::kFactory ? "From the factory" : b.abs == abs::State::kKit ? "Kit fitted" : "None, kit in Tuning Shop");
     } else {
         row("Power", power + " / " + Thousands(a.powerRpm) + " rpm");
         row("Torque", torque + " / " + Thousands(a.torqueRpm) + " rpm");
@@ -207,6 +209,7 @@ std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
         if (!a.air.empty()) row("Aspiration", a.air);
         row("Drive", kDrives[a.drive]);
         row("Gearbox", a.gears ? std::to_string(a.gears) + "-speed" : "Racing");
+        row("ABS", a.abs == abs::State::kNone ? "None, kit in Tuning Shop" : "From the factory");
         row("Weight", WeightText(a.mass));
         row((std::string("Weight / ") + PowerWord()).c_str(), load(a));
     }

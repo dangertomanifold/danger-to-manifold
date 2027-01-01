@@ -7473,7 +7473,7 @@ Lumenation Ignition, Colder Plugs
 Milwood Hydraulic Handbrake
   Hydrauliczny ręczny Milwood
 Tevez ABS Kit
-  Zestaw ABS Tevez
+  Pompa i zestaw ABS Tevez
 GReedy Profec Boost Controller
   Kontroler boostu GReedy Profec
 
@@ -17628,3 +17628,15 @@ Silver Birch
   Silver Birch
 Brilliant Black
   Brilliant Black
+
+== tools/gt2game/car_sheet.cpp, parts_page.cpp: ABS
+ABS
+  ABS
+From the factory
+  Fabryczny
+Kit fitted
+  Założony zestaw
+None, kit in Tuning Shop
+  Brak, zestaw w sklepie
+This car has ABS from the factory.
+  To auto ma fabryczny ABS.

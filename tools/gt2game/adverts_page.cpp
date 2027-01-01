@@ -374,7 +374,7 @@ int AdvertsPage::Facts(Canvas& c, int y, uint32_t car, const std::string& name, 
     if (!facts->engine.empty()) engine.emplace_back(facts->engine, kSteel);
     if (!facts->air.empty() && facts->air != "Natural") engine.emplace_back(facts->air, kSteel);
     if (!engine.empty()) row(engine);
-    row({{kDriven[facts->drive], Grey(200)}, {facts->gears ? std::to_string(facts->gears) + "-speed" : "Racing", Grey(200)}});
+    row({{kDriven[facts->drive], Grey(200)}, {facts->gears ? std::to_string(facts->gears) + "-speed" : "Racing", Grey(200)}, {facts->abs == abs::State::kNone ? "No ABS" : "ABS", facts->abs == abs::State::kNone ? kMain : Grey(200)}});
     row({{WeightText(facts->mass), Grey(200)}, {"Factory: " + std::to_string(DisplayPower(facts->power)) + " " + PowerWord(), Grey(200)}});
     return y + 3;
 }

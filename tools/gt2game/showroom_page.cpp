@@ -442,8 +442,11 @@ std::vector<uint32_t> Showroom::DrawSalon() const {
         constexpr int kX = 540, kW = 700, kY = 446, kH = 212, kIn = kX + 20, kCol = 220;
         Glass(c, kX, kY, kW, kH, 14, .78);
         const bool owned = Owned(car->id) > 0;
-        const auto& f = Canvas::Width(large, car->name) <= kW - (owned ? 170 : 40) ? large : medium;
-        c.Text(f, kIn, kY + 32 - f.height / 2, Fit(f, car->name, kW - (owned ? 170 : 40)), kText);
+        const bool anti = abs::Factory(car->id);
+        const int pill = anti ? 62 : 102, room = kW - (owned ? 170 : 40) - pill - 12;
+        const auto& f = Canvas::Width(large, car->name) <= room ? large : medium;
+        c.Text(f, kIn, kY + 32 - f.height / 2, Fit(f, car->name, room), kText);
+        Pill(c, kX + kW - (owned ? 144 : 20) - pill, kY + 14, pill, 34, anti ? "ABS" : "No ABS", false);
         if (owned) Pill(c, kX + kW - 132, kY + 14, 112, 34, "In garage", false);
         // Its figures beside the best of the garage.
         int power = 1, mass = 1;
@@ -560,6 +563,7 @@ std::vector<uint32_t> Showroom::Draw() const {
         c.Text(f, kCarX, y + (medium.height - f.height) / 2, Fit(f, car->name, kCarW), kText);
         y += 46;
         if (dealer_ && car->gt4) Badge(c, kCarX + kCarW - 50, kCarY + 10);
+        Pill(c, kCarX + 10, kCarY + 10, abs::Factory(car->id) ? 62 : 102, 30, abs::Factory(car->id) ? "ABS" : "No ABS", false);
         const auto fact = [&](int column, int row, const char* what, const std::string& value) {
             const int x = kCarX + column * 150, at = y + row * 58;
             c.Text(small, x, at, what, kDim), c.Text(small, x, at + 24, value, kText);

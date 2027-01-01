@@ -668,6 +668,10 @@ std::string PartsShop::Described(const Part& part) const {
     return part.text->text + (moved ? " Takes the place of the NA tune on the car." : "") + (carburettors ? " Pops when you lift." : ""); // game/audio/exhaust_pops.h
 }
 
+bool PartsShop::HasFactoryAbs(const Part& part) const { // said where the kit would be
+    return (part.kind == 1 || part.kind == 2 || part.kind == kHydro) && abs::Factory(career::GarageCarAt(garage_, slot_).carId);
+}
+
 std::string PartsShop::FuelHint(const Part& part) const {
     if (!NeedsFuel(part.kind)) return {};
     const std::string name = NameOf(kFuelPart + 1);
@@ -956,6 +960,7 @@ std::vector<uint32_t> PartsShop::DrawAll() {
     if (grip) DrawGrip(c, part, now, after, kPictureX, 442, kPictureW);
     if (!message_.empty()) Wrapped(c, small, kListX, 600, kListW, message_, bad_ ? kBad : asked_ ? kMain : kGood);
     else if (const std::string hint = FuelHint(part); !hint.empty()) Wrapped(c, small, kListX, 600, kListW, hint, kWarn);
+    else if (HasFactoryAbs(part)) Wrapped(c, small, kListX, 600, kListW, "This car has ABS from the factory.", kDim);
     if (!part.fitted || part.worn >= kUsedTyre) Buy(c, kPictureX, kPictureX + kPictureW, 612, part.owned && !part.fitted ? "In your garage" : IsWidth(part.kind) && !part.price ? "Free" : Thousands(part.price), (part.owned && !part.fitted) || part.price <= garage_.money ? kText : kBad, part.owned && !part.fitted ? "FIT" : "BUY");
     Footer(c, std::string("{LB}{RB} group     {U}part     ") + (IsWidth(part.kind) ? "{S}size     " : "") + (part.fitted ? IsFlagPart(part.kind) || IsFuel(part.kind) ? "{A}take off     " : part.worn >= kUsedTyre ? "{A}new set     " : "" : part.owned ? "{A}fit     " : "{A}buy and fit     ") + "{X}leave");
     return std::move(c.px);
@@ -1000,6 +1005,7 @@ std::vector<uint32_t> PartsShop::Draw() {
     if (grip) DrawGrip(c, part, now, after, kPictureX, 442, kPictureW);
     if (!message_.empty()) Wrapped(c, font::kSmall, kListX, 600, kListW, message_, bad_ ? kBad : asked_ ? kMain : kGood);
     else if (const std::string hint = FuelHint(part); !hint.empty()) Wrapped(c, font::kSmall, kListX, 600, kListW, hint, kWarn);
+    else if (HasFactoryAbs(part)) Wrapped(c, font::kSmall, kListX, 600, kListW, "This car has ABS from the factory.", kDim);
     if (!part.fitted || part.worn >= kUsedTyre) Buy(c, kPictureX, kPictureX + kPictureW, 612, part.owned && !part.fitted ? "In your garage" : IsWidth(part.kind) && !part.price ? "Free" : Thousands(part.price), (part.owned && !part.fitted) || part.price <= garage_.money ? kText : kBad, part.owned && !part.fitted ? "FIT" : "BUY");
     if (IsWidth(part.kind)) Footer(c, part.fitted ? "{U}choose     {S}size     {X}leave" : "{U}choose     {S}size     {A}buy and fit     {X}leave");
     else Footer(c, part.fitted ? IsFlagPart(part.kind) || IsFuel(part.kind) ? "{U}choose     {A}take off     {X}leave" : part.worn >= kUsedTyre ? "{U}choose     {A}new set     {X}leave" : "{U}choose     {X}leave" : part.owned ? "{U}choose     {A}fit     {X}leave" : "{U}choose     {A}buy and fit     {X}leave");

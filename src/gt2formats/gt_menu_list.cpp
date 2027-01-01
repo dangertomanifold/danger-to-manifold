@@ -613,7 +613,7 @@ void MenuPopupList::Draw(MenuOtSlot& ot) {
         return;
     }
     MenuListDraw(widget, ot);
-    if(garage){std::vector<MenuPrim> glyphs;MenuTextWriter text(assets_.fonts,glyphs);text.Left(MenuTextWriter::Said(cockpitRows_.empty()?"L3: 3D cockpits":"L3: All cars"),true,false,widget.x-152,widget.y-18,kHintColour);ot.AddGlyphs(glyphs);}
+    if(garage){std::vector<MenuPrim> glyphs;MenuTextWriter text(assets_.fonts,glyphs);text.Left(MenuTextWriter::Said(cockpitRows_.empty()?"L3: 3D cockpits":"L3: All cars"),false,false,widget.x-152,widget.y-18,kHintColour);ot.AddGlyphs(glyphs);}
 }
 
 void MenuPopupList::Draw(std::vector<MenuPrim>& gpuOrder) {
