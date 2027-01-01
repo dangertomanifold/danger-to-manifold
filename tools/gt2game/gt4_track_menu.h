@@ -21,6 +21,7 @@ struct Gt4GarageCar {
     // Set: the menu only picks the course ("gt4_...", its name) of a drift contest, which this runs.
     std::function<void(const std::string& track, const std::string& name)> drift;
 };
+bool HasGt4Course(const std::string& pack, const std::string& track); // one of its courses, by GT4's id
 bool HasGt4TrackMenu(const std::string& pack);
 void RunGt4TrackMenu(GameWindow& window,const gt2::DiscImage& disc,const gt2::GtfsVolume& vol,const ArcadeModeOptions& options,const std::string& car,int paint,int level=0,char carClass='A',const Gt4GarageCar* garage=nullptr);
 }

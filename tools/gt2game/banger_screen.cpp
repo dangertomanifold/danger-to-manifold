@@ -50,6 +50,7 @@ void Fill(BangerPage& page, const Today& today, const CarParamTables& tables, co
     page.race.prizes = cup::kGroups[size_t(today.group)].prizes;
     page.race.field = {{page.car, car.powerFlags & 0x3FFF}};
     for (const auto& r : today.rivals) page.race.field.push_back({cars.Find(r.id)->name, r.power});
+    for (auto& e : page.race.field) for (char& ch : e.name) if (uint8_t(ch) >= 0x80) ch = 'e'; // Protege
     page.checks.clear();
     for (const auto& n : cup::Check(tables, car)) {
         BangerPage::Check k;

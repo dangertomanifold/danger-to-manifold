@@ -5,7 +5,9 @@
 #include <set>
 
 #include "game/career/championship.h"
+#include "game/career/banger_cup.h"
 #include "game/career/events.h"
+#include "game/career/special_events.h"
 #include "game/menu/menu_runtime.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/gt_menu.h"
@@ -63,6 +65,7 @@ std::pair<std::string, uint32_t> EntryWords(int entry, const RaceFacts& f) {
     case -3: if (f.licence < 0) return {"You need a license", kWarn}; return {std::string("You need the ") + (f.licence >= 0 ? kLicences[f.licence] : "") + " license", kWarn};
     case -7: return {"Your car has too much power", kWarn};
     case -9: case -10: return {"Win the other series first", kWarn};
+    case gt2::menu::MenuActions::kNotAvailable: return {"This course is not installed", kDim};
     default: return {"Your car cannot enter", kDim};
     }
 }
@@ -74,6 +77,20 @@ void Prizes(Canvas& c, int x, int y, int step, const std::array<int, 6>& prizes,
     for (int i = 0; i < 6; i++) {
         const int px = x + i / 3 * (column + 26), py = y + i % 3 * step;
         c.Text(S, px, py, std::to_string(i + 1), i < 3 ? Mix(kMedals[i], kText, .3) : kDim), c.Text(S, px + column, py, Dollars(prizes[size_t(i)]), kText, 2);
+    }
+}
+// Our races have no picture yet: letters on a round sign.
+void Letters(Canvas& c, uint32_t page, const std::string& event, int x, int y, int size) {
+    static constexpr struct { uint32_t page; const char *event, *text; uint32_t colour; } kSigns[] = {
+        {rp::kBangers, "", "BC", kTag}, {rp::kTaikyu, "", "ST", kTeal}, {rp::kChallenge, "", "WC", kSteel}, {rp::kDtm, "", "DTM", kText}, {rp::kGt300, "", "300", kMain}, {rp::kGt500, "", "500", kTag},
+        {rp::kEndurance2, "long-nord", "24h", kTeal}, {rp::kEndurance2, "long-suzuka", "1000", kTag}, {rp::kEndurance2, "long-lemans-89", "1989", kSteel}, {rp::kEndurance2, "long-lemans-03", "2003", kMain}};
+    for (const auto& s : kSigns) {
+        if (s.page != page || (*s.event && event != s.event)) continue;
+        const int r = size / 2;
+        c.Arc(x + r, y + r, 0, r, -181, 181, kText), c.Arc(x + r, y + r, 0, r - 3, -181, 181, kWhite), c.Arc(x + r, y + r, 0, r - 6, -181, 181, s.colour);
+        const font::Font& f = Canvas::Width(M, s.text) < size - 20 ? M : S;
+        c.Text(f, x + r, y + r - f.height / 2, s.text, kWhite, 1);
+        return;
     }
 }
 std::string WayName(const rp::Layout& layout, const auto& way, const gt2::MenuPage& page) { // where the sign at the foot leads
@@ -88,6 +105,15 @@ RaceBoard::RaceBoard(const gt2::GtfsVolume& vol, const gt2::MenuPages& pages, co
 const RaceFacts& RaceBoard::Facts(const std::string& event) {
     if (const auto at = facts_.find(event); at != facts_.end()) return at->second;
     RaceFacts& f = facts_[event];
+    if (const auto* own = gt2::career::SpecialEventOf(event)) {
+        f.title = own->title, f.about = own->about, f.powerLimit = own->maxPower;
+        f.legs.push_back({own->course, "", own->laps});
+        if (*own->cars) f.cars = own->entry;
+        for (size_t i = 0; i < 6; i++) f.prizes[i] = gt2::career::SpecialPrize(*own, int(i) + 1);
+        return f;
+    }
+    for (const auto& g : gt2::career::banger::kGroups)
+        if (event == g.id) return f.title = g.name, f.legs.push_back({g.course, g.track, gt2::career::banger::kLaps}), f.prizes = g.prizes, f;
     const auto& race = data_.career.race;
     const auto names = [&] {
         std::vector<std::string> out{event};
@@ -212,6 +238,7 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
     const auto emblem = [&](uint32_t id, int x, int y, int size) {
         const rp::Page* of = rp::Find(id);
         if (!of) return;
+        if (rp::Own(id)) return Letters(c, id, "", x, y, size);
         const Part& from = Disc(id);
         if (of->kind == rp::Kind::kDuel) { // a framed picture beside the name's field: up to the black between them
             const auto dark = [&](int fx) {
@@ -267,7 +294,21 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
             break;
         }
         case rp::Kind::kMake: {
-            c.Text(M, b.x + 24, b.y + 16, layout.rows.size() == 1 ? "Race" : i ? "Racing style" : "Normal style", i ? kTag : kSteel);
+            const bool own = !f.title.empty();
+            const auto discs = layout.rows.size() - rp::OwnEvents(known.id).size();
+            if (own || b.h < 200) { // in fewer lines
+                const int space = (b.h - 168) / 5;
+                int y = b.y + 12 + space;
+                c.Text(M, b.x + 24, y, own ? f.title : discs == 1 ? "Race" : i ? "Racing style" : "Normal style", own ? kMain : i ? kTag : kSteel), y += 42 + space;
+                c.Text(S, b.x + 24, y, leg.course + (leg.laps ? ", " + std::to_string(leg.laps) + (leg.laps == 1 ? " lap" : " laps") : ""), kText), y += 28 + space;
+                c.Text(S, b.x + 24, y, own ? f.cars + (f.powerLimit ? ", up to " + Hp(f.powerLimit) : "") : i ? "Cars with a racing modification" : "", kDim), y += 28 + space;
+                c.Text(S, b.x + 24, y, words, ink);
+                c.Text(S, b.x + b.w - 100, b.y + 16, "Best place", kDim, 2), Place(c, b.x + b.w - 62, b.y + 30, 20, now.place);
+                c.Text(M, b.x + b.w - 124 - Canvas::Width(S, "Best place"), b.y + 12, Dollars(f.prizes[0] ? f.prizes[0] : f.bonus), kWarn, 2);
+                buttons("Race");
+                break;
+            }
+            c.Text(M, b.x + 24, b.y + 16, discs == 1 ? "Race" : i ? "Racing style" : "Normal style", i ? kTag : kSteel);
             c.Text(S, b.x + 24, b.y + 64, leg.course + (leg.laps ? ", " + std::to_string(leg.laps) + (leg.laps == 1 ? " lap" : " laps") : ""), kText);
             c.Text(S, b.x + 24, b.y + 96, f.legs.empty() ? "" : i ? "Cars with a racing modification" : "", kDim);
             c.Text(S, b.x + b.w - 100, b.y + 22, "Best place", kDim, 2), Place(c, b.x + b.w - 62, b.y + 36, 20, now.place);
@@ -284,11 +325,25 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
             break;
         }
         default: { // a row of a list: what is asked, the course, its name and figures, the prizes, the place, the buttons
-            const bool duel = known.kind == rp::Kind::kDuel, low = b.h < 130;
-            const int y = b.y + (b.h - 88) / 2 + (low ? 3 : 0);
+            const bool duel = known.kind == rp::Kind::kDuel, low = b.h < 130, own = !f.title.empty();
+            const int y = b.y + (b.h - 88) / 2 + (low ? 3 : own ? -14 : 0);
             const EventCardInfo& shape = Course(leg.file);
-            DrawCourse(c, shape, b.x + 26, b.y + 16, 150, b.h - 32, low ? .5 : .62);
+            if (own) Letters(c, known.id, row.event, b.x + 50, b.y + b.h / 2 - 48, 96);
+            else DrawCourse(c, shape, b.x + 26, b.y + 16, 150, b.h - 32, low ? .5 : .62);
             const int text = b.x + 206;
+            if (own) { // its name has the course; what it is modelled on below
+                bool wide = low; // all in one size
+                for (const auto& r : layout.rows) wide |= Canvas::Width(M, gt2::lang::Tr(Facts(r.event).title)) > 330;
+                const font::Font& big = wide ? S : M;
+                c.Text(big, text, y + (low ? 1 : big.height == M.height ? -8 : 0), Fit(big, f.title, 340), kText);
+                const int w = Licence(c, text, y + (low ? 35 : 40), f.licence, false);
+                c.Text(S, text + w + 14, y + (low ? 36 : 41), limit + ", " + std::to_string(leg.laps) + (leg.laps == 1 ? " lap" : " laps"), kDim);
+                c.Text(S, text, y + (low ? 65 : 74), words, ink);
+                if (!low) c.Text(S, text, y + 102, Fit(S, f.about, 620), kDim);
+                Prizes(c, b.x + 556, y - 1, 30, f.prizes, 104), Place(c, 872, b.y + b.h / 2, 20, now.place);
+                buttons("Race");
+                break;
+            }
             c.Text(low ? S : M, text, y + (low ? 1 : -8), Fit(low ? S : M, !duel ? leg.course : f.opponent.empty() ? "vs a ghost car" : "vs " + f.opponent, duel ? 420 : 300), kText);
             const std::string laps = std::to_string(leg.laps) + (leg.laps == 1 ? " lap" : " laps") + Format(", %.1f km", distance(f));
             const int w = Licence(c, text, y + (low ? 35 : 40), f.licence, false);
@@ -341,7 +396,7 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
     if (known.kind == rp::Kind::kMake) {
         part(known.id, 3, 174, 271, 216, 40, rp::kTop, 508, 405, false, 10);
         c.Text(M, 40, rp::kTop + 424, known.note, kText);
-        c.Text(S, 40, rp::kTop + 474, "No license needed. The course is drawn by lot.", kDim);
+        c.Text(S, 40, rp::kTop + 474, rp::OwnEvents(known.id).empty() ? "No license needed. The course is drawn by lot." : "No license needed.", kDim);
     }
 
     // ---- the pages behind
@@ -381,7 +436,7 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
         const auto& f = big ? M : S;
         c.Text(f, x, b.y + 14, big ? large.first : small.first, kText), c.Text(f, x, b.y + 14 + f.height + 2, big ? large.second : Fit(S, small.second, room), kText);
         const bool series = to && to->kind == rp::Kind::kSeries;
-        if (series) c.Text(S, x, b.y + 60, Format("%d races", int(Facts(tile.events.empty() ? "" : tile.events[0]).legs.size())), kDim);
+        if (series) c.Text(S, x, b.y + (big && !large.second.empty() ? 86 : 60), Format("%d races", int(Facts(tile.events.empty() ? "" : tile.events[0]).legs.size())), kDim);
         // Every race: the licence it asks for, under it the place reached.
         const int step = std::min(70, (b.w - 40) / std::max(1, n)), foot = b.y + b.h - 78;
         if (b.h >= 190) for (int k = 0; k < n; k++) {

@@ -553,6 +553,11 @@ MenuPage MenuPages::Page(uint32_t id) const {
         PlaceOnTownMap(ours), PlaceOnTuningPage(ours);
         return ours;
     }
+    if (race_page::Own(id)) {
+        MenuPage ours = RacePage(id);
+        PlaceRaces(ours);
+        return ours;
+    }
     auto page = ParseMenuPage(Bytes(id), Resolve(id));
     const bool dealer=std::any_of(page.items.begin(),page.items.end(),[](const auto& it){return it.Type()==6;});
     if ((id == 0 || dealer) && !expansionPages_.empty()) {
@@ -622,14 +627,24 @@ MenuPage MenuPages::Page(uint32_t id) const {
 
 MenuPage MenuPages::DiscPage(uint32_t id) const { return ParseMenuPage(Bytes(id), Resolve(id)); }
 
+MenuPage MenuPages::RacePage(uint32_t id) const {
+    if (race_page::Own(id)) return race_page::OwnPage(id, [&](uint32_t of) { return DiscPage(of); });
+    MenuPage page = DiscPage(id);
+    race_page::AddOwn(page);
+    return page;
+}
+
 void MenuPages::PlaceRaces(MenuPage& page) const {
     const auto* known = race_page::Find(page.id);
     if (!known) return;
     std::optional<MenuPage> more;
     if (known->more) more = DiscPage(known->more);
-    if (!race_page::Place(page, more ? &*more : nullptr)) return;
+    MenuPage ours = page;
+    race_page::AddOwn(ours);
+    if (!race_page::Place(ours, more ? &*more : nullptr)) return; // another disc: as it is
+    page = std::move(ours);
     auto board = std::make_shared<race_page::Layout>(*page.raceBoard);
-    for (auto& tile : board->tiles) tile.events = race_page::EventsBehind(tile.target, [&](uint32_t id) { return DiscPage(id); });
+    for (auto& tile : board->tiles) tile.events = race_page::EventsBehind(tile.target, [&](uint32_t id) { return RacePage(id); });
     page.raceBoard = std::move(board);
 }
 

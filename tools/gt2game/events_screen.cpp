@@ -14,6 +14,7 @@
 #include "drift_screen.h"
 #include "driver_choice.h"
 #include "events_page.h"
+#include "game/career/car_history.h"
 #include "game/career/results.h"
 #include "game/career/tuning.h"
 #include "game/shell/gt4_grid.h"
@@ -25,6 +26,7 @@
 #include "mods.h"
 #include "page_window.h"
 #include "panel.h"
+#include "race_notes.h"
 #include "platform/os/keys.h"
 
 namespace gt2game {
@@ -97,7 +99,7 @@ std::vector<std::string> Race(GameWindow& window, const DiscImage& disc, const G
     Panels panels(window.Renderer(), disc, vol);
     window.AddScript(std::to_string(window.Field() + 1) + ":enter"); // past the flow's own panel, as the course menu does
     const RaceViewResult r = RunRaceView(window, &panels, disc, vol, data, kGrid, race, view, &flow);
-    if (r.exit != RaceExit::kFinished || !r.finished || r.position < 1) return {"The race was not finished."};
+    if (r.exit != RaceExit::kFinished || !r.finished || r.position < 1) return {};
 
     const int prize = career::SpecialPrize(event, r.position);
     std::vector<std::string> lines = {"Place " + std::to_string(r.position) + (prize ? ", prize $" + std::to_string(prize) : std::string())};
@@ -144,30 +146,74 @@ bool RunTestDrive(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
     return r.exit == RaceExit::kFinished && r.finished;
 }
 
-void RunOwnEvents(GameWindow& window, const DiscImage& disc, const GtfsVolume& vol, const ArcadeModeOptions& options, career::CareerState& state, uint32_t seed) {
+namespace {
+void Tell(GameWindow& window, const std::string& title, const std::string& text) {
+    const PageWindow restore(window);
+    auto& renderer = window.Renderer();
+    std::fill_n(renderer.clearColor, 3, 0.f);
+    const auto pixels = DrawRaceTrouble(title, text);
+    renderer.UploadExternalTexture(gt2view::MovieView::kTexelBase, uint32_t(pixels.size()), pixels.data());
+    while (window.BeginFrame()) {
+        const bool leave = LeavePressed(window) || window.Pressed(keys::kReturn) || window.PadPressed(input::ps1::kCross);
+        window.EndFrame(PageItems(renderer), {}, std::chrono::nanoseconds(16'683'333));
+        if (leave) return;
+    }
+}
+} // namespace
+
+void RunOwnRace(GameWindow& window, const DiscImage& disc, const GtfsVolume& vol, const ArcadeModeOptions& options, career::CareerState& state, const career::SpecialEvent* event, uint32_t seed) {
+    const CarParamTables tables = CarParamTables::Load(vol);
+    const auto cars = CarInfoDirectory::Load(vol);
+    std::string trouble;
+    if (!event) {
+        trouble = RunBangerCup(window, disc, vol, options, tables, cars, state, seed);
+        if (!trouble.empty() && !window.Closed()) Tell(window, "Banger Cup", trouble);
+        return;
+    }
+    career::GarageCar& car = career::GarageCarAt(state.garage, state.garage.currentCar);
+    const auto engine = wear::Of(car.config);
+    const auto chassis = career::history::ChassisOf(car);
+    const double clock = career::history::Km(car);
+    const int cap = event->maxPower && (car.powerFlags & 0x3FFF) > event->maxPower ? event->maxPower : 0; // the menus have asked
+    std::vector<std::string> notes;
+    try {
+        notes = Race(window, disc, vol, options, tables, cars, state, *event, seed, cap);
+    } catch (const std::exception& e) {
+        std::printf("event %s: %s\n", event->id, e.what());
+        trouble = std::string("The race could not start: ") + e.what();
+    }
+    window.SetDrivingActive(false);
+    window.BlockMenuInputUntilRelease();
+    window.ResetPacing();
+    if (window.Closed()) return;
+    if (!trouble.empty()) return Tell(window, event->title, trouble);
+    if (notes.empty()) return; // left before the finish
+    const auto pit = PitCarOf(state, car, tables, 0); // null = a car that does not wear
+    const auto* info = cars.Find(car.modelId);
+    const double now = career::history::Km(car);
+    RunRaceNotes(window, info ? info->Shown() : UnpackCarId(car.modelId), engine, wear::Of(car.config), pit ? pit->parts : DynoPartsOf(tables, car.config), now - clock, now, notes, pit ? &chassis : nullptr, pit ? &pit->chassis : nullptr, pit ? &pit->kit : nullptr);
+}
+
+void RunOwnEvents(GameWindow& window, const DiscImage& disc, const GtfsVolume& vol, const ArcadeModeOptions& options, career::CareerState& state) {
     namespace ps = input::ps1;
     const CarParamTables tables = CarParamTables::Load(vol);
     const auto cars = CarInfoDirectory::Load(vol);
-    static int remembered = EventsPage::kFirstEvent;
-    EventsPage page(state.garage, [&](uint32_t id) {
-        const auto* info = cars.Find(id);
-        return info ? info->Shown() : UnpackCarId(id);
-    }, [&](const std::string& track) { return std::filesystem::is_regular_file(std::filesystem::path(options.gt4Tracks) / "tracks" / ("gt4_" + track + ".json")); }, remembered);
-    for (bool leave = false; !leave && !window.Closed();) {
-        bool start = false, ask = false;
-        int powerCap = 0;
+    static int remembered = 0;
+    EventsPage page(state.garage, remembered);
+    while (!window.Closed()) {
+        bool start = false, leave = false;
         {
             const PageWindow restore(window);
             auto& renderer = window.Renderer();
             std::fill_n(renderer.clearColor, 3, 0.f);
             window.SetTitle("Circuits");
             bool dirty = true;
-            while (!start && !leave && !ask && window.BeginFrame()) {
+            while (!start && !leave && window.BeginFrame()) {
                 const auto press = [&](int key, uint16_t button) { return window.Pressed(key) || window.PadPressed(button); };
                 const int by = int(press(keys::kDown, ps::kDown)) - int(press(keys::kUp, ps::kUp));
                 if (by && page.Move(by)) dirty = true;
                 if (LeavePressed(window)) leave = true;
-                else if (press(keys::kReturn, ps::kCross)) start = page.Accept(), ask = !start && page.OverLimit(), dirty = true;
+                else if (press(keys::kReturn, ps::kCross)) start = page.Accept(), dirty = true;
                 if (dirty) {
                     const auto pixels = page.Draw();
                     renderer.UploadExternalTexture(gt2view::MovieView::kTexelBase, uint32_t(pixels.size()), pixels.data());
@@ -176,38 +222,14 @@ void RunOwnEvents(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
                 window.EndFrame(PageItems(renderer), {}, std::chrono::nanoseconds(16'683'333));
             }
         }
-        if (ask) {
-            const auto& car = career::GarageCarAt(state.garage, state.garage.currentCar);
-            const auto* info = cars.Find(car.modelId);
-            if (!AskPowerCap(window, info ? info->Shown() : UnpackCarId(car.modelId), car.powerFlags & 0x3FFF, page.OverLimit(), PowerCapEcuOf(tables, car.config))) continue;
-            start = true, powerCap = page.OverLimit();
-        }
-        if (!start) break;
         remembered = page.Selected();
-        if (const auto* event = page.Current()) {
-            seed = seed * 1664525u + 1013904223u;
-            try {
-                page.Show(Race(window, disc, vol, options, tables, cars, state, *event, seed, powerCap), false);
-            } catch (const std::exception& e) {
-                std::printf("event %s: %s\n", event->id, e.what());
-                page.Show({"The race could not start:", e.what()}, true);
-            }
-            window.SetDrivingActive(false);
-            window.BlockMenuInputUntilRelease();
-            window.ResetPacing();
-        } else if (page.Bangers()) {
-            seed = seed * 1664525u + 1013904223u;
-            if (std::string trouble = RunBangerCup(window, disc, vol, options, tables, cars, state, seed); !trouble.empty()) page.Show({std::move(trouble)}, true);
-            window.BlockMenuInputUntilRelease();
-        } else {
-            auto& car = career::GarageCarAt(state.garage, state.garage.currentCar);
-            const auto* info = cars.Find(car.modelId);
-            Gt4GarageCar own{tables, car.config, car.modelId, car.powerFlags & 0x3FFF, car.weightDrive & 0x1FFF, FuelOf(state, tables, info ? info->Shown() : UnpackCarId(car.modelId)), &car.config};
-            if (page.Drift()) own.drift = [&](const std::string& track, const std::string& name) { RunDriftContest(window, disc, vol, options, tables, cars, state, track, name); };
-            RunGt4TrackMenu(window, disc, vol, options, UnpackCarId(car.modelId), PaintIndexOf(cars, car), 0, 'A', &own);
-        }
+        if (!start) break;
+        auto& car = career::GarageCarAt(state.garage, state.garage.currentCar);
+        const auto* info = cars.Find(car.modelId);
+        Gt4GarageCar own{tables, car.config, car.modelId, car.powerFlags & 0x3FFF, car.weightDrive & 0x1FFF, FuelOf(state, tables, info ? info->Shown() : UnpackCarId(car.modelId)), &car.config};
+        if (page.Drift()) own.drift = [&](const std::string& track, const std::string& name) { RunDriftContest(window, disc, vol, options, tables, cars, state, track, name); };
+        RunGt4TrackMenu(window, disc, vol, options, UnpackCarId(car.modelId), PaintIndexOf(cars, car), 0, 'A', &own);
     }
-    remembered = page.Selected();
 }
 
 } // namespace gt2game

@@ -27,6 +27,7 @@ struct RaceFacts {
     int powerLimit = 0, bonus = 0;    // PS; money
     std::array<int, 6> prizes{};
     std::string cars, opponent;       // who may enter by the rules; the ghost's car
+    std::string title, about;         // of a race of ours (game/career/special_events.h), empty = the disc's
 };
 struct RaceStanding {
     int place = 0;      // the best so far, 0 none

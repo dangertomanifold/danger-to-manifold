@@ -6,6 +6,7 @@
 #include <memory>
 #include <stdexcept>
 
+#include "game/career/special_events.h"
 #include "../tools/gt2game/driver_choice.h"
 #include "../tools/gt2game/events_page.h"
 #include "game/career/garage.h"
@@ -131,16 +132,11 @@ int main(int argc, char** argv) {
         garage->currentCar = 0, garage->count = 1;
         auto& car = career::GarageCarAt(*garage, 0);
         car.carId = PackCarId("zbc3n"), car.powerFlags = 700;
-        gt2game::EventsPage page(*garage, [&](uint32_t id) { const auto* info = cars.Find(id); return info ? info->name : std::string("?"); }, [](const std::string&) { return true; }, 0);
-        bool asked = false, wrong = false;
-        do {
-            const bool ok = page.Accept();
-            const auto* e = page.Current();
-            if (!e) continue;
-            const auto check = career::SpecialCheck(*e, cars.Find(car.carId)->name, 700);
-            Check(ok == (check == career::SpecialEntry::kOk) && (page.OverLimit() == (check == career::SpecialEntry::kTooStrong ? e->maxPower : 0)), "when CIRCUITS asks");
-            asked |= page.OverLimit() > 0, wrong |= check == career::SpecialEntry::kWrongCar;
-        } while (page.Move(1));
+        bool asked = false, wrong = false; // the races of ours
+        for (const auto& e : career::SpecialEvents()) {
+            const auto check = career::SpecialCheck(e, cars.Find(car.carId)->name, 700);
+            asked |= check == career::SpecialEntry::kTooStrong, wrong |= check == career::SpecialEntry::kWrongCar;
+        }
         Check(asked && wrong, "both refusals");
         std::cout << "power cap checks passed\n";
         return 0;

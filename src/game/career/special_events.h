@@ -26,6 +26,7 @@ struct SpecialEvent {
     std::vector<const char*> field; // the opponents' cars, drawn from
 };
 const std::vector<SpecialEvent>& SpecialEvents();
+const SpecialEvent* SpecialEventOf(const std::string& id); // null = another race
 
 // Prize money of place 1..6.
 int SpecialPrize(const SpecialEvent& event, int place);

@@ -55,6 +55,11 @@ const std::vector<SpecialEvent>& SpecialEvents() {
     return events;
 }
 
+const SpecialEvent* SpecialEventOf(const std::string& id) {
+    for (const SpecialEvent& e : SpecialEvents()) if (id == e.id) return &e;
+    return nullptr;
+}
+
 int SpecialPrize(const SpecialEvent& e, int place) {
     static constexpr int kShare[] = {100, 50, 30, 20, 10, 5};
     return place < 1 || place > 6 ? 0 : e.prize * kShare[place - 1] / 100;

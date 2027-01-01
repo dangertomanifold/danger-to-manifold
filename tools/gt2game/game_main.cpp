@@ -94,6 +94,8 @@
 #include "movie_player.h"
 #include "race_common.h"
 #include "native_race.h"
+#include "banger_screen.h"
+#include "game/career/special_events.h"
 #include "events_screen.h"
 #include "two_players.h"
 #include "gt4_track_menu.h"
@@ -520,6 +522,16 @@ int GameMain(int argc, char** argv) {
                 RunTwoPlayers(*window, panels, disc, vol, ctx.race, ctx.view, save.state);
                 return true;
             }
+            if (const auto* own = gt2::career::SpecialEventOf(eventName); own || eventName == kBangerRace) { // ours, on the GT4 courses or the Banger Cup
+                if (!window || save.state.garage.currentCar < 0) return false;
+                ArcadeModeOptions ours;
+                ours.discPath = argv[1];
+                ours.gt4Tracks = (gt2::gt4ModelSetRoot / "gt4-tracks").string();
+                ours.race = ctx.race, ours.view = ctx.view;
+                ours.race.manual = save.state.garage.byte401A != 0;
+                RunOwnRace(*window, disc, vol, ours, save.state, own, ctx.seed);
+                return true;
+            }
             if (eventName == kGt4CircuitsRace) { // ours: a GT4 course with the current car
                 const auto& garage = save.state.garage;
                 if (!window || garage.currentCar < 0) return false;
@@ -529,7 +541,7 @@ int GameMain(int argc, char** argv) {
                 if (!HasGt4TrackMenu(circuits.gt4Tracks)) throw std::runtime_error("the GT4 courses are not installed: " + circuits.gt4Tracks);
                 circuits.race = ctx.race, circuits.view = ctx.view;
                 circuits.race.manual = garage.byte401A != 0;
-                RunOwnEvents(*window, disc, vol, circuits, save.state, ctx.seed);
+                RunOwnEvents(*window, disc, vol, circuits, save.state);
                 return true;
             }
             ctx.partName = [&vol, pages = std::optional<MenuPages>()](uint32_t car, int kind) mutable { // cars without their own list keep the page's texts
