@@ -51,6 +51,14 @@ int main(int argc, char** argv) try {
         Require(quads.size() == lamp(0) + (on ? 4 : 0) + (fuel ? 2 : 0) + (misfire ? 2 : 0), "the lamps of the parts");
         for (const auto& q : quads) for (size_t i = 0; i < 4; i++) Require(q.y[i] > 115 || s.litres >= 0, "the lamps climb too high");
     }
+    for (int lit = 0; lit < 27; lit++) { // ABS, TC, ESP: a lamp each, in its own place
+        GaugeState s; s.aids = {lit % 3, lit / 3 % 3, lit / 9};
+        size_t more = lit ? 1 : 0;
+        for (int a : s.aids) more += size_t(a);
+        const auto quads = BuildGauges(face, s, true, true);
+        Require(quads.size() == lamp(0) + more || quads.size() == lamp(0) + more + size_t(lit != 0) + size_t(std::ranges::count(s.aids, 2)), "the lamps of the driver's aids");
+        for (const auto& q : quads) for (size_t i = 0; i < 4; i++) Require(q.y[i] > 115, "they climb too high");
+    }
     for (int map = 0; map <= 4; map++) { // the ECU's map
         GaugeState s; s.engineMap = map;
         Require(BuildGauges(face, s, true, true).size() == lamp(0) + (map ? 4 : 0) && BuildGauges(face, s, false, true).size() == BuildGauges(face, {}, false, true).size(), "the map's plate");
@@ -62,13 +70,13 @@ int main(int argc, char** argv) try {
         const auto colour = [](double l) { return ConsumptionColour(l, 50, .3, 1.2); };
         Require(colour(5) == colour(15) && colour(60) == colour(200) && colour(15)[1] > colour(15)[0] && colour(30)[1] > 220 && colour(30)[0] == 255 && colour(45)[1] == 154 && colour(60)[1] < 80, "green, yellow, orange, red");
         for (int unit = 0; unit <= 3; unit++) for (const bool tank : {false, true}) for (const double litres : {-1., .4, 48., 300.}) {
-            GaugeState s; s.engineMap = unit + 1, s.engineLamp = 1, s.misfire = true, s.fuelShort = 1, s.litres = tank ? 41.5 : -1, s.consumption = {unit, litres, litres, 50};
+            GaugeState s; s.engineMap = unit + 1, s.engineLamp = 1, s.aids = {1, 2, 2}, s.misfire = true, s.fuelShort = 1, s.litres = tank ? 41.5 : -1, s.consumption = {unit, litres, litres, 50};
             std::vector<std::array<float, 2>> plates;
             for (const auto& q : BuildGauges(face, s, true, true)) {
                 for (size_t i = 0; i < 4; i++) Require(q.x[i] > 185 && q.y[i] > 61, "a plate leaves its place");
                 if (q.x[0] < 205 && q.y[0] < 165 && q.x[1] - q.x[0] > 40 && q.u[0] == 590) plates.push_back({q.y[0], q.y[2]});
             }
-            Require(plates.size() == size_t(4 + tank + (unit > 0)), "the plates");
+            Require(plates.size() == size_t(5 + tank + (unit > 0) - (tank && unit > 0)), "the plates");
             for (size_t i = 0; i < plates.size(); i++) for (size_t j = 0; j < i; j++) Require(plates[i][1] <= plates[j][0] + .01 || plates[j][1] <= plates[i][0] + .01, "a plate covers another");
         }
     }
@@ -130,7 +138,7 @@ int main(int argc, char** argv) try {
         Require(slow.speedTop == 200 && slow.economyUnit == 0 && fast.speedTop == 260 && fast.economyUnit == 1 && E46FaceOf(face, false, 200, {}).speedTop == 140 && E46FaceOf(face, false, 400, {}).speedTop == 160 && E46FaceOf(face, true, 90, {}).speedTop == 120, "the E46 scales");
         for (int gauges = 0; gauges < 8; gauges++) for (int unit = 0; unit <= 3; unit++) for (int fuel = -1; fuel <= 2; fuel++) for (int speed = 0; speed <= 400; speed += 16) {
             GaugeState s{speed * 25, 6800, speed % 9 - 1, speed, true, speed % 3 > 0, .5, 12.5, speed % 5 == 0, speed % 7 == 0, 60 + speed / 6, true, speed / 9. - 20};
-            s.engineLamp = speed % 3, s.engineMap = speed / 16 % 5, s.fuelShort = speed % 3, s.misfire = speed % 2, s.litres = fuel < 0 ? -1 : 99.9, s.fuelLow = std::max(fuel, 0), s.consumption = {unit, speed - 1., speed * 1., 50};
+            s.engineLamp = speed % 3, s.engineMap = speed / 16 % 5, s.fuelShort = speed % 3, s.aids = {speed % 3, 2, speed / 4 % 3}, s.misfire = speed % 2, s.litres = fuel < 0 ? -1 : 99.9, s.fuelLow = std::max(fuel, 0), s.consumption = {unit, speed - 1., speed * 1., 50};
             const auto quads = BuildGauges(E46FaceOf(GaugeFaceOf(7300, 6800, gauges & 1 ? 0x1400 : 0, gauges & 2, false, gauges & 4, gauges & 4), unit != 2, 290, s.consumption), s, true, true);
             Require(quads.size() * 6 < 1200, "a frame's vertices");
             for (const auto& q : quads) for (size_t i = 0; i < 4; i++)
@@ -142,7 +150,7 @@ int main(int argc, char** argv) try {
         Require(StyleOf(0, false) == kNone && StyleOf(2000, true) == kNone && StyleOf(1969, false) == k60s && StyleOf(1970, false) == k70s && StyleOf(1989, true) == k80s && StyleOf(1990, false) == k90s && StyleOf(1999, true) == k90sVag, "the decades");
         for (int style = k60s; style < kStyles; style++) for (int gauges = 0; gauges < 8; gauges++) for (int unit = 0; unit <= 3; unit++) for (int speed = 0; speed <= 400; speed += 16) for (const bool tampered : {false, true}) {
             GaugeState s{speed * 25, 6800, speed % 9 - 1, speed, true, speed % 3 > 0, .5, 12.5, speed % 5 == 0, speed % 7 == 0, 60 + speed / 6, true, speed / 9. - 20};
-            s.engineLamp = speed % 3, s.engineMap = speed / 16 % 5, s.fuelShort = speed % 3, s.misfire = speed % 2, s.litres = 9.9, s.fuelLow = speed % 3, s.consumption = {unit, speed - 1., speed * 1., 50};
+            s.engineLamp = speed % 3, s.engineMap = speed / 16 % 5, s.fuelShort = speed % 3, s.aids = {speed % 3, 2, speed / 4 % 3}, s.misfire = speed % 2, s.litres = 9.9, s.fuelLow = speed % 3, s.consumption = {unit, speed - 1., speed * 1., 50};
             s.tankShare = speed / 400., s.odometer = speed * 2499.77, s.tampered = tampered;
             GaugeFace f = PeriodFaceOf(GaugeFaceOf(7300, 6800, gauges & 1 ? 0x1400 : 0, gauges & 2, false, gauges & 4, gauges & 4), style, unit != 2, 290, s.consumption);
             f.automatic = speed / 16 % 2 && HasSelector(style);
@@ -204,6 +212,13 @@ int main(int argc, char** argv) try {
         GaugeState s = cruise;
         s.engineLamp = on;
         renderer.Draw(Frame(renderer, face, s, 16.f / 9, argc > 1, size), (folder / (on == 1 ? "lamp-check.png" : "lamp-stop.png")).string(), 0);
+        renderer.WaitFrame();
+    }
+    for (const bool all : {false, true}) {
+        GaugeState s = cruise;
+        s.aids = {2, all ? 2 : 0, all ? 1 : 0};
+        if (all) s.engineMap = 2, s.engineLamp = 1, s.misfire = true, s.litres = 41.5;
+        renderer.Draw(Frame(renderer, face, s, 16.f / 9, argc > 1, size), (folder / (all ? "aids-all.png" : "aids-abs.png")).string(), 0);
         renderer.WaitFrame();
     }
     {

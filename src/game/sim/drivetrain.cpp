@@ -446,7 +446,7 @@ void ApplyTractionControl(CarBody& body, int32_t gain, int32_t gripFalloff, int3
     body.effectiveThrottle = int16_t(MulLo(factor, throttle) >> 12);
 }
 
-void ApplyBrakeAssist(CarBody& body, const uint8_t* scratch, int32_t yawBrakeGain, int32_t yawBrakeThreshold, uint8_t slideSensitivity, bool lockUps) { // 0x8003DBE8
+void ApplyBrakeAssist(CarBody& body, const uint8_t* scratch, int32_t yawBrakeGain, int32_t yawBrakeThreshold, uint8_t slideSensitivity, int lockUps) { // 0x8003DBE8
     // The car's slide measures, written by the tick (0x8003E0C4) into its scratchpad work block.
     const uint8_t* work = scratch + kScratchCarBlocks + uint32_t(body.carIndex) * sizeof(CarScratch);
     int16_t slideMeasure, slideAngle;
@@ -493,7 +493,7 @@ void ApplyBrakeAssist(CarBody& body, const uint8_t* scratch, int32_t yawBrakeGai
         if (lockUps && brake > kLockFrom) {
             const int32_t past = std::min(0x1000, MulLo(brake - kLockFrom, 0x1000) / (0x1000 - kLockFrom));
             if (slipTerm > 0) slipTerm = MulLo(slipTerm, 0x1000 - (axle ? past / 2 : past * 15 / 16)) >> 12;
-            if (!axle) loadShare = Add(loadTerm, MulLo(loadTerm, past * 3 / 10) >> 12);
+            if (!axle) loadShare = Add(loadTerm, MulLo(loadTerm, lockUps == kAbsSwitchedOff ? past * 8 / 10 : past * 3 / 10) >> 12); // the tyres of a newer car hold more
         } else if (lockUps && w.slipRatio > 0x999) slipTerm = Add(slipTerm, (w.slipRatio - 0x999) * 5); // a wheel that stood still picks up again
         int32_t factor = MulLo(loadShare, 0x1000 - slipTerm) >> 12;
         if (factor < 0) factor = 0;

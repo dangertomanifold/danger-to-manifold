@@ -8150,6 +8150,22 @@ Cuts the power when the wheels spin
   Odcina moc, gdy koła mielą
 No help when the wheels spin
   Bez pomocy, gdy koła mielą
+ABS ON
+  ABS WŁ.
+ABS OFF
+  ABS WYŁ.
+ESP ON
+  ESP WŁ.
+ESP OFF
+  ESP WYŁ.
+The wheels keep turning under hard braking
+  Koła nie blokują się przy mocnym hamowaniu
+Brake too hard and the wheels lock
+  Za mocny hamulec blokuje koła
+Brakes one wheel when the car slides
+  Przyhamowuje jedno koło, gdy auto wpada w poślizg
+No help when the car slides
+  Bez pomocy, gdy auto wpada w poślizg
 
 ==  tools/gt2game/wheel_page.cpp
 Car colour

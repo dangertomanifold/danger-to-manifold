@@ -215,6 +215,15 @@ int main(int argc, char** argv) {
         Check(way == "1 5 10 15 10 5 1 0 ", "the steps of the TCS: " + way);
         for (int n = 0; n < 5; n++) trim = TurnedTrim(trim, only, nullptr, kTrimTcs, -1);
         Check(trim.tcs == 0 && TrimTextOf(only, nullptr, trim, kTrimTcs).items[0].first == "TCS OFF", "TCS off");
+        for (const int item : {kTrimAbs, kTrimEsp}) { // on and off, each for itself, and only where the car has it
+            TrimSetup aid;
+            aid.has[size_t(item)] = true;
+            const std::string what = item == kTrimAbs ? "ABS" : "ESP";
+            const dyno::Trim off = TurnedTrim({}, aid, nullptr, item, -1);
+            Check(TrimTextOf(aid, nullptr, {}, item).items.size() == 1 && TrimTextOf(aid, nullptr, {}, item).items[0].first == what + " ON" && TrimTextOf(aid, nullptr, off, item).items[0].first == what + " OFF", what + " says it");
+            Check(!(off == dyno::Trim{}) && TurnedTrim(off, aid, nullptr, item, -1) == off && TurnedTrim(off, aid, nullptr, item, 1) == dyno::Trim{}, what + " off and on");
+            Check(aid.Abs(off) == (item != kTrimAbs) && aid.Esp(off) == (item != kTrimEsp), what + " alone");
+        }
         std::printf("engine trims: %d cars, %d turbos, %d diesels, %d on carburettors, %d with antilag, %d with TCS, %d made to knock\n", cars, turbos, diesels, carburettors, antilags, tcs, knocked);
         Check(cars > 300 && turbos > 100 && antilags > 20 && tcs > 100 && knocked > 20, "too few cars checked");
         if (argc > 2) CheckRaces(argv[2]);

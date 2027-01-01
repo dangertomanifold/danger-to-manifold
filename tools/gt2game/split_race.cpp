@@ -54,6 +54,7 @@
 #include "pc_overlay.h"
 #include "period_cars.h"
 #include "gt2formats/gauge_parts.h"
+#include "aids_shown.h"
 #include "panel.h"
 #include "turbo_fit.h"
 #include "two_players.h"
@@ -608,6 +609,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
     }
     uint8_t viewSplit = 0; // view + 0x2EA (the race task's view object; 0x800292A0 turns it on at the first frame)
     uint8_t hudCounter = 0; // 0x8002F864 (SplitHudCounter)
+    sim::AidLamps aidLamps[2];
     ViewDraw viewDraw = SplitViewFrame(cameras[0].Camera(), cameras[1].Camera(), viewSplit);
     if (raceAudio) raceAudio->PrimeTwoPlayer(race, viewSplit != 0);
 
@@ -794,6 +796,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
             if (particles) { smoke.Update(); debris.Update(); }
             const uint32_t buttons[2] = {enterForShell, enterForShell};
             race.Step(pads.data(), buttons);
+            for (size_t car = 0; car < 2; car++) aidLamps[car].Step(race.CarAt(car).body);
             // The step's impacts: one dent per event, its strength scaled to the depth cap (impact_events.h's car-local
             // axes), plus one white smoke puff and a handful of dark shards at the first strong event of each car.
             if (visualDamageEnabled)
@@ -1011,6 +1014,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                     f.periodStyle = GaugeStyleOf(data.carIds[car], own.kind);
                     f.topKmh = race.CarAt(car).body.topSpeed / 4096.0 * 3.6;
                     f.automatic = race.CarAt(car).body.transmissionMode != 1;
+                    if (car < data.params.size() && race.CarAt(car).body.finishFlag == 0) f.aids = AidsShown(aidLamps[car], race.CarAt(car).body, data.params[car], 0);
                     if (const auto clock = std::time(nullptr); const std::tm* t = std::localtime(&clock)) f.hours = t->tm_hour + t->tm_min / 60. + t->tm_sec / 3600.;
                     if (car < data.configs.size()) f.digitalBoost = gt2::gauges::Fitted(data.configs[car].byte7B, gt2::gauges::kBoost);
                 }

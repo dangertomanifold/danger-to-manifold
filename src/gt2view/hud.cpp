@@ -1181,7 +1181,7 @@ void Hud::OwnGauges(const HudFrame& f, int view) { // view: of the split screen,
     s.colour = f.gaugeColour, s.size = std::clamp(f.visibility.gaugeSize, 70, 150) / 100.;
     s.rpm = f.rpm, s.shiftRpm = f.redlineRpm, s.gear = f.neutral ? -1 : f.gear, s.clutch = f.clutchEngaged;
     s.metric = f.metric, s.speed = int(f.metric ? std::lround(double(uint16_t(f.speedReadout)) * 1.609344 / 100.0) : uint16_t(f.speedReadout) / 100);
-    s.boost = f.boost / 4096.0 - 1, s.afr = f.afr, s.knock = f.knock, s.slip = f.clutchSlips, s.coolant = int(std::lround(f.coolant)), s.timed = f.timed && f.visibility.lapDelta, s.delta = f.delta, s.engineLamp = f.engineLamp, s.misfire = f.misfire, s.fuelShort = f.fuelShort, s.engineMap = f.engineMap, s.litres = f.litres, s.tankShare = f.tankShare, s.hours = f.hours, s.odometer = f.odometer, s.tampered = f.tampered, s.fuelLow = f.fuelLow, s.consumption = f.consumption;
+    s.boost = f.boost / 4096.0 - 1, s.afr = f.afr, s.knock = f.knock, s.slip = f.clutchSlips, s.coolant = int(std::lround(f.coolant)), s.timed = f.timed && f.visibility.lapDelta, s.delta = f.delta, s.engineLamp = f.engineLamp, s.aids = f.aids, s.misfire = f.misfire, s.fuelShort = f.fuelShort, s.engineMap = f.engineMap, s.litres = f.litres, s.tankShare = f.tankShare, s.hours = f.hours, s.odometer = f.odometer, s.tampered = f.tampered, s.fuelLow = f.fuelLow, s.consumption = f.consumption;
     tyreX_ = 0x128, tyreY_ = 0x7C;
     if (half) { // no larger than they start with: the cars need the room
         s.size = std::min(s.size, .8);

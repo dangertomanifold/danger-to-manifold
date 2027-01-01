@@ -48,6 +48,7 @@ struct GaugeState { // one frame
     bool timed = false; // `delta`: seconds behind (+) or ahead of (-) the best lap
     double delta = 0;
     int engineLamp = 0; // 1 = CHECK ENGINE in orange, 2 = STOP ENGINE in red
+    std::array<int, 3> aids{}; // the lamps of ABS, TC, ESP: 0 = not there, 1 = between two flashes, 2 = lit
     bool misfire = false; // COILS MISFIRE: too much boost for the stock coils
     int colour = 0; // of the digital gauges: 0 as made, 1 red, 2 green, 3 blue, 4 amber
     double litres = -1;   // in the tank, below 0 = not shown

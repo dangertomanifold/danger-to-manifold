@@ -403,6 +403,7 @@ struct EngineTrim {
     std::array<int32_t, 16> torque{};
     int32_t boost = 0x1000, spoolRpm = 0;
     int antilag = -1, pops = -1, tcsFalloff10 = -1; // CarBody::ecuFlags, CarParams::tcsFalloffGain10 (0 = off); -1 = left alone
+    bool absOff = false, espOff = false; // no anti-lock pass, no stability pass (ApplyBrakeAssist)
 };
 // Ours: what an ECU's own tables make of the torque below full load, against tables that follow its full load line. Q12, by speed
 // and by the engine's charge (EngineCharge), and by speed and pedal. The highest row is 0x1000: flat out is the torque curve's.

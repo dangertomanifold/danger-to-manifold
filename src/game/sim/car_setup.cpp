@@ -274,6 +274,8 @@ void ApplyEngineTrim(CarBody& body, const CarParams& params, const EngineTrim& t
     const auto flags = [&](int shift, int value) { if (value >= 0) body.ecuFlags = uint8_t((body.ecuFlags & ~(3 << shift)) | (value & 3) << shift); };
     flags(kEcuAntilagShift, trim.antilag), flags(kEcuPopsShift, trim.pops);
     if (trim.tcsFalloff10 >= 0) body.tcsFalloffGain = int16_t((uint32_t(trim.tcsFalloff10) << 12) / 10);
+    if (trim.absOff) body.lockUps = kAbsSwitchedOff;
+    if (trim.espOff) body.asmYawGain = 0;
     CapPower(body, params);
 }
 

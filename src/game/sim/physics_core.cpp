@@ -456,7 +456,7 @@ void DriverAids(const PhysicsContext& context, CarBody& body, const uint8_t* scr
             const int32_t steerFactor = body.gear != 0 ? MulLo(body.steerBlend, body.tcsSteerGain) >> 12 : 0;
             ApplyTractionControl(body, body.tcsGain, falloff, steerFactor);
         }
-        ApplyBrakeAssist(body, scratch, body.asmYawGain, body.asmYawThreshold, context.slideSensitivity, body.lockUps != 0);
+        ApplyBrakeAssist(body, scratch, body.asmYawGain, body.asmYawThreshold, context.slideSensitivity, body.lockUps);
     }
 }
 

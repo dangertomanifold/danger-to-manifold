@@ -7,6 +7,7 @@
 // The interactive race in the game window (see race_view.h). The frame loop is the former main.cpp race loop.
 #include "race_view.h"
 #include "drive_record.h"
+#include "aids_shown.h"
 #include "drift_contest.h"
 #include "racing_licence.h"
 #include "drift_driver.h"
@@ -645,7 +646,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         std::array<std::array<float, 3>, 2> last{};
         bool known = false;
     } engine;
-    // What the player turns at the wheel: the boost controller, the ECU, the traction control.
+    sim::AidLamps aidLamps;
+    // What the player turns at the wheel: the boost controller, the ECU, the driver's aids.
     struct EngineTrims {
         dyno::Trim now;
         TrimSetup setup;
@@ -684,6 +686,11 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             }
             if (localCar < data.params.size() && data.params[localCar].tcsGain10) trims.setup.tcsGains = TcsFalloffGains(CarParamTables::Load(vol), own); // a drift contest takes it away
             has[kTrimTcs] = !trims.setup.tcsGains.empty();
+            if (localCar < data.params.size()) { // ABS where the wheels would lock without it, abs_parts.h
+                has[kTrimAbs] = data.constants.lockUps && data.params[localCar].reserved15E[25] != sim::kNoAbsMark;
+                has[kTrimEsp] = data.params[localCar].asmYawGain100 != 0;
+            }
+            if (!replaying) trims.kept.off = AidsOff()[data.carIds[localCar]] & ((has[kTrimAbs] ? dyno::kAbsOff : 0) | (has[kTrimEsp] ? dyno::kEspOff : 0)), trims.restore = trims.kept.off != 0;
             has[kTrimValve] = (own.exhaustByte & 3) != 0, trims.setup.valve = !fuel::ValveShut(own); // a sports exhaust has one
             has[kTrimColour] = dyno::Active(PackCarId(data.carIds[localCar]), own) && (gauges::Fitted(own.byte7B, gauges::kMixture) || (parts.Turbo() && gauges::Fitted(own.byte7B, gauges::kBoost)));
             has[kTrimLights] = true;
@@ -691,6 +698,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 has[kTrimMap] = true, trims.setup.oneMap = parts.computer ? "Flash the ECU on the dyno once: then Eco, Normal and Aggressive are here" : "Factory ECU: one map. An aftermarket ECU brings four";
                 trims.item = kTrimMap + 1; // it is not what comes up first
             }
+            if (!has[kTrimMap] || trims.setup.oneMap) // the aids are never the first: nobody switches them off by accident
+                while (!has[size_t(trims.item)] || trims.item == kTrimAbs || trims.item == kTrimEsp || (trims.item == kTrimMap && trims.setup.oneMap)) trims.item = (trims.item + 1) % kTrimItems;
             trims.setup.tcs = fuel::TcsOff(own) ? 0 : std::clamp<int>(abs::Level(own), 1, std::max<int>(1, int(trims.setup.tcsGains.size())));
         } catch (const std::exception& e) {
             std::printf("exhaust smoke: disabled (%s)\n", e.what());
@@ -1239,7 +1248,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         steps = 0;
         nextSwitch = nextPit = nextCall = nextFault = 0, timeScale = 1, drivenSteps = 0;
         pit = {};
-        trims.now = {}, trims.next = 0, trims.shownUntil = 0, trims.fresh = true, trims.restore = !replaying && !(trims.kept == dyno::Trim{});
+        aidLamps = {}, trims.now = {}, trims.next = 0, trims.shownUntil = 0, trims.fresh = true, trims.restore = !replaying && !(trims.kept == dyno::Trim{});
         startLapDelta();
         trouble = {}, tyreNotes.clear(), bangers = {};
         watch = {}, driven = 0, filmLines.Reset();
@@ -1769,7 +1778,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             work.boost = after * 0x1000 / before, work.spoolRpm = (after - before) * 100;
         }
         if (engine.capped) for (int32_t& t : work.torque) t = std::min(t, 0x1000);
-        work.antilag = trim.antilag, work.pops = trim.pops;
+        work.antilag = trim.antilag, work.pops = trim.pops, work.absOff = trim.off & dyno::kAbsOff, work.espOff = trim.off & dyno::kEspOff;
         if (trim.tcs >= 0) work.tcsFalloff10 = trim.tcs == 0 || trims.setup.tcsGains.empty() ? 0 : trims.setup.tcsGains[std::min(size_t(trim.tcs), trims.setup.tcsGains.size()) - 1];
         race.TrimEngine(localCar, work);
         trims.now = trim;
@@ -1792,10 +1801,11 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const dyno::Trim trim = TurnedTrim(trims.now, trims.setup, engine.tune ? &*engine.tune : nullptr, trims.item, by);
         if (trim == trims.now) return;
         applyTrim(trim);
-        trims.kept.tcs = trim.tcs, trims.kept.pops = trim.pops, trims.kept.overrun = trim.overrun, trims.kept.valve = trim.valve;
+        trims.kept.tcs = trim.tcs, trims.kept.pops = trim.pops, trims.kept.overrun = trim.overrun, trims.kept.valve = trim.valve, trims.kept.off = trim.off;
+        AidsOff()[data.carIds[localCar]] = trim.off;
         noteTrim();
         engine.eased = false;
-        std::printf("engine trim: step %d, map %d, boost %+d, ignition %+d, fuel %+d, antilag %d, tcs %d, pops %d (%d degrees), valve %d\n", steps, trim.mode, trim.boost, trim.ignition, trim.fuel, trim.antilag, trim.tcs, trim.pops, trim.overrun, trim.valve);
+        std::printf("engine trim: step %d, map %d, boost %+d, ignition %+d, fuel %+d, antilag %d, tcs %d, pops %d (%d degrees), valve %d, aids off %d\n", steps, trim.mode, trim.boost, trim.ignition, trim.fuel, trim.antilag, trim.tcs, trim.pops, trim.overrun, trim.valve, trim.off);
     };
     // The panel of the pause has two more that are not turned at the wheel: which gauges, and how large.
     const auto gaugesAllowed = [&] { return hud && !replaying && OverlayHudVisibility().gauges && !OverlayHudVisibility().classicGauges; };
@@ -2960,6 +2970,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 if (fuel.dry) pads[localCar].throttle = 0; // for the GT4 physics, which have an engine of their own
                 if (config.licenceLap) config.licenceLap->Before(race, pads[localCar]);
                 race.Step(pads.data(), buttons);
+                aidLamps.Step(race.CarAt(localCar).body);
                 stepFuel();
                 if (replaying && playbackDrive.dry >= 0 && playbackDrive.dry == steps) {
                     race.CutFuel(localCar);
@@ -4167,6 +4178,10 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             hf.visibility = OverlayHudVisibility();
             if (!hf.visibility.classicGauges) readMixture(localCar, body, hf, steps);
             if (!replaying) hf.engineLamp = std::max(engine.lamp, trouble.own && std::ranges::any_of(chassis::NotesOf(trouble.own->chassis, trouble.own->kit.diesel), [](const auto& n) { return chassis::CheckEngine(n.kind); }) ? 1 : 0);
+            if (localCar < data.params.size() && !race.HasExternalDynamics() && body.finishFlag == 0) {
+                const bool player = !replaying && !race.Driven(localCar);
+                hf.aids = AidsShown(aidLamps, body, data.params[localCar], player || replaying ? trims.now.off : 0);
+            }
             if (engine.tune && (engine.tune->second.modes || engine.tune->second.sets)) { // which map the engine is on
                 const int mode = dyno::Trimmed(engine.tune->second, engine.tune->first, trims.now).mode;
                 hf.engineMap = 1 + (!engine.tune->second.sets && mode == dyno::kWhole ? int(dyno::kAggressive) : mode);

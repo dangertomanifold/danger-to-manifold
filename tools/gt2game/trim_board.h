@@ -15,7 +15,7 @@
 
 namespace gt2game {
 
-enum TrimItem { kTrimScanner, kTrimMap, kTrimAntilag, kTrimTcs, kTrimPops, kTrimValve, kTrimColour, kTrimLights, kTrimItems };
+enum TrimItem { kTrimScanner, kTrimMap, kTrimAntilag, kTrimTcs, kTrimAbs, kTrimEsp, kTrimPops, kTrimValve, kTrimColour, kTrimLights, kTrimItems };
 enum { kPanelGauges = kTrimItems, kPanelSize, kPanelVolume, kPanelSong, kPanelItems }; // only on the panel of the pause: the set of gauges, how large they are, and the radio
 constexpr int kMusicSteps = 16; // of the volume, as on the OPTIONS page
 constexpr int kGaugeColours = 5; // of the boost and AFR gauges: as made, or one colour for all of it
@@ -37,6 +37,8 @@ struct TrimSetup {
     bool capped = false;           // an event's power limit: no map gives more
     bool Maps() const { return has[kTrimMap] && !oneMap; }
     int Count() const { return int(std::ranges::count(has, true)); }
+    bool Abs(const gt2::dyno::Trim& trim) const { return !(trim.off & gt2::dyno::kAbsOff); } // of a car that has it
+    bool Esp(const gt2::dyno::Trim& trim) const { return !(trim.off & gt2::dyno::kEspOff); }
     int Tcs(const gt2::dyno::Trim& trim) const { return trim.tcs >= 0 ? trim.tcs : tcs; }
 };
 
@@ -48,6 +50,11 @@ inline gt2::dyno::Trim TurnedTrim(gt2::dyno::Trim trim, const TrimSetup& setup, 
         const int from = setup.Tcs(trim), top = int(setup.tcsGains.size()), step = std::max(1, top / 10); // the garage's 50 positions in ten steps: off, 1, 5, 10...
         const int to = by > 0 ? std::min(top, from ? (from / step + 1) * step : 1) : from <= 1 ? 0 : std::max(1, ((from + step - 1) / step - 1) * step);
         if (to != from) trim.tcs = to;
+        return trim;
+    }
+    if (item == kTrimAbs || item == kTrimEsp) {
+        const int bit = item == kTrimAbs ? dyno::kAbsOff : dyno::kEspOff;
+        trim.off = by > 0 ? trim.off & ~bit : trim.off | bit;
         return trim;
     }
     if (item == kTrimValve) {
@@ -94,6 +101,8 @@ inline TrimText TrimTextOf(const TrimSetup& setup, const std::pair<gt2::dyno::Pa
         if (const int level = setup.Tcs(trim)) std::snprintf(text, sizeof text, "TCS %d", level);
         else std::snprintf(text, sizeof text, "TCS OFF");
         add(kTrimTcs);
+        std::snprintf(text, sizeof text, setup.Abs(trim) ? "ABS ON" : "ABS OFF"), add(kTrimAbs);
+        std::snprintf(text, sizeof text, setup.Esp(trim) ? "ESP ON" : "ESP OFF"), add(kTrimEsp);
     };
     std::snprintf(text, sizeof text, setup.clearing ? "CLEARING..." : "CLEAR CODE"), add(kTrimScanner);
     if (tune) {
@@ -143,6 +152,8 @@ inline TrimText TrimTextOf(const TrimSetup& setup, const std::pair<gt2::dyno::Pa
     if (item >= kTrimValve) out.warning = false, out.detail = item == kTrimLights ? "Headlights" : item == kTrimColour ? "The boost and AFR gauges" : open ? "Loud and sharp" : "Quiet";
     if (item == kTrimScanner) out.warning = false, out.detail = setup.clearing ? "The limp mode ends in a moment" : "OBD scanner: up or down clears the code and the limp mode";
     if (item == kTrimTcs) out.warning = false, out.detail = setup.Tcs(trim) ? "Cuts the power when the wheels spin" : "No help when the wheels spin";
+    if (item == kTrimAbs) out.warning = false, out.detail = setup.Abs(trim) ? "The wheels keep turning under hard braking" : "Brake too hard and the wheels lock";
+    if (item == kTrimEsp) out.warning = false, out.detail = setup.Esp(trim) ? "Brakes one wheel when the car slides" : "No help when the car slides";
     return out;
 }
 

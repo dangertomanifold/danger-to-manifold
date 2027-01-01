@@ -1131,6 +1131,7 @@ void RaceSim::KeepUntrimmed() {
     std::copy_n(b.engineTorqueYs, 16, untrimmed_.torque.begin());
     for (size_t i = 0; i < 2; i++) untrimmed_.boost[i] = b.turboBoost[i], untrimmed_.spoolRpm[i] = b.turboSpoolRpm[i], untrimmed_.coefficient[i] = b.turboCoefficient[i];
     untrimmed_.cap = b.boostCap, untrimmed_.tcsFalloff = b.tcsFalloffGain, untrimmed_.ecuFlags = b.ecuFlags;
+    untrimmed_.esp = b.asmYawGain, untrimmed_.lockUps = b.lockUps;
 }
 
 void RaceSim::Untrim() {
@@ -1138,6 +1139,7 @@ void RaceSim::Untrim() {
     std::copy_n(untrimmed_.torque.begin(), 16, b.engineTorqueYs);
     for (size_t i = 0; i < 2; i++) b.turboBoost[i] = int16_t(untrimmed_.boost[i]), b.turboSpoolRpm[i] = int16_t(untrimmed_.spoolRpm[i]), b.turboCoefficient[i] = decltype(+b.turboCoefficient[i])(untrimmed_.coefficient[i]);
     b.boostCap = decltype(b.boostCap)(untrimmed_.cap), b.tcsFalloffGain = int16_t(untrimmed_.tcsFalloff);
+    b.asmYawGain = int16_t(untrimmed_.esp), b.lockUps = untrimmed_.lockUps;
     b.ecuFlags = uint8_t((b.ecuFlags & kClutchSlips) | (untrimmed_.ecuFlags & ~kClutchSlips));
 }
 

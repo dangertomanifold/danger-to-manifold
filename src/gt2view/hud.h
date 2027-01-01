@@ -88,6 +88,7 @@ struct HudFrame {
     bool timed = false;         // our gauges: `delta` = seconds behind (+) or ahead of (-) the best lap
     double delta = 0;
     int engineLamp = 0;         // our gauges: 1 = check engine, 2 = stop engine
+    std::array<int, 3> aids{};  // our gauges: GaugeState::aids
     bool misfire = false;       // our gauges: the stock coils fail under this boost
     Consumption consumption;    // our gauges: what the engine burns, race_gauges.h
     double litres = -1;         // our gauges: in the tank, below 0 = not shown
