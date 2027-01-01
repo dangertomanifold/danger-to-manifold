@@ -25,6 +25,7 @@
 #include "loading.h"
 #include "mods.h"
 #include "page_window.h"
+#include "pc_overlay.h"
 #include "panel.h"
 #include "race_notes.h"
 #include "platform/os/keys.h"
@@ -64,6 +65,43 @@ void AppendField(const GtfsVolume& vol, const CarParamTables& tables, const CarI
     }
 }
 
+// Our page before the start, as a race of the disc has it: what is raced, against whom, and how good they are. False = left.
+bool AskStart(GameWindow& window, const CarInfoDirectory& cars, const career::SpecialEvent& event, const RaceData& data) {
+    EventCard card;
+    card.info.title = event.title, card.info.about = event.about, card.info.course = event.course, card.info.laps = event.laps, card.info.powerLimit = event.maxPower;
+    SetCourse(card.info, data.track);
+    for (size_t i = 0; i < data.params.size(); i++) {
+        sim::CarParams record = data.params[i];
+        std::vector<uint8_t> figures(0x6C, 0);
+        const auto* info = cars.Find(PackCarId(data.carIds[i]));
+        card.info.field.push_back({info ? info->Shown() : data.carIds[i], int(career::CarPowerFigures(record, figures.data()))});
+    }
+    card.info.mass = data.params[0].weightKg, card.info.drive = data.params[0].driveType;
+    for (int i = 0; i < 6; i++) card.info.prizes[size_t(i)] = career::SpecialPrize(event, i + 1);
+    card.rows[screens::kEventStartRace] = card.rows[5] = true, card.selected = screens::kEventStartRace;
+    namespace ps = input::ps1;
+    const PageWindow restore(window);
+    auto& renderer = window.Renderer();
+    std::fill_n(renderer.clearColor, 3, 0.f);
+    bool dirty = true;
+    while (window.BeginFrame()) {
+        const auto press = [&](int key, uint16_t button) { return window.Pressed(key) || window.PadPressed(button); };
+        const bool go = press(keys::kReturn, ps::kCross), leave = LeavePressed(window);
+        if (const int by = int(press(keys::kDown, ps::kDown)) - int(press(keys::kUp, ps::kUp))) card.selected = by > 0 ? 5 : int(screens::kEventStartRace), dirty = true;
+        if (const int by = int(press(keys::kRight, ps::kRight)) - int(press(keys::kLeft, ps::kLeft))) SetCpuLevel(std::clamp(cpuLevel + by, 0, 2)), dirty = true;
+        card.rivals = cpuLevel;
+        if (dirty) {
+            const auto pixels = DrawEventCard(card);
+            renderer.UploadExternalTexture(gt2view::MovieView::kTexelBase, uint32_t(pixels.size()), pixels.data());
+            dirty = false;
+        }
+        window.EndFrame(PageItems(renderer), {}, std::chrono::nanoseconds(16'683'333));
+        if (leave) return false;
+        if (go) return card.selected != 5;
+    }
+    return false;
+}
+
 std::vector<std::string> Race(GameWindow& window, const DiscImage& disc, const GtfsVolume& vol, const ArcadeModeOptions& options, const CarParamTables& tables, const CarInfoDirectory& cars,
                               career::CareerState& state, const career::SpecialEvent& event, uint32_t seed, int powerCap) {
     const career::GarageCar& car = career::GarageCarAt(state.garage, state.garage.currentCar);
@@ -82,6 +120,9 @@ std::vector<std::string> Race(GameWindow& window, const DiscImage& disc, const G
     AppendField(vol, tables, cars, event, kGrid, seed, data);
     LoadingMark("course and car data");
     data.gridSlots = shell::Gt4GridSlots(kGrid);
+    LoadingDone();
+    if (!AskStart(window, cars, event, data)) return {};
+    data.constants.cpuVariation.level = uint8_t(cpuLevel);
     RaceOptions race = options.race;
     race.laps = uint8_t(event.laps), race.countdown = true;
     RaceViewConfig view = options.view;

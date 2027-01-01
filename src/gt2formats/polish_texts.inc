@@ -9065,3 +9065,4 @@
 {"Another session is needed: up to #%.", "Potrzebna jest kolejna sesja: do #%."},
 {"Real life inspired races", "Wyścigi na wzór prawdziwych"},
 {"One-Make Cups", "Puchary jednej marki"},
+{"THE RACE", "WYŚCIG"},
