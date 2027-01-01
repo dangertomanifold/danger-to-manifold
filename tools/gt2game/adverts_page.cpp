@@ -1,4 +1,5 @@
 #include "adverts_page.h"
+#include "game/career/movie_lines.h"
 
 #include <algorithm>
 #include <cmath>
@@ -323,6 +324,7 @@ void AdvertsPage::Accept() {
     const int32_t check = career::CanBuy(garage_, a->price);
     if (check != 1) {
         asked_ = false, bad_ = true;
+        if (check == -1) career::lines::Say(career::lines::kAfford);
         message_ = check == -2 ? "Your garage is full. Sell a car first." : "You need $" + Thousands(a->price - garage_.money) + " more.";
         return;
     }
@@ -336,6 +338,7 @@ void AdvertsPage::Accept() {
         bad_ = true, message_ = "The car could not be bought.";
         return;
     }
+    career::lines::Bought(career::GarageCarAt(garage_, garage_.count - 1), a->price);
     career::feats::AfterPurchase(career::GarageCarAt(garage_, garage_.count - 1), a->spares, !a->honest && !a->spares, !wear::FaultsOf(a->wear, DynoPartsOf(data_.tables, a->car.config)).empty(), a->price < a->asked);
     bought_.clear(); // "once more" is for the last one only
     bought_.insert(a->number);

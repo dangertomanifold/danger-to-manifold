@@ -25,7 +25,7 @@ constexpr Info kInfos[] = {
     {"long-haul", "Long Haul", "Finish a race with a pit stop for fuel", 0},
     {"licensed", "Licensed to Drive", "Earn every licence", 0, 6},
     {"ten-second", "10 Second Car", "Run the quarter mile in under 11 s", 1},
-    {"almost", "Almost Had You", "Lose a drag race by less than 0.1 s", 1},
+    {"almost", "Almost Had You", "Lose a drag race by less than 0.3 s", 1},
     {"street-king", "Street King", "Win 10 drag races", 1, 10},
     {"sideways", "Sideways", "Set the best score of a drift contest", 1},
     {"baseline", "Baseline", "Do your first dyno pull", 2},

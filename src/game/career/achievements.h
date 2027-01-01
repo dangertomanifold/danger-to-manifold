@@ -60,6 +60,7 @@ struct Race {
     int cars = 0;
     bool close = false;     // the next car was less than .1 s behind the winner
     bool fuelled = false;   // the crew filled the tank
+    double gap = -1;        // seconds between the first two over the line, < 0 = not seen
     double topKmh = 0;
     bool broke = false;     // a part of the player's car gave up
     bool lamp = false;      // the engine lamp was on at the end

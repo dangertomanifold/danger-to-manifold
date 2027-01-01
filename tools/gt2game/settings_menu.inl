@@ -280,6 +280,8 @@ struct Menu {
             Option& o = Add("Show the replay", "What comes first when a race is over.");
             o.labels = {"Off", "On"}, o.get = [] { return int(!gt2::pc::skipRaceReplays); }, o.set = [](int v) { gt2::pc::skipRaceReplays = !v; }, o.usual = 1, o.when = When::kRace;
         }
+        Head("Just for fun");
+        Switch("Film quotes", "Lines from films when something fitting happens.", gt2::career::lines::on, true, When::kLive);
         Head("Garage");
         Pick("Backyard events", "How often Backyard Mods surprise you when you fit them.", {"Off", "Normal", "Chaos"}, backyardEvents, 1, When::kResume);
     }

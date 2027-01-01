@@ -149,6 +149,8 @@ inline const std::vector<const char*>* ValueWords(std::string_view option) {
         {"Right stick", {"You look to the sides and behind you while you drive.",
             "Up is gas, down is brake.",
             "Whatever your button layout inside the game gives it."}},
+        {"Film quotes", {"No quotes, not on the results either.",
+            "Now and then, one at a time. Always in English."}},
         {"Replay camera", {"The fixed cameras beside the track, as in 1999.",
             "Follows the cars smoothly, with shots from close by."}},
         {"Steering wheel", {"No wheel in the cockpit. Good when a real one stands in front of you.",

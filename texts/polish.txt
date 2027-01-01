@@ -2402,8 +2402,8 @@ Run the quarter mile in under 11 s
   Przejedź ćwierć mili poniżej 11 s
 Almost Had You
   Prawie Cię miałem
-Lose a drag race by less than 0.1 s
-  Przegraj na kresce o mniej niż 0.1 s
+Lose a drag race by less than 0.3 s
+  Przegraj na kresce o mniej niż 0.3 s
 Street King
   Król świateł
 Win 10 drag races
@@ -17421,3 +17421,15 @@ Remaps the stock Dense ECU.
 
 Halftech Platinum Pro Plug-In ECU
   ECU Halftech Platinum Pro (plug-in)
+
+== film lines
+Just for fun
+  Dla zabawy
+Film quotes
+  Teksty z filmów
+Lines from films when something fitting happens.
+  Tekst z filmu, gdy na torze lub w salonie stanie się coś pasującego.
+No quotes, not on the results either.
+  Bez tekstów, na wynikach też.
+Now and then, one at a time. Always in English.
+  Od czasu do czasu, po jednym naraz. Zawsze po angielsku.

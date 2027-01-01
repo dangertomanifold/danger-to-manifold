@@ -1,4 +1,5 @@
 #include "game/shell/race_field.h"
+#include "game/career/movie_lines.h"
 #include "online_controls.h"
 #include <cmath>
 #include "pc_overlay.h"
@@ -278,6 +279,7 @@ void Save() {
             << "\nengine_volume=" << engineVolume << "\nspool_volume=" << spoolVolume << "\nblow_off_volume=" << blowOffVolume
             << "\nsimulation_damage=" << int(gt2::pc::simulationDamage)
             << "\nvisual_damage=" << int(gt2::pc::visualDamage)
+            << "\nfilm_lines=" << int(gt2::career::lines::on)
             << "\nlamp_glow=" << int(gt2::pc::lampGlow)
             << "\nlamp_quality=" << gt2::pc::lampQuality
             << "\nlamp_volume=" << int(gt2::pc::lampVolume)
@@ -348,6 +350,7 @@ void LoadOverlaySettings(const std::string& basePath) {
     gt2::pc::simulationDamage = false;
     gt2::pc::visualDamage = true;
     gt2::pc::lampGlow = false;
+    gt2::career::lines::on = true;
     gt2::pc::lampVolume = false;
     gt2::pc::lampShadows = false;
     gt2::pc::lampDamage = true;
@@ -482,6 +485,7 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "blow_off_volume") blowOffVolume = std::clamp(std::atoi(value.c_str()), 0, kLoudestVolume);
         else if (key == "simulation_damage") gt2::pc::simulationDamage = value == "1";
         else if (key == "visual_damage") gt2::pc::visualDamage = value == "1";
+        else if (key == "film_lines") gt2::career::lines::on = value != "0";
         else if (key == "lamp_glow") gt2::pc::lampGlow = value == "1";
         else if (key == "lamp_quality") gt2::pc::lampQuality = std::clamp(std::atoi(value.c_str()),0,2);
         else if (key == "lamp_volume") gt2::pc::lampVolume = value == "1";

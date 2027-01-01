@@ -1,4 +1,6 @@
 #include "gt2export/rim_paint.h"
+#include "game/career/movie_lines.h"
+#include "race_lines.h"
 #include "online_race.h"
 #include "online_controls.h"
 #include "platform/xr/vr_input_merge.h"
@@ -386,6 +388,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         int16_t valve = 0;
         bool started = false, wasBad = false;
     } watch;
+    RaceLines filmLines;
     // Ours, the player's tank (game/career/fuel_tank.h). A replay only knows the step at which it was empty.
     namespace tank = career::tank;
     struct {
@@ -1233,7 +1236,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         trims.now = {}, trims.next = 0, trims.shownUntil = 0, trims.fresh = true, trims.restore = !replaying && !(trims.kept == dyno::Trim{});
         startLapDelta();
         trouble = {}, tyreNotes.clear(), bangers = {};
-        watch = {}, driven = 0;
+        watch = {}, driven = 0, filmLines.Reset();
         if (raceAudio) raceAudio->SetMisfire(false);
         if (!replaying && !online && config.pitCar && !raceOptions.license && !config.duel && !config.contest && !config.attractShell && localCar < data.carIds.size() && data.carIds[localCar].size() == 5) startTroubles();
         if (!replaying && !online && config.pitCar && data.constants.wear.wearLimit != 0)
@@ -1522,6 +1525,32 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             else if (watch.won >= 0 && home == 2 && !w.close) w.close = steps - watch.won < 3; // 30 steps a second
             if (home >= 2) watch.won = -2;
         }
+    };
+    const auto stepLines = [&] { // the moments for a line from a film
+        if (!career::lines::on || replaying || online || !flow || flow->mapDemo || testRun || config.attractShell || config.testDrive || raceOptions.license || config.contest || config.licenceLap || race.HoldFrames() > 0) return;
+        const sim::CarBody& b = race.CarAt(localCar).body;
+        RaceLines::Now n;
+        n.car = localCar < data.carIds.size() ? data.carIds[localCar] : std::string();
+        n.strip = config.duel != nullptr, n.own = config.duel ? config.duel->Driver() == quarter::Who::kYou : !race.Driven(localCar), n.dirt = race.DirtCourse();
+        n.red = config.duel && n.own && config.duel->Red();
+        n.kmh = uint16_t(b.speedReadout) * .01609344, n.rpm = b.engineRpm, n.limitRpm = localCar < data.params.size() ? data.params[localCar].revLimitRpm100 * 100. : 0;
+        n.throttle = b.throttle / 4096., n.gear = b.gear, n.manual = b.transmissionMode == 1;
+        for (const auto& w : b.wheels) n.loose += w.surface >= 2;
+        const auto metres = [&](const sim::CarBody& c) { return ((int(c.lap) - 1) * double(data.extras.courseLength) + c.courseDistance) / 65536.0; };
+        n.done = metres(b), n.lap = data.extras.courseLength / 65536.0, n.all = raceKm() * 1000, n.cars = int(race.CarCount());
+        for (size_t i = 0; i < race.CarCount(); i++) {
+            n.home += race.CarAt(i).body.finishFlag != 0;
+            if (size_t(race.RaceOrder()[i]) != localCar) continue;
+            n.place = int(i) + 1;
+            if (i + 1 < race.CarCount()) n.behind = std::max(0.0, n.done - metres(race.CarAt(size_t(race.RaceOrder()[i + 1])).body)) / std::max(5.0, n.kmh / 3.6);
+        }
+        n.dead = (!trouble.cars.empty() && trouble.cars[0].car == localCar && (trouble.cars[0].road.Dead() || trouble.cars[0].road.Limp())) || (localCar < bangers.cars.size() && bangers.cars[localCar].stopped);
+        double dents = 0;
+        if (localCar < damage.size()) for (const auto& d : damage[localCar].Dents()) dents += d.depth;
+        n.hurt = n.dead || dents > .7 || (trouble.own && trouble.own->chassis.more[chassis::kGearbox] >= .8);
+        n.finished = b.finishFlag != 0;
+        filmLines.Step(n);
+        watch.race.gap = filmLines.Gap();
     };
     // A money shift: before the step the pad asks for it, after the step the gear is in and half the gearbox gone.
     bool shiftForced = false;
@@ -2497,6 +2526,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     result.exit = RaceExit::kExited;
                     result.steps = steps;
                     leave = true;
+                    if (!config.testDrive && steps > 300 && race.CarAt(localCar).body.finishFlag == 0) career::lines::Say(career::lines::kBack);
                 } else if (overlayMenus) { // 0x80017964: a licence test / a Test Run - M+0x240 = 1, the replay (state 11)
                     racedOnce = true;
                     keepRace();
@@ -2920,7 +2950,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 if (pit.crew) stepPit();
                 stepTroubles();
                 breakGearbox();
-                stepFeats();
+                stepFeats(), stepLines();
                 if (const auto& own = race.CarAt(localCar).body; own.finishFlag == 0 || lapDelta.Difference()) {
                     const auto& laps = race.Shell().State().results[localCar];
                     lapDelta.Step(own.lap, own.courseDistance / 65536.0, int32_t(race.RaceClock() / 3) - own.lastLineTime,

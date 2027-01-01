@@ -1,4 +1,5 @@
 #include "game/menu/menu_runtime.h"
+#include "game/career/movie_lines.h"
 #include "game/pc_features.h"
 
 #include <algorithm>
@@ -222,7 +223,7 @@ uint32_t CareerMenuActions::CheckTransaction(Transaction& t) { // 0x8001DFEC
         const int32_t r = career::CanBuy(g, t.price); // 0x80017914
         if (r == 1) return 0x80000000u;
         if (r == -2) return 0x8000000Eu;
-        if (r == -1) return 0x80000001u;
+        if (r == -1) return career::lines::Say(career::lines::kAfford), 0x80000001u; // ours: a line from a film
         return 0;
     }
     case Transaction::kBuyPart: {
@@ -269,7 +270,8 @@ uint32_t CareerMenuActions::RunTransaction(Transaction& t) { // 0x8001DDAC
     case Transaction::kBuyCar: {
         if (!purchaseSheet_) purchaseSheet_ = std::make_unique<career::TuneSheet>();
         std::vector<uint8_t> scratch(0x400, 0);
-        career::BuyCar(g, t.carId, t.paint, t.price, data_.career, *purchaseSheet_, career::BuildScratch{scratch.data()}); // 0x8001796C
+        if (career::BuyCar(g, t.carId, t.paint, t.price, data_.career, *purchaseSheet_, career::BuildScratch{scratch.data()}) == 1) // 0x8001796C
+            career::lines::Bought(career::GarageCarAt(g, g.count - 1), t.price);
         next = Transaction::kCarBought;
         if (g.currentCar >= 0) {
             message = 0x80000008u;

@@ -1,5 +1,6 @@
 // After an arcade race: RESULTS and the post-race menu on the arcade disc (arcade_post_race.h).
 #include "arcade_post_race.h"
+#include "game/career/movie_lines.h"
 
 #include "platform/os/keys.h"
 #include "platform/os/paths.h"
@@ -483,7 +484,7 @@ ArcadePostRaceChoice RunArcadePostRace(GameWindow& window, const RaceMenuAssets&
             ri.totalTime2 = in.totalTime2;
             ri.fastestLap2 = in.fastestLap2;
             ri.laps2 = in.laps2;
-            if (!in.battle && in.finished && !comparison) ri.remark = screens::NearMissRemark(in.place);
+            if (!in.battle && in.finished && !comparison) ri.remark = career::lines::AfterRace(in.place, in.cars, in.gap);
             v->Setup(ri);
             stack.Push(std::move(v));
             if (music) music(in.battle || in.place == 1 ? 8 : 19); // the setup's 0x800481C8 (0x800515F4): 8, or 19 below 1st in 1P

@@ -1,4 +1,5 @@
 #include "showroom_page.h"
+#include "game/career/movie_lines.h"
 
 #include <algorithm>
 #include <cmath>
@@ -334,6 +335,7 @@ void Showroom::Accept() {
     const int32_t check = career::CanBuy(garage_, c->price);
     if (check != 1) {
         asked_ = false, bad_ = true;
+        if (check == -1) career::lines::Say(career::lines::kAfford);
         message_ = check == -2 ? "Your garage is full. Sell a car first." : "You need $" + Thousands(c->price - garage_.money) + " more.";
         return;
     }
@@ -349,6 +351,7 @@ void Showroom::Accept() {
         asked_ = false, bad_ = true, message_ = "The car could not be bought.";
         return;
     }
+    career::lines::Bought(career::GarageCarAt(garage_, garage_.count - 1), c->price);
     if (c->km) {
         career::GarageCar& car = career::GarageCarAt(garage_, garage_.count - 1);
         const auto offer = UsedOfferOf(c->id, c->newPrice, c->price, day_);

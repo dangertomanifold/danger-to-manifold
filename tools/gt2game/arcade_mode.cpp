@@ -588,6 +588,7 @@ bool RunArcadeRaceSession(GameWindow& window, const DiscImage& disc, const GtfsV
         ArcadePostRaceInput in;
         in.finished = r.finished;
         in.place = r.position;
+        in.cars = int(data.params.size()), in.gap = r.feats.gap;
         in.totalTime = uint32_t(r.finishTime);
         in.fastestLap = uint32_t(r.bestLap);
         in.laps = r.lapTimes;

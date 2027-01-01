@@ -231,6 +231,7 @@ endif()
 add_library(gt2career STATIC
   src/game/career/car_history.cpp
   src/game/career/achievements.cpp
+  src/game/career/movie_lines.cpp
   src/game/career/racing_licence.cpp
   src/game/career/adverts.cpp
   src/game/career/bspec.cpp
@@ -1057,6 +1058,10 @@ if(BUILD_TESTING AND NOT ANDROID)
   add_executable(gt2achievementchecks tests/achievement_checks.cpp tools/gt2game/achievements_page.cpp tools/gt2game/units_page.cpp)
   target_include_directories(gt2achievementchecks PRIVATE src tests tools/gt2game)
   target_link_libraries(gt2achievementchecks PRIVATE gt2export gt2menu gt2career gt2formats)
+  add_executable(gt2movielinechecks tests/movie_line_checks.cpp)
+  target_include_directories(gt2movielinechecks PRIVATE src tests tools/gt2game)
+  target_link_libraries(gt2movielinechecks PRIVATE gt2export gt2career gt2formats)
+  add_test(NAME movie_line_checks COMMAND gt2movielinechecks)
   add_executable(gt2backyardchecks tests/backyard_checks.cpp tools/gt2game/backyard_page.cpp)
   target_include_directories(gt2backyardchecks PRIVATE src tests tools/gt2game)
   target_link_libraries(gt2backyardchecks PRIVATE gt2audio gt2export gt2menu gt2career gt2formats)

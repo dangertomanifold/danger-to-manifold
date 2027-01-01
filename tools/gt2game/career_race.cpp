@@ -1,4 +1,5 @@
 #include "pc_overlay.h"
+#include "game/career/movie_lines.h"
 // GT-mode career races: headless (--career) and from the menus (see career_race.h).
 #include "career_race.h"
 #include "drive_record.h"
@@ -1416,8 +1417,10 @@ void RunDuel(const DiscImage& disc, const GtfsVolume& vol, const career::CareerS
         (slip.Won() ? won : lost)++;
         if (driver.who != quarter::Who::kDriver) {
             if (slip.Won()) career::feats::Add(career::feats::kStreetKing);
-            else if (!slip.red && slip.Total(0) - slip.Total(1) < 100) career::feats::Unlock(career::feats::kAlmost);
+            else if (!slip.red && slip.Total(0) - slip.Total(1) < career::lines::kCloseDuelMs) career::feats::Unlock(career::feats::kAlmost);
+            career::lines::AfterDuel(slip.Won(), slip.red, std::abs(slip.Total(0) - slip.Total(1)));
         }
+        career::lines::AfterQuarter(slip.red ? 0 : slip.runs[0].Time(), career::feats::CarNote("car", car));
         slip.won = won, slip.lost = lost;
         std::printf("drag race: %s, reaction %d ms, %d ms; %s, reaction %d ms, %d ms%s: %s\n", slip.cars[0].c_str(), int(slip.reaction[0]), int(slip.runs[0].Time()), slip.cars[1].c_str(),
                     int(slip.reaction[1]), int(slip.runs[1].Time()), slip.estimated ? " (estimated)" : "", slip.red ? "red light" : slip.Won() ? "won" : "lost");
@@ -1483,6 +1486,7 @@ void RunQuarterMile(const DiscImage& disc, const GtfsVolume& vol, career::Career
         std::printf("quarter mile: %s, %s, %.1f km/h, 0-100 %d ms, launch %d rpm, tried %s\n", quarter::NameOf(slip.who), quarter::Seconds(run.Time()).c_str(), run.Speed(), int(run.to100), run.plan.launchRpm, quarter::Seconds(best.Time()).c_str());
         career::feats::Restart(career::feats::kOneMorePull);
         if (run.Time() < 11000) career::feats::Unlock(career::feats::kTenSecond);
+        career::lines::AfterQuarter(slip.reaction < 0 ? 0 : run.Time(), career::feats::CarNote("car", car));
         career::feats::Save();
         readBefore();
         Entry e;
@@ -2319,7 +2323,7 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
             results.saveBar = false;                                // 0x80050D00: 0 in race mode 2 (the dialog "Next")
             results.laps = r.lapTimes;                              // 0x801D5E90 + i * 0x14 (the last 10 laps)
             results.firstLap = r.lapNumber - int(r.lapTimes.size()) + 1; // s16 0x801D5E8A - count + 1
-            results.remark = screens::NearMissRemark(r.position);   // ours: every place but the first
+            results.remark = career::lines::AfterRace(r.position, int(plan->grid.size()), r.feats.gap, outcome && career::lines::PrizeIsBig(outcome->prize, int64_t(s.garage.money) - outcome->prize)); // ours
             show.results = results;
             if (outcome) {
                 screens::BonusInput bonus;
