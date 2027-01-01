@@ -7,6 +7,7 @@
 #include <exception>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include "career_race.h"
@@ -14,9 +15,11 @@
 #include "game/career/events.h"
 #include "game/career/garage.h"
 #include "game/career/results.h"
+#include "game/shell/title_options.h"
 #include "game_window.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/gtmode_tables.h"
+#include "licence_show.h"
 #include "loading.h"
 #include "menu_shortcuts.h"
 #include "page_window.h"
@@ -29,11 +32,9 @@ namespace gt2game {
 using namespace gt2;
 namespace rl = career::racing_licence;
 namespace {
-bool classic = false;
-
 enum class Asked { kBack, kAccept };
-// A page of ours until A or X; `move`: the keys' way (x, y), false = nothing changed.
-Asked Show(GameWindow& window, const char* title, const std::function<std::vector<uint32_t>()>& draw, const std::function<bool(int, int)>& move) {
+// A page of ours until A or X; `move`: the keys' way (x, y), false = nothing changed; `over`: what moves above the page, true = draw the page again.
+Asked Show(GameWindow& window, const char* title, const std::function<std::vector<uint32_t>()>& draw, const std::function<bool(int, int)>& move, const std::function<bool(std::vector<gt2view::DrawItem>&)>& over = {}) {
     namespace ps = input::ps1;
     const PageWindow restore(window);
     auto& renderer = window.Renderer();
@@ -49,7 +50,9 @@ Asked Show(GameWindow& window, const char* title, const std::function<std::vecto
             const auto pixels = draw();
             renderer.UploadExternalTexture(gt2view::MovieView::kTexelBase, uint32_t(pixels.size()), pixels.data());
         }
-        window.EndFrame(PageItems(renderer), {}, std::chrono::nanoseconds(16'683'333));
+        auto items = PageItems(renderer);
+        if (over && over(items)) dirty = true;
+        window.EndFrame(items, {}, std::chrono::nanoseconds(16'683'333));
         if (back) return Asked::kBack;
         if (accept) return Asked::kAccept;
     }
@@ -87,29 +90,19 @@ licence::Centre CentreOf(const career::CareerState& s, int selected) {
             row.medals[t] = m.medal, c.clean += m.clean;
             if (m.medal) c.medals[3 - m.medal]++;
         }
-        for (const auto& t : s.licences[rl::GradeOf(g).licence]) row.classic += t.passed != 0;
     }
     if (const Place next = NextOf(s); next.grade >= 0) {
         const rl::Test& t = *rl::TestOf(next.grade, next.number);
         c.next = std::string(rl::GradeOf(t.grade).mark) + "-" + std::to_string(t.number + 1) + "  " + t.name, c.nextInfo = std::string(t.course) + ", " + t.chip;
-    } else c.next = "All gold", c.nextInfo = "The next grades are the classic tests";
+    } else c.next = "All gold", c.nextInfo = "All thirty laps. Nothing left to prove.";
     return c;
-}
-
-// The race data of a lap: the course and the car as it left the factory.
-void LoadLap(const DiscImage& disc, const GtfsVolume& vol, const career::CareerData& data, const rl::Test& t, RaceData& rd) {
-    LoadRaceTrack(disc, vol, t.track, DataOptions{}, rd);
-    const uint32_t id = PackCarId(t.car);
-    const auto config = CatalogueCarConfig(data.tables, id);
-    AddCarRecord(vol, data.tables, id, config ? *config : StockCarConfig(data.tables, id), 0, rd);
-    rd.gridSlots.assign(1, 0);
 }
 
 enum class Then { kBack, kNext };
 Then RunTest(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& s, const career::CareerData& data, MenuRaceContext& ctx, const rl::Test& t) {
     GameWindow& window = *ctx.window;
     RaceData rd;
-    LoadLap(disc, vol, data, t, rd); // a blink: the list stays in sight, a card would only flash
+    licence::LoadLap(disc, vol, data.tables, t, rd); // a blink: the list stays in sight, a card would only flash
 
     licence::Before page;
     page.test = &t, page.manual = s.garage.byte401A != 0;
@@ -124,11 +117,12 @@ Then RunTest(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& 
         std::memcpy(&weight, reinterpret_cast<const uint8_t*>(&record) + 0x5A, 2);
         page.kg = weight;
     }
-    const bool forced = (t.rules & rl::kManual) != 0;
+    const bool forced = (t.rules & (rl::kManual | rl::kThird)) != 0;
     int tries = 0;
+    bool at_once = false; // once more from the page after a won licence
     while (!window.Closed()) {
         page.mark = rl::MarkOf(s, t.grade, t.number);
-        const Asked asked = Show(window, "Racing Licence", [&] { return licence::Draw(page); }, [&](int x, int) { return x ? page.selected = Around(page.selected, x, 3), true : false; });
+        const Asked asked = std::exchange(at_once, false) ? Asked::kAccept : Show(window, "Racing Licence", [&] { return licence::Draw(page); }, [&](int x, int) { return x ? page.selected = Around(page.selected, x, 3), true : false; });
         if (asked == Asked::kBack || page.selected == 2) return Then::kBack;
         if (page.selected == 1) {
             if (!forced) page.manual = !page.manual, s.garage.byte401A = page.manual;
@@ -137,16 +131,44 @@ Then RunTest(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& 
         RaceOptions race = ctx.race;
         race.laps = 99, race.countdown = true, race.manual = forced || page.manual;
         rd.transmissions.assign(1, uint8_t(race.manual));
+        const size_t cars = licence::CarsOf(t);
         RaceViewConfig view = ctx.view;
         view.hudMode = 2;
         view.bspec.reset(), view.pitCar = nullptr, view.fuel.reset(), view.contest = nullptr, view.duel = nullptr;
-        licence::Lap lap(t);
+        licence::Lap lap(t, rd.extras.courseLength, rd.course.dirtCourse);
         view.licenceLap = &lap;
         Then then = Then::kBack;
+        std::optional<licence::After> won;
+        const auto ask = [&](licence::After& after) { // the page after a lap; true: once more
+            const double volume = shell::OptionValue(s, shell::kSfxVolume) / 255.0;
+            std::optional<licence::MedalDrop> drop;
+            std::optional<licence::Pieces> pieces;
+            std::optional<licence::Player> sound;
+            if (after.kept.medal) {
+                drop.emplace(after.kept.medal), after.falling = true;
+                pieces.emplace(window.Renderer(), drop->sprites), sound.emplace(drop->Sound(), volume);
+            }
+            const auto start = std::chrono::steady_clock::now();
+            const auto fall = [&](std::vector<gt2view::DrawItem>& items) {
+                const double at = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+                if (!drop || !after.falling) return false;
+                pieces->Append(items, drop->At(at));
+                return at >= licence::MedalDrop::kEnd - .1 && !(after.falling = false);
+            };
+            const Asked what = Show(window, "Racing Licence", [&] { return licence::Draw(after); }, [&](int x, int) {
+                if (!x) return false;
+                after.selected = Around(after.selected, x, 3);
+                if (after.selected == 1 && !after.hasNext) after.selected = Around(after.selected, x, 3);
+                return true;
+            }, fall);
+            if (what == Asked::kBack || after.selected == 2) return false;
+            if (after.selected == 1) return then = Then::kNext, false;
+            return true;
+        };
         view.licenceAgain = [&] {
             licence::After after;
-            after.test = &t, after.why = lap.judge.Reason(), after.ms = lap.judge.Time(), after.clean = lap.judge.Clean(), after.hasNext = rl::TestOf(t.grade, t.number + 1) != nullptr;
-            if (after.why == rl::Judge::Why::kNone) after.kept = rl::Keep(s, t, after.ms, after.clean);
+            after.test = &t, after.why = lap.judge.Reason(), after.ms = lap.judge.Time(), after.lapMs = lap.LapMs(), after.clean = lap.judge.Clean(), after.hasNext = rl::TestOf(t.grade, t.number + 1) != nullptr;
+            if (after.why == rl::Judge::Why::kNone) after.kept = rl::Keep(s, t, after.ms, after.clean), after.prize = licence::WinPrizeCar(vol, s, data, t.grade, ctx.seed);
             after.best = rl::MarkOf(s, t.grade, t.number).best;
             licence::SetSectors(after, lap.Splits());
             after.comment = rl::Comment(t, after.why, after.kept.medal, after.clean, after.gaps, tries++);
@@ -154,27 +176,30 @@ Then RunTest(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& 
                         after.kept.medal, after.clean ? ", clean" : "");
             for (int part : lap.Splits()) std::printf(" %d", part);
             std::printf("\n");
-            for (;;) {
-                const Asked what = Show(window, "Racing Licence", [&] { return licence::Draw(after); }, [&](int x, int) {
-                    if (!x) return false;
-                    after.selected = Around(after.selected, x, 3);
-                    if (after.selected == 1 && !after.hasNext) after.selected = Around(after.selected, x, 3);
-                    return true;
-                });
-                if (what == Asked::kBack || after.selected == 2) return false;
-                if (after.selected == 1) return then = Then::kNext, false;
-                break;
-            }
-            lap = licence::Lap(t);
+            if (after.kept.won) return won = after, false; // the licence is celebrated first, without the race around it
+            if (!ask(after)) return false;
+            lap = licence::Lap(t, rd.extras.courseLength, rd.course.dirtCourse);
             return true;
         };
         RaceFlow flow;
         flow.title = "Racing Licence";
         flow.pauseExitEnds = true, flow.raceEndMode = 4, flow.callerHandlesResults = flow.startAtOnce = true;
         flow.carNames = {info && !info->rawName.empty() ? info->rawName : std::string(t.car)};
+        for (size_t i = 1; i < cars; i++) {
+            const CarInfoRecord* rival = data.cars.Find(PackCarId(rl::kRivalCars[i - 1]));
+            flow.carNames.push_back(rival ? rival->rawName : std::string(rl::kRivalCars[i - 1]));
+        }
         ShowLoading(window, std::string(t.name) + ", " + t.course);
-        const RaceViewResult r = RunRaceView(window, ctx.panels, disc, vol, rd, 1, race, view, &flow);
+        const RaceViewResult r = RunRaceView(window, ctx.panels, disc, vol, rd, cars, race, view, &flow);
         if (r.exit == RaceExit::kClosed || window.Closed()) return Then::kBack;
+        if (won) {
+            licence::PlayWon(window, vol, s, data, licence::WonOf(CentreOf(s, t.grade), t.grade));
+            if (window.Closed()) return Then::kBack;
+            if (ask(*won)) {
+                at_once = true;
+                continue;
+            }
+        }
         if (then == Then::kNext) return then;
         if (r.exit == RaceExit::kFinished) return Then::kBack; // the page after the lap was left; the pause's Exit goes back to the page before it
     }
@@ -203,19 +228,16 @@ void RunGrade(const DiscImage& disc, const GtfsVolume& vol, career::CareerState&
 }
 } // namespace
 
-bool TakeClassicTests() { return std::exchange(classic, false); }
-
 void RunRacingLicence(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& s, const career::CareerData& data, MenuRaceContext& ctx) {
     if (!ctx.window) return;
     static int selected = -1;
     if (selected < 0) selected = std::max(0, NextOf(s).grade);
     while (!ctx.window->Closed()) {
         licence::Centre page = CentreOf(s, selected);
-        const Asked asked = Show(*ctx.window, "Racing Licence", [&] { return licence::Draw(page); }, [&](int, int y) { return y ? page.selected = Around(page.selected, y, rl::kGrades + 1), true : false; });
+        const Asked asked = Show(*ctx.window, "Racing Licence", [&] { return licence::Draw(page); }, [&](int, int y) { return y ? page.selected = Around(page.selected, y, rl::kGrades), true : false; });
         selected = page.selected;
         if (asked == Asked::kBack) return;
-        if (selected < rl::kGrades && page.rows[selected].ready && page.rows[selected].open) RunGrade(disc, vol, s, data, ctx, selected);
-        else if (selected == rl::kGrades || page.rows[selected].open) return void(classic = true);
+        if (page.rows[selected].ready && page.rows[selected].open) RunGrade(disc, vol, s, data, ctx, selected);
     }
 }
 } // namespace gt2game

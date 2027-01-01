@@ -37,6 +37,7 @@ public:
     enum class News { kNone, kBanked, kSpin, kWall, kOff };
     explicit Judge(const Rules& rules = {}) : rules_(rules) {}
     void Step(const Sample& at, double dt);
+    void End() { Bank(); }                           // a slide over the end still counts
     bool Done() const { return time_ >= rules_.seconds; }
     double Left() const { return rules_.seconds - time_; }
     const Result& Total() const { return total_; }

@@ -72,6 +72,7 @@
 #include "gt2formats/dyno_tune.h"
 #include "gt2formats/dyno_log.h"
 #include "gt2formats/engine_heat.h"
+#include "gt2formats/road_feel.h"
 #include "gt2formats/fuel_parts.h"
 #include "gt2formats/gauge_parts.h"
 #include "game_window.h"
@@ -239,7 +240,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     auto simulationMode = [&] {
         if (config.sessionReplay) return config.sessionReplay->physics.at(0).mode;
         if(online || config.replay || config.ghostReplay || config.duel)return sim::SimulationMode::Gt2;
-        if(config.contest)return sim::SimulationMode::Street;
+        if(config.contest || (config.licenceLap && config.licenceLap->Street()))return sim::SimulationMode::Street;
         const auto requested = RequestedSimulationMode();
         return requested == sim::SimulationMode::Street && !streetAllowed ? sim::SimulationMode::Gt2 : requested;
     }();
@@ -323,6 +324,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         unsigned felt = 0; // the worn parts that have been named
         bool missed = false; // the last gear did not go in
         int slipping = 0;    // steps in a row the clutch has slipped
+        feel::Road road;     // what the other worn parts do to the drive
         bool misfire = false;
         std::string title, detail;
         int until = 0;        // the notice, a step
@@ -966,7 +968,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     // between the last two 30 Hz steps (frame_interp.h); the steps themselves are unchanged. Scripted / shot / --fast runs
     // keep the original's frame-locked presentation (their frames must be reproducible), unless --interp-alpha asks for a
     // fixed in-between state.
-    bool headlights = OverlayHeadlights();
+    bool headlights = OverlayHeadlights() || (config.licenceLap && config.licenceLap->Night());
     bool lightsHeld = false;
     // Ours: a button still down from the pause menu (X on Continue is a gear in the race) does nothing until it is let go.
     // Steering, throttle and brake (logical functions 0..3, the stick curve) work at once.
@@ -1377,17 +1379,40 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if (trouble.cars.empty()) return;
         if (std::exchange(trouble.fresh, false)) engine.wear = trouble.raced, ownWear(), putChassis(); // a restarted race: as it left the garage
         if (race.HasExternalDynamics() || race.HoldFrames() > 0) return;
-        const auto feel = [&](int part, bool now, const char* title, const char* text) { if (now && !(trouble.felt >> part & 1) && steps >= trouble.until) trouble.felt |= 1u << part, notice(title, text); };
+        // On the test drive of an advert only what is felt, not the part.
+        const auto feel = [&](int part, bool now, const char* title, const char* text, const char* symptom) {
+            if (now && !(trouble.felt >> part & 1) && steps >= trouble.until) trouble.felt |= 1u << part, config.testDrive ? notice(symptom, feel::kAsk) : notice(title, text);
+        };
         const bool dieselCar = trouble.own->kit.diesel;
-        feel(chassis::kGearbox, race.Grinds(localCar), "GEARBOX WORN     It grinds into gear", "Every bad shift takes longer. The Workshop rebuilds it");
+        feel(chassis::kGearbox, race.Grinds(localCar), "GEARBOX WORN     It grinds into gear", "Every bad shift takes longer. The Workshop rebuilds it", "IT GRINDS     Changing gear takes longer");
         if (const bool missed = race.MissedGear(localCar); missed != std::exchange(trouble.missed, missed) && missed)
-            trouble.felt |= 1u << chassis::kGearbox, notice("NO GEAR     It did not go in", race.CarAt(localCar).body.transmissionMode == 1 ? "Shift again. The Workshop rebuilds the gearbox" : "The gearbox tries again. The Workshop rebuilds it");
+            trouble.felt |= 1u << chassis::kGearbox, notice("NO GEAR     It did not go in", config.testDrive ? feel::kAsk : race.CarAt(localCar).body.transmissionMode == 1 ? "Shift again. The Workshop rebuilds the gearbox" : "The gearbox tries again. The Workshop rebuilds it");
         // The engine makes more than the clutch holds: it runs ahead of the wheels and hangs in the revs, often short of the limiter.
         trouble.slipping = race.CarAt(localCar).body.ecuFlags & sim::kClutchSlips ? trouble.slipping + 1 : 0;
-        feel(chassis::kMore, trouble.slipping >= 15, "CLUTCH SLIPS     Too much torque for it", wear::ClutchHold(trouble.raced) < .9 ? "It is worn. The Workshop changes it" : "The revs hang. Fit a stronger one in the tune shop");
-        feel(chassis::kShaft, race.Shakes(localCar), "VIBRATION     Worn driveshaft", "It shakes above 120 km/h. The Workshop mends it");
-        feel(chassis::kPump, race.Starves(localCar), "CHECK ENGINE     Weak fuel pump", "It runs out of fuel at high revs. Shift earlier");
-        feel(chassis::kPlugs, !dieselCar && race.CutsOut(localCar), "CHECK ENGINE     Misfire, worn spark plugs", "The Workshop fits new ones, they are cheap");
+        feel(chassis::kMore, trouble.slipping >= 15, "CLUTCH SLIPS     Too much torque for it", wear::ClutchHold(trouble.raced) < .9 ? "It is worn. The Workshop changes it" : "The revs hang. Fit a stronger one in the tune shop", "CLUTCH SLIPS     The revs rise, the speed does not");
+        if (const auto& kit = trouble.own->kit; kit.odd.shake > 0 && chassis::SymptomsOf(trouble.own->chassis, kit).shake <= kit.odd.shake) // not the driveshaft
+            feel(chassis::kShaft, race.Shakes(localCar), "VIBRATION     A backyard job", "Something is loose. Put it right in Backyard Mods", "VIBRATION     It shakes above 120 km/h");
+        else feel(chassis::kShaft, race.Shakes(localCar), "VIBRATION     Worn driveshaft", "It shakes above 120 km/h. The Workshop mends it", "VIBRATION     It shakes above 120 km/h");
+        feel(chassis::kPump, race.Starves(localCar), "CHECK ENGINE     Weak fuel pump", "It runs out of fuel at high revs. Shift earlier", "NO POWER AT HIGH REVS     It gasps for fuel");
+        feel(chassis::kPlugs, !dieselCar && race.CutsOut(localCar), "CHECK ENGINE     Misfire, worn spark plugs", "The Workshop fits new ones, they are cheap", "CHECK ENGINE     It misfires");
+        { // the other parts, the heat of the engine
+            const sim::CarBody& b = race.CarAt(localCar).body;
+            feel::Now now{std::abs(b.forwardSpeed) / 4096.0, b.throttle / 4096.0, b.brake / 4096.0, double(b.engineRpm) / std::max<int>(1, b.revLimitRpm)};
+            for (size_t i = 0; i < 4; i++) {
+                const auto& wheel = b.wheels[i];
+                now.slip[i] = wheel.slipRatio / 4096.0, now.load[i] = wheel.load;
+                const double aside = std::abs(wheel.slipAngle) * 90. / 0x400;
+                now.skids[i] = wheel.load > 0 && std::min(aside, std::abs(180 - aside)) > 6;
+            }
+            now.hotCoolant = engine.heat.coolant > EngineHeat::kHotCoolant, now.hotManifold = engine.heat.manifold > EngineHeat::kHotManifold;
+            now.longKnock = engine.heat.knocking > EngineHeat::kLongKnock, now.longPush = engine.heat.pushed >= EngineHeat::kPushWarning;
+            now.lowOil = trouble.raced.engine > wear::kLowOilPressure, now.boost = trouble.own->parts.Turbo();
+            const bool board = steps < trouble.until || steps < trims.shownUntil || manifold.Shown() || pit.open || steps < (engine.faults.empty() ? 0 : 300) + 150 * int(tyreNotes.size());
+            chassis::Wear worn = trouble.own->chassis;
+            if (drive.freshTyresKm >= 0) worn.front = worn.rear = 0, worn.old = false; // the crew has changed them
+            if (b.finishFlag == 0 && b.raceState == 0 && !fuel.dry)
+                if (const auto said = trouble.road.Step(now, worn, trouble.own->kit, board, config.testDrive)) notice(said->title, said->text), std::printf("felt: step %d, %s\n", steps, said->title);
+        }
         for (auto& [car, worn] : trouble.chassis) { // new tyres in the pits
             if ((!worn.front && !worn.rear) || !race.InPitBox(car) || !refuels()) continue;
             worn.front = worn.rear = 0, fault({.step = 0, .car = car, .chassis = worn});
@@ -1429,16 +1454,18 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     const bool coil = now.what == wear::RoadTrouble::kCoil;
                     const std::string what = coil ? "Ignition coil dead" : parts.carburettor ? "Carburettor jets blocked" : end.drops ? "Injector cuts out" : dieselCar ? "Injector leaks, runs rich" : "Injector clogged, runs lean";
                     const std::string how = coil || end.drops ? "One cylinder less. " : dieselCar ? "Too much fuel, hot exhaust. " : "Lean mixture, hot exhaust. ";
-                    notice("CHECK ENGINE     " + what, t.road.Limp() ? "Limp mode. " + wayOut : how + "The Workshop mends it");
+                    config.testDrive ? notice(coil || end.drops ? "CHECK ENGINE     It misfires" : "CHECK ENGINE     Down on power", t.road.Limp() ? "Limp mode. " + wayOut : feel::kAsk) : notice("CHECK ENGINE     " + what, t.road.Limp() ? "Limp mode. " + wayOut : how + "The Workshop mends it");
                 } else if (now.changed && t.road.Limp()) {
-                    notice(dead ? "LIMP MODE IS BACK     Dead " + part : now.what == wear::RoadTrouble::kTurbo ? "CHECK ENGINE     Boost deviation, worn turbo" : "CHECK ENGINE     Misfire, worn " + part, "Limp mode. " + wayOut);
+                    if (config.testDrive) notice(dead ? "LIMP MODE IS BACK" : now.what == wear::RoadTrouble::kTurbo ? "CHECK ENGINE     The boost comes and goes" : "CHECK ENGINE     It misfires", "Limp mode. " + wayOut);
+                    else notice(dead ? "LIMP MODE IS BACK     Dead " + part : now.what == wear::RoadTrouble::kTurbo ? "CHECK ENGINE     Boost deviation, worn turbo" : "CHECK ENGINE     Misfire, worn " + part, "Limp mode. " + wayOut);
                 } else if (cleared) {
                     const auto culprit = t.road.Culprit();
                     trims.shownUntil = steps, notice("CODE CLEARED     Full power again", end.coil ? "The ignition coil is dead, the limp mode will be back" : end.injectors ? "The injector is finished, the limp mode will be back"
                         : culprit == wear::RoadTrouble::kTurbo ? "The turbo is worn, the next fall of the boost brings it back" : t.road.Misfires() ? "A worn part is left, the next bad misfire brings it back" : "The parts are good, it stays off");
                 } else if (now.began && !dead && !(t.told >> now.what & 1)) {
                     t.told |= 1u << now.what;
-                    notice(now.what == wear::RoadTrouble::kTurbo ? "BOOST DROPS     Worn turbo" : "MISFIRE     Worn " + part, now.what == wear::RoadTrouble::kTurbo ? "It cannot hold its boost. The Workshop rebuilds it" : "It will get worse. The Workshop fits a new one");
+                    if (config.testDrive) notice(now.what == wear::RoadTrouble::kTurbo ? "BOOST DROPS     It comes and goes" : "MISFIRE     It stutters", feel::kAsk);
+                    else notice(now.what == wear::RoadTrouble::kTurbo ? "BOOST DROPS     Worn turbo" : "MISFIRE     Worn " + part, now.what == wear::RoadTrouble::kTurbo ? "It cannot hold its boost. The Workshop rebuilds it" : "It will get worse. The Workshop fits a new one");
                 }
             } else if (now.changed && !std::exchange(t.told, 1u) && size_t(t.car) < data.carIds.size()) {
                 notice((flow && t.car < flow->carNames.size() ? flow->carNames[t.car] : std::string("A rival")) + " slows down", kGone[t.road.Culprit()] + std::string(t.road.Dead() ? "" : ", limp mode"));
@@ -1784,6 +1811,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if(online || replaying || config.ghostReplay)
             return "Physics switching is available in offline driving only.";
         if(config.contest)return "The drift contest always uses the Street physics.";
+        if(config.licenceLap && config.licenceLap->Street())return "The drift lap always uses the Street physics.";
         auto next=sim::StepSimulationMode(simulationMode, direction);
         if(next==sim::SimulationMode::Street && !streetAllowed)
             return "Licence tests, time trials and the quarter mile always use the GT2 physics.";
@@ -2591,6 +2619,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 if (replaying)
                     for (; nextPit < playbackDrive.pits.size() && playbackDrive.pits[nextPit].step <= steps; nextPit++) race.SetPitWork(localCar, playbackDrive.pits[nextPit].work);
                 if (fuel.dry) pads[localCar].throttle = 0; // for the GT4 physics, which have an engine of their own
+                if (config.licenceLap) config.licenceLap->Before(race, pads[localCar]);
                 race.Step(pads.data(), buttons);
                 stepFuel();
                 if (replaying && playbackDrive.dry >= 0 && playbackDrive.dry == steps) {
