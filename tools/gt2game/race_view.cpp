@@ -1534,7 +1534,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const GearGuard::Car car{data.params[localCar].revLimitRpm100 * 100, GearGuard::kMargin, localCar < data.carIds.size() && data.carIds[localCar].size() == 5 && SemiAutomatic(PackCarId(data.carIds[localCar])),
                                  known, known && !config.testDrive};
         const auto what = gearGuard.Step(asked, race.CarAt(localCar).body, car);
-        if (what == GearGuard::What::kWarned) moneyShift = {steps + 75, false}, std::printf("money shift avoided: step %d\n", steps);
+        if (what == GearGuard::What::kWarned) moneyShift = {steps + 75, false}, std::printf("money shift prevented: step %d\n", steps);
         shiftForced = what == GearGuard::What::kForced;
     };
     const auto bangerLog = [&](const char* what, const char* effect, bool bad = true) {
@@ -4177,9 +4177,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 hf.visibility.lap = hf.visibility.records = hf.visibility.messages = false; // laps and their times mean nothing here
             } else
             if (steps < moneyShift.until && !replaying && body.finishFlag == 0) {
-                if (const std::string text = moneyShift.broke ? "money shift" : "money shift avoided"; text != bannerText) {
+                if (const std::string text = moneyShift.broke ? "money shift" : "money shift prevented"; text != bannerText) {
                     bannerText = text, bannerVersion++;
-                    banner = moneyShift.broke ? WarningBoard("MONEY SHIFT", "Gearbox damage 50%. The Workshop rebuilds it") : WarningBoard("MONEY SHIFT AVOIDED", "Don't test your luck");
+                    banner = moneyShift.broke ? WarningBoard("MONEY SHIFT", "Gearbox damage 50%. The Workshop rebuilds it") : WarningBoard("MONEY SHIFT PREVENTED", "Don't test your luck");
                 }
                 hf.banner = &banner, hf.bannerVersion = bannerVersion, hf.bannerMiddle = true;
             } else

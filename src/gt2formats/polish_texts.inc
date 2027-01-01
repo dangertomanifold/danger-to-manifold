@@ -8534,7 +8534,7 @@
 {"Choose your shifter in Devices", "Wybierz lewarek w urządzeniach"},
 {"Reconnect the selected USB shifter", "Podłącz wybrany lewarek USB"},
 {"Choose rim buttons in Devices, or learn your buttons", "Wybierz przyciski kierownicy w urządzeniach albo naucz grę swoich"},
-{"MONEY SHIFT AVOIDED", "UNIKNIĘTO MONEY SHIFTU"},
+{"MONEY SHIFT PREVENTED", "MONEY SHIFT UDAREMNIONY"},
 {"Don't test your luck", "Nie kuś losu"},
 {"MONEY SHIFT", "MONEY SHIFT"},
 {"Gearbox damage 50%. The Workshop rebuilds it", "Skrzynia uszkodzona o 50%. Warsztat ją odbuduje"},

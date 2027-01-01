@@ -17222,8 +17222,8 @@ Reconnect the selected USB shifter
   Podłącz wybrany lewarek USB
 Choose rim buttons in Devices, or learn your buttons
   Wybierz przyciski kierownicy w urządzeniach albo naucz grę swoich
-MONEY SHIFT AVOIDED
-  UNIKNIĘTO MONEY SHIFTU
+MONEY SHIFT PREVENTED
+  MONEY SHIFT UDAREMNIONY
 Don't test your luck
   Nie kuś losu
 MONEY SHIFT
