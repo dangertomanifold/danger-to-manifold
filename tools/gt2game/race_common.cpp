@@ -217,6 +217,7 @@ void LoadCourseData(const DiscImage& disc, const GtfsVolume& vol, const std::str
     data.cpuVariationEnabled = gt2::shell::CpuVariationForMode(data.constants.gameMode, true);
     data.constants.cpuVariation.enabled = data.cpuVariationEnabled;
     data.constants.cpuVariation.level = uint8_t(gt2game::cpuLevel);
+    data.constants.cpuVariation.apexLine = true;
     data.constants.yellowFlags = gt2::shell::CpuVariationForMode(data.constants.gameMode, gt2game::yellowFlags);
     data.constants.tyreHeat = gt2::shell::CpuVariationForMode(data.constants.gameMode, gt2game::tyreHeat);
     data.constants.kickdown = data.constants.lockUps = gt2::shell::CpuVariationForMode(data.constants.gameMode, true);
@@ -737,7 +738,7 @@ void LoadReplayRace(const DiscImage& disc, const GtfsVolume& vol, const ReplayFi
     // A replay re-simulates with the recorded enable (whatever the live option is), gated by the mode as when live.
     data.cpuVariationEnabled = gt2::shell::CpuVariationForMode(replay.GameMode(), replay.cpuVariationEnabled);
     data.constants.cpuVariation.enabled = data.cpuVariationEnabled;
-    data.constants.cpuVariation.level = replay.cpuLevel;
+    data.constants.cpuVariation.level = replay.cpuLevel, data.constants.cpuVariation.apexLine = replay.apexLine;
     data.constants.yellowFlags = gt2::shell::CpuVariationForMode(replay.GameMode(), replay.yellowFlags);
     data.constants.tyreHeat = replay.tyreHeat, data.constants.lockUps = replay.lockUps, data.street = replay.street, data.constants.kickdown = replay.kickdown;
     const CarParamTables tables = licence ? licence->Tables() : arcadeData ? arcadeData->Tables() : CarParamTables::Load(vol);
@@ -789,7 +790,7 @@ ReplayFile BuildReplayFile(const GtfsVolume& vol, const RaceData& data, size_t c
     ReplayFile r;
     r.catchUpEnabled = data.catchUpEnabled;
     r.cpuVariationEnabled = data.cpuVariationEnabled;
-    r.cpuLevel = data.constants.cpuVariation.level;
+    r.cpuLevel = data.constants.cpuVariation.level, r.apexLine = data.constants.cpuVariation.apexLine;
     r.yellowFlags = data.constants.yellowFlags;
     r.tyreHeat = data.constants.tyreHeat, r.lockUps = data.constants.lockUps, r.street = data.street, r.kickdown = data.constants.kickdown;
     r.tyreWearScale = data.tyreWearScale;

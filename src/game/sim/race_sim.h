@@ -364,6 +364,7 @@ public:
     // with the automatic gearbox, no traction control and that much rear grip (1/200).
     bool SetDriven(size_t car, bool driven, const AiPersona& persona, uint8_t looseRear = 0);
     bool Driven(size_t car) const { return int(car) == drivenCar_; }
+    int32_t ApexPace(const CarBody& body, size_t car) const;
     bool DriftShow(size_t car) const { return Driven(car) && cars_[car].body.looseRear != 0; }
     // Ours: work on a car's engine at its next pit stop, beside the tyres: that many more frames in the box, then the engine's
     // torque and the clutch's hold times these factors (12.12), and a new turbo reaches its boost `spoolRpm` earlier. It stays set until the stop is over or it is set again.

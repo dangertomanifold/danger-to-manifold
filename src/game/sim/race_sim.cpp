@@ -929,6 +929,22 @@ void RaceSim::UpdateCraft() {
     craft_.Update(aiContext_, {bodies.data(), cars_.size()}, {personas.data(), cars_.size()}, flags_, constants_.step.frameTime / 65536.0);
 }
 
+// How much of its corner speed a computer driver uses on an imported course (0x1000 = all): a little less than on the original's
+// wide lines, and less again while the car is off its line in a corner, so it comes back before the road ends.
+int32_t RaceSim::ApexPace(const CarBody& body, size_t car) const {
+    constexpr double kPace = .95, kFree = 1, kPerMetre = .04, kMost = .12; // metres off the line that cost nothing, then the speed a metre costs
+    const AiCourseData& course = aiContext_.course;
+    const int32_t line = int32_t(body.aiLine), at = body.courseDistance;
+    int32_t x = 0, y = 0, x1 = 0, y1 = 0;
+    if (line == 3 || line == 4 || body.raceState != 0 || !LinePoint(course, line, int32_t(body.aiSection), at, x, y) ||
+        !LinePoint(course, line, int32_t(body.aiSection), at + 0x20000, x1, y1)) return 0x1000;
+    const double ax = double(x1) - x, ay = double(y1) - y, length = std::sqrt(ax * ax + ay * ay);
+    if (length < 1) return int32_t(kPace * 4096);
+    double off = ((double(body.position[0]) - x) * ay - (double(body.position[1]) - y) * ax) / length;
+    if (!craft_.Empty() && craft_.Of(car).active) off -= craft_.Of(car).lateral;
+    return int32_t(4096 * (kPace - std::clamp((std::abs(off) / 4096 - kFree) * kPerMetre, 0., kMost)));
+}
+
 void RaceSim::AiInputHook(void* user, CarBody& body, int car, const AiDispatch& dispatch) {
     RaceSim& self = *static_cast<RaceSim*>(user);
     // The GT4 host physics drives its own cars; CPU Variation shapes only the native GT2 AI.
@@ -936,6 +952,13 @@ void RaceSim::AiInputHook(void* user, CarBody& body, int car, const AiDispatch& 
     const AiPersona* persona = nullptr;
     if (!hostDriver && self.constants_.cpuVariation.enabled && size_t(car) < self.cpuVariation_.size()) persona = &self.cpuVariation_[size_t(car)];
     if (car == self.drivenCar_) persona = &self.drivenPersona_;
+    AiPersona apex;
+    if (persona != nullptr && self.constants_.cpuVariation.apexLine && self.aiContext_.course.importedCourse && !self.aiContext_.course.dirtCourse && !self.DriftShow(size_t(car))) {
+        apex = *persona;
+        apex.apexLine = true;
+        apex.pace = int16_t(int32_t(apex.pace) * self.ApexPace(body, size_t(car)) >> 12);
+        persona = &apex;
+    }
     AiPersona racing;
     if (persona != nullptr && !self.craft_.Empty() && self.craft_.Of(size_t(car)).active) {
         racing = *persona;

@@ -48,6 +48,7 @@ struct CpuVariationTuning {
     bool enabled = false;
     uint32_t seed = kCpuVariationDefaultSeed;
     uint8_t level = kCpuNormal;
+    bool apexLine = false; // on an imported course they keep to its racing line (AiPersona::apexLine); false for replays from before it
 };
 
 // The deterministic brake-point scatter of one lap's section, in 1/4096 m: early only. A late bias would risk the

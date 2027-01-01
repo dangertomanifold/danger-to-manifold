@@ -391,6 +391,7 @@ void BuildEventRace(const DiscImage& disc, const GtfsVolume& vol, const career::
     out.cpuVariationEnabled = gt2::shell::CpuVariationForMode(out.constants.gameMode, true);
     out.constants.cpuVariation.enabled = out.cpuVariationEnabled;
     out.constants.cpuVariation.level = uint8_t(cpuLevel);
+    out.constants.cpuVariation.apexLine = true;
     out.constants.yellowFlags = gt2::shell::CpuVariationForMode(out.constants.gameMode, yellowFlags);
     out.constants.tyreHeat = gt2::shell::CpuVariationForMode(out.constants.gameMode, tyreHeat);
     out.constants.kickdown = out.constants.lockUps = gt2::shell::CpuVariationForMode(out.constants.gameMode, true);
