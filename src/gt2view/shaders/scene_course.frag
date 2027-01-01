@@ -93,6 +93,9 @@ void shadeCourse(){
  vec2 dx=dFdx(uv),dy=dFdy(uv);
  float sx=dot(dx,dx),sy=dot(dy,dy);
  float major=max(sx,sy),minor=max(1.,min(sx,sy));
+ // Square texels are for close by only. Without mips a distant road boils as the car moves (the disc
+ // courses' texture_mips.glsl draws the same line).
+ if(pc.space==0u && major>1.)smoothTextures=true;
  vec2 coord=(smoothTextures?uv:floor(uv)+.5)/vec2(size);
  vec4 c;
  // At grazing angles the long footprint along the road should not blur across it.
