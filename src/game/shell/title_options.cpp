@@ -44,6 +44,7 @@ int OptionValue(const career::CareerState& state, uint8_t id) {
     const uint8_t* b = Bytes(state);
     if (id >= 15) return 0; // lb id; sltiu 15 (negative ids included): 0
     if (id == kVibration) return b[kVibrationPad1] == 0 ? 1 : 0;
+    if (id == kMusicVolume && keptMusicVolume.value >= 0) return keptMusicVolume.value;
     const uint8_t v = b[kOptionOffset[id]];
     if (id == kBattleHandicap || id == kBattleBoost) return int(int8_t(v)); // lb +7 / +8
     return int(v);
@@ -58,6 +59,7 @@ void SetOptionValue(career::CareerState& state, uint8_t id, int value) {
     }
     if (id == kArcadeDamage || id == kBattleDamage) b[kOptionOffset[id]] = value != 0 ? 1 : 0;
     else b[kOptionOffset[id]] = uint8_t(value);
+    if (id == kMusicVolume && keptMusicVolume.keep && keptMusicVolume.value != int(uint8_t(value))) keptMusicVolume.value = uint8_t(value), keptMusicVolume.keep();
 }
 
 bool StepOption(career::CareerState& state, const OptionRow& row, int step, int fast) {

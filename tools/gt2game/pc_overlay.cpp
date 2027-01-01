@@ -258,7 +258,7 @@ void Save() {
             << "\nvr_wheel_toggle_grip=" << int(drivingSettings.toggleGrip)
             << "\nvr_wheel_height=" << drivingSettings.wheelHeightCm << "\nvr_wheel_distance=" << drivingSettings.wheelDistanceCm
             << "\nvr_wheel_radius=" << drivingSettings.wheelRadiusCm << "\nvr_intro_lower_cm=" << introLowerCm << '\n';
-        out << "pc_right_stick_pedals=" << int(rightStickPedals) << "\npc_right_stick_look=" << int(rightStickLook) << "\npc_dpad_tunes=" << int(dpadTunes) << "\npc_tutorial=" << int(tutorial) << "\npc_replay_camera=" << (tvReplays ? "tv" : "original") << "\npc_gauge_colour=" << gaugeColour << "\npc_headlights=" << int(headlightsOn) << '\n';
+        out << "pc_right_stick_pedals=" << int(rightStickPedals) << "\npc_right_stick_look=" << int(rightStickLook) << "\npc_dpad_tunes=" << int(dpadTunes) << "\npc_tutorial=" << int(tutorial) << "\npc_replay_camera=" << (tvReplays ? "tv" : "original") << "\npc_gauge_colour=" << gaugeColour << "\npc_headlights=" << int(headlightsOn) << "\npc_music_volume=" << gt2::shell::keptMusicVolume.value << '\n';
         out << "pc_custom_bindings=" << int(desktopCustom) << "\npc_brake_reverse=" << int(desktopBindings.brakeReverse)
             << "\npc_steering_stick=" << desktopBindings.steeringStick << '\n';
         for (size_t i=0;i<desktopBindings.source.size();++i) out << "pc_binding_" << i << '=' << desktopBindings.source[i] << '\n';
@@ -364,6 +364,7 @@ void LoadOverlaySettings(const std::string& basePath) {
     gt2::pc::expandedGarage = true;
     gt2::pc::turboSectionFix = gt2::pc::TurboSectionFix::kAuto;
     settingsPath = basePath + ".overlay";
+    gt2::shell::keptMusicVolume.keep = [] { Save(); };
     {
         auto saves = std::filesystem::path(basePath).parent_path(); // one language for both discs, beside their folders
         if (saves.filename() == "arcade" || saves.filename() == "simulation") saves = saves.parent_path();
@@ -437,6 +438,7 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "pc_replay_camera") tvReplays = value != "original";
         else if (key == "pc_gauge_colour") gaugeColour = std::clamp(std::atoi(value.c_str()), 0, 4);
         else if (key == "pc_headlights") headlightsOn = value == "1";
+        else if (key == "pc_music_volume") gt2::shell::keptMusicVolume.value = std::clamp(std::atoi(value.c_str()), -1, 255);
         else if (key == "pc_custom_bindings") desktopCustom = value == "1";
         else if (key == "pc_brake_reverse") desktopBindings.brakeReverse = value == "1";
         else if (key == "pc_steering_stick") desktopBindings.steeringStick = std::clamp(std::atoi(value.c_str()),0,1);

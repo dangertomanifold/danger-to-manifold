@@ -918,7 +918,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
 
     // Sound (game/audio): the cars' engine banks from the VOL, the effect bank, the ported per-frame logic on the
     // simulation's bodies, the native mixer on the default device. Optional: --no-sound, --shot, or no device.
-    uint8_t musicVolume = config.pcSettings && config.pcSettings->haveCareerOptions ? config.pcSettings->options.musicVolume : uint8_t(0xF0); // 0x801C9993 (0xF0 = new game); the radio of the pause turns it
+    uint8_t musicVolume = shell::keptMusicVolume.value >= 0 ? uint8_t(shell::keptMusicVolume.value) : config.pcSettings && config.pcSettings->haveCareerOptions ? config.pcSettings->options.musicVolume : uint8_t(0xF0); // 0x801C9993 (0xF0 = new game); the radio of the pause turns it
     std::unique_ptr<audio::MusicPlayer> musicPlayer; // declared first: the mixer (in raceAudio) pulls from it until destroyed
     std::unique_ptr<audio::RaceAudio> raceAudio;
     if (config.sound && config.shotPath.empty()) {

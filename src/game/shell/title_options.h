@@ -61,6 +61,14 @@ constexpr int kGlobalOptionCount = 8, kRaceOptionCount = 7;
 std::vector<OptionRow> ReadOptionRows(const GuestImage& ovl1, uint32_t address, int count);
 
 // 0x80017D74 / 0x80017E68 on the career block (byte access as the original; the bool rows store value != 0).
+// Ours: the music volume is one for the whole game, not one for each career save, which would only keep it when the career is saved.
+// The game's settings file sets `value` (-1 = never turned: the save's own counts) and `keep`; without them all is as in the original.
+struct KeptMusicVolume {
+    int value = -1;
+    void (*keep)() = nullptr;
+};
+inline KeptMusicVolume keptMusicVolume;
+
 int OptionValue(const career::CareerState& state, uint8_t id);
 void SetOptionValue(career::CareerState& state, uint8_t id, int value);
 // 0x80017F2C: steps the row's value by `step` (left -1 / right +1) and `fast` (L1 -1 / R1 +1, slider and laps rows

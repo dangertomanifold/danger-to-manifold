@@ -561,7 +561,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
         try {
             musicPlayer = std::make_unique<audio::MusicPlayer>();
             musicPlayer->Open(config.discPath, LoadExeImage(disc));
-            musicPlayer->SetVolume(settings && settings->haveCareerOptions ? settings->options.musicVolume : uint8_t(0xF0));
+            musicPlayer->SetVolume(shell::keptMusicVolume.value >= 0 ? uint8_t(shell::keptMusicVolume.value) : settings && settings->haveCareerOptions ? settings->options.musicVolume : uint8_t(0xF0));
             raceAudio->AttachMusic(musicPlayer.get());
         } catch (const std::exception& e) {
             std::printf("music: disabled (%s)\n", e.what());
