@@ -17,6 +17,7 @@ Already have the game? Open the launcher and press **Update**. Your saves stay.
 - Two players: pick any car of the game, both get our gauges, and the black bar before the start is gone
 - My Home is now called The Lock-Up
 - Replays: the camera no longer shakes while the cars wait for the start
+- Every car shows whether it has ABS: in the dealers, the adverts and your garage
 - Saves work as before. Parts you own stay yours, only their names change
 
 **Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. The redrawn screens, two players and steering wheels need your eyes most. Save regularly, and if something breaks, use **Report a bug** in the launcher.

@@ -9,4 +9,5 @@ Kod na licencje daje też auta z nagród. Był już użyty? Użyj go jeszcze raz
 2 graczy: auta z całej gry do wyboru, nasze zegary dla obu, a czarna belka przed startem zniknęła
 Mój dom nazywa się teraz Dziupla. Kafelki, które były po angielsku, są znowu po polsku
 Powtórki: kamera nie trzęsie się już, gdy auta czekają na start
+Każde auto pokazuje, czy ma ABS: w salonach, na Giełdzie i w garażu
 Zapisy działają jak dotąd. Twoje części zostają, zmieniają się tylko ich nazwy
