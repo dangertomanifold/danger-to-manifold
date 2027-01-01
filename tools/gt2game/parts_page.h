@@ -78,6 +78,9 @@ private:
     void Fit(int kind);
     double TyreWear() const;
     bool SellsExtra(int kind) const;
+    bool SellsManual() const;
+    bool SellsLockout() const;
+    bool NeedsManual(int kind) const; // a gearbox for a car that is still an automatic
     static std::string OnTheCar(const Part& p);
     std::string NameOf(int kind) const;
     bool NeedsFuel(int kind) const;

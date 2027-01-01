@@ -119,7 +119,7 @@ inline double Note(W& w, double x, double y, std::initializer_list<Line> lines, 
     if (wide == 0) return 0;
     wide += 12;
     w.edge = W::kCentre, w.open = std::clamp(open, 0.02, 1.0), w.openAt = y + high / 2;
-    w.Plate(x - wide / 2, y, wide, high, fill, shadow);
+    w.Sheet(x - wide / 2, y, wide, high, fill, shadow);
     double at = y + W::kBorder + 2.1;
     for (const Line& l : lines) if (!l.text.empty()) {
         at += W::kCap[l.size];

@@ -530,6 +530,7 @@ std::vector<uint32_t> HalfGaugeAtlas(const std::vector<uint32_t>& atlas) { // th
     return out;
 }
 
+double HalfGaugeSize(const GaugeFace& face) { return period::OfModel(face.period) ? 1 : face.e46 ? 1.4 : 1.1; }
 std::vector<GaugeQuad> HalfGauges(std::vector<GaugeQuad> quads, int view) {
     constexpr double kShare = .76, kTexel = double(kHalfGaugeAtlas) / kGaugeAtlas;
     const double foot = view ? kCornerY : kCornerY - 121; // the upper half ends at line 119

@@ -118,7 +118,8 @@ public:
     bool HireTuner(int money);
     // The tuner starts from a base map that was loaded in this visit. False, with the message, while it was not; what he refuses anyway is his to say.
     bool TunerReady();
-    // False after tuning that is not in the ECU: the message says so and the cursor stands on the button that stores it.
+    // False the first time the page is left with changes that are not in the ECU: the message says so and the cursor stands on Exit.
+    // The second time it is true, whatever the state of the engine: the changes are dropped and the car keeps the map it has.
     bool MayLeave();
     // Stores the map and returns its number, 0 when refused (see Message()).
     uint16_t Store();
@@ -151,12 +152,6 @@ public:
     static constexpr int kCarX = 40, kCarY = 69, kCarW = 615, kCarH = 300, kCarYaw = 0x5C0; // the test cell on the page
 
 private:
-    struct Tuning { // notes that the work in its scope changed the map
-        explicit Tuning(DynoVisit& visit) : visit(visit), was(visit.map_) {}
-        ~Tuning() { visit.tuned_ |= !(visit.map_ == was); }
-        DynoVisit& visit;
-        const gt2::dyno::Map was;
-    };
     bool BaseFirst() const { return !based_ && !Advanced() && (parts_.computer || parts_.pump) && TiredParts().empty(); }
     bool TuneFor(int money, bool trial = false); // trial: straight to the best he can do, and nothing is said about it
     std::string HeldBy(const gt2::dyno::Map& safe) const; // the part that keeps his safe best low, and what helps; empty = none
@@ -184,7 +179,7 @@ private:
     std::string FlashFile() const;
     std::string LimiterText() const; // how much of the power is left at the limiter
     std::string WornText() const;
-    static constexpr double kTunerNeeds = 80; // % of the engine, the turbo and the clutch that must be left for the hired tuner
+    static constexpr double kTunerNeeds = 70; // % of the engine, the turbo and the clutch that must be left for the hired tuner
     std::string TiredParts(bool percent = false) const;
     void Remark(const gt2::words::Say& list);
     void RemarkOnRefusal();
@@ -204,7 +199,7 @@ private:
     std::optional<gt2::CarConfig> stock_;
     int row_ = 0, column_ = 0, revLimit_ = 0;
     bool based_ = false, baseAsked_ = false; // in this visit: a base map was loaded; the tuner asked for one
-    bool tuned_ = false;                     // since the map was last stored
+    std::optional<gt2::dyno::Map> leaving_;   // what the player was warned about
     int drive_ = 0; // sim::CarParams::driveType: 0 FR, 1 FF, 2 4WD, 3 MR, 4 RR
     std::array<double, 2> axles_{-1.37, 1.37};
     std::string message_, next_, quote_, quoteFor_; // next_: under the remark, whether the tuner should come again; quote_: the tuner's remark, there as long as the message it came with

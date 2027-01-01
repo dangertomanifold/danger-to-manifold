@@ -254,6 +254,7 @@ struct Menu {
             Option& o = Switch("Physics", "How your car grips and slides.", gt2::pc::streetPhysics, true, When::kRace);
             o.labels = {"GT2", "Danger to Manifold"}, o.each = {kGt2Physics, kOurPhysics};
         }
+        Pick("Racing line", "Arrows on the road: the best way round, and where to brake at your speed.", {"Off", "Braking only", "All the way"}, racingLine, 0, When::kResume);
         Head("Rivals");
         const auto from = [&](const auto& choices, int& value, int usual, Option& o) {
             std::vector<int> v(std::begin(choices), std::end(choices));
@@ -378,7 +379,7 @@ struct Menu {
         }
         Pick("Right stick", "What the right stick does.", {"Look around", "Gas and brake", "As in GT2"}, unusedStick, 0, When::kResume);
         RightStick(options.back());
-        Switch("D-pad in a race", "What the D-pad does while you drive.", dpadTunes, true, When::kResume).labels = {"Steering", "Car settings"};
+        Switch("D-pad in a race", "What the D-pad does while you drive.", dpadTunes, true, When::kResume).labels = {"Steering", "Dashboard"};
         Switch("Brake also reverses", "How you reverse with an automatic gearbox.", desktopBindings.brakeReverse, gt2::vr::DesktopBindings().brakeReverse, When::kResume);
         {
             Option& o = Range("Vibration", "How strong the pad shakes. 0% turns it off. You feel it at once.", rumble, 0, 100, 5, "%", 50, When::kNow);

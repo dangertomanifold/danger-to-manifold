@@ -28,6 +28,7 @@ struct EventCardInfo {
     int mass = 0, drive = 0;                // the player's: kg, as gt2::sim::CarParams::driveType
     int powerLimit = 0;                     // PS, 0 = none
     std::array<int, 6> prizes{};
+    std::string title, about;               // one of our own races: its name and what it is modelled on; "" = the disc's
     bool operator==(const EventCardInfo&) const = default;
 };
 // line, ring, mark, lapKm. The mark lies at the course distance `mark` (16.16 m; 0 = the line where the laps are counted). The

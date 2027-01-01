@@ -1,10 +1,12 @@
 #include "game/career/special_events.h"
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/race_pages.h"
 #include "game/menu/menu_runtime.h"
 #include "gt2formats/semi_auto.h"
 #include "game/career/movie_lines.h"
 #include "game/pc_features.h"
 
+#include <utility>
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -391,7 +393,7 @@ public:
                 r.carId = c.carId;
                 r.paint = c.paint;
                 r.modelId = c.modelId;
-                r.word98 = c.powerFlags;
+                r.word98 = c.powerFlags, r.converted = manual::Converted(data_.career.tables, c.config);
                 rows.push_back(r);
             }
             list_.LoadGarage(&item, std::move(rows), s.garage.currentCar);
@@ -642,6 +644,7 @@ void MenuRuntime::LoadPage(uint32_t id, uint32_t argument) { // 0x8001D2CC
     page_ = std::move(next);
     pageId_ = id;
     loaded_ = true;
+    const uint32_t kept = back_, keptBefore = backBefore_;
     bool setBack = true;
     if (!page_.KeepsHistory()) {
         if (int32_t(id) >= 0) {
@@ -658,6 +661,7 @@ void MenuRuntime::LoadPage(uint32_t id, uint32_t argument) { // 0x8001D2CC
         backBefore_ = back_;
         back_ = old;
     }
+    if (std::exchange(turning_, false)) back_ = kept, backBefore_ = keptBefore;
     if (MenuPages::PlainPage(id) && !pages_.Districts().empty()) {
         if (!MenuPages::PlainPage(old) && !(old & 0x80000000u)) plainFrom_ = old;
         back_ = plainFrom_;
@@ -854,6 +858,38 @@ void MenuRuntime::CursorUpdate(const PadState* pad) { // 0x8001E328
     const uint32_t pressed = pad ? pad->pressed : 0;
     const bool acted = (pressed & pad::kChoose) != 0 && c.item >= 0 && Action(c.item, (pressed & pad::kCross) != 0);
     if (!acted && (pressed & pad::kBack)) Back();
+    else if (!acted && page_.raceBoard && (pressed & (pad::kPrevious | pad::kNext))) TurnRaces(pressed & pad::kNext ? 1 : -1);
+}
+
+void MenuRuntime::TurnRaces(int step) {
+    using race_page::Kind;
+    const race_page::Layout& layout = *page_.raceBoard;
+    for (const auto& way : layout.ways)
+        if (way.next == (step > 0)) { // the sign at the foot, unless it is locked
+            if (!ItemReachable(page_.items[size_t(way.item)], Context()) || !Action(way.item, true)) actions_.Sound(kSoundBuzzer);
+            return;
+        }
+    const auto beside = [&](const MenuPage& of, const auto& mine) -> uint32_t { // among the tiles of the page they stand on
+        if (!of.raceBoard) return 0;
+        const auto& tiles = of.raceBoard->tiles;
+        for (int i = 0; i < int(tiles.size()); i++) {
+            if (!mine(tiles[size_t(i)].target)) continue;
+            int to = i + step;
+            if (to >= 0 && to < int(tiles.size()) && tiles[size_t(to)].target == race_page::kBangers) to += step; // a page of another sort
+            return to >= 0 && to < int(tiles.size()) ? tiles[size_t(to)].target : 0;
+        }
+        return 0;
+    };
+    const Kind kind = layout.page->kind;
+    uint32_t to = 0;
+    if (kind == Kind::kMake) to = race_page::MakeBeside(pageId_, step);
+    else if (kind == Kind::kIndex || kind == Kind::kGenerator) // past the last of them: the next kind of races
+        to = beside(pages_.Page(race_page::kHalls), [&](uint32_t id) { const auto* p = race_page::Find(id); return p && !std::strcmp(p->tag, layout.page->tag); });
+    else if (kind != Kind::kHome && int32_t(back_) >= 0) to = beside(pages_.Page(back_), [&](uint32_t id) { return id == pageId_; });
+    if (!to) return actions_.Sound(kSoundBuzzer);
+    turning_ = race_page::Find(to)->kind != Kind::kIndex;
+    actions_.Sound(kSoundAccept);
+    NewPageRequest(to, 0);
 }
 
 void MenuRuntime::Back() { // 0x800142CC
@@ -1396,7 +1432,7 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
         if (g.currentCar < 0) return true;
         const career::GarageCar& car = gt2::career::GarageCarAt(g, g.currentCar);
         const std::optional<CarCatalogueRow> cat = Catalogue(car.carId);
-        const std::u16string name = cat ? WithGearbox(car.carId, data_.String(cat->modelName)) : data_.noName;
+        const std::u16string name = !cat ? data_.noName : manual::Converted(data_.career.tables, car.config) ? std::u16string(data_.String(cat->modelName)) : WithGearbox(car.carId, data_.String(cat->modelName));
         text.Fitted(car.powerFlags & 0x8000 ? data_.racingPrefix + name : name, second, it.x0, it.y1, textRight, kTextColour); // ours: never past the picture
         return true;
     }

@@ -1,3 +1,4 @@
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/semi_auto.h"
 #include "car_sheet.h"
 
@@ -103,7 +104,7 @@ std::optional<CarFigures> FiguresOf(const career::CareerData& data, const CarCon
         const auto u16 = [](const auto& r, size_t o) { return int(r[o] | r[o + 1] << 8); };
         const auto nm = [](int v) { return int(std::lround(v * .980665)); }; // tenths of kgm
         CarFigures f;
-        f.abs = abs::Of(t, config);
+        f.abs = abs::Of(t, config), f.converted = gt2::manual::Converted(t, config);
         f.power = u16(figures, 0), f.powerRpm = u16(figures, 2), f.torque = nm(u16(figures, 4)), f.torqueRpm = u16(figures, 6);
         f.mass = record.weightKg, f.gears = record.gearCount, f.drive = std::clamp<int>(record.driveType, 0, 4);
         for (int i = 0; i < std::min(u16(figures, 0x0A), 16); i++) f.curve.push_back({u16(figures, 0x0C + size_t(i) * 2), u16(figures, 0x2C + size_t(i) * 2), nm(u16(figures, 0x4C + size_t(i) * 2))});
@@ -133,7 +134,8 @@ const char* BoxOf(uint32_t id, const std::string& name) {
     return kBoxes[int(gt2::GearboxOf(id, name))];
 }
 
-std::string GearsOf(uint32_t id, const std::string& name, int gears) {
+std::string GearsOf(uint32_t id, const std::string& name, int gears, bool converted) {
+    if (converted && gears > 2 && gt2::manual::Automatic(id)) return std::to_string(gears) + "-speed  manual";
     const std::string box = BoxOf(id, name);
     if (!box.empty() && gears <= 2 && gt2::GearboxOf(id, name) == gt2::Gearbox::kAutomatic) return box; // a CVT
     return std::to_string(gears) + "-speed" + (box.empty() ? "" : "  " + box);
@@ -211,7 +213,7 @@ std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
         row("Mileage", Thousands(s.km) + " km");
         row("Best 1/4 mile", s.quarterMs ? Format("%.3f s", s.quarterMs / 1000.0) : "not driven yet");
         row("Engine", a.engine.empty() ? size : size + "  " + a.engine);
-        row("Drive", std::string(kDrives[a.drive]) + (b.gears ? "  " + GearsOf(s.id, s.whole, b.gears) : ""));
+        row("Drive", std::string(kDrives[a.drive]) + (b.gears ? "  " + GearsOf(s.id, s.whole, b.gears, b.converted) : ""));
         row("ABS", b.abs == abs::State::kFactory ? "From the factory" : b.abs == abs::State::kKit ? "Kit fitted" : "None, kit in Tuning Shop");
     } else {
         row("Power", power + " / " + Thousands(a.powerRpm) + " rpm");

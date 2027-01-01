@@ -4,6 +4,7 @@
 #include "game/sim/car_setup.h"
 #include "game/sim/drivetrain.h"
 #include "game/sim/race_sim.h"
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/shift_lockout.h"
 #include "gt2formats/engine_extra_art.h"
 #include "gt2formats/abs_parts.h"
@@ -161,7 +162,7 @@ int main(int argc,char** argv){try{
         {   // The downshift lockout: for cars with a clutch pedal, bought once, on and off, and nothing else of the car changes, nor do the parts that share its word.
             const auto kept=std::make_unique<GarageBlock>(*garage);namespace lockout=gt2::lockout;
             const auto has=[&](PartsShop& s){for(const auto& p:s.Parts())if(p.kind==0x6C)return true;return false;};
-            for(const char* id:{"z0812","z0798","ssv4n"}){bool there=true;try{fuelCar(id);}catch(const std::exception&){there=false;}if(there&&garage->count){PartsShop s(*garage,0,13,d,names,"with a computer",pictures);Check(!has(s),std::string("a lockout for ")+id);std::printf("no lockout for %s\n",id);}}
+            for(const char* id:{"z0812","z0798"}){bool there=true;try{fuelCar(id);}catch(const std::exception&){there=false;}if(there&&garage->count){PartsShop s(*garage,0,13,d,names,"with a computer",pictures);Check(!has(s),std::string("a lockout for ")+id);std::printf("no lockout for %s\n",id);}}
             fuelCar("tlvon");auto& c=GarageCarAt(*garage,0);gt2::extras::Fit(c.config,gt2::extras::kPump,true);const auto config=c.config;const int32_t money=garage->money;
             {PartsShop s(*garage,0,13,d,names,"Corolla Levin",pictures);Check(has(s)&&!lockout::Owned(c.config),"no lockout with the gearboxes");while(s.Parts()[size_t(s.Selected())].kind!=0x6C&&s.Move(1));const int32_t price=s.Parts()[size_t(s.Selected())].price;std::printf("lockout $%d\n",int(price));save(s,"shop-lockout.png");fit(s);
              Check(lockout::Fitted(c.config)&&garage->money==money-price,"not fitted");save(s,"shop-lockout-fitted.png");
@@ -170,6 +171,24 @@ int main(int argc,char** argv){try{
              for(int k:{13,7,3}){PartsShop o(*garage,0,k,d,names,"Corolla Levin",pictures);if(!o.Parts().empty()&&!o.Parts()[0].fitted)fit(o);}MarkGarageForDyno(*garage,d.tables);Check(lockout::Fitted(c.config),"another part took the lockout off");
              Check(s.Accept()&&!lockout::Fitted(c.config)&&lockout::Owned(c.config)&&s.Accept()&&lockout::Fitted(c.config)&&gt2::extras::Fitted(c.config,gt2::extras::kPump),"on and off");}
             auto g=all(0,"Corolla Levin");to(g,"Gearbox");save(g,"tuning-lockout.png");*garage=*kept;}
+        {   // The manual conversion: first in the gearboxes of an automatic, and nothing else there goes on before it. It comes off again, and another gearbox with it.
+            const auto kept=std::make_unique<GarageBlock>(*garage);namespace manual=gt2::manual;int sold=0,without=0;std::string plain;
+            const auto at=[&](PartsShop& s,int kind){while(s.Move(-1));while(s.Parts()[size_t(s.Selected())].kind!=kind)if(!s.Move(1))return false;return true;};
+            for(const char* id:{"tlvon","z0812"}){bool there=true;try{fuelCar(id);}catch(const std::exception&){there=false;}if(there&&garage->count){PartsShop s(*garage,0,13,d,names,"a manual",pictures);Check(!at(s,0x6D),std::string("a conversion for ")+id);}}
+            for(const char* id:{"ssv4n","acosn","n284n","t2lgn","z0079","z0319","z1031","zbq7n"}){bool there=true;try{fuelCar(id);}catch(const std::exception&){there=false;}if(!there||!garage->count)continue;
+                auto& c=GarageCarAt(*garage,0);garage->money=900000;const auto gears=d.tables.RowAs<gt2::GearboxRow>(gt2::kTableGearbox,c.config.gearbox).gearCount;
+                PartsShop s(*garage,0,14,d,names,id,pictures);if(gears<3){Check(!at(s,0x6D),"a CVT");without++;continue;}
+                Check(!s.Parts().empty()&&s.Parts()[0].kind==0x6D&&s.Selected()==0&&!manual::Owned(c.config)&&!manual::Converted(d.tables,c.config),std::string("no conversion first: ")+id);sold++;
+                int other=0;for(int k:{15,14,13})if(at(s,k))other=k;if(!other){std::printf("%s: no other gearbox\n",id);continue;}
+                const auto config=c.config;const int32_t money=garage->money;Check(at(s,other)&&!s.Accept()&&!s.Accept()&&garage->money==money&&!std::memcmp(&config,&c.config,sizeof config),"a gearbox without the conversion");if(sold==1)save(s,"shop-manual-first.png");
+                if(at(s,0x6C))Check(!s.Accept()&&!s.Accept()&&garage->money==money,"a lockout without the conversion");
+                Check(at(s,0x6D),"where");const int32_t price=s.Parts()[0].price;if(sold==1){save(s,"shop-manual.png");lang::Use(lang::Language::kPolish);save(s,"shop-manual-pl.png");lang::Use(lang::Language::kEnglish);}std::printf("%s: %d gears, conversion $%d\n",id,gears,int(price));fit(s);
+                Check(manual::Fitted(c.config)&&garage->money==money-price,"not converted");if(sold==1)save(s,"shop-manual-fitted.png");auto same=c.config;same.engineWord=config.engineWord;gt2::wear::Put(same,gt2::wear::Of(config));Check(d.tables.RowAs<gt2::GearboxRow>(gt2::kTableGearbox,same.gearbox).stage==0,"the gears changed");
+                Check(at(s,other),"where");fit(s);Check(manual::OtherGearbox(d.tables,c.config)&&manual::Fitted(c.config),"another gearbox");
+                Check(at(s,0x6D)&&s.Accept()&&!manual::Converted(d.tables,c.config)&&manual::Owned(c.config)&&c.config.gearbox==config.gearbox,"back to the automatic");
+                Check(at(s,other)&&!s.Accept(),"bought, but for a manual");Check(at(s,0x6D)&&s.Accept()&&manual::Fitted(c.config)&&at(s,other)&&s.Accept()&&manual::OtherGearbox(d.tables,c.config),"on again, for free");
+                c.config.engineWord=config.engineWord;Check(manual::Converted(d.tables,c.config)&&!manual::Owned(c.config),"a car from before");MarkGarageForDyno(*garage,d.tables);Check(manual::Fitted(c.config),"a gearbox from before the conversion");}
+            std::printf("conversions: %d cars, %d without\n",sold,without);Check(sold>0,"no automatic");*garage=*kept;}
         {   // Carburettors: the shop says that they pop.
             const auto kept=std::make_unique<GarageBlock>(*garage);
             for(size_t i=0;i<parts.Size();i++)if(const auto& p=parts.At(i);p.Require("car").AsString()=="zvg1n")names.SetPartText(PackCarId("zvg1n"),int(p.IntAt("kind")),{p.Require("name").AsString(),p.StringOr("text",""),p.StringOr("picture","")});

@@ -2,6 +2,7 @@
 #include "event_card.h"
 
 #include <cstdlib>
+#include <sstream>
 
 #include "gt2formats/track.h"
 #include "gt2formats/units.h"
@@ -110,26 +111,42 @@ std::vector<uint32_t> DrawEventCard(const EventCard& card) {
     const EventCardInfo& s = card.info;
     Canvas c;
     const bool series = s.races > 1;
-    Header(c, series ? "Championship" : "Single Race", series ? Format("Race %d of %d", s.race + 1, s.races) : "", -1);
+    const bool ours = !s.title.empty(); // starts or not: nothing to test, set up or replay from here
+    if (ours) Header(c, s.title, "", -1);
+    else Header(c, series ? "Championship" : "Single Race", series ? Format("Race %d of %d", s.race + 1, s.races) : "", -1);
 
     // Left: the rows, in the order the pad walks them; the race itself stands out.
     constexpr const char* kNames[] = {"Replay", "Test Run", "Settings", "Save Replay", "Start Race", "Exit"};
     constexpr int kTop[] = {104, 166, 228, 290, 372, 474}, kX = 40, kW = 366;
     for (int row = 0; row < 6; row++) {
         const bool on = row == card.selected, big = row == kEventStartRace, live = card.rows[size_t(row)];
-        const int y = kTop[row], h = big ? 80 : 52;
+        if (ours && !live) continue;
+        const int y = ours ? big ? 104 : 200 : kTop[row], h = big ? 80 : 52;
         MenuRow(c, big ? font::kLarge : font::kMedium, kX, y, kW, h, kNames[row], on, live, big);
     }
 
     // How good the opponents are: left and right, wherever the menu's light stands.
     if (card.rivals >= 0) {
-        Field(c, kX, 548, kW, 102, "RIVALS' LEVEL");
+        const int y = ours ? 282 : 548;
+        Field(c, kX, y, kW, 102, "RIVALS' LEVEL");
         for (int k = 0; k < 3; k++) {
             const int x = kX + 14 + k * 114;
             const bool on = k == card.rivals;
-            c.Plate(x + 2, 596, 100, 40, on ? kMain : kPanel, 2, on ? 3 : 0);
-            c.Text(font::kSmall, x + 54, 596 + (40 - font::kSmall.height) / 2, kCpuLevels[k], on ? kWhite : kDim, 1);
+            c.Plate(x + 2, y + 48, 100, 40, on ? kMain : kPanel, 2, on ? 3 : 0);
+            c.Text(font::kSmall, x + 54, y + 48 + (40 - font::kSmall.height) / 2, kCpuLevels[k], on ? kWhite : kDim, 1);
         }
+    }
+
+    if (ours && !s.about.empty()) {
+        Field(c, kX, 400, kW, 250, "THE RACE");
+        std::string line;
+        int y = 446;
+        std::istringstream words{std::string(gt2::lang::Tr(s.about))};
+        for (std::string word; words >> word;) {
+            if (!line.empty() && Canvas::Width(font::kSmall, line + " " + word) > kW - 40) c.Text(font::kSmall, kX + 20, y, line, kText), y += 30, line.clear();
+            line += (line.empty() ? "" : " ") + word;
+        }
+        c.Text(font::kSmall, kX + 20, y, line, kText);
     }
 
     // The course.

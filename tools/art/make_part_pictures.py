@@ -582,7 +582,36 @@ def ignitioncoils():
     for i, roll in enumerate((3, -4, 2, -2)):
         k = (i - 1.5) * 1.16; e = group(coil(), (.42 + k * cos(Y), -.72 + k * sin(Y), .58)); R = Matrix.Rotation(Y + rad(roll), 3, 'Z') @ Matrix.Rotation(rad(90 - 9), 3, 'X') @ Matrix.Rotation(rad(roll), 3, 'Z'); e.rotation_euler = R.to_euler(); rest(e)
     return (.0, .0, .36), 11.0, 0, 36
-ALL = dict(conefilter=conefilter, throttlebody=throttlebody, timingkit=timingkit, timingchain=timingchain, waterpump=waterpump, coilpacks=ignitioncoils, ecu=ecu, pistons=pistons, gears=gears, sequential=sequential, stripped=stripped, cage=cage, carbon=carbonkit, diff=diff, silencer=silencer, headers=headers, exhaust=exhaust, manifold=manifold, itb=itb, cams=cams, head=head, driveshaft=driveshaft, springs=springs, coilovers=coilovers)
+def manualswap(): # what turns an automatic into a manual: three pedals on their bracket, the lever with its boot, a clutch disc
+    BENCH.append(1); rub = mat('pad', (.014, .014, .016), 0, .55, .04, 160); lea = mat('leather', (.022, .02, .02), 0, .5, .12, 90); white = mat('paint', (.85, .85, .83), 0, .4)
+    b = now()
+    extrude(rounded([(-.95, -.55), (.95, -.55), (.95, .55), (-.95, .55)], .12), .09, CAST, .02, (0, .5, 1.5), (0, 1, 0)) # the plate to the bulkhead
+    for x in (-.82, .82):
+        for z in (1.1, 1.9): bolt((x, .5, z), (0, -1, 0), .06, STEEL)
+    cyl((-.98, .12, 1.72), (.98, .12, 1.72), .06, STEEL)
+    for x in (-.9, -.3, .3, .9): box((x, .28, 1.68), (.06, .46, .34), CAST, bev=.02)
+    for x, w, h, low in ((-.6, .42, .36, .0), (0, .42, .36, .0), (.6, .26, .78, .1)):
+        ring((x - .1, .12, 1.72), (x + .1, .12, 1.72), .12, .06, DARK)
+        pipe([(x, .12, 1.72), (x, .0, 1.3), (x, -.2, .85), (x, -.5, .52 + low)], .055, STEEL); q = now(); box((0, 0, 0), (w, .05, h), ALU, bev=.02); box((0, -.04, 0), (w * .92, .05, h * .94), rub, bev=.02)
+        for i in range(int(h / .075)): box((0, -.072, -h / 2 + .06 + i * .075), (w * .8, .025, .03), rub, bev=.008)
+        group(q, (x, -.54, .5 + low), (rad(-28), 0, 0))
+    helix(.1, .5, 7, .022, STEEL, (-.6, .2, 1.05)); group(b, (-1.15, .35, -.2), (0, 0, rad(-14)))
+    b = now(); extrude(rounded([(-.62, -.62), (.62, -.62), (.62, .62), (-.62, .62)], .14), .1, CAST, .025)
+    for x in (-.5, .5):
+        for y in (-.5, .5): bolt((x, y, .1), (0, 0, 1), .06, STEEL)
+    ring((0, 0, .1), (0, 0, .17), .46, .38, ALU, .012); lathe([(0, .12), (.40, .12), (.41, .2), (.30, .27), (.33, .34), (.24, .42), (.26, .49), (.17, .58), (.18, .64), (.10, .76), (.07, .8), (0, .8)], lea, bev=.02, n=48)
+    cyl((0, 0, .7), (0, 0, 1.5), .05, STEEL); ring((0, 0, 1.36), (0, 0, 1.5), .1, .04, ALU, .01)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.27, location=(0, 0, 1.68), segments=64, ring_count=32); done(bpy.context.object, BLACK)
+    k = now(); cyl((0, 0, 0), (0, 0, .03), .17, ALU, n=96) # the gates on the knob
+    for x in (-.08, 0, .08): box((x, 0, .032), (.016, .16, .008), BLACK, bev=0)
+    box((0, 0, .032), (.17, .016, .008), BLACK, bev=0); group(k, (0, -.135, 1.895), (rad(32), 0, 0)); group(b, (1.15, -.35, 0), (0, 0, rad(10)))
+    b = now(); ring((0, 0, 0), (0, 0, .09), .82, .5, mat('lining', (.16, .115, .07), .1, .75, .2, 120), .012, 128); cyl((0, 0, .02), (0, 0, .07), .52, STEEL, n=96); ring((0, 0, -.05), (0, 0, .2), .17, .1, ALU, .01)
+    for i in range(6): t = i * pi / 3; q = now(); helix(.075, .24, 5, .02, mat('spring', (.5, .05, .03), .3, .35)); group(q, (.33 * cos(t) + .12 * sin(t), .33 * sin(t) - .12 * cos(t), .08), (rad(90), 0, t))
+    for i in range(24): t = i * pi / 12; cyl((.66 * cos(t), .66 * sin(t), .088), (.66 * cos(t), .66 * sin(t), .096), .028, GOLD, bev=0)
+    for i in range(12): t = i * pi / 6 + .13; box((.66 * cos(t), .66 * sin(t), .09), (.34, .025, .012), BLACK, r=(0, 0, t), bev=0)
+    group(b, (.05, -1.35, .06), (rad(6), 0, 0))
+    return (.0, -.2, .78), 10.4, 8, 24
+ALL = dict(manualswap=manualswap, conefilter=conefilter, throttlebody=throttlebody, timingkit=timingkit, timingchain=timingchain, waterpump=waterpump, coilpacks=ignitioncoils, ecu=ecu, pistons=pistons, gears=gears, sequential=sequential, stripped=stripped, cage=cage, carbon=carbonkit, diff=diff, silencer=silencer, headers=headers, exhaust=exhaust, manifold=manifold, itb=itb, cams=cams, head=head, driveshaft=driveshaft, springs=springs, coilovers=coilovers)
 for name in NAMES or ALL:
     bpy.ops.wm.read_factory_settings(use_empty=True); mats(); BENCH.clear(); t, d, az, el = ALL[name](); studio(t, d, az, el)
     bpy.context.scene.render.filepath = f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True); print('OK', name, flush=True)

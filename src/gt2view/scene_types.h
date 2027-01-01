@@ -323,7 +323,8 @@ public:
     static constexpr uint32_t kStylingVertexBase = kDriverVertexBase + kRaceCarSlots * kDriverVertexStride, kStylingVertexStride = 16384;
     // Ours: the tyre marks (tyre_marks.h), 18 vertices a piece.
     static constexpr uint32_t kTyreMarkVertexBase = kStylingVertexBase + kRaceCarSlots * kStylingVertexStride, kTyreMarkPieces = 4096;
-    static constexpr uint32_t kMaxVertices = kTyreMarkVertexBase + kTyreMarkPieces * 18;
+    static constexpr uint32_t kRacingLineVertexBase = kTyreMarkVertexBase + kTyreMarkPieces * 18, kRacingLineVertices = 12288; // ours: racing_line.h, one place per player
+    static constexpr uint32_t kMaxVertices = kRacingLineVertexBase + 2 * kRacingLineVertices;
     static constexpr uint32_t kNativeFontRow = 2048, kNativeFontRows = 144;
     static constexpr uint32_t kMenuReflectionRow = kNativeFontRow + kNativeFontRows;
     static constexpr uint32_t kVramWidth = 1024, kVramRows = kMenuReflectionRow + 512;

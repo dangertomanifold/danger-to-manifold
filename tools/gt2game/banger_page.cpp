@@ -4,6 +4,7 @@
 
 #include "gt2formats/units.h"
 #include "page_canvas.h"
+#include "race_options.h"
 
 namespace gt2game {
 using namespace page;
@@ -76,8 +77,14 @@ std::vector<uint32_t> BangerPage::Draw() const {
     // One button does it all.
     const int bill = Bill();
     const std::string go = Out() ? "This car stays out" : bill ? Format("Fit the lot, $%d, and race", bill) : Missing() ? "Fit it and race" : "Start Race";
-    Button(c, kX, 506, kW, 76, go, selected == 0, Out() || bill > money);
-    Button(c, kX, 594, kW, 50, "Leave", selected == 1);
+    Button(c, kX, 498, kW, 62, go, selected == 0, Out() || bill > money);
+    c.Box(kX, 568, kW, 44, kPaper), c.Box(kX, 568, 8, 44, kPen);
+    Ink(c, kSmall, kX + 26, 577, "Rivals' level", kInk);
+    for (int k = 0; k < 3; k++) {
+        const int x = kX + kW - 356 + k * 118;
+        c.Plate(x, 572, 108, 36, k == rivals ? kMain : kPanel, 2, k == rivals ? 3 : 0), c.Text(kSmall, x + 54, 577, kCpuLevels[k], k == rivals ? kWhite : kDim, 1);
+    }
+    Button(c, kX, 620, kW, 34, "Leave", selected == 1);
 
     // The course, the field, the money.
     constexpr int kR = 652, kRw = 588;
@@ -100,7 +107,7 @@ std::vector<uint32_t> BangerPage::Draw() const {
     }
     Cardboard(c, mx, 550, mw, 94, kCard);
     Ink(c, kSmall, mx + mw / 2, 562, "Still runs at the finish", kInk, 1), Ink(c, kMedium, mx + mw / 2, 590, Format("+$%d", home), kGreenPen, 1);
-    Footer(c, "{U} Choose     {A} Select     {X} Leave");
+    Footer(c, "{U} Menu     {S} Rivals     {A} Select");
     return std::move(c.px);
 }
 

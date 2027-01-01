@@ -73,6 +73,7 @@ void LoadCarSheet(TuneSheet& s, const GarageCar& car, const CarParamTables& t);
 void MarkGarageForDyno(GarageBlock& g, const CarParamTables& t);
 // The pump and the injectors are sold apart from the turbo kits (fuel_parts.h). A car whose big turbo was bought with them keeps them.
 void MarkFuelApart(GarageCar& car, const CarParamTables& t);
+void MarkManual(GarageCar& car, const CarParamTables& t); // ours: an automatic with a gearbox from before the manual conversion (manual_swap.h) has one
 void StoreCarSheet(GarageCar& car, const TuneSheet& s, const CarParamTables& t, BuildScratch scratch);
 
 // 0x8001706C(partKind, out): the sheet kind (TuneKind) and stage a bought part (0x80076570 numbering) selects.

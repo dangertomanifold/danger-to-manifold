@@ -657,6 +657,8 @@ int32_t PersonaSteeringDemand(const AiContext& context, const CarBody& body, int
     return Add(purePursuit, Mul12(weight, FeedforwardAssist(purePursuit, feedforward)));
 }
 
+constexpr int32_t kApexLookahead = 0xB33; // 0.7
+
 // The lookahead point moved sideways off the line by the race craft's offset.
 void ShiftAcross(const AiCourseData& course, const CarBody& body, int32_t lookahead, int32_t lateral, int32_t& dx, int32_t& dy) {
     int32_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;
@@ -694,6 +696,10 @@ void AiDrive(const AiContext& context, CarBody& body, GearRequest& request, int3
         else if (raceState == 4 && body.aiSlowZone != 0) lookahead = 0x140000;
         else if (recovery < 3) lookahead = LookaheadDistance(tuning, speed);
         else lookahead = recovery == 3 ? 0xA0000 : 0x280000;
+        // Ours: an imported line already touches the inside of the corner, so aiming as far ahead as on the original's lines cuts
+        // across the grass there, and the way back throws the car wide.
+        if (persona != nullptr && persona->apexLine && raceState == 0 && recovery < 3 && body.aiLine != 3 && body.aiLine != 4)
+            lookahead = std::min(lookahead, std::max(0x50000, int32_t(int64_t(lookahead) * kApexLookahead >> 12)));
         // Ours: into an imported course's lane the line bends round the end of a wall, so the AI follows it closely.
         if (context.course.pitLimits != nullptr && raceState == 2 && recovery < 3 && speed < 25 * 4096 && PitEntrySpeed(*context.course.pitLimits, context.course.courseLength, body.courseDistance) < 30 * 4096)
             lookahead = std::min(lookahead, std::max(0x70000, int32_t(int64_t(speed) * 16 * 6 / 10)));

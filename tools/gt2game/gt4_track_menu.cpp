@@ -210,6 +210,7 @@ void RunGt4TrackMenu(GameWindow& window,const gt2::DiscImage& disc,const gt2::Gt
    else AppendArcadeOpponents(vol,data,count,level,carClass,fieldSeed,RaceOpponentSource());
    data.gridSlots=gt2::shell::Gt4GridSlots(grid);
    RaceOptions race=options.race;race.laps=time?99:2;race.countdown=!time;RaceViewConfig view=options.view;view.hudMode=2;
+   SetOwnGearbox(data,race);
    if(garage)view.fuel=garage->fuel;
    if(garage&&time)view.fuelLaps=3; // nobody drives the 99
    if(garage&&!time)view.bspec=OwnDriver(track.name,garage->modelId,fieldSeed);

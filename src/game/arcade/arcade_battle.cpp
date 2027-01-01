@@ -427,6 +427,7 @@ int ArcadeBattlePage::Player(int p, const MenuListPad* pad, bool input, uint8_t*
         }
         sounds.push_back(1);
         transmission_[k].Init(a_, kTransmissionDefs[p]);
+        transmission_[k].OnlyOf(a_, models_[k].car);
         transmission_[k].Open();
         s.refresh = 0;
         specs_[k].CloseCurrent();
@@ -519,6 +520,7 @@ int ArcadeBattlePage::Player(int p, const MenuListPad* pad, bool input, uint8_t*
         }
         sounds.push_back(1);
         transmission_[k].Init(a_, kTransmissionDefs[p]);
+        transmission_[k].OnlyOf(a_, models_[k].car);
         transmission_[k].Open();
         s.refresh = 0;
         specs_[k].CloseCurrent();

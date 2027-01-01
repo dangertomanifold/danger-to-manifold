@@ -104,7 +104,7 @@ void WheelFeelPage::Build() {
     pedal(w::Brake, "Brake: dead zone", "Brake: all of it at", "Brake: response");
     if (s_.useClutch) pedal(w::Clutch, "Clutch: dead zone", "Clutch: all of it at", "Clutch: response");
     head("Gearbox");
-    pick("Gears with", "What changes the gears with a manual gearbox. The race's own choice: paddles with MT, nothing with AT.", s_.gearbox, {"The race's choice", "Paddles", "H-shifter"});
+    pick("Gears with", "What changes the gears with a manual gearbox. The car's own choice: paddles with a manual, nothing with an automatic.", s_.gearbox, {"The car's choice", "Paddles", "H-shifter"});
     if (s_.automatic) flag("Clutch pedal", "The third pedal parts the engine from the wheels. Turn it on only when you have one. An H-shifter turns it on by itself.", s_.useClutch);
     flag("Gears need the clutch", "With an H-shifter and a clutch pedal: a gear pushed in without the clutch grinds and the car stays in neutral. Matched revs go in, too.", s_.crunch);
     press("Buttons, H-shifter, devices", "Teach the game your shifter, the buttons on the wheel, or pick another set of pedals.", Ask::Buttons);
@@ -293,6 +293,6 @@ std::vector<uint32_t> DrawWheelToast(const w::Notice& notice) {
         name += "...";
     }
     c.Text(medium, 150, 24, name, kText), c.Text(font::kSmall, 146, 74, notice.text, Grey(190));
-    return ToastPixels(c);
+    return ToastPixels(c, kMain);
 }
 } // namespace gt2game

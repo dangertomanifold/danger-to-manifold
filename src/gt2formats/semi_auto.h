@@ -41,6 +41,10 @@ inline bool SemiAutomatic(uint32_t carId) {
     return ListedGearbox(PackCarId(id)) != Gearbox::kUnknown;
 }
 
+// Who changes the gears in a race, which the car alone decides: a listed automatic does it by itself, every other car leaves it to its driver.
+// A gearbox of the shop (`fitted`) throws the automatic out. Fewer than 3 gears shift by themselves in every car, as on the disc.
+inline bool ShiftsByHand(uint32_t carId, int gears, bool fitted) { return gears >= 3 && (fitted || ListedGearbox(carId) != Gearbox::kAutomatic); }
+
 // For the pages. Racing cars, concept cars and a few whose box is not known say only how many gears they have.
 inline Gearbox GearboxOf(uint32_t carId, const std::string& name) {
     if (const Gearbox g = ListedGearbox(carId); g != Gearbox::kUnknown) return g;

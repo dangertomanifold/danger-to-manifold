@@ -23,6 +23,7 @@
 #include "page_canvas.h"
 #include "menu_shortcuts.h"
 #include "page_window.h"
+#include "pc_overlay.h"
 #include "panel.h"
 #include "platform/os/keys.h"
 
@@ -204,10 +205,11 @@ std::string RunBangerCup(GameWindow& window, const DiscImage& disc, const GtfsVo
         const std::string course = std::string("crsobj/") + cup::kGroups[size_t(today.group)].track + ".tro";
         SetCourse(page.race, ParseTrack(vol.Read(course)));
         Fill(page, today, tables, cars, state);
-        page.selected = page.Out() ? 1 : 0;
+        page.selected = page.Out() ? 1 : 0, page.rivals = cpuLevel;
         bool start = false;
         Show(window, [&] { return page.Draw(); }, [&](bool& dirty) {
             if (const int by = int(press(keys::kDown, ps::kDown)) - int(press(keys::kUp, ps::kUp))) page.selected = by > 0, dirty = true;
+            if (const int by = int(press(keys::kRight, ps::kRight)) - int(press(keys::kLeft, ps::kLeft))) SetCpuLevel(std::clamp(cpuLevel + by, 0, 2)), page.rivals = cpuLevel, dirty = true;
             if (LeavePressed(window)) return true;
             if (!press(keys::kReturn, ps::kCross)) return false;
             if (page.selected) return true;

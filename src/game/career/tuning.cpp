@@ -8,6 +8,7 @@
 #include <string>
 
 #include "gt2formats/abs_parts.h"
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/vtec.h"
 #include "gt2formats/car_wear.h"
 #include "gt2formats/dyno_tune.h"
@@ -748,12 +749,18 @@ void MarkFuelApart(GarageCar& car, const CarParamTables& t) {
     fuel::MarkFuelApart(car.config);
 }
 
+void MarkManual(GarageCar& car, const CarParamTables& t) {
+    if (!manual::Automatic(car.carId) || manual::Fitted(car.config)) return;
+    if (manual::OtherGearbox(t, car.config)) manual::Fit(car.config, true);
+    else if (!manual::Owned(car.config) && (PartOwned(car, 13) || PartOwned(car, 14) || PartOwned(car, 15))) manual::Fit(car.config, false);
+}
+
 void MarkGarageForDyno(GarageBlock& g, const CarParamTables& t) {
     std::unique_ptr<TuneSheet> sheet;
     std::vector<uint8_t> scratch(0x400);
     for (int32_t i = 0; i < g.count; i++) {
         GarageCar& car = gt2::career::GarageCarAt(g, i);
-        MarkFuelApart(car, t);
+        MarkFuelApart(car, t), MarkManual(car, t);
         const bool map = car.config.pad82 == 0 && !dyno::Tunable(car.carId);
         const bool cams = !fuel::SharpCams(car.config) && fuel::Ours(car.config);
         if (cams) fuel::MarkSharpCams(car.config);

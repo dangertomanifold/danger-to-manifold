@@ -66,10 +66,11 @@ struct Car {
     std::string name;
     int power = 0, kg = 0, drive = 0; // PS, kg, 0 FR 1 FF 2 4WD 3 MR 4 RR
     bool dead = false;                // its engine does not start
+    bool automatic = false;           // changes gear by itself
     bool operator==(const Car&) const = default;
 };
 struct Side { // one player's half of the page
-    bool joined = false, keyboard = false, sony = false, ready = false, manual = false;
+    bool joined = false, keyboard = false, sony = false, ready = false;
     int list = 0, car = 0; // of Lobby::lists
     bool operator==(const Side&) const = default;
 };

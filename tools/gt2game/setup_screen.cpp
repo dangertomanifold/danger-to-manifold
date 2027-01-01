@@ -11,6 +11,7 @@
 #include "game/menu/menu_car.h"
 #include "game/menu/menu_runtime.h"
 #include "gt2export/rim_paint.h"
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/car_params.h"
 #include "gt2formats/styling.h"
 #include "gt2vfs/gtfs.h"
@@ -32,7 +33,7 @@ void RunCarSetup(GameWindow& window, gt2::career::CareerState& state, const gt2:
     const int paint = body ? int(body->ShownPaint(car.paint)) : 0;
     std::optional<CarSetupPage> page;
     try {
-        page.emplace(car, data, info ? info->Shown() : "?", [&](int kind) {
+        page.emplace(car, data, info ? gt2::manual::NameOf(data.tables, info->carId, car.config, info->name) : "?", [&](int kind) {
             const auto* own = pages.PartTextOf(car.carId, kind);
             return own ? own->name : CommonPartName(kind);
         }, measured);

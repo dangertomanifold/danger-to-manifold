@@ -34,6 +34,7 @@
 #include "gt2formats/styling.h"
 #include "gt2formats/car_info.h"
 #include "game/sim/impact_events.h"
+#include "game/sim/pad_rumble.h"
 #include "game/shell/title_options.h"
 #include "game_window.h"
 #include "gt2export/car_mesh.h"
@@ -48,6 +49,7 @@
 #include "gt2vfs/gtfs.h"
 #include "gt2view/hud.h"
 #include "gt2view/particles.h"
+#include "racing_line_race.h"
 #include "tyre_marks_race.h"
 #include "gt2view/scene_assets.h"
 #include "graphics_options.h"
@@ -509,6 +511,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
     bool particles = config.particles;
     SmokePool smoke;
     TyreMarks tyreMarks;
+    std::array<RaceLine, 2> raceLines; // each player sees his own
     ImpactDebris debris;
     if (particles) {
         try {
@@ -558,7 +561,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
         try {
             musicPlayer = std::make_unique<audio::MusicPlayer>();
             musicPlayer->Open(config.discPath, LoadExeImage(disc));
-            musicPlayer->SetVolume(settings && settings->haveCareerOptions ? settings->options.musicVolume : uint8_t(0xF0));
+            musicPlayer->SetVolume(shell::keptMusicVolume.value >= 0 ? uint8_t(shell::keptMusicVolume.value) : settings && settings->haveCareerOptions ? settings->options.musicVolume : uint8_t(0xF0));
             raceAudio->AttachMusic(musicPlayer.get());
         } catch (const std::exception& e) {
             std::printf("music: disabled (%s)\n", e.what());
@@ -838,6 +841,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
             }
             // the frame's renderer (0x800292A0): the split flag after the cameras' update
             viewDraw = SplitViewFrame(cameras[0].Camera(), cameras[1].Camera(), viewSplit);
+            for (size_t p = 0; p < 2; p++) raceLines[p].Step(race, p, data.shell.pointToPoint, replaying || data.constants.flag800A951C != 0 ? 0 : racingLine);
             if (graphics.tyreMarks)
                 for (size_t i = 0; i < carCount; i++) MarkRoad(tyreMarks, race, i, SmokeInputOf(race, i, wheelZ[i]));
             if (particles)
@@ -849,7 +853,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 v.vibrationOff = players[p].block[input::pad_block::kVibrationOff];
                 v.finishTime = car.finishTime;
                 v.word760 = car.body.word760;
-                v.loadLevel = uint8_t(std::max<int>(car.body.loadSoundLevel, chassis::ShakeMotor(car.body.shake)));
+                v.loadLevel = uint8_t(std::max<int>(sim::PadRumble(car.body), chassis::ShakeMotor(car.body.shake)));
                 v.impactFlag = car.body.impactSoundFlag;
                 if (!replaying) input::FeedVibration(players[p].object.data(), v);
             }
@@ -931,6 +935,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 tv.extendedDistance = float(graphics.drawDistance);
                 assets.AppendTrackItems(items, blended, vp, tv);
                 if (graphics.tyreMarks) AppendTyreMarks(tyreMarks, renderer, items, vp);
+                raceLines[size_t(view)].Append(renderer, items, vp, uint32_t(view));
                 for (size_t car = 0; car < carCount; car++) {
                     if (cam.hideTarget && car == cam.target) continue; // the driver view (0x800140A4: camera + 0x108)
                     if (graphics.drawDistance > 0 && int(car) != cam.target) {
@@ -1011,7 +1016,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                     const CarGauges own = CarGaugesOf(data.carIds[car]);
                     f.visibility.classicGauges = v.classicGauges, f.visibility.e46Gauges = v.e46Gauges, f.visibility.periodGauges = v.periodGauges;
                     f.visibility.gaugeSurround = own.body, f.visibility.gaugeSize = own.size, f.gaugeColour = own.colour;
-                    f.periodStyle = GaugeStyleOf(data.carIds[car], own.kind);
+                    f.periodStyle = GaugeStyleOf(data.carIds[car], own.kind == kGaugesModern ? kGaugesModern : kGaugesDecade); // not one model's: too fine for half of the screen
                     f.topKmh = race.CarAt(car).body.topSpeed / 4096.0 * 3.6;
                     f.automatic = race.CarAt(car).body.transmissionMode != 1;
                     if (car < data.params.size() && race.CarAt(car).body.finishFlag == 0) f.aids = AidsShown(aidLamps[car], race.CarAt(car).body, data.params[car], 0);

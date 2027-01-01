@@ -352,8 +352,8 @@ std::vector<std::string> WearCar(career::CareerState& state, career::GarageCar& 
                : causes.clutch ? "The clutch slipped and wore down."
                : causes.smoke && after.engine > .5 ? "The smoke map wore the engine down. The Workshop rebuilds it."
                : causes.smoke && start->parts.Turbo() && after.turbo > .5 ? "The smoke map wore the turbo down. The Workshop rebuilds it."
-               : causes.backyard ? "The backyard mods wear the engine and the turbo faster. It was cheap, though."
-               : after.engine > .5 && after.engine <= wear::kLowOilPressure ? "The engine is tired. The Workshop rebuilds it." : nullptr) lines.push_back(note);
+               : causes.backyard ? "The backyard mods wear the engine and the turbo faster. It was cheap, though." : nullptr) lines.push_back(note);
+    else if (const std::string worn = wear::EngineNote(after); after.engine <= wear::kLowOilPressure && !worn.empty()) lines.push_back(worn); // beyond that it is a fault, above
     return lines;
 }
 
@@ -391,6 +391,7 @@ void BuildEventRace(const DiscImage& disc, const GtfsVolume& vol, const career::
     out.cpuVariationEnabled = gt2::shell::CpuVariationForMode(out.constants.gameMode, true);
     out.constants.cpuVariation.enabled = out.cpuVariationEnabled;
     out.constants.cpuVariation.level = uint8_t(cpuLevel);
+    out.constants.cpuVariation.apexLine = true;
     out.constants.yellowFlags = gt2::shell::CpuVariationForMode(out.constants.gameMode, yellowFlags);
     out.constants.tyreHeat = gt2::shell::CpuVariationForMode(out.constants.gameMode, tyreHeat);
     out.constants.kickdown = out.constants.lockUps = gt2::shell::CpuVariationForMode(out.constants.gameMode, true);
@@ -1270,13 +1271,12 @@ bool RunMachineTest(const DiscImage& disc, const GtfsVolume& vol, career::Career
 std::vector<std::string> TroubleOf(const CarParamTables& tables, const CarConfig& config) {
     std::vector<std::string> out;
     const wear::Wear worn = wear::Of(config);
-    const auto percent = [](double v) { return std::to_string(int(std::lround(v * 100))) + "%"; };
     try {
         const dyno::Parts parts = DynoPartsOf(tables, config);
-        if (const double left = wear::EnginePower(worn); left < .97) out.push_back("The engine is worn and makes " + percent(left) + " of its power. The Workshop rebuilds it.");
-        if (parts.Turbo() && worn.turbo > wear::kTurboSound) out.push_back("The turbo is worn and makes " + percent(wear::TurboBoost(worn)) + " of its boost. The Workshop rebuilds it.");
+        if (const std::string note = wear::EngineNote(worn); !note.empty()) out.push_back(note);
+        if (const std::string note = wear::TurboNote(worn); parts.Turbo() && !note.empty()) out.push_back(note);
         for (const wear::Fault& f : wear::FaultsOf(worn, parts)) if (f.kind != wear::kService + 2 && f.kind != wear::kService + 3 && f.kind != wear::kBlanked) out.push_back(std::string(f.name) + ". " + f.cure);
-        if (wear::ClutchHold(worn) < .97) out.push_back("The clutch is worn and holds less torque. The Workshop changes it.");
+        if (wear::ClutchHold(worn) < wear::kNoticed) out.push_back("The clutch is worn and holds less torque. The Workshop changes it.");
         if (config.pad82 || parts.WeakSpark()) {
             const dyno::Map map = dyno::RunningMap(config, parts);
             double misfire = 0, knock = 0;
@@ -1405,7 +1405,7 @@ void RunDuel(const DiscImage& disc, const GtfsVolume& vol, const career::CareerS
     const quarter::Run plan = quarter::Quick(theirs, options, pedals);
     RaceData rd = alone;
     RaceOptions ro = options;
-    if (driver.who == quarter::Who::kYou) ro.manual = s.garage.byte401A != 0 && options.manual; // the player's gearbox
+    if (driver.who == quarter::Who::kYou) ro.manual = ByHand(alone, 0); // the car's own gearbox
     rd.transmissions.assign(1, uint8_t(ro.manual));
     PutCar(vol, data, rival, rd);
     rd.lanes = 5, rd.gridSlots = {0, 1}, rd.entryKinds = {sim::kEntryPlayer1, sim::kEntryPlayer2};
@@ -1556,7 +1556,7 @@ void RunQuarterMile(const DiscImage& disc, const GtfsVolume& vol, career::Career
         };
         RaceData own = rd;
         RaceOptions options = ro;
-        if (driver.who == quarter::Who::kYou) options.manual = s.garage.byte401A != 0 && ro.manual; // the player's gearbox
+        if (driver.who == quarter::Who::kYou) options.manual = ByHand(own, 0); // the car's own gearbox
         own.transmissions.assign(1, uint8_t(options.manual));
         RaceFlow flow;
         flow.title = "Quarter mile";

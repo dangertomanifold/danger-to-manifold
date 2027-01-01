@@ -20,6 +20,7 @@ struct CarFigures {
     int power = 0, powerRpm = 0; // as the tables have it (PS)
     int torque = 0, torqueRpm = 0; // Nm
     int mass = 0, gears = 0, drive = 0;
+    bool converted = false; // an automatic that is a manual now (gt2formats/manual_swap.h)
     int cc = 0, rotors = 0;
     gt2::abs::State abs = gt2::abs::State::kFactory; // its anti-lock brakes
     int length = 0, width = 0, height = 0; // mm
@@ -55,7 +56,7 @@ constexpr size_t kSheetLines = 5;
 
 // What changes its gears: "", "manual", "semi-automatic" or "AUTOMATIC" (gt2formats/semi_auto.h); and with their number.
 const char* BoxOf(uint32_t id, const std::string& name);
-std::string GearsOf(uint32_t id, const std::string& name, int gears);
+std::string GearsOf(uint32_t id, const std::string& name, int gears, bool converted = false);
 std::string_view StoryOf(uint32_t id, std::string_view name); // empty: the car has none
 std::vector<std::string> SheetStory(std::string_view story); // broken into the lines of the page
 std::vector<uint32_t> DrawCarSheet(const CarSheet& sheet);

@@ -30,7 +30,7 @@ int main(int argc, char** argv) try {
     const auto check = [&](bool ok, const std::string& what) { if (!ok) std::printf("FAIL  %s\n", what.c_str()), failed++; };
     std::vector<uint32_t> all;
     for (uint32_t id = 0; id < 4000; id++) all.push_back(id);
-    for (uint32_t id = race_page::kSpecial5; race_page::Own(id); id++) all.push_back(id);
+    for (uint32_t id = race_page::kOurs; race_page::Own(id); id++) all.push_back(id);
     for (const uint32_t id : all) {
         if (!race_page::Find(id)) continue;
         const std::string name = "page " + std::to_string(id);
@@ -91,8 +91,12 @@ int main(int argc, char** argv) try {
     { // the home page counts ours as well, and every one once
         const auto home = pages.Page(831);
         for (const auto& tile : home.raceBoard->tiles)
-            if (tile.target == 861) check(std::ranges::count(tile.events, "gt500-fuji") == 1 && std::ranges::count(tile.events, "banger-rusty") == 1, "the special events without ours");
-            else if (tile.target == 866) check(tile.events.size() == 11, "the endurance races without ours");
+            if (tile.target == race_page::kOurs) check(tile.events.size() == career::SpecialEvents().size() + std::size(career::banger::kGroups), "not all of ours behind their tile");
+            else for (const auto& e : tile.events) check(!career::SpecialEventOf(e), e + " is counted among the disc's");
+        check(home.raceBoard->tiles.size() == 5, "the home page without our tile");
+        const auto at = [&](int i) { return &home.items[size_t(home.raceBoard->tiles[size_t(i)].item)]; };
+        for (int i : {2, 3}) check(MenuNearestItem(home, at(i)->CenterX(), at(i)->CenterY(), 3, at(i)) == at(4), "down from a tile does not lead to ours");
+        check(MenuNearestItem(home, at(4)->CenterX(), at(4)->CenterY(), 2, at(4)) == at(2) || MenuNearestItem(home, at(4)->CenterX(), at(4)->CenterY(), 2, at(4)) == at(3), "up from ours leads elsewhere");
     }
     check(count > 110 && events.size() > 200, "only " + std::to_string(count) + " pages with " + std::to_string(events.size()) + " races");
     std::printf(failed ? "%d checks FAILED\n" : "race board checks passed: %d pages, %zu races\n", failed ? failed : count, events.size());

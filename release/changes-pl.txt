@@ -1,8 +1,14 @@
-Prawdziwe części dla 620 kolejnych aut w Tuning Shop
-Głębia ostrości rozmywa dużo słabiej
-Przez menu pauzy widać wyścig
-ABS i ESP mają własne przełączniki na panelu w pauzie, jeśli auto je ma
-Hamownia: podpowiedź i pieniądze nie zasłaniają już nazwy auta
-Hamownia: wgraj mapę bazową, daj popracować tunerowi i samodzielnie naciśnij Flash ECU. Bez tego nie da się wyjść
-Styling: nie ma już paska na szybie, dokładanego spojlera i relingów. Zostały Angel Eyes, kolor świateł i tylne lampy
-Po tej aktualizacji launcher sam dołoży nowe części. Obraz płyty GT4 musi leżeć tam, gdzie był
+Hamownia: zawsze da się wyjść. Drugie wyjście porzuca niewgraną mapę, a w aucie zostaje stara. Tuner przyjmuje auta od 70% kondycji
+Nowe okno Danger to Manifold na ekranie wyścigów ze wszystkimi naszymi wyścigami. Strony zmienia LB i RB
+Nasze wyścigi i Banger Cup pytają przed startem o poziom: Łatwy, Normal albo Trudny
+Linia jazdy ze strzałkami hamowania, na początku wyłączona: F10 > Wyścig > Linia jazdy
+O skrzyni decyduje auto, więc gra nie pyta o AT i MT. Żeby zmieniać biegi w automacie, kup część „Zamiana na manual” w dziale Skrzynia
+Pad w czasie jazdy: krzyżak w bok zatrzymuje wyścig i otwiera deskę rozdzielczą, w górę światła, w dół awaryjne
+Pad w czasie jazdy: wciśnięcie prawej gałki to następny utwór, lewej to mrugnięcie długimi
+Spokojniejsze wibracje pada, a przez komunikaty widać drogę
+Nowe zegary dla około 110 aut, 3000GT i Corvette C4. Na podzielonym ekranie są zegary auta, większe o 40%
+Tory z GT4: rywale trzymają się drogi, a asfalt nie migocze i nie prześwituje
+Głośność muzyki jest jedna dla całej gry i zapisana na stałe. Nie ma już 15 klasycznych utworów z GT4
+Światła świecą z lamp, a nie znad maski (Mazda Cosmo i inne)
+Pokazy licencji odliczają przed ruszeniem auta. Komunikat o zużytym silniku dopiero poniżej 90%
+Poprawione części Audi quattro. Launcher sam je dołoży po tej aktualizacji. Obraz płyty GT4 musi leżeć tam, gdzie był

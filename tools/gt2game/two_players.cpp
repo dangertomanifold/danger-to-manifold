@@ -15,6 +15,8 @@
 #include "game/career/garage.h"
 #include "game/sim/race_sim.h"
 #include "game_window.h"
+#include "gt2formats/manual_swap.h"
+#include "gt2formats/semi_auto.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/car_params.h"
 #include "gt2formats/car_wear.h"
@@ -104,7 +106,7 @@ std::vector<Lent> EveryCar(const GtfsVolume& vol, const CarParamTables& tables, 
         uint8_t figures[0x200]{};
         career::BuildMenuRecord(tables, *config, record);
         const int power = career::CarPowerFigures(record, figures);
-        out.push_back({{std::move(tidy), power, int(record.weightKg), std::min<int>(record.driveType, 4), false}, std::move(make), id});
+        out.push_back({{std::move(tidy), power, int(record.weightKg), std::min<int>(record.driveType, 4), false, !ShiftsByHand(id, record.gearCount, false)}, std::move(make), id});
     };
     std::set<uint32_t> expansion;
     for (const auto& s : pages.ShowroomCars()) expansion.insert(s.id);
@@ -129,7 +131,7 @@ std::vector<Lent> EveryCar(const GtfsVolume& vol, const CarParamTables& tables, 
     return out;
 }
 
-Choice CarsOf(const career::CareerState& s, const CarInfoDirectory& infos, const std::vector<Lent>& every) {
+Choice CarsOf(const career::CareerState& s, const CarParamTables& tables, const CarInfoDirectory& infos, const std::vector<Lent>& every) {
     std::vector<duo::List> lists;
     Choice out;
     const auto begin = [&](const std::string& name, bool lent) { lists.push_back({name, {}, lent}), out.from.emplace_back(); };
@@ -139,7 +141,7 @@ Choice CarsOf(const career::CareerState& s, const CarInfoDirectory& infos, const
         const auto* info = infos.Find(g.modelId);
         if (ForgottenCar(g.carId) || !info) continue;
         if (!std::exchange(out.garage, true)) begin("My garage", false);
-        put({info->Shown(), g.powerFlags & 0x3FFF, g.weightDrive & 0x1FFF, g.weightDrive >> 13, wear::NoStart(wear::Of(g.config))}, {i, g.carId});
+        put({manual::NameOf(tables, g.carId, g.config, info->name), g.powerFlags & 0x3FFF, g.weightDrive & 0x1FFF, g.weightDrive >> 13, wear::NoStart(wear::Of(g.config)), !ShiftsByHand(g.modelId, 3, manual::Converted(tables, g.config))}, {i, g.carId});
     }
     if (!every.empty()) {
         begin("All cars", true);
@@ -212,7 +214,6 @@ bool Meet(GameWindow& window, Session& s) {
             const int way = repeat[p].Step(int(window.SeatHeld(p, ps::kDown)) - int(window.SeatHeld(p, ps::kUp)));
             if (!side.ready && way) side.car = std::clamp(side.car + way, 0, count - 1);
             if (!side.ready) side.car = std::clamp(side.car + 7 * (int(window.SeatPressed(p, ps::kR1)) - int(window.SeatPressed(p, ps::kL1))), 0, count - 1);
-            if (window.SeatPressed(p, ps::kTriangle)) side.manual = !side.manual;
             if (window.SeatPressed(p, kLeave)) {
                 touched = true;
                 if (side.ready) side.ready = false;
@@ -335,7 +336,7 @@ SplitRaceResult Race(GameWindow& window, Panels* panels, const DiscImage& disc, 
         }
         reinterpret_cast<uint8_t*>(&config)[0x7A] |= 0x40; // GT-mode tables
         AddCarRecord(vol, tables, model, config, paint, data);
-        data.transmissions.push_back(uint8_t(side.manual && data.params.back().gearCount >= 3)); // fewer gears shift by themselves
+        data.transmissions.push_back(uint8_t(ByHand(data, p))); // the car decides
         split.names[p] = p ? "PLAYER 2" : "PLAYER 1";
     }
     data.gridSlots = {0, 1}, data.entryKinds = {sim::kEntryPlayer1, sim::kEntryPlayer2};
@@ -356,7 +357,7 @@ void RunTwoPlayers(GameWindow& window, Panels* panels, const DiscImage& disc, co
     const auto infos = CarInfoDirectory::Load(vol);
     const std::vector<Course> courses = Courses(vol);
     static const std::vector<Lent> every = EveryCar(vol, tables, infos); // the same for as long as the game runs
-    const Choice choice = CarsOf(state, infos, every);
+    const Choice choice = CarsOf(state, tables, infos, every);
     const auto& lists = *choice.lists;
     std::printf("2 players: %zu courses, %zu cars of the garage, %zu of the game, %zu lists\n", courses.size(), choice.garage ? lists[0].cars.size() : 0, every.size(), lists.size());
     if (courses.empty() || lists.empty()) return;
@@ -370,7 +371,6 @@ void RunTwoPlayers(GameWindow& window, Panels* panels, const DiscImage& disc, co
         side.car = std::clamp(side.car, 0, int(lists[size_t(side.list)].cars.size()) - 1);
     }
     if (!s.known) {
-        s.lobby.sides[0].manual = s.lobby.sides[1].manual = state.garage.byte401A != 0;
         for (size_t i = 0; choice.garage && i < choice.from[0].size(); i++)
             if (choice.from[0][i].garage == int(state.garage.currentCar))
                 for (auto& side : s.lobby.sides) side.list = 0, side.car = int(i);

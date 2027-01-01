@@ -6,11 +6,12 @@
 #include <vector>
 
 #include "gt2view/hud.h"
+#include "gt2view/see_through.h"
 #include "page_canvas.h"
 
 namespace gt2game {
 
-// A leaning white sticker with a dark border around what the board shows.
+// A leaning white sticker with a dark border around what the board shows. The road shows through all but the words.
 inline std::vector<uint32_t> BannerPixels(const page::Canvas& board, int h = gt2view::Hud::kBannerH) {
     constexpr int w = gt2view::Hud::kBannerW;
     std::vector<uint32_t> out(size_t(w) * h);
@@ -20,7 +21,7 @@ inline std::vector<uint32_t> BannerPixels(const page::Canvas& board, int h = gt2
             if (in <= -.5) continue;
             const uint32_t c = board.px[size_t(y) * page::Canvas::W + size_t(x)];
             const uint32_t p = page::Mix(page::kText, c == page::kBack ? page::kWhite : c, std::clamp(in - 2.5, 0.0, 1.0));
-            out[size_t(y) * w + size_t(x)] = (p & 0xFFFFFF) | uint32_t(std::lround(255 * std::clamp(in + .5, 0.0, 1.0))) << 24;
+            out[size_t(y) * w + size_t(x)] = gt2view::SeeThrough((p & 0xFFFFFF) | uint32_t(std::lround(255 * std::clamp(in + .5, 0.0, 1.0))) << 24, page::Mix(page::kText, page::kWhite, std::clamp(in - 2.5, 0.0, 1.0)));
         }
     return out;
 }

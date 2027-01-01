@@ -199,7 +199,6 @@ void DynoVisit::MoveCell(int dx, int dy, bool mark) {
 template <class F> void DynoVisit::EditCells(F&& value) {
     const int table = OpenTable();
     if (table < 0 || !map_.tables) return;
-    const Tuning tuning(*this);
     dyno::Tables next = *map_.tables;
     auto& cells = next.cells[size_t(table)];
     const auto was = cells;
@@ -245,7 +244,6 @@ void DynoVisit::CellsToBase() {
 
 void DynoVisit::AutoAfr() { // every cell to the mixture that pulls best there without knock, smoke or a glowing manifold
     if (!map_.tables) return;
-    const Tuning tuning(*this);
     const double before = run_.peakPower;
     dyno::Map m = map_;
     const auto t = std::make_shared<dyno::Tables>(*map_.tables);

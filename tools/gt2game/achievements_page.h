@@ -19,7 +19,7 @@ private:
 };
 inline constexpr int kToastW = 680, kToastH = 136;
 namespace page { struct Canvas; }
-std::vector<uint32_t> ToastPixels(const page::Canvas& c);
+std::vector<uint32_t> ToastPixels(const page::Canvas& c, uint32_t colour); // what ToastPlate and the words on it make; the plate lets the picture behind it through
 void ToastPlate(page::Canvas& c, uint32_t colour); // the empty sticker; words from x = 148 on
 std::vector<uint32_t> DrawAchievementToast(int id, int unlocked); // kToastW x kToastH, straight alpha
 } // namespace gt2game

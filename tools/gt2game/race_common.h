@@ -69,6 +69,7 @@ struct RaceData {
     // The race entries' kind (0x801D5946 + car * 0xD0: 3 player 1, 1 AI, ...) and transmission (+3); empty = car 0 the
     // player (RaceOptions::manual), the rest AI. Set from a replay file's car slots.
     std::vector<uint8_t> entryKinds, transmissions;
+    std::vector<size_t> ownGearbox; // ours: the places in `carIds` whose car has a gearbox of the shop (semi_auto.h)
     uint16_t dirtLevel = 0; // race block + 0x58 (0x801D58B4): player 1's dirt at the start (sim::RaceSlot::dirtLevel; a replay's)
     double lanes = 0;       // ours, the drag duel: every car starts on slot 0's line, this many metres beside the one before it (+ = to the right)
     int8_t handicap = 0;    // race block + 6 (0x801D5862): the 2 player Battle's Handicap Start (sim::HandicapGridOffset)
@@ -152,6 +153,9 @@ void BuildLicenseCar(const gt2::GtfsVolume& vol, const gt2::LicenseData& lic, co
 gt2::CarBodyDimensions CarBodyOf(const gt2::GtfsVolume& vol, const gt2::CarParamTables& tables, const gt2::CarConfig& config);
 // Adds one car record built from `config` (a garage / opponent configuration) with the car tables `tables`.
 void AddCarRecord(const gt2::GtfsVolume& vol, const gt2::CarParamTables& tables, uint32_t carId, gt2::CarConfig config, uint32_t paint, RaceData& data);
+// Ours: the gearbox car `car` is driven with by a player, 1 manual and 0 automatic; and the player's own set to it. Not for replays, which keep theirs.
+bool ByHand(const RaceData& data, size_t car);
+void SetOwnGearbox(RaceData& data, RaceOptions& options);
 
 // 0x800299D8 at the race load: with the start countdown on, the pre-race intro music raises the start hold to the
 // intro's length (data.shell.introFields; the race track pick does not change it).

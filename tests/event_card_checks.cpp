@@ -4,6 +4,7 @@
 #include <set>
 
 #include "event_card.h"
+#include "gt2formats/translate.h"
 #include "gt2formats/track.h"
 #include "gt2export/png_writer.h"
 #include "gt2vfs/disc_image.h"
@@ -65,6 +66,17 @@ int main(int argc, char** argv) try {
         const auto page = DrawEventCard(c);
         Check(levels.insert(page).second, "the rivals' level does not show");
         if (!out.empty()) Save(out + "/event-rivals-" + std::to_string(level) + ".png", page);
+    }
+    { // one of our own races: only the two rows that do something, and what it is modelled on
+        EventCard c = card;
+        c.rows.fill(false), c.rows[4] = c.rows[5] = true, c.selected = 4, c.rivals = 1;
+        c.info.title = "World Challenge TC, Laguna Seca", c.info.about = "September 2003: won by a Mazda Protege.";
+        const auto ours = DrawEventCard(c);
+        for (const bool polish : {false, true}) { gt2::lang::Use(polish ? gt2::lang::Language::kPolish : gt2::lang::Language::kEnglish); if (!out.empty()) Save(out + "/event-ours-" + (polish ? "pl" : "en") + ".png", DrawEventCard(c)); }
+        gt2::lang::Use(gt2::lang::Language::kEnglish);
+        for (int level : {0, 2}) { c.rivals = level; Check(DrawEventCard(c) != ours, "ours: the rivals' level does not show"); }
+        c.rivals = 1, c.selected = 5;
+        Check(DrawEventCard(c) != ours, "ours: Exit does not show");
     }
     card.info = {}, card.info.races = 5, card.info.race = 1, card.rows.fill(true), card.selected = 0; // nothing known: still a page
     const auto empty = DrawEventCard(card);

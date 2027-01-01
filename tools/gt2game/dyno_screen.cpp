@@ -1,3 +1,4 @@
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/units.h"
 #include "dyno_screen.h"
 
@@ -34,11 +35,11 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
     auto& car = gt2::career::GarageCarAt(garage, slot);
     std::mt19937 rng{std::random_device{}()};
     const auto* info = data.cars.Find(car.carId);
-    DynoVisit visit(data.tables, car.carId, car.config, info ? info->Shown() : "?", [&] { return std::uniform_real_distribution<double>(0, 1)(rng); });
+    DynoVisit visit(data.tables, car.carId, car.config, info ? gt2::manual::NameOf(data.tables, info->carId, car.config, info->name) : "?", [&] { return std::uniform_real_distribution<double>(0, 1)(rng); });
     visit.SetAxles(double(carView.Axle(0)[0]), double(carView.Axle(1)[0]));
     // The car's history: the power it came with, then every change of it.
     namespace history = gt2::career::history;
-    const std::string carName = info ? info->Shown() : "?";
+    const std::string carName = info ? gt2::manual::NameOf(data.tables, info->carId, car.config, info->name) : "?";
     const auto record = [&](char kind) {
         auto entry = RunEntry(kind, state.record.days, visit.Last(), FittedParts(data.tables, car.carId, car.config));
         entry.percent = float(std::round(visit.Potential() * 10) / 10);
@@ -98,7 +99,7 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
     window.SetTitle("Dyno");
     constexpr double kPullFields = 300;
     double pull = kPullFields; // fields of the running pull, kPullFields = finished: the first one waits for the button
-    bool dirty = true, leaveAsked = false, flashPull = false;
+    bool dirty = true, flashPull = false;
     DynoSmoke smoke;
     double load = 0; // the throttle as it sounds
     bool soundStep = false;
@@ -146,13 +147,13 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
             visit.ShowTutorial(!visit.Tutorial()), dirty = true;
             try { SetOverlayTutorial(visit.Tutorial()); } catch (const std::exception& e) { std::printf("dyno: settings: %s\n", e.what()); }
         } else if (visit.Tutorial() && visit.Page() != DynoVisit::kChooser && visit.Page() != DynoVisit::kClassic && press('H', ps::kSelect)) {
-            visit.GoOn(), dirty = true, leaveAsked = false;
+            visit.GoOn(), dirty = true;
         } else {
             const int dx = int(press(keys::kRight, ps::kRight)) - int(press(keys::kLeft, ps::kLeft));
             const int dy = int(press(keys::kDown, ps::kDown)) - int(press(keys::kUp, ps::kUp));
             const bool table = visit.Page() == DynoVisit::kTable;
             if (table && (dx || dy)) visit.MoveCell(dx, dy, held(keys::kReturn, ps::kCross)), dirty = true;
-            else if (dx || dy) visit.Move(dx, dy), dirty = true, leaveAsked = false;
+            else if (dx || dy) visit.Move(dx, dy), dirty = true;
             if (table) {
                 if (press('Z', ps::kL2)) visit.SmoothCells(), dirty = true;
                 if (press('X', ps::kR2)) visit.CellsToBase(), dirty = true;
@@ -164,7 +165,7 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
             const int direction = int(held('E', ps::kR1)) - int(held('Q', ps::kL1));
             hold = direction && direction == holdDirection ? hold + 1 : 0;
             holdDirection = direction;
-            if (direction && (hold == 0 || (hold >= 20 && hold % 4 == 0))) ownMap |= visit.Advanced(), visit.Change(direction), dirty = true, leaveAsked = false;
+            if (direction && (hold == 0 || (hold >= 20 && hold % 4 == 0))) ownMap |= visit.Advanced(), visit.Change(direction), dirty = true;
             bool leave = LeavePressed(window, !table && !list); // Y holds the engine in a table and shows the last drive in the list
             if (leave && table) visit.CloseMap(), leave = false, dirty = true;
             if (!leave && !table && press(keys::kReturn, ps::kCross)) {
@@ -209,11 +210,7 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
             }
             if (leave) {
                 dirty = true;
-                if (visit.MayLeave()) { // what was not tuned can be left behind: a map only looked at, one the page made safer
-                    if (!visit.Dirty() || leaveAsked) break;
-                    leaveAsked = true;
-                    visit.Say(visit.Parts().Mechanical() ? "The setup is not saved. Exit again to discard it." : "The map is not in the ECU yet. Exit again to discard it.");
-                }
+                if (visit.MayLeave()) break;
             }
         }
         // The needles and the rollers: up with the pull, then the car rolls out to idle.

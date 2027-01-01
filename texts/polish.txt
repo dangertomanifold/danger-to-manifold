@@ -328,6 +328,20 @@ Turn Tyre temperature on first.
   Najpierw włącz temperaturę opon.
 Turn Tyre temperature on first, under Race.
   Najpierw włącz temperaturę opon w dziale Wyścig.
+Racing line
+  Linia jazdy
+Arrows on the road: the best way round, and where to brake at your speed.
+  Strzałki na drodze: najlepszy tor jazdy i miejsce hamowania przy tej prędkości.
+Braking only
+  Tylko hamowanie
+All the way
+  Na całej trasie
+Nothing is drawn on the road.
+  Na drodze nic nie widać.
+Arrows appear only before corners: yellow to ease off, red to brake.
+  Strzałki tylko przed zakrętami: żółte = odpuść gaz, czerwone = hamuj.
+Green to stay on the gas, yellow to ease off, red to brake. It knows your car and its tyres.
+  Zielone = gaz, żółte = odpuść, czerwone = hamuj. Liczone dla Twojego auta i jego opon.
 Yellow flags
   Żółte flagi
 After a crash everybody slows down there and nobody overtakes.
@@ -2958,8 +2972,8 @@ That's his limit.
   To jego limit.
 That's my limit. No need to book me again.
   To mój limit. Nie ma po co umawiać się drugi raz.
- too worn. I need 80%: go to the Workshop first.
-  : zbyt zużyte. Potrzebuję 80%: najpierw Warsztat.
+ too worn. I need 70%: go to the Workshop first.
+  : zbyt zużyte. Potrzebuję 70%: najpierw Warsztat.
 You don't have enough money.
   Za mało pieniędzy.
 Tuner: that's my best.
@@ -3806,8 +3820,8 @@ The tuner says
   Tuner mówi
 The tuner says no
   Tuner odmawia
-He needs 80%. The Workshop mends it.
-  Potrzebuje 80%. Naprawi to Warsztat.
+He needs 70%. The Workshop mends it.
+  Potrzebuje 70%. Naprawi to Warsztat.
 Pull
   Pomiar
 Safe setup
@@ -3880,12 +3894,12 @@ The map is not in the ECU yet. Exit again to discard it.
   Mapy nie ma jeszcze w ECU. Wyjdź jeszcze raz, żeby ją porzucić.
 
 == put together in the code (d3)
-Worn parts: *. The tuner needs 80%: go to the Workshop.
-  Zużyte części: *. Tuner potrzebuje 80%: jedź do Warsztatu.
+Worn parts: *. The tuner needs 70%: go to the Workshop.
+  Zużyte części: *. Tuner potrzebuje 70%: jedź do Warsztatu.
 * dead
   * do wymiany
-Tuner: * too worn. I need 80%: go to the Workshop first.
-  Tuner: * do roboty. Potrzebuję 80%: najpierw Warsztat.
+Tuner: * too worn. I need 70%: go to the Workshop first.
+  Tuner: * do roboty. Potrzebuję 70%: najpierw Warsztat.
 The tuner does it for you for $#, up to 80%.
   Tuner zrobi to za Ciebie za $#, do 80%.
 Earlier would give more torque at # rpm.
@@ -14245,7 +14259,7 @@ BMK Carbon Airbox
 BMK Cold Air Intake
   Zimny dolot BMK
 BPU Kit, # PSI on Stock Twins
-  Kit BPU, # PSI na twin turbo Stock
+  Kit BPU, # PSI na seryjnym twin turbo
 Baddy Club Stage # Cams
   Wałki Baddy Club Stage #
 Balanced Bottom End
@@ -14471,7 +14485,7 @@ CZRacing GT30 Kit, Low Boost
 CZRacing GT35 Kit
   Kit CZRacing GT35
 Carbon Airbox and MAF Upgrade
-  Karbonowy airbox i MAF Upgrade
+  Karbonowy airbox i większy przepływomierz
 Carbon Airbox and Schrack Cams
   Karbonowy airbox i wałki Schrack
 Carbon Panels and Lexan Windows
@@ -14561,7 +14575,7 @@ Decat Downpipe and Silencer
 Decat Pipe and Silencer
   Rura bez kata i tłumik
 Decat Pipe and Steel Manifold
-  Rura bez kata i Steel Manifold
+  Rura bez kata i stalowy kolektor
 Densk Sport Silencer
   Sportowy tłumik Densk
 Deril Sport Silencer
@@ -14585,7 +14599,7 @@ Drexlar Motorsport LSD
 Driveshaft Ship Carbon Driveshaft
   Wał napędowy z karbonu Driveshaft Ship
 E-SR # to # Head, # Cams
-  E-SR # to # Head, wałki #
+  Głowica E-SR # na #, wałki #
 E36 M3 Brake Upgrade
   Większe hamulce E36 M3
 E46 #i Brake Upgrade
@@ -14843,7 +14857,7 @@ Group A Intercooler
 Group A Slide Throttles
   Przepustnice suwakowe Group A
 Group N Manifold and Exhaust
-  Group N Manifold i wydech
+  Kolektor Group N i wydech
 H&P Sport Springs
   Sportowe sprężyny H&P
 HKZ # Cams
@@ -14955,7 +14969,7 @@ Hybrid T3 on Tubular Manifold
 Hybrid Turbo, Bigger Nozzles
   Hybrydowe turbo, większe końcówki
 Hybrid of the Stock KKL Turbo
-  Hybryda z turbo Stock KKL
+  Hybryda seryjnego turbo KKL
 Hybrid of the Stock Turbo
   Hybryda seryjnego turbo
 IA Forged Rods, JA Pistons
@@ -15017,7 +15031,7 @@ K03S Turbo Upgrade
 K04 Hybrid Turbo Kit
   Hybrydowe turbo K04
 K04 Hybrid, Relentless Manifold
-  Hybryda K04, Relentless Manifold
+  Hybryda K04, kolektor Relentless
 K04 Turbo Kit
   Turbo kit K04
 K04 Turbo at Full Boost
@@ -15115,9 +15129,9 @@ M50 Intake Manifold
 M50 Intake and Schrack # Cams
   Dolot M50 i wałki Schrack #
 M50 Manifold and S52 Camshafts
-  M50 Manifold i wałki S52
+  Kolektor M50 i wałki S52
 M50 Manifold and Schrack # Cams
-  M50 Manifold i wałki Schrack #
+  Kolektor M50 i wałki Schrack #
 MA5 Close-Ratio Gear Set
   Krótkie biegi MA5
 MA5 Dog Engagement Kit
@@ -15223,7 +15237,7 @@ Nismo GT LSD Pro
 Nismo Lightweight Flywheel
   Lekkie koło zamachowe Nismo
 Nismo N1 Steel-Wheel Twins
-  Twin turbo Nismo N1 Steel-Wheel
+  Twin turbo Nismo N1, stalowe wirniki
 Nismo NE-# Titanium Silencer
   Tytanowy tłumik Nismo NE-#
 Nismo R180 #-Way
@@ -15501,7 +15515,7 @@ Race Flywheel
 Race Intake and Schrack # Cams
   Wyścigowy dolot i wałki Schrack #
 Race Manifold and Full System
-  Race Manifold i pełny wydech
+  Wyścigowy kolektor i pełny wydech
 Race Nozzles, # mm Injection Pump
   Wyścigowe końcówki, pompa wtryskowa # mm
 Race Nozzles, # mm Pump Head
@@ -15911,7 +15925,7 @@ Turbo Diesel Injectors, # mm Pump Head
 Turbo Dynamica Hybrid
   Hybryda Turbo Dynamica
 Turbo and Manifold of the # HP TDI
-  Turbo i Manifold z # HP TDI
+  Turbo i kolektor z TDI # HP
 Turbo of the # HP TDI
   Turbo z TDI # HP
 Turbo of the #V JTD
@@ -15927,7 +15941,7 @@ Turbonotics T3/T4E # Trim Kit
 Twelve Forged Pistons and Rods
   Dwanaście kutych tłoków i korby
 Twin Carburettors, Fast Road Cam
-  Twin Carburettors, ostry wałek na ulicę
+  Dwa gaźniki, ostry wałek na ulicę
 Twin GT2560R Turbo Kit
   Turbo kit Twin GT2560R
 Twin GT2860RS Turbo Kit
@@ -17774,8 +17788,8 @@ No license needed.
   Licencja niepotrzebna.
 Free driving
   Dowolna jazda
-The races after real series are among the Special Events, the Endurance Races and at the BMW and Honda dealers.
-  Wyścigi na wzór prawdziwych serii są wśród wyścigów specjalnych, długodystansowych oraz w salonach BMW i Hondy.
+The races after real series are in the races of the map, under Danger to Manifold.
+  Wyścigi na wzór prawdziwych serii są na mapie w wyścigach, w dziale Danger to Manifold.
 Drift contest
   Konkurs driftu
 
@@ -18298,3 +18312,75 @@ Done for today. Now save the setup.
   Na dziś koniec. Teraz zapisz ustawienie.
 Another session is needed: up to #%.
   Potrzebna jest kolejna sesja: do #%.
+
+==  Danger to Manifold: our races in one place
+Real life inspired races
+  Wyścigi na wzór prawdziwych
+One-Make Cups
+  Puchary jednej marki
+
+==  The page before our own races
+THE RACE
+  WYŚCIG
+
+The race stops and the dashboard of the car comes up. Left and right choose a switch, up and down change it.
+  Wyścig staje i pojawia się deska rozdzielcza auta. W lewo i w prawo wybierasz przełącznik, w górę i w dół go zmieniasz.
+Dashboard
+  Deska rozdzielcza
+back to the race
+  wróć do wyścigu
+
+RACING LINE OFF
+  LINIA JAZDY WYŁ.
+RACING LINE: BRAKING ONLY
+  LINIA JAZDY: TYLKO HAMOWANIE
+RACING LINE: ALL THE WAY
+  LINIA JAZDY: NA CAŁEJ TRASIE
+Nothing is drawn on the road
+  Na drodze nic nie widać
+Yellow: ease off, red: brake
+  Żółte: odpuść, czerwone: hamuj
+Green: gas, yellow: ease off, red: brake
+  Zielone: gaz, żółte: odpuść, czerwone: hamuj
+
+Up switches the lights on and off. Left and right stop the race and bring up the dashboard with all the switches.
+  W górę włączasz i gasisz światła. W lewo i w prawo zatrzymujesz wyścig i otwierasz deskę rozdzielczą ze wszystkimi przełącznikami.
+Saved. Left, right: the dashboard. Up: the lights.
+  Zapisane. Lewo, prawo: deska rozdzielcza. Góra: światła.
+What changes the gears with a manual gearbox. The car's own choice: paddles with a manual, nothing with an automatic.
+  Czym zmieniasz biegi przy ręcznej skrzyni. Wybór według auta: łopatki przy ręcznej, nic przy automacie.
+The car's choice
+  Według auta
+Automatic gearbox
+  Automatyczna skrzynia
+
+HAZARDS ON
+  AWARYJNE WŁ.
+HAZARDS OFF
+  AWARYJNE WYŁ.
+All four indicators
+  Wszystkie cztery kierunkowskazy
+NEXT SONG
+  NASTĘPNY UTWÓR
+Turn it up on the dashboard
+  Podkręć ją na desce rozdzielczej
+Up switches the lights on and off, down the hazards. Left and right stop the race and bring up the dashboard with all the switches.
+  W górę włączasz i gasisz światła, w dół awaryjne. W lewo i w prawo zatrzymujesz wyścig i otwierasz deskę rozdzielczą ze wszystkimi przełącznikami.
+Saved. Left, right: the dashboard. Up: the lights. Down: the hazards.
+  Zapisane. Lewo, prawo: deska rozdzielcza. Góra: światła. Dół: awaryjne.
+Manual Conversion
+  Zamiana na manual
+The automatic comes out. A manual gearbox goes in, with a clutch, a third pedal and a lever: from now on you change gear. The ratios stay as they are. The other gearboxes need this first.
+  Automat wychodzi, wchodzi skrzynia ręczna ze sprzęgłem, trzecim pedałem i lewarkiem. Od teraz to ty zmieniasz biegi. Przełożenia zostają te same. Inne skrzynie wymagają tej części.
+This car is an automatic. Fit the Manual Conversion first.
+  To auto ma automat. Najpierw załóż Zamianę na manual.
+Fitted. From now on you change gear.
+  Założone. Od teraz to ty zmieniasz biegi.
+The automatic is back. It changes gear by itself.
+  Automat wrócił na miejsce. Sam zmienia biegi.
+* A manual: from then on you change gear.
+  * To skrzynia ręczna: odtąd to ty zmieniasz biegi.
+Always flash your ECU: an unfinished map may brick it. Exit again to keep the old map.
+  Flash ECU! Niedokończona mapa może je uceglić. Drugie wyjście: zostaje stara.
+Save the setup before you leave. Exit again to keep the old one.
+  Zapisz ustawienie przed wyjściem. Drugie wyjście: zostaje stare.

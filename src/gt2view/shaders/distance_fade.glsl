@@ -21,7 +21,7 @@ vec3 lightRoad(vec3 rgb, vec3 position) {
     float aim = lamps.x + 0.064*z;
     vec2 intensity = 1.-smoothstep(vec2(.08),vec2(1.),abs(vec2(x+aim,x-aim))/spread);
     float spill = 1.-smoothstep(0.,1.,abs(x)/(1.6+z*.53));
-    float cut = 1.-smoothstep(.48-.012*z,.76+.008*z,y);
+    float cut = (int(lamps.w)&16)!=0 ? 1.-smoothstep(1.2,2.6+.04*z,y) : 1.-smoothstep(.48-.012*z,.76+.008*z,y); // 16: the high beams
     vec2 visible = vec2(int(lamps.w)&1, (int(lamps.w)>>1)&1);
     for(int i=0; i<4; ++i) {
         vec4 b = sceneFade.blockers[i];
@@ -37,7 +37,7 @@ vec3 lightRoad(vec3 rgb, vec3 position) {
     const vec3 lampColour[3] = vec3[3](vec3(1.,.92,.74), vec3(1.,.80,.26), vec3(.80,.93,1.08));
     vec2 beam = intensity*visible;
     float power = (max(beam.x,beam.y)*.87+spill*.18*(visible.x+visible.y))*cut*smoothstep(.1,4.5,z)*(1.-smoothstep(9.,62.,z));
-    return rgb + (vec3(.085)+rgb*1.55)*lampColour[clamp(int(lamps.w)>>2,0,2)]*power*clamp(1.-rgb,0.,1.);
+    return rgb + (vec3(.085)+rgb*1.55)*lampColour[min((int(lamps.w)>>2)&3,2)]*power*((int(lamps.w)&16)!=0?1.45:1.)*clamp(1.-rgb,0.,1.);
 }
 float fadeEnabled() { return sceneFade.params.x; }
 vec4 fadeSkyColor() { return sceneFade.skyColor; }

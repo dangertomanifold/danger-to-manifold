@@ -514,7 +514,6 @@ int GameMain(int argc, char** argv) {
                 if (!window || !testDriveCar) return false;
                 ArcadeModeOptions drive;
                 drive.race = ctx.race, drive.view = ctx.view;
-                drive.race.manual = save.state.garage.byte401A != 0;
                 return RunTestDrive(*window, disc, vol, drive, save.state, *testDriveCar);
             }
             if (eventName == kTwoPlayersRace) { // ours: a race with a friend, each in a car of the garage
@@ -528,7 +527,6 @@ int GameMain(int argc, char** argv) {
                 ours.discPath = argv[1];
                 ours.gt4Tracks = (gt2::gt4ModelSetRoot / "gt4-tracks").string();
                 ours.race = ctx.race, ours.view = ctx.view;
-                ours.race.manual = save.state.garage.byte401A != 0;
                 RunOwnRace(*window, disc, vol, ours, save.state, own, ctx.seed);
                 return true;
             }
@@ -540,7 +538,6 @@ int GameMain(int argc, char** argv) {
                 circuits.gt4Tracks = (gt2::gt4ModelSetRoot / "gt4-tracks").string();
                 if (!HasGt4TrackMenu(circuits.gt4Tracks)) throw std::runtime_error("the GT4 courses are not installed: " + circuits.gt4Tracks);
                 circuits.race = ctx.race, circuits.view = ctx.view;
-                circuits.race.manual = garage.byte401A != 0;
                 RunOwnEvents(*window, disc, vol, circuits, save.state);
                 return true;
             }

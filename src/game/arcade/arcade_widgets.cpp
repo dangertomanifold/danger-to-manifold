@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "game/arcade/arcade_menus.h"
+#include "gt2formats/semi_auto.h"
 
 namespace gt2::arcade {
 
@@ -409,6 +410,15 @@ void ArcButtonBar::Init(const ArcadeMenuAssets& a, uint32_t d) { // 0x8001AA98
     flags = f;
 }
 
+bool carDecidesGearbox = false;
+
+void ArcButtonBar::OnlyOf(const ArcadeMenuAssets& a, uint32_t carId) {
+    only = -1;
+    if (!carDecidesGearbox) return;
+    const int mode = ShiftsByHand(carId, 3, false) ? 1 : 0;
+    for (int k = 0; k < 2; k++) if (a.data.transmissions[size_t(k)] == mode) only = selected = int8_t(k);
+}
+
 void ArcButtonBar::Open() { // 0x8001ABD8
     caption.Open(0x3C);
     label[0].Open(-1);
@@ -440,6 +450,7 @@ int ArcButtonBar::Update(const MenuListPad* pad) { // 0x8001AC68
         int sel = selected;
         if (bits & mp::kLeft) sel = 0;
         if (bits & mp::kRight) sel = 1;
+        if (only >= 0) sel = only;
         if (sel != selected) {
             r = -3;
             if (anim > 11) anim = 0x0C;
@@ -499,6 +510,7 @@ void ArcButtonBar::Draw(MenuOtSlot* ot, TextCtx& c) const { // 0x8001ADA8
     cap.y = int16_t(y + captionDy);
     cap.Draw(ot, c);
     for (int k = 0; k < 2; k++) {
+        if (only >= 0 && k != only) continue;
         ArcText l = label[k];
         const int w = l.Width(c);
         l.alpha = uint8_t(s5);

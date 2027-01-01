@@ -927,6 +927,7 @@ ArcadeCarPage::Result ArcadeCarPage::Update(const MenuListPad* pad, uint8_t* sel
     }
     sounds.push_back(1);
     transmission_.Init(a_, kTransmissionBar);
+    transmission_.OnlyOf(a_, modelCar_);
     transmission_.x = 0xB0, transmission_.y = 0x1A4;
     transmission_.Open();
     fillPending_ = 0;
@@ -1284,6 +1285,7 @@ ArcadeCarPage::Result ArcadeCarPage::UpdateGarage(const MenuListPad* pad, uint8_
         fillPending_ = 0;
         specs_.CloseCurrent();
         transmission_.Init(a_, kTransmissionBar);
+        transmission_.OnlyOf(a_, modelCar_);
         transmission_.x = 0xB0, transmission_.y = 0x1A4;
         transmission_.Open();
         stage_ = 2;

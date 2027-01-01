@@ -60,7 +60,7 @@ std::vector<uint32_t> EventsPage::Draw() const {
         line("Best with a rear-driven car. The Tuning Shop has a Welded Differential and a Steering Angle Kit.", kSteel);
     } else {
         line("All the GT4 courses with the car you are driving, against cars of about its strength. No prizes.", Grey(200));
-        line("The races after real series are among the Special Events, the Endurance Races and at the BMW and Honda dealers.", kSteel);
+        line("The races after real series are in the races of the map, under Danger to Manifold.", kSteel);
     }
     for (size_t i = 0; i < lines_.size(); i++) c.Text(small, kX + 28, 600 - 28 * int(lines_.size() - 1 - i), lines_[i], kBad);
     Footer(c, "{U}race     {A}start     {X}leave     You or your driver: you choose before the start");

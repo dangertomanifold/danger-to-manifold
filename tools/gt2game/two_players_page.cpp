@@ -66,7 +66,7 @@ void Half(Canvas& c, const Lobby& l, int p) {
     const Car& car = list.cars[size_t(s.car)];
     c.Text(Canvas::Width(medium, car.name) > w - 48 ? small : medium, in, 474, Fit(small, car.name, w - 48), kText);
     c.Text(small, in, 520, Hp(car.power) + "    " + gt2::WeightText(car.kg) + "    " + kDrives[std::clamp(car.drive, 0, 4)] + (car.power > 0 ? "    " + Format("%.1f ", gt2::LoadShown(car.kg, car.power)) + gt2::WeightWord() + "/" + gt2::PowerWordUp() : std::string()), kDim);
-    c.Text(small, in, 552, Key(s.keyboard, "Y") + (s.keyboard ? "  " : " ") + (s.manual ? "Manual gearbox" : "Automatic gearbox"), kDim);
+    c.Text(small, in, 552, car.automatic ? "Automatic gearbox" : "Manual gearbox", kDim);
     c.Text(small, right, 552, list.lent ? "Free, this race only" : "Your own car", list.lent ? kGood : kDim, 2);
     if (s.ready) {
         c.Round(in, 592, w - 48, 44, 22, kMain);

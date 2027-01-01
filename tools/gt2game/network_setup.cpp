@@ -36,7 +36,7 @@ net::ContentKey NetworkContent(const gt2::DiscImage& disc, const gt2::GtfsVolume
     // Source bytes and explicit text fields, never C++ object layout or padding.
     // This preview only admits stock standalone circuit setups. Bump the physics
     // revision whenever the network simulation or its setup rules change.
-    std::string manifest = "GT2-LAN-100-physics-5\n";
+    std::string manifest = "GT2-LAN-100-physics-6\n";
     manifest+=data.networkArcadeCars?"arcade-cars\n":"stock-cars\n";
     auto add = [&](const std::string& label, std::span<const uint8_t> bytes) {
         manifest += label + ":" + gt2::Sha1Hex(bytes) + "\n";

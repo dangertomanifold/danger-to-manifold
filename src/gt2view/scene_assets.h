@@ -3,6 +3,7 @@
 #pragma once
 #include "gt2view/course_culling.h"
 #include "gt2view/course_faces.h"
+#include "gt2view/course_far_copies.h"
 #include "gt2view/course_visibility.h"
 #include "gt2formats/car_params.h"
 #include "gt2view/generated_world.h"
@@ -29,6 +30,7 @@
 #include "gt2view/driver_figure.h"
 #include "gt2view/visual_damage.h"
 #include "gt2view/headlights.h"
+#include "gt2view/lamp_finder.h"
 #include "gt2view/car_looks.h"
 #include "gt2view/repaint.h"
 #include "gt2formats/special_paint.h"
@@ -115,10 +117,10 @@ public:
         if (enabled) for (size_t i = 0; i < slots_.size(); ++i) LoadGt4(int(i));
     }
     // `mask`: the headlamps that shine (1 left, 2 right). `lights`: the driver's switch, which lights the headlamps and the tail lamps, by day too.
-    void SetPlayerLampMask(int slot, int mask, bool overrideLights, bool lights = false) {
+    void SetPlayerLampMask(int slot, int mask, bool overrideLights, bool lights = false, bool flashed = false) { // `flashed`: lit for a moment, without the tail lamps
         const int front = overrideLights || lights || (courseNight_ && mask!=3) ? mask : courseNight_ ? 3 : 0;
         playerLampSlot_=slot;
-        playerLampMask_=front | (lights || (courseNight_ && !overrideLights) ? kTailLamps : 0);
+        playerLampMask_=front | ((lights && !flashed) || (courseNight_ && !overrideLights) ? kTailLamps : 0);
     }
     // Ours: pop-up lamps follow the switch in their own time. Call once a picture after SetPlayerLampMask; the first call finds them in place.
     void MovePopups(int slot, float seconds) {
@@ -138,6 +140,7 @@ public:
         const auto& car=gt4Cars_[size_t(slot)];
         return car.HasPopups() && std::max(PopupRaise(slot,0),PopupRaise(slot,1))<.4f;
     }
+    bool HasPopups(int slot) const { return UsesGt4(slot) && gt4Cars_[size_t(slot)].HasPopups(); }
     bool NightCourse() const { return courseNight_; }
     // Ours: the Body Shop lights the lamps to show the colour of their bulbs.
     bool LampsTried(int slot) const { const Slot& s=slots_[size_t(slot)]; return s.stylingLit && gt2::styling::ValueOf(s.styling,gt2::styling::Kind::kLampColour); }
@@ -925,6 +928,14 @@ public:
         std::array<float,2> radius{},rideHeight{};
         std::array<float,2> drop{}; // ours: of the ride height against the stock springs (SpringDrop)
     };
+    // Ours: the headlamps of a GT2 body, from its two pictures on the disc (lamp_finder.h), or guessed from its shape.
+    LampFit HeadlampsOf(const std::string& id, std::span<const SceneVertex> body) const {
+        const std::string path = "carobj/" + id;
+        if (vol_.Has(path + ".cno") && vol_.Has(path + ".cnp") && vol_.Has(path + ".cdp"))
+            if (const auto lamps = FindLamps(ParseCarTexture(vol_.Read(path + ".cdp")), ParseCarModel(vol_.Read(path + ".cno")), ParseCarTexture(vol_.Read(path + ".cnp")), body)) return *lamps;
+        const LampFit guess = LampFit::From(body);
+        return SeatLamps(guess, body, guess.nose - .48f);
+    }
     int UseCar(const std::string& id, const std::string& alias = std::string(), const WheelArea* wheels = nullptr,
                const RaceWheelGeometry* raceWheels = nullptr, bool carWheels = true, uint32_t look = 0) { // `look`: LookOf the car (styling.h)
         const bool carbonBonnet = look & 1;
@@ -1146,7 +1157,7 @@ public:
         slots_.back().tail = tail;
         slots_.back().lampGlass = std::move(lampGlass);
         // SetCarDamage rebuilds the uploaded car range (body incl. the generated wheels) from this.
-        slots_.back().headlights = LampFit::From(std::span(vertices).first(bodyCount));
+        slots_.back().headlights = HeadlampsOf(id, std::span(vertices).first(bodyCount));
         if (keepDamageMeshes_) slots_.back().pristineBody.assign(vertices.begin(), vertices.begin() + bodyCount);
         if(raceWheels) {slots_.back().raceWheels=*raceWheels;slots_.back().hasRaceWheels=true;}
         slots_.back().roadShadow.assign(vertices.begin()+bodyCount,vertices.end());
@@ -1468,8 +1479,11 @@ public:
         }
         std::vector<SceneVertex> vertices;vertices.reserve(count);
         std::vector<CourseMeshRange> ranges;
+        const auto farCopies=CourseFarCopies(mesh);
         for(const auto& p:mesh.primitives) {
             if(p.indices.empty())continue;
+            const int farCopy=p.courseSlot==1 && p.courseModel>=0 && size_t(p.courseModel)<farCopies.size()?farCopies[size_t(p.courseModel)]:0;
+            if(farCopy==2)continue;
             const auto* mat=p.material>=0?&mesh.materials.at(size_t(p.material)):nullptr;
             const int image=mat?mat->baseColorImage:-1;
             CourseMeshRange range;range.visibilityModel=p.courseSlot==1?p.courseModel:-1;range.first=uint32_t(vertices.size());range.sky=p.nodeName=="GT4Sky";
@@ -1517,6 +1531,7 @@ public:
                 const auto& v=p.vertices.at(index);SceneVertex o{};o.coverage=v.color[3];
                 for(size_t k=0;k<3;k++) {
                     o.pos[k]=v.position[k]*(range.sky?1000.0f:1.0f);o.color[k]=mat && mat->courseSpecPower?v.normal[k]:v.color[k]*(mat?mat->baseColorFactor[k]:1.0f);
+                    if(k==1 && farCopy)o.pos[k]-=kFarCopyDrop;
                     range.minimum[k]=std::min(range.minimum[k],o.pos[k]);range.maximum[k]=std::max(range.maximum[k],o.pos[k]);
                 }
                 if(image>=0 && p.hasUvs) {
@@ -1744,6 +1759,7 @@ public:
         // pristine copy or wheel sub-ranges are captured for the damage path.
         slots_.back().external = true;
         slots_.back().headlights = LampFit::From(std::span(vertices).first(bodyCount));
+        slots_.back().headlights = SeatLamps(slots_.back().headlights, std::span(vertices).first(bodyCount), slots_.back().headlights.nose - .48f);
         for (uint32_t extra = 1; extra < strides && slots_.size() < kCarSlots; extra++) slots_.push_back({std::string(), 0, 0, 0, CarTexture{}, CarModel{}});
         std::printf("native scene: external car %s -> slot %u (%u body + %u shadow vertices, %zu triangles, %zu image(s), %u vertex range(s))\n", id.c_str(), slot,
                     bodyCount, uint32_t(vertices.size()) - bodyCount, mesh.TriangleCount(), mesh.images.size(), strides);
@@ -5048,6 +5064,7 @@ private:
                 }
             }
             if(samples) state.headlights={sx/samples,sy/samples,front/samples+.008f};
+            else state.headlights=SeatLamps(state.headlights,std::span(vertices).first(exteriorCount),state.headlights.nose-.48f);
             if(state.HasPopups())for(const auto& range:state.cabinLamps)for(uint32_t j=range.first;j+2<range.first+range.count;j+=3) {
                 const auto popup=popupMoves.find(j);
                 const int side=popup==popupMoves.end()?0:vertices[j].pos[0]+vertices[j+1].pos[0]+vertices[j+2].pos[0]<0?1:2;

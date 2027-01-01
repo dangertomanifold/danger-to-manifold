@@ -132,6 +132,7 @@ struct ReplayPayload {
     bool tyreHeat = false;    // ours: the temperatures of the tyres (game/sim/tyre_heat.h)
     std::vector<uint8_t> drive; // ours: ReplayFile::drive, after the trailer: "G2DR", u32 size, the bytes
     uint8_t cpuLevel = 1; // the opponents: 0 easy, 1 normal, 2 hard
+    bool apexLine = false; // ours: how they drive an imported course; false for every older file
     bool yellowFlags = false; // ours: the marshals' yellow flags (game/sim/race_flags.h)
     int tyreWearScale = 0;            // the tyre-wear scale recorded with the race (native trailer bits 1..3; 0 without one)
     // Game mode 6 (the arcade Time Trial): the results record and the ghosts {0xE0 bytes, stream object}.

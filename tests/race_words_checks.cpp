@@ -50,6 +50,22 @@ int main(int argc, char** argv) try {
             w.Clear(), words::Records(w, f, 4), Inside(w, 200, 320, 125, name + ", right");
         }
     }
+    // A note lets the road through: nothing of its plate lies on another part of it, and its letters are solid.
+    w.Fit(4.5), w.Clear(), words::Note(w, 160, 90, {{RaceWords::kMessage, "1", RaceWords::kDark}}, RaceWords::kWhite, RaceWords::kTeal);
+    Require(std::abs(int(w.Atlas()[8 * kWordAtlasW + 136] >> 24) - int(std::lround(255 * kSeeThrough))) < 2 && w.Atlas()[8 * kWordAtlasW + 8] >> 24 == 255, "the two kinds of plates");
+    int once = 0, letters = 0;
+    for (double y = 85; y < 115; y += .13) for (double x = 140; x < 185; x += .13) {
+        int plates = 0;
+        for (const auto& q : w.quads) {
+            if (q.v[0] != 8 || q.v[2] != 8 || q.u[0] < 128 || q.u[1] > 144 || y < q.y[0] || y >= q.y[2]) continue; // without the smoothed edges
+            const double t = (y - q.y[0]) / (q.y[2] - q.y[0]), left = q.x[0] + (q.x[3] - q.x[0]) * t, right = q.x[1] + (q.x[2] - q.x[1]) * t;
+            plates += x >= left && x < right;
+        }
+        Require(plates <= 1, "a plate on a plate"), once += plates;
+    }
+    for (const auto& q : w.quads) letters += q.v[0] != 8;
+    Require(once > 2000 && letters == 1, "the note");
+    Require(SeeThrough(0xFF0000FFu, 0xFFFFFFFFu) == 0xFF0000FFu && SeeThrough(0xFFFFFFFFu, 0xFFFFFFFFu) >> 24 == 194, "the letters and the plate of a picture");
     std::unique_ptr<Device> device;
     try { device = std::make_unique<Device>(); } catch (const std::exception& e) { std::printf("race words: layout passed, no picture (%s)\n", e.what()); return 0; }
     VkContext context(device->existing);

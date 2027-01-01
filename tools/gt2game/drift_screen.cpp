@@ -92,6 +92,7 @@ void RunDriftContest(GameWindow& window, const DiscImage& disc, const GtfsVolume
     data.gridSlots = shell::Gt4GridSlots(1);
     RaceOptions race = options.race;
     race.laps = 99, race.countdown = true;
+    SetOwnGearbox(data, race);
     RaceViewConfig view = options.view;
     view.hudMode = 2;
     view.fuel = FuelOf(state, tables, info ? info->Shown() : UnpackCarId(car.modelId)), view.fuelLaps = 2;

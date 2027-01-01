@@ -21,6 +21,10 @@ constexpr Sheet kRadios[5] = {
 constexpr Sheet kAidKeys[5] = {
 #include "aid_keys.inc"
 };
+constexpr Sheet kLineKeys[5] = {
+#include "line_keys.inc"
+};
+constexpr int kLineX = 196;
 constexpr int kAidsW = 594, kAidsH = 81; // six cells
 constexpr int kSheetW = 1386, kSheetH = 1683;
 constexpr int Px(int units) { return units * 9 / 8; } // the sheets are laid out in units of 8 = 9 pixels
@@ -48,6 +52,7 @@ int SwitchDecade(int style) {
 
 bool OnPanel(const TrimSetup& setup, int item) {
     if (item == kPanelVolume || item == kPanelSong) return setup.musicVolume >= 0;
+    if (item == kPanelLine) return setup.line >= 0;
     if (item >= kTrimItems) return item == kPanelGauges ? setup.gaugeSet >= 0 : setup.gaugeSize > 0;
     return setup.has[size_t(item)] && (item != kTrimMap || setup.Maps());
 }
@@ -73,6 +78,7 @@ SwitchState SwitchStateOf(const TrimSetup& setup, const std::pair<gt2::dyno::Par
         s.overrun = s.diesel ? dyno::PostLevel(dyno::Overrun(now)) / 5. : double(dyno::Overrun(now)) / dyno::kMostOverrun;
     }
     if (!setup.tcsGains.empty()) s.tcs = std::clamp(double(setup.Tcs(trim)) / double(setup.tcsGains.size()), 0., 1.);
+    s.line = std::clamp(setup.line, 0, 2);
     s.abs = setup.Abs(trim), s.esp = setup.Esp(trim);
     s.valve = trim.valve >= 0 ? trim.valve != 0 : setup.valve;
     s.lights = setup.lights, s.colour = std::clamp(setup.colour, 0, kGaugeColours - 1), s.clearing = setup.clearing;
@@ -81,6 +87,11 @@ SwitchState SwitchStateOf(const TrimSetup& setup, const std::pair<gt2::dyno::Par
     if (setup.musicVolume >= 0) s.song = setup.song.empty() ? "- - -" : setup.song, s.loud = setup.musicVolume ? "VOL " + std::to_string(setup.musicVolume) : "OFF";
     if (item == kPanelVolume) {
         s.says = setup.musicVolume ? "MUSIC VOLUME " + std::to_string(setup.musicVolume) + "     Down to zero turns it off" : "MUSIC OFF     Turn it up to hear it again";
+        return s;
+    }
+    if (item == kPanelLine) {
+        static constexpr const char* kSays[] = {"RACING LINE OFF     Nothing is drawn on the road", "RACING LINE: BRAKING ONLY     Yellow: ease off, red: brake", "RACING LINE: ALL THE WAY     Green: gas, yellow: ease off, red: brake"};
+        s.says = kSays[s.line];
         return s;
     }
     if (item == kPanelSong) {
@@ -129,7 +140,7 @@ bool SwitchPanel::Step(const SwitchState& state) {
             }
         };
         const size_t decade = size_t(std::clamp(state.decade, 0, 4));
-        load(kSheets[decade], kSheetW, kSheetH, sprites_), load(kRadios[decade], W, 2 * kRadioH, radio_), load(kAidKeys[decade], kAidsW, kAidsH, aids_);
+        load(kSheets[decade], kSheetW, kSheetH, sprites_), load(kRadios[decade], W, 2 * kRadioH, radio_), load(kAidKeys[decade], kAidsW, kAidsH, aids_), load(kLineKeys[decade], kAidsW, kAidsH, line_);
         sheet_ = state.decade;
     }
     Paint();
@@ -197,12 +208,14 @@ void SwitchPanel::Paint() {
         if (chosen(kTrimTcs)) put(264, 1040, 264, 272, 624, 160);
         hand(756 * 1.125, 296 * 1.125, tcs_);
     }
+    const auto key = [&](const std::vector<float>& sheet, int n, int x) { for (int j = 0; j < kAidsH; j++) for (int i = 0; i < kAidsW / 6; i++) over(Px(x) + i, Px(352) + j, &sheet[(size_t(j) * kAidsW + size_t(n * (kAidsW / 6) + i)) * 4]); };
     const auto aid = [&](int item, bool on, int first, int x) { // the small keys on both sides of the knob's name
-        const auto cell = [&](int n) { for (int j = 0; j < kAidsH; j++) for (int i = 0; i < kAidsW / 6; i++) over(Px(x) + i, Px(352) + j, &aids_[(size_t(j) * kAidsW + size_t(n * (kAidsW / 6) + i)) * 4]); };
-        cell(has(item) ? first + on : 0);
-        if (chosen(item)) cell(5);
+        key(aids_, has(item) ? first + on : 0, x);
+        if (chosen(item)) key(aids_, 5, x);
     };
     aid(kTrimAbs, s.abs, 1, 648), aid(kTrimEsp, s.esp, 3, 776);
+    key(line_, has(kPanelLine) ? 1 + s.line : 0, kLineX); // right of the name of the left knob
+    if (chosen(kPanelLine)) key(line_, 4, kLineX);
     constexpr int kSlideX = 280, kAntilagY = 152, kSizeY = 286;
     const auto tab = [&](double way, int y) { // of a slider, where it stands
         const double x = (kSlideX + 56 + way * 232 - 32) * 1.125, left = std::floor(x);
@@ -232,11 +245,13 @@ void SwitchPanel::Paint() {
     const int foot = Px(440) + kRadioH;
     board.ground = page::Canvas::Ground::kDark; // the arrows of the pad in white
     board.Text(f, W / 2, foot + 4, s.says, s.warning ? page::kCoin : page::kWhite, 1);
-    board.Text(f, W / 2, H - f.height - 5, "{S}choose     {U}change     {A} back to the menu", page::Raw(190), 1);
+    board.Text(f, W / 2, H - f.height - 5, state_.direct ? "{S}choose     {U}change     {A} back to the race" : "{S}choose     {U}change     {A} back to the menu", page::Raw(190), 1);
     picture_.resize(size_t(W) * H);
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
-        const double r = 22, dx = std::max(x + .5 - (W - r), 0.), dy = std::max(r - y - .5, 0.); // the one corner that stands free
-        picture_[size_t(y) * W + size_t(x)] = (board.px[size_t(y) * page::Canvas::W + size_t(x)] & 0xFFFFFFu) | uint32_t(std::lround(255 * std::clamp(r - std::hypot(dx, dy) + .5, 0., 1.))) << 24;
+        const double r = 22, dx = std::max({x + .5 - (W - r), r - x - .5, 0.}), dy = std::max({r - y - .5, y + .5 - (H - r), 0.});
+        const uint32_t c = board.px[size_t(y) * page::Canvas::W + size_t(x)] & 0xFFFFFFu;
+        const double bright = std::max({c & 255, c >> 8 & 255, c >> 16 & 255}) / 255., solid = .92 + .08 * std::clamp((bright - .25) * 3, 0., 1.); // the letters, lamps and knobs stay whole
+        picture_[size_t(y) * W + size_t(x)] = c | uint32_t(std::lround(255 * solid * std::clamp(r - std::hypot(dx, dy) + .5, 0., 1.))) << 24;
     }
 }
 

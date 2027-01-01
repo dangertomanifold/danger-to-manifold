@@ -86,7 +86,7 @@ int main(int argc, char** argv) try {
             car = style ? PeriodFaceOf(car, style, true, 250, {}) : surround ? E46FaceOf(car, true, 250, {}) : car;
             if (period::OfModel(car.period)) car.surround = surround;
             GaugeState s{7000, 6800, 3, 128};
-            s.size = .8;
+            s.size = .8 * HalfGaugeSize(car);
             const double foot = view ? 240 : 119, tyres = (view ? 0x8C : 0x1C) + 20;
             for (const auto& q : HalfGauges(BuildGauges(car, s, true, true), view)) for (size_t i = 0; i < 4; i++) {
                 if (!(q.x[i] >= 0 && q.x[i] <= 320 && q.y[i] <= foot && (q.y[i] >= tyres || q.x[i] < 270))) throw std::runtime_error("split screen: style " + std::to_string(style) + " at " + std::to_string(q.x[i]) + " " + std::to_string(q.y[i]) + ", view " + std::to_string(view));

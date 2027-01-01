@@ -122,7 +122,7 @@ Then RunTest(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& 
     licence::LoadLap(disc, vol, data.tables, t, rd); // a blink: the list stays in sight, a card would only flash
 
     licence::Before page;
-    page.test = &t, page.manual = s.garage.byte401A != 0;
+    page.test = &t, page.manual = ByHand(rd, 0);
     SetCourse(page.course, rd.track);
     const CarInfoRecord* info = data.cars.Find(PackCarId(t.car));
     page.car = info ? info->Shown() : t.kind, page.drive = rd.params[0].driveType;
@@ -142,7 +142,6 @@ Then RunTest(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& 
         const Asked asked = std::exchange(at_once, false) ? Asked::kAccept : Show(window, "Racing Licence", [&] { return licence::Draw(page); }, [&](int x, int) { return x ? page.selected = Around(page.selected, x, page.Buttons()), true : false; });
         if (asked == Asked::kBack || page.selected == page.Buttons() - 1) return Then::kBack;
         if (page.selected == 1) {
-            if (!forced) page.manual = !page.manual, s.garage.byte401A = page.manual;
             continue;
         }
         if (page.selected == 2) {

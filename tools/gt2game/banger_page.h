@@ -19,6 +19,7 @@ struct BangerPage {
     int home = 0;                  // for everybody who reaches the finish
     std::string car;
     int money = 0, selected = 0;   // 0 start, 1 leave
+    int rivals = -1;               // race_options.h cpuLevel
     bool Out() const { for (const auto& c : checks) if (!c.ok && !c.price && !c.free) return true; return false; }
     int Bill() const { int sum = 0; for (const auto& c : checks) sum += c.ok ? 0 : c.price; return sum; }
     int Missing() const { int n = 0; for (const auto& c : checks) n += !c.ok; return n; }
