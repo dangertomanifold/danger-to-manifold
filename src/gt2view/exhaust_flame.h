@@ -31,9 +31,10 @@ public:
     void Cut() { for (Bank& b : banks_) if (b.lasts) b.life = std::min(b.life, b.age + 3); } // the throttle is open again
     void Step() { for (Bank& b : banks_) b.age += 1; } // once per 30 Hz step, before Light
     void Reset() { for (Bank& b : banks_) b.power = 0; }
-    void Place(float left, float right, float y, float z) { // the car's tailpipes: two next to each other, or one on each side
+    void Place(float left, float right, float y, float z) { // the car's tailpipes: two next to each other, one on each side, or the edges of a single one
         const std::array<Tip, 2> two{Tip{left, y, z}, Tip{right, y, z}};
-        Place(two);
+        if (right - left < .06f) Place(std::array<Tip, 1>{Tip{(left + right) / 2, y, z}}); // one pipe has one flame, from its middle
+        else Place(two);
     }
     void Place(std::span<const Tip> tips) {
         for (Bank& b : banks_) b.tips = 0;

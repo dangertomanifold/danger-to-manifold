@@ -198,15 +198,20 @@ inline std::vector<std::array<float, 3>> FindPipeCards(const std::vector<std::ve
                 for (size_t a = 0; a < 5; a++) lo[a] = std::min(lo[a], v[a]), hi[a] = std::max(hi[a], v[a]);
             }
             const float w = hi[0] - lo[0], h = hi[1] - lo[1], deep = hi[2] - lo[2], x = (lo[0] + hi[0]) / 2, y = (lo[1] + hi[1]) / 2;
-            if (std::abs(x) < .12f || std::abs(x) > .8f || w < .05f || h < .045f || h > .135f || hi[2] < rear - .3f) continue;
+            if (std::abs(x) < .12f || std::abs(x) > .8f || w < .05f || h < .045f || h > .15f || y > .31f || hi[2] < rear - .3f) continue;
             if (hi[3] - lo[3] < .01f && hi[4] - lo[4] < .01f) continue; // its second layer, the shine
             // A card's corners are its box's, a tube's keep off them.
-            bool card = piece.size() <= 4 && w < .23f && deep < .07f, tube = piece.size() >= 8 && w < .14f && w / h > .7f && w / h < 1.5f && deep < .4f;
+            bool round = true, card = piece.size() <= 4 && w < .23f && deep < .07f, tube = piece.size() >= 8 && w < .14f && w / h > .7f && w / h < 1.5f && deep < .4f;
             for (const size_t t : piece) for (size_t k = 0; k < 3; k++) {
                 const float dx = std::abs(p[t + k].x - x) / (w / 2), dy = std::abs(p[t + k].y - y) / (h / 2);
                 card = card && dy > .85f && (dx > .85f || piece.size() > 2);
-                tube = tube && dx * dx + dy * dy < 1.25f;
+                round = round && dx * dx + dy * dy < 1.25f;
             }
+            float mouth = 0; // a flat square that closes a pipe of any shape
+            for (const size_t t : piece)
+                if (std::min({p[t].z, p[t + 1].z, p[t + 2].z}) > hi[2] - .005f)
+                    mouth += std::abs((p[t + 1].x - p[t].x) * (p[t + 2].y - p[t].y) - (p[t + 1].y - p[t].y) * (p[t + 2].x - p[t].x)) / 2;
+            tube = tube && (round || mouth > .7f * w * h);
             if (card || tube) cards.push_back({x, y, hi[2], w, tube});
         }
     }
@@ -223,7 +228,8 @@ inline std::vector<std::array<float, 3>> FindPipeCards(const std::vector<std::ve
             for (const auto& tip : side) if (std::abs(tip[0] - x) < .05f) return;
             if (side.size() < 2) side.push_back({x, c.y, c.z + .01f});
         };
-        if (c.w > .15f) add(c.x - c.w / 4), add(c.x + c.w / 4); // both pipes on one card
+        if (c.w > .158f && c.z < back - .03f) continue; // the silencer behind them
+        if (c.w > .158f) add(c.x - c.w / 4), add(c.x + c.w / 4); // both pipes on one card, a single oval is narrower
         else add(c.x);
     }
     auto out = sides[0];

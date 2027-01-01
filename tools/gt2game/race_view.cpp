@@ -673,7 +673,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         }
         const float rear = smokeWheelZ[localCar][2] / 4096.f;
         const Tailpipe& pipe = tailpipe.at;
-        if (tailpipe.known && !data.modCar) exhaustFlame.Place(pipe.twin ? -std::abs(pipe.x) : pipe.x - .02f, pipe.twin ? std::abs(pipe.x) : pipe.x + .02f, pipe.y, pipe.z);
+        if (tailpipe.known && !data.modCar) exhaustFlame.Place(pipe.twin ? -std::abs(pipe.x) : pipe.x, pipe.twin ? std::abs(pipe.x) : pipe.x, pipe.y, pipe.z);
         else exhaustFlame.Place(-.50f, -.46f, .08f, rear + (rear > 0 ? .85f : -.85f));
     };
     const auto placeExhaust = [&] {
@@ -692,7 +692,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 const auto left = assets.Gt4BodyPoint(carSlot, {-.460f, .048f, 2.115f}), right = assets.Gt4BodyPoint(carSlot, {-.390f, .048f, 2.115f});
                 exhaustFlame.Place(left[0], right[0], left[1], left[2]);
             } else if (id.starts_with("zse1") && assets.UsesGt4(carSlot)) { // the Leon: one oval pipe on the left
-                const auto left = assets.Gt4BodyPoint(carSlot, {-.365f, .045f, 1.970f}), right = assets.Gt4BodyPoint(carSlot, {-.275f, .045f, 1.970f});
+                const auto left = assets.Gt4BodyPoint(carSlot, {-.320f, .045f, 1.970f}), right = assets.Gt4BodyPoint(carSlot, {-.320f, .045f, 1.970f});
                 exhaustFlame.Place(left[0], right[0], left[1], left[2]);
             } else if (id.starts_with("zct5") && assets.UsesGt4(carSlot)) { // the Citroen C15: one small pipe on the left
                 const auto left = assets.Gt4BodyPoint(carSlot, {-.590f, .187f, 1.885f}), right = assets.Gt4BodyPoint(carSlot, {-.548f, .187f, 1.885f});
@@ -701,7 +701,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 const auto left = assets.Gt4BodyPoint(carSlot, {-.55f, .174f, 2.32f}), right = assets.Gt4BodyPoint(carSlot, {-.475f, .174f, 2.32f});
                 exhaustFlame.Place(left[0], right[0], left[1], left[2]);
             } else if (id.starts_with("zfp1") && assets.UsesGt4(carSlot)) { // the Punto: one oval pipe on the left
-                const auto left = assets.Gt4BodyPoint(carSlot, {-.395f, .069f, 1.855f}), right = assets.Gt4BodyPoint(carSlot, {-.305f, .069f, 1.855f});
+                const auto left = assets.Gt4BodyPoint(carSlot, {-.350f, .069f, 1.855f}), right = assets.Gt4BodyPoint(carSlot, {-.350f, .069f, 1.855f});
                 exhaustFlame.Place(left[0], right[0], left[1], left[2]);
             } else if ((id.starts_with("zbh5") || id.starts_with("zbj5")) && assets.UsesGt4(carSlot)) { // the M140i and the M135i: one round pipe on each side
                 const auto left = assets.Gt4BodyPoint(carSlot, {-.419f, .161f, 2.19f}), right = assets.Gt4BodyPoint(carSlot, {.419f, .161f, 2.19f});
@@ -720,10 +720,10 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 const auto left = assets.Gt4BodyPoint(carSlot, {-.318f, y, 1.570f}), right = assets.Gt4BodyPoint(carSlot, {-.282f, y, 1.570f});
                 exhaustFlame.Place(left[0], right[0], left[1], left[2]);
             } else if (id.starts_with("zvg") && assets.UsesGt4(carSlot)) { // the Golf IV: the pipe hides under the bumper on the left
-                const auto left = assets.Gt4BodyPoint(carSlot, {-.440f, .105f, 2.060f}), right = assets.Gt4BodyPoint(carSlot, {-.340f, .105f, 2.060f});
+                const auto left = assets.Gt4BodyPoint(carSlot, {-.390f, .105f, 2.060f}), right = assets.Gt4BodyPoint(carSlot, {-.390f, .105f, 2.060f});
                 exhaustFlame.Place(left[0], right[0], left[1], left[2]);
             } else if (id.starts_with("zsu3") && assets.UsesGt4(carSlot)) { // the Impreza GC8: one big pipe
-                const auto left = assets.Gt4BodyPoint(carSlot, {-.394f, .139f, 2.255f}), right = assets.Gt4BodyPoint(carSlot, {-.297f, .139f, 2.255f});
+                const auto left = assets.Gt4BodyPoint(carSlot, {-.3455f, .139f, 2.255f}), right = assets.Gt4BodyPoint(carSlot, {-.3455f, .139f, 2.255f});
                 exhaustFlame.Place(left[0], right[0], left[1], left[2]);
             } else if (ownPipes) exhaustFlame.Place(assets.Gt4Pipes(carSlot));
             else if (id.starts_with("zbd")) exhaustFlame.Place(-.576f, -.566f, .174f, 2.33f);

@@ -33,6 +33,14 @@ static void BothSides() { // one pipe on each side: now this one, now that one, 
     Check(!flame.BothSides() && flame.StrengthOf(0, 0) > 0, "two on the right are one bank");
 }
 
+static void OnePipe() { // one pipe burns with one flame, from its middle
+    ExhaustFlame one, two;
+    one.Place(-.37f, -.33f, .14f, 2.2f), two.Place(-.4f, -.3f, .14f, 2.2f);
+    one.Light(1, false), two.Light(1, false);
+    Check(std::abs(one.Tips()[0][0] + .35f) < .001f && one.Tips()[0] == one.Tips()[1], "the flame is off the pipe");
+    Check(two.Tips()[0] != two.Tips()[1] && one.Geometry(0).size() < two.Geometry(0).size(), "two pipes, two flames");
+}
+
 static void Long() {
     ExhaustFlame flame;
     flame.LightLong(45);
@@ -80,10 +88,15 @@ static void Pipes() { // small cards at the back of a body
     const auto two = gt2view::FindPipeCards({body, card(.5f, .08f, 2.2f), card(-.5f, .08f, 2.2f)});
     Check(two.size() == 2 && two[0][0] < 0 && two[1][0] > 0, "one on each side, the left one first");
     Check(gt2view::FindPipeCards({body, card(.5f, .18f, 2.2f), card(-.5f, .18f, 2.2f)}).size() == 4, "two on each card");
+    Check(gt2view::FindPipeCards({body, card(-.5f, .155f, 2.2f)}).size() == 1, "one oval pipe");
+    Check(gt2view::FindPipeCards({body, card(-.5f, .08f, 2.2f), card(-.45f, .2f, 2.13f)}).size() == 1, "the silencer behind a pipe is none");
+    std::vector<gt2view::PipeCorner> box = card(-.5f, .08f, 2.2f); // a tube of any shape that a square card closes
+    for (const float x : {-.54f, -.46f}) for (int k = 0; k < 3; k++) for (const auto& [y, z] : {std::pair{.065f, 2.1f}, {.065f, 2.2f}, {.135f, 2.1f}}) box.push_back({x, y, z, y, z});
+    Check(gt2view::FindPipeCards({body, box}).size() == 1, "a tube with a square mouth");
 }
 
 int main() try {
-    BothSides(), Long(), Pipes();
+    BothSides(), OnePipe(), Long(), Pipes();
     gt2view::ExhaustFlame flame;
     Check(flame.Geometry(0).empty(), "fire without a pop");
     for (const float power : {.25f, .6f, 1.f})

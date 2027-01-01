@@ -5,7 +5,7 @@ Prawdziwe zegary wielu kolejnych modeli, z wyborem i rozmiarem w menu pauzy
 Rywale na trzech poziomach: łatwy, normalny i trudny
 Nowe działy Dolot i Wydech, zestaw rozrządu i pompa wody. Więcej części do Alfy 147 i 156
 ABS tylko w autach, które naprawdę go miały, oraz jako zestaw w sklepie
-Nowy asfalt i tarki, ślady opon, ogień z obu rur wydechu i płynnie chowane lampy
+Nowy asfalt i tarki, ślady opon, ogień dokładnie z rury wydechu i płynnie chowane lampy
 Fabryczne auta mają wolną, łagodną odcinkę. Tuningowane zostają przy szybkiej
 Gdy Windows zabierze obraz, gra go odtwarza, zamiast się zamykać. Ekran nie gaśnie, gdy grasz na padzie
 Każde ustawienie w F10 mówi, co robi. W Moim domu jest strona Jednostki
