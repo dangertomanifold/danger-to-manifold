@@ -514,6 +514,40 @@ constexpr Model kModels[] = {
     {{788, 284, 138, 0, 0, 260, 160, 20}, {500, 246, 186, -132, 98, 10, 10, 1, 5, 5, 182, 165, 172.65, 172.65, 4.6, 2.3, 2.3, kGeoFace, {25, 148, -4.75}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
      {181, 11, C(240, 44, 38), 0, true}, C(232, 236, 240), false, {622, 334, 11, kGeoFace}, {0, 0, 1, 0, C(240, 44, 38), C(240, 44, 38)}, {164, 0, 8, 26, C(240, 44, 38), C(247, 149, 146)},
      {{{kTemp, 196, 286, -142, -38, 94, 6, 16, 0}, {kFuel, 804, 286, 142, 38, 94, 6, 16, 0}, {}, {}, {}}}, {kFigures, 500, 380, 20, C(255, 92, 44)}, {430, 318, 46, C(255, 92, 44)}, 54, C(255, 92, 44)},
+    // the heavy coupe of 1991: wavy feet, yellow figures, miles and kilometres
+    {{748, 258, 158, -112, 122, 260, 160, 20, 4, 4, 154, 139, 145.75, 145.75, 4, 2, 2, kSansFace, {15, 129, 3}, {15, 129, 7.19}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0}, {252, 258, 158, -112, 92, 9, 9, 1, 10, 5, 154, 138, 143.12, 146, 4, 3.2, 1.8, kSansFace, {20, 126, -1.31}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {153, 15, C(214, 42, 34), 0, false}, C(246, 206, 84), false, {800, 362, 13, kSansFace}, {138, 0, 7, 23, C(255, 92, 58), C(255, 173, 156)}, {138, 0, 7, 23, C(255, 92, 58), C(255, 173, 156)},
+     {{{kFuel, 500, 182, -50, 50, 66, 5, 9}, {}, {}, {}, {}}}, {kDrums, 744, 218, 12, {}, DrumLook{C(226, 214, 176), C(30, 24, 16), C(226, 214, 176), C(30, 24, 16)}}, {500, 286, 54, C(246, 206, 84)}, 60, C(246, 206, 84)},
+    // the same at night, lit red
+    {{748, 258, 158, -112, 122, 260, 160, 20, 4, 4, 154, 139, 145.75, 145.75, 4, 2, 2, kSansFace, {15, 129, 3}, {15, 129, 7.19}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0}, {252, 258, 158, -112, 92, 9, 9, 1, 10, 5, 154, 138, 143.12, 146, 4, 3.2, 1.8, kSansFace, {20, 126, -1.31}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {153, 15, C(255, 60, 36), 0, false}, C(255, 92, 44), true, {800, 362, 13, kSansFace}, {138, 0, 7, 23, C(255, 160, 52), C(255, 207, 153)}, {138, 0, 7, 23, C(255, 160, 52), C(255, 207, 153)},
+     {{{kFuel, 500, 182, -50, 50, 66, 5, 9}, {}, {}, {}, {}}}, {kDrums, 744, 218, 12, {}, DrumLook{C(150, 34, 10), C(255, 214, 150), C(176, 44, 14), C(255, 226, 170)}}, {500, 286, 54, C(255, 120, 60)}, 60, C(255, 110, 60)},
+    // with white dials
+    {{748, 258, 158, -112, 124, 280, 180, 20, 4, 4, 154, 139, 145.75, 145.75, 4, 2, 2, kSansFace, {15, 129, 3}, {15, 129, 7.19}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0}, {252, 258, 158, -112, 92, 9, 9, 1, 10, 5, 154, 138, 143.12, 146, 4, 3.2, 1.8, kSansFace, {20, 126, -1.31}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {153, 15, C(206, 40, 40), 0, false}, C(28, 28, 32), false, {800, 362, 13, kSansFace}, {138, 0, 7, 23, C(214, 34, 34), C(234, 144, 144)}, {138, 0, 7, 23, C(214, 34, 34), C(234, 144, 144)},
+     {{{kFuel, 500, 182, -50, 50, 66, 5, 9}, {}, {}, {}, {}}}, {kDrums, 744, 218, 12, {}, kBlackDrums}, {500, 286, 54, C(255, 120, 60)}, 60, C(255, 110, 60)},
+    // the later one with two turbochargers: up to ten, 200 miles
+    {{748, 258, 158, -112, 126, 320, 200, 20, 2, 2, 154, 139, 145.75, 145.75, 4, 2, 2, kGeoFace, {13.5, 129, 3.44}, {13.5, 129, 7.5}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0}, {252, 258, 158, -112, 92, 10, 10, 1, 10, 5, 154, 138, 143.12, 146, 4, 3.2, 1.8, kGeoFace, {20, 126, -3.88}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {153, 15, C(255, 122, 66), 0, false}, C(255, 84, 62), true, {800, 362, 13, kGeoFace}, {138, 0, 7, 23, C(255, 58, 36), C(255, 156, 145)}, {138, 0, 7, 23, C(255, 58, 36), C(255, 156, 145)},
+     {{{kFuel, 500, 182, -50, 50, 66, 5, 9}, {}, {}, {}, {}}}, {kDrums, 744, 218, 12, {}, kRedDrums}, {500, 286, 54, C(255, 120, 60)}, 60, C(255, 110, 60)},
+    // the American of 1984, all figures: two lit bands and a panel between them
+    {{0, 0, 0, 0, 0, 260, 160, 20}, {0, 0, 0, 0, 0, 6.2, 6.2, 1}, {}, C(255, 176, 40), false, {}, {}, {}, {}, {kSegments, 930, 74, 20, C(255, 176, 40)}, {743, 208, 34, C(255, 176, 40)}, 66, kNoTrip},
+    // the same of 1990: a real rev counter again, the speed stays a figure
+    {{0, 0, 0, 0, 0, 260, 160, 20}, {336, 386, 190, -101, 9, 6, 6, 1, 2, 2, 186, 146, 162, 162, 4, 2.4, 2.4, kWideFace, {18, 197, -2.65}, {}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0},
+     {184, 36, C(226, 96, 30), 7}, C(244, 140, 44), false, {}, {0, 0, 1, 0, C(250, 150, 46), C(250, 150, 46)}, {176, 0, 6.5, 24, C(250, 150, 46), C(252, 202, 150)},
+     {{{kOil, 654, 206, -28, 64, 48, 5, 13}, {kOilHeat, 722, 262, -10, 70, 48, 5, 13}, {kTemp, 774, 326, 6, 90, 48, 5, 13}, {kStill, 822, 413, 68, 68, 48, 5, 13}, {}}}, {kSegments, 540, 279, 16, C(74, 38, 6)}, {452, 176, 44, C(74, 38, 6)}, 112, C(255, 206, 44)},
+    // of 1992: white, shorter marks
+    {{0, 0, 0, 0, 0, 260, 160, 20}, {336, 386, 184, -91, 9, 6, 6, 1, 2, 2, 180, 166, 171.6, 171.6, 4.4, 2.64, 2.64, kWideFace, {18, 191, -2.65}, {}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0},
+     {178, 13, C(234, 232, 226), 7}, C(234, 232, 226), false, {}, {0, 0, 1, 0, C(246, 200, 70), C(246, 200, 70)}, {168, 0, 6.5, 24, C(246, 200, 70), C(250, 227, 162)},
+     {{{kOil, 654, 206, -28, 64, 48, 5, 13}, {kOilHeat, 722, 262, -10, 70, 48, 5, 13}, {kTemp, 774, 326, 6, 90, 48, 5, 13}, {kStill, 822, 413, 68, 68, 48, 5, 13}, {}}}, {kSegments, 540, 279, 16, C(74, 38, 6)}, {452, 236, 44, C(74, 38, 6)}, 112, C(255, 206, 44)},
+    // its display lit red
+    {{0, 0, 0, 0, 0, 260, 160, 20}, {336, 386, 184, -91, 9, 6, 6, 1, 2, 2, 180, 166, 171.6, 171.6, 4.4, 2.64, 2.64, kWideFace, {18, 191, -2.65}, {}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0},
+     {178, 13, C(234, 232, 226), 7}, C(234, 232, 226), false, {}, {0, 0, 1, 0, C(236, 236, 228), C(236, 236, 228)}, {168, 0, 6.5, 24, C(236, 236, 228), C(245, 245, 241)},
+     {{{kOil, 654, 206, -28, 64, 48, 5, 13}, {kOilHeat, 722, 262, -10, 70, 48, 5, 13}, {kTemp, 774, 326, 6, 90, 48, 5, 13}, {kStill, 822, 413, 68, 68, 48, 5, 13}, {}}}, {kSegments, 540, 279, 16, C(255, 44, 92)}, {452, 236, 44, C(255, 44, 92)}, 112, C(255, 70, 90)},
+    // yellow with an orange display
+    {{0, 0, 0, 0, 0, 260, 160, 20}, {336, 386, 184, -91, 9, 6, 6, 1, 2, 2, 180, 166, 171.6, 171.6, 4.4, 2.64, 2.64, kWideFace, {18, 191, -2.65}, {}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0},
+     {178, 13, C(236, 206, 50), 7}, C(236, 206, 50), false, {}, {0, 0, 1, 0, C(244, 210, 40), C(244, 210, 40)}, {168, 0, 6.5, 24, C(244, 210, 40), C(249, 232, 147)},
+     {{{kOil, 654, 206, -28, 64, 48, 5, 13}, {kOilHeat, 722, 262, -10, 70, 48, 5, 13}, {kTemp, 774, 326, 6, 90, 48, 5, 13}, {kStill, 822, 413, 68, 68, 48, 5, 13}, {}}}, {kSegments, 540, 279, 16, C(74, 38, 6)}, {452, 236, 44, C(74, 38, 6)}, 112, C(255, 140, 40)},
 };
 static_assert(std::size(kModels) == size_t(kStyles - kPorsche));
 const Model& ModelOf(int style) { return kModels[style - kPorsche]; }
@@ -537,7 +571,10 @@ bool Coupes(int style) { return style >= kT18 && style <= kPre5Sky; }
 bool Jzx(int style) { return style >= kJzx && style <= kJzxSport; }
 bool Prelude3(int style) { return style == kPre3 || style == kPre3Night; }
 bool Prelude5(int style) { return style >= kPre5 && style <= kPre5Sky; } // those of 1989 to 1999
-bool Later(int style) { return style >= kP206 && style <= kRx8; } // the seventeen drawn last
+bool Later(int style) { return style >= kP206 && style <= kC4Amber; } // those drawn last
+bool Gto(int style) { return style >= kGto && style <= kGtoTurbo; }
+bool C4(int style) { return style >= kC4 && style <= kC4Amber; }
+bool SpeedInFigures(int style) { return style == kRx8 || style == kC4Digital || C4(style); } // no hand and no scale
 bool Audi(int style) { return style == kAudi || style == kAudiWhite; }
 bool ClockOnly(int style) { return style == kP106D || style == kBenzOld; } // in the place of the rev counter
 bool E39(int style) { return style == kE39 || style == kE39Day; }
@@ -562,6 +599,8 @@ const Selector* SelectorOf(int style) {
     static constexpr Selector kBetween{"PRND2L", 500, 168, 0, 24, 6, 0, 17, 24, 24, C(150, 82, 34), kDinFace}, kBetweenRed{"PRND2L", 500, 168, 0, 24, 6, 0, 17, 24, 24, C(160, 44, 24), kDinFace}, kBetweenWhite{"PRND2L", 500, 168, 0, 24, 6, 0, 17, 24, 24, C(126, 128, 130), kDinFace};
     static constexpr Selector kInDial{"PRND2L", 824, 176, 0, 21, 6, 0, 14, 22, 22, C(150, 152, 156), kDinFace}, kInDialLit{"PRND2L", 824, 176, 0, 21, 6, 0, 14, 22, 22, C(60, 136, 120), kDinFace}, kSlanted{"PRND2L", 458, 196, -7, 25, 6, 0, 16, 24, 24, C(58, 128, 120), kDinFace}, kPrinted{"PRND2L", 378, 196, 0, 21, 6, 0, 13, 22, 22, C(160, 162, 166), kDinFace};
     static constexpr Selector kTall{"PRND21", 500, 168, 0, 34, 6, 0, 19, 24, 24, C(150, 152, 150), kSansFace}, kTallWide{"PRND321", 500, 166, 0, 31, 7, 0, 17, 24, 24, C(128, 140, 138), kWideFace}, kInDisplay{"PRND", 464, 352, 24, 0, 4, 0, 17, 24, 24, C(140, 44, 38), kDinFace};
+    static constexpr Selector kPanel{"PRND21", 500, 238, 0, 19.5, 6, 0, 15, 24, 24, C(120, 96, 40), kSansFace}, kPanelRed{"PRND21", 500, 238, 0, 19.5, 6, 0, 15, 24, 24, C(128, 40, 22), kSansFace};
+    if (Gto(style)) return style == kGto ? &kPanel : &kPanelRed;
     if (style == kGalant) return &kTall;
     if (style == kLegacy) return &kTallWide;
     if (style == kTt) return &kInDisplay;
@@ -833,6 +872,17 @@ void ExtrasMunich(Painter& p, Fonts& F, const GaugeFace& f, const Model& m) {
 void ExtrasLater(Painter& p, Fonts& F, const GaugeFace& f, const Model& m) {
     const int style = f.period; const Scale_& s = m.speed; const double R = s.out;
     const auto mark = [&](double v, double from, double to, double w, Rgb c) { const double a = At(s, v, f.speedTop); p.Spoke(s.x, s.y, a, from, to, w, w, c); };
+    if (Gto(style)) { // always both, the other one in small red figures between the drums and the scale
+        const double other = f.metric ? 1 / kMilesPerKm : kMilesPerKm; const int by = f.speedTop > (f.metric ? 290 : 190) || f.metric ? 20 : 40; const Rgb c = style == kGto ? C(214, 74, 52) : style == kGtoWhite ? C(190, 40, 44) : C(206, 62, 36);
+        for (int v = by; v * other <= f.speedTop + .5; v += by) {
+            const double a = At(s, v * other, f.speedTop), r = s.letters.r - 33; p.Spoke(s.x, s.y, a, r + 9, r + 12, 2.4, 2.4, c);
+            Write(p, F, style == kGtoTurbo ? kGeoFace : kSansFace, s.x + std::sin(a / kDeg) * r, s.y - std::cos(a / kDeg) * r, 9, std::to_string(v), c);
+        }
+        Write(p, F, style == kGtoTurbo ? kGeoFace : kSansFace, s.x + 4, s.y + 64, 11, f.metric ? "km" : "miles", m.ink);
+        Write(p, F, style == kGtoTurbo ? kGeoFace : kSansFace, s.x + 48, s.y + 76, 9, f.metric ? "MPH" : "km/h", c);
+        return;
+    }
+    if (C4(style)) { Write(p, F, kWideFace, 567, style == kC4 ? 256 : 190, 9, f.metric ? "km/h" : "MPH", m.odo.c), Write(p, F, kWideFace, 567, 287, 8, f.metric ? "km" : "mi", m.odo.c); return; }
     if (style == kCamaro || (!f.metric && style != kRx8)) { // km/h inside the miles; the American has always both
         const double other = f.metric ? 1 / kMilesPerKm : kMilesPerKm, ri = style == kEscort || style == kEscortNight ? 84 : style == kCamaro ? 110 : s.letters.r - 13; const int by = f.metric ? 20 : 40; const Rgb c = style == kCamaro ? C(150, 152, 154) : m.ink;
         for (int v = by; v * other <= f.speedTop; v += by) {
@@ -943,6 +993,42 @@ void ExtrasBmw(Painter& lit, Fonts& F, const GaugeFace& f, const Model& m, doubl
 }
 double Cover(double a, int surround) { return surround == 0 ? std::max(0., 2 * a - 1) : surround == 1 ? a : std::min(1., 2 * a); } // the surround is painted at half
 
+// ---- the American of 1984: the two bands, in the units of the drawing (design5.py) ----
+constexpr double C4X(double x) { return x * .515 + 10; }
+constexpr double C4Y(double y) { return y * .515 - 135; }
+constexpr int kC4Slices = 42, kC4Bars = 32;
+using C4Line = std::vector<std::array<double, 2>>;
+double C4On(const C4Line& line, double v) { // a line through points, its first figure rises
+    for (size_t i = 1; i < line.size(); i++) if (v <= line[i][0] || i + 1 == line.size()) return line[i - 1][1] + (line[i][1] - line[i - 1][1]) * (v - line[i - 1][0]) / (line[i][0] - line[i - 1][0]);
+    return 0;
+}
+using C4Piece = std::array<std::array<double, 2>, 4>; // clockwise
+C4Piece C4Slice(int i) { // of the speed, from the foot up
+    static const C4Line kLeft{{522, 402}, {565, 343}, {610, 295}, {660, 254}, {720, 217}, {780, 190}, {850, 162}, {900, 150}, {968, 140}}, kOther{{522, 485}, {580, 430}, {640, 372}, {685, 330}, {735, 292}, {790, 262}, {850, 235}, {900, 222}, {968, 212}};
+    const double h = (968 - 522.) / kC4Slices, low = 968 - h * i - .9, high = 968 - h * (i + 1) + .9;
+    return {{{C4X(C4On(kLeft, high)), C4Y(high)}, {C4X(C4On(kOther, high)), C4Y(high)}, {C4X(C4On(kOther, low)), C4Y(low)}, {C4X(C4On(kLeft, low)), C4Y(low)}}};
+}
+double C4SliceMiles(int i) { return 3.4 + (87.5 - 3.4) * i / kC4Slices; }
+C4Piece C4Bar(int i) { // of the revolutions, from the left
+    static const C4Line kUpper{{1435, 948}, {1500, 805}, {1560, 690}, {1620, 605}, {1670, 565}, {1723, 550}, {1768, 560}, {1818, 595}}, kLower{{1435, 948}, {1515, 948}, {1560, 840}, {1610, 745}, {1660, 672}, {1700, 635}, {1723, 625}, {1768, 640}, {1818, 675}};
+    const double w = 383. / kC4Bars, l = 1435 + w * i + .9, r = 1435 + w * (i + 1) - .9;
+    return {{{C4X(l), C4Y(C4On(kUpper, l))}, {C4X(r), C4Y(C4On(kUpper, r))}, {C4X(r), C4Y(C4On(kLower, r))}, {C4X(l), C4Y(C4On(kLower, l))}}};
+}
+constexpr Rgb kC4Green = C(150, 245, 168), kC4Orange = C(255, 176, 40), kC4Hot = C(255, 74, 92);
+Rgb C4Light(int bar, double top, double red) { const double v = (bar + .5) / kC4Bars * top; return v >= red ? kC4Hot : v >= red - top * .11 ? C(255, 190, 40) : kC4Green; }
+void FaceC4(Painter& p, Fonts& F, double top, double red, const GaugeFace& f) {
+    for (int i = 0; i < kC4Slices; i++) p.Quad(C4Slice(i), Mul(kC4Green, .13));
+    for (int i = 0; i < kC4Bars; i++) p.Quad(C4Bar(i), Mul(C4Light(i, top, red), .15));
+    Painter lit(p.w, p.h); static const C4Line kTops{{1435, 940}, {1500, 790}, {1560, 674}, {1620, 589}, {1670, 549}, {1723, 534}, {1768, 544}, {1818, 579}};
+    for (int i = 0; i <= int(top * 2 + 1e-6); i++) { // every 500
+        const double share = i / 2. / top, x = 1435 + 383 * share, y = C4Y(C4On(kTops, x)); const bool big = i % 2 == 0;
+        lit.Box(C4X(x) - 2, y - (big ? 10 : 5), 4, big ? 10 : 5, 0, i / 2. >= red - 1e-6 ? kC4Hot : kC4Green);
+        if (big) Write(lit, F, kWideFace, C4X(x) - (share < .6 ? 15 : share < .75 ? 6 : 0), y - (share < .6 ? 9 : 19), top > 8 ? 11 : 13, std::to_string(i * 5), kC4Orange);
+    }
+    Write(lit, F, kWideFace, C4X(445), C4Y(805), 11, f.metric ? "KM/H" : "MPH", kC4Orange), Write(lit, F, kWideFace, 918, 84, 9, f.metric ? "km" : "mi", kC4Orange);
+    if (f.economyUnit) Write(lit, F, kWideFace, C4X(646), C4Y(628), 9, f.metric ? "KM" : "MILES", kC4Orange), Write(lit, F, kWideFace, C4X(1240), C4Y(622), 9, f.economyUnit == 1 ? "L/100" : "MPG", kC4Orange);
+    lit.Bloom(5, .3), p.Put(lit, 0, 0);
+}
 void FaceModel(Painter& p, Fonts& F, const GaugeFace& f) {
     const Model& m = ModelOf(f.period); const Body& body = BodyOf(f.period);
     for (size_t i = 0; i < p.px.size() && i * 4 + 3 < body.colours.size() && i * 4 < body.cover.size(); i++) {
@@ -953,10 +1039,11 @@ void FaceModel(Painter& p, Fonts& F, const GaugeFace& f) {
     const double top = RevTop(m, f.thousands), red = f.redRpm / 1000.;
     if (f.period == kS2000) return FaceS2000(p, F, top, red, f.metric);
     if (f.period == kAe86D) return FaceAe86D(p, F, top, red, f.metric);
+    if (f.period == kC4Digital) return FaceC4(p, F, top, red, f);
     if (f.period == kZ31) return FaceZ31(p, F, top, red, f.metric, f.economyUnit);
     Painter lit(p.w, p.h);
     const bool uneven = f.period == kGolf5 && f.metric && f.speedTop == 300; // every 10 up to 100, then every 20, from 180 on every 30
-    if (!uneven && f.period != kRx8) DrawScale(lit, F, m.speed, f.speedTop, m.ink, nullptr, 0);
+    if (!uneven && !SpeedInFigures(f.period)) DrawScale(lit, F, m.speed, f.speedTop, m.ink, nullptr, 0);
     if (f.period == kR33 && red < top) { // a lighter piece before the red
         const double a = At(m.revs, red - .8, top), b = At(m.revs, red, top); for (int i = 0; i < 12; i++) lit.Spoke(m.revs.x, m.revs.y, a + (b - a) * (i + .5) / 12, 121, 138, 3, 3, C(255, 244, 196));
     }
@@ -1075,7 +1162,7 @@ void PaintHands(int style, const GaugeFace& f, Fonts& F, std::vector<uint32_t>& 
         Painter lit(kW, kH), p(kBand.w, kBand.h); PaintBand(lit, BandTurn(f.redRpm / 1000., RevTop(m, f.thousands)), true); lit.Bloom(5, .3);
         p.Put(lit, -int(kBandAt[0]), -int(kBandAt[1])); Store(p, atlas, width, kBand.x, kBand.y); return;
     }
-    if (style == kAe86D || style == kZ31) return;
+    if (style == kAe86D || style == kZ31 || style == kC4Digital) return;
     const auto hand = [&](int i, const Hand& h) {
         const Cell c = HandCell(i); Painter p(c.w, c.h); const double x = c.w / 2.;
         const auto spoke = [&](double from, double to, double w0, double w1, Rgb colour, double alpha = 1, double dx = 0) { p.Spoke(x + dx, kHandPivot, 0, from, to, w0, w1, colour, alpha); };

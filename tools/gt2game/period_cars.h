@@ -83,6 +83,8 @@ inline constexpr ModelGauges kModelGauges[] = {
 // of the make is drawn. The first line that fits the name and the year decides. Once a model gets its own drawing, it goes to the list above.
 struct MakeGauges { int style, from, to; const char *with, *without; };
 inline constexpr MakeGauges kMakeGauges[] = {
+    {gt2view::period::kC4Digital, 1984, 1989, "corvette", "race"}, {gt2view::period::kC4, 1990, 1991, "corvette", "race"}, {gt2view::period::kC4White, 1992, 1996, "corvette", "race"},
+    {gt2view::period::kGtoTurbo, 1994, 2001, "3000gt|vr-4", "trd|lm"}, {gt2view::period::kGtoTurbo, 1994, 2001, "3000gt|turbo", "trd|lm"}, {gt2view::period::kGtoTurbo, 1994, 2001, "3000gt| mr", "trd|lm"}, {gt2view::period::kGto, 1990, 2001, "3000gt", "trd|lm"}, // its own, here for the years
     {gt2view::period::kP306, 1990, 2006, "peugeot 406", ""}, {gt2view::period::kLegacy, 1990, 2002, "legacy", ""}, {gt2view::period::kClio2, 1999, 2006, "renault", "f1|race|trophy"}, {gt2view::period::kGolf2, 1983, 1994, "volkswagen", "beetle"},
     {gt2view::period::kAudiWhite, 1990, 2001, "audi s4", "race|lm"}, {gt2view::period::kTt, 1990, 2003, "audi a3", "race|lm"}, {gt2view::period::kTt, 1990, 2003, "audi s3", "race|lm"}, {gt2view::period::kTt, 1998, 2006, "audi rs", "race|lm"}, {gt2view::period::kAudi, 1984, 2001, "audi", "race|lm|tt"},
     {gt2view::period::kEscort, 1988, 1999, "ford|escort", "rally|race"}, {gt2view::period::kEscort, 1988, 1999, "ford|mondeo", "rally|race"}, {gt2view::period::kEscort, 1988, 1999, "ford|puma", "rally|race"}, {gt2view::period::kEscort, 1988, 1999, "ford|ford ka", "rally|race"}, {gt2view::period::kEscort, 1988, 1999, "ford|focus", "rally|race"}, {gt2view::period::kEscort, 1988, 1999, "ford|cougar", "rally|race"},
@@ -170,7 +172,7 @@ inline int OtherStyle(int style, int which = 0) { // the second .. the sixth set
         {kT18, kT18White}, {kT18White, kT18}, {kT20, kT20Red, kT20Night, kT20Blue}, {kT23, kT23Amber, kT23Blue, kT23Thin, kT23Red}, {kZ32, kZ32Cream}, {kMr2, kMr2Turbo, kMr2Chrome}, {kMr2Turbo, kMr2, kMr2Chrome},
         {kA70, kA70Sport, kA70Night}, {kJzx, kJzxRed, kJzxWhite, kJzxSport}, {kJzxSport, kJzx, kJzxRed, kJzxWhite}, {kDc2, kDc2Silver, kDc2White, kDc2Red}, {kDc2White, kDc2Red, kDc2, kDc2Silver}, {kDc5, kDc5Red},
         {kPre4, kPre3, kPre3Night, kPre5, kPre5Blue, kPre5Sky}, {kPre5, kPre5Blue, kPre5Sky, kPre4, kPre3, kPre3Night},
-        {kEscort, kEscortNight, kSierra}, {kAudi, kAudiWhite, kTt}, {kAudiWhite, kAudi, kTt}, {kTt, kAudi, kAudiWhite}, {kP206, kP306}, {kP306, kP206}, {kClio2, kClio}, {kClio, kClio2}, {kGolf2, kGolf1, kGolf1W, kGolf1G, kGolf1P}, {kViper, kCobra, kCamaro}, {kCobra, kCamaro, kViper}, {kCamaro, kCobra, kViper}, {kGalant, kEvo6, kFto}, {kFto, kGalant, kEvo4}};
+        {kGto, kGtoNight, kGtoWhite, kGtoTurbo}, {kGtoTurbo, kGtoWhite, kGto, kGtoNight}, {kC4Digital, kC4, kC4White, kC4Red, kC4Amber}, {kC4, kC4Digital, kC4White, kC4Red, kC4Amber}, {kC4White, kC4Red, kC4Amber, kC4, kC4Digital}, {kEscort, kEscortNight, kSierra}, {kAudi, kAudiWhite, kTt}, {kAudiWhite, kAudi, kTt}, {kTt, kAudi, kAudiWhite}, {kP206, kP306}, {kP306, kP206}, {kClio2, kClio}, {kClio, kClio2}, {kGolf2, kGolf1, kGolf1W, kGolf1G, kGolf1P}, {kViper, kCobra, kCamaro}, {kCobra, kCamaro, kViper}, {kCamaro, kCobra, kViper}, {kGalant, kEvo6, kFto}, {kFto, kGalant, kEvo4}};
     for (const auto& p : kPairs) if (p[0] == style) return p[1 + which] ? p[1 + which] : style;
     return style;
 }

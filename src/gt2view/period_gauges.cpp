@@ -712,6 +712,7 @@ Style StyleOf(int year, bool vag) {
 Round Tach(const GaugeFace& f) {
     if (f.period <= kNone || f.period >= kStyles || f.period == k80s) return {};
     if (f.period == kP106D || f.period == kBenzOld) return {}; // they have a clock there
+    if (C4(f.period)) return {X(288, f.period), Y(312, f.period), 112 * Scale(f.period)}; // inside its wing
     if (f.period == kPre4) return {X(258, f.period), Y(264, f.period), 126 * Scale(f.period)}; // inside its flat display, the fan is wider than that
     if (f.period >= kPorsche) { const Model& m = ModelOf(f.period); return {X(m.revs.x, f.period), Y(m.revs.y, f.period), m.revs.r * Scale(f.period)}; }
     const Look& l = kLooks[f.period];
@@ -936,6 +937,32 @@ void BuildModel(Parts& b, const GaugeFace& f, const GaugeState& s, double fuel, 
         Look l{}; l.drumX = m.odo.x, l.drumY = m.odo.y, l.drumW = m.odo.size * 6 / 7, l.drumH = m.odo.size * 1.32;
         b.Drums(l, clock, s.tampered);
         if (s.tampered) b.Put(m.odo.x + m.odo.size * 3, m.odo.y - 13, 26, 26, kDot);
+    } else if (f.period == kC4Digital) {
+        const auto piece = [&](const C4Piece& at, Tint c) {
+            GaugeQuad q; const double cx[] = {5, 11, 11, 5}, cy[] = {5, 5, 11, 11};
+            for (size_t k = 0; k < 4; k++) q.x[k] = float(b.X(at[k][0])), q.y[k] = float(b.Y(at[k][1])), q.u[k] = float(kDisc.x + cx[k]), q.v[k] = float(kDisc.y + cy[k]);
+            q.color = c, b.quads.push_back(q);
+        };
+        const auto box = [&](double x, double y, double w, double h, Tint c) { b.Put(x, y, w, h, Cell{kDisc.x + 6, kDisc.y + 6, 4, 4}, c); };
+        const double miles = s.speed * (f.metric ? kMilesPerKm : 1), red = f.redRpm / 1000.; const Tint ink = Of(kC4Orange), green = Of(kC4Green), hot = Of(kC4Hot);
+        for (int i = 0; i < kC4Slices && s.speed > 0 && C4SliceMiles(i) < std::max(miles, 4.); i++) piece(C4Slice(i), green); // the band ends at 85 miles, the figures go on
+        for (int i = 0; i < kC4Bars && s.rpm > 100 && (i + .5) / kC4Bars * top < std::max(revs, .2); i++) piece(C4Bar(i), Of(C4Light(i, top, red)));
+        b.Digits(C4X(498), C4Y(836), 29, 50, std::to_string(std::clamp(s.speed, 0, 999)), ink, 1.28);
+        b.Digits(C4X(1754), C4Y(832), 29, 50, std::to_string(std::clamp(s.rpm / 100, 0, 99)), ink, 1.28);
+        const double press = s.rpm > 300 ? 20 + 45 * std::clamp(revs / top, 0., 1.) : 0; const int warm = gt2::DisplayHeat(s.coolant ? std::clamp(s.coolant, 0, 199) : 90);
+        b.Digits(C4X(828), C4Y(434), 14.5, 25, std::to_string(int(std::lround(f.metric ? press * 6.895 : press))), ink, 1.3), b.Digits(C4X(1228), C4Y(434), 14.5, 25, std::to_string(warm), ink, 1.3);
+        if (s.rpm <= 300) box(C4X(670), C4Y(438), 12, 27, hot); // no oil pressure
+        if (s.coolant > 112) box(C4X(1069), C4Y(434), 12, 27, hot);
+        const int full = std::clamp(int(std::lround(fuel * 15)), 0, 15);
+        for (int i = 0; i < full; i++) box(C4X(872), C4Y(566) - 4.9 * (i + 1), 59.7, 4, full <= 2 ? hot : green);
+        if (f.economyUnit) { // how far the tank goes, and what it drinks
+            const auto& use = s.consumption; const double per = use.average > 0 ? use.average : use.now;
+            b.Digits(C4X(848), C4Y(598), 15, 26, s.litres >= 0 && per > 0 ? std::to_string(std::clamp(int(s.litres / per * 100 * (f.metric ? 1 : kMilesPerKm)), 0, 9999)) : "--", ink, 1.3);
+            b.Digits(C4X(1182), C4Y(592), 15, 26, ConsumptionText(per, f.economyUnit), ink, 1.3);
+        }
+        b.Digits(896, 74, 9.5, 18, figures, ink, 1.42);
+        if (s.tampered) b.Put(803, 88, 4, 4, kDisc, ink);
+        b.Digit(m.gear.x - 8, m.gear.y - 13, 16, 27, gear, lamp(m.gear.c));
     } else if (f.period == kZ31) {
         const auto lamp1 = [&](double x, double y, double w, double h, Tint c) { b.Put(x, y, w, h, Cell{105, 457, 6, 6}, c); };
         const Tint green = Of(kZGreen), red = {255, 60, 48};
@@ -1050,6 +1077,11 @@ void BuildModel(Parts& b, const GaugeFace& f, const GaugeState& s, double fuel, 
             if (f.period == kLegacy) time(692, 352, 15, Of(m.odo.c));
             if (f.period == kP306) time(492, 371, 20, Of(m.odo.c));
             if (f.period == kRx8) b.Digits(590, 291, 28, 50, std::to_string(std::clamp(s.speed, 0, 999)), Of(m.gear.c), 1.36);
+            if (C4(f.period)) { // the speed and the tank on the display
+                const Tint c = Of(m.odo.c); const bool first = f.period == kC4; const double low = first ? 207 : 263; const int full = std::clamp(int(std::lround(fuel * 10)), 0, 10);
+                b.Digits(541, first ? 217 : 149, 25, 45, std::to_string(std::clamp(s.speed, 0, 999)), c, 1.36);
+                for (int i = 0; i < full; i++) b.Put(516, low - 5.6 * (i + 1), 26, 4.2, Cell{kDisc.x + 6, kDisc.y + 6, 4, 4}, c);
+            }
             if (f.period == kTt) {
                 const Tint c = Of(m.gear.c); time(238, 366, 15, c);
                 if (counts) b.Written(513, 234, 27, use, c, -1), b.Written(513, 264, 27, range, c, -1); else time(500, 246, 26, c);
@@ -1076,7 +1108,7 @@ void BuildModel(Parts& b, const GaugeFace& f, const GaugeState& s, double fuel, 
             const double over = std::max(0., kHandPivot - n.r - 8); const Cell c = HandCell(2 + int(i)); // without the empty part beyond its tip
             b.Turned(n.x, n.y, n.a0 + (n.a1 - n.a0) * share, Cell{c.x, c.y + int(over), c.w, c.h - int(over)}, c.w / 2., kHandPivot - int(over)), hub(n.x, n.y, n.hub, 2, m.smalls[0].hub);
         }
-        if (f.period != kRx8) hand(0, m.speed.x, m.speed.y, At(m.speed, s.speed, f.speedTop)), hub(m.speed.x, m.speed.y, m.hand.hub, 0, m.hand.hub);
+        if (!SpeedInFigures(f.period)) hand(0, m.speed.x, m.speed.y, At(m.speed, s.speed, f.speedTop)), hub(m.speed.x, m.speed.y, m.hand.hub, 0, m.hand.hub);
         hand(1, m.revs.x, m.revs.y, ClockOnly(f.period) ? std::fmod(s.hours, 1) * 360 : At(m.revs, revs, top)), hub(m.revs.x, m.revs.y, m.revHand.hub, 1, m.revHand.hub);
     }
     if (m.trip.r <= 0 || !f.economyUnit) return;
