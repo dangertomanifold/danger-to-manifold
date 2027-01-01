@@ -4,9 +4,9 @@ const REPO = "dangertomanifold/danger-to-manifold";
 
 const WORDS = { // what this script itself writes
   en: { decade: "Decade", gauges: "Gauges of a car from the %", switches: "Switches of a car from the %", decades: ["1960s", "1970s", "1980s", "1990s"],
-    none: "The first release is not out yet. Its notes will appear here.", more: "All notes on GitHub", version: "Version" },
+    none: "Read the release notes on GitHub", more: "All notes on GitHub", version: "Version" },
   pl: { decade: "Dekada", gauges: "Zegary auta z dekady: %", switches: "Przełączniki auta z dekady: %", decades: ["Lata 60.", "Lata 70.", "Lata 80.", "Lata 90."],
-    none: "Pierwszego wydania jeszcze nie ma. Jego opis pojawi się tutaj.", more: "Wszystkie opisy na GitHubie (po angielsku)", version: "Wersja" },
+    none: "Zobacz opisy wydań na GitHubie (po angielsku)", more: "Wszystkie opisy na GitHubie (po angielsku)", version: "Wersja" },
 };
 const texts = [...document.querySelectorAll("[data-t]")], english = new Map(texts.map(e => [e, e.innerHTML]));
 let lang = "en", releases = [];
@@ -67,13 +67,56 @@ function notes(body) {
   return box;
 }
 
+// The newest release is open, the older ones are folded. In Polish from release/changes-pl.txt of that release, one change in each line.
+const polish = new Map();
 function news() {
   const box = document.getElementById("news"), make = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
-  if (!releases.length) return box.replaceChildren(make("p", WORDS[lang].none));
-  const all = make("a", WORDS[lang].more), p = make("p", "");
+  const all = make("a", WORDS[lang][releases.length ? "more" : "none"]), last = make("p", "");
   all.href = `https://github.com/${REPO}/releases`;
-  p.append(all);
-  box.replaceChildren(...releases.flatMap(r => [make("h3", r.name || r.tag_name), notes(r.body || "")]), p);
+  last.append(all);
+  box.replaceChildren(...releases.flatMap((r, i) => {
+    let what = notes(r.body || "");
+    if (lang === "pl" && polish.get(r.tag_name)) {
+      what = document.createElement("ul");
+      for (const line of polish.get(r.tag_name)) what.append(make("li", line));
+    }
+    const name = make("h3", r.name || r.tag_name);
+    if (!i) return [name, what];
+    const old = document.createElement("details"), head = document.createElement("summary");
+    head.append(name);
+    old.append(head, what);
+    return [old];
+  }), last);
+  if (lang === "pl") for (const r of releases) if (!polish.has(r.tag_name)) {
+    polish.set(r.tag_name, null);
+    fetch(`https://raw.githubusercontent.com/${REPO}/${encodeURIComponent(r.tag_name)}/release/changes-pl.txt`)
+      .then(a => (a.ok ? a.text() : ""))
+      .then(t => { if (t.trim()) polish.set(r.tag_name, t.trim().split("\n")), news(); })
+      .catch(() => {}); // the English notes stay
+  }
+}
+
+// The map: the sign of the place you are reading about is lit, and a sign lights its place.
+const signs = new Map([...document.querySelectorAll("[data-place]")].map(a => [a.dataset.place, a]));
+const items = [...document.querySelectorAll(".list li")], wide = matchMedia("(min-width: 901px)");
+function light(id) {
+  for (const [p, a] of signs) a.classList.toggle("on", p === id);
+  for (const li of items) li.classList.toggle("on", li.id === id);
+}
+for (const li of items) li.addEventListener("pointerenter", () => light(li.id));
+for (const [p, a] of signs) a.addEventListener("click", () => light(p));
+const reading = new IntersectionObserver(seen => {
+  const now = seen.find(s => s.isIntersecting);
+  if (now && wide.matches) light(now.target.id);
+}, { rootMargin: "-8% 0px -91% 0px" });
+for (const li of items) reading.observe(li);
+
+// Photos from the game. A place for a photo stays hidden until img/photo-1.webp, -2 or -3 is there and is named here.
+const PHOTOS = []; // for example "photo-1"
+for (const f of document.querySelectorAll("[data-photo]")) if (PHOTOS.includes(f.dataset.photo)) {
+  f.querySelector("img").src = `img/${f.dataset.photo}.webp`;
+  f.querySelector(".slot").remove();
+  f.hidden = false;
 }
 
 for (const b of document.querySelectorAll("[data-lang]")) b.addEventListener("click", () => speak(b.dataset.lang, true));
