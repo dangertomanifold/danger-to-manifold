@@ -33,6 +33,7 @@ void SetOverlayCarGauges(CarGauges gauges); // of the car that is driven; the ca
 void KeepCarGauges();
 bool OverlayHeadlights(); // as the player left them
 void SetOverlayHeadlights(bool on);
+void SetOverlayRacingLine(int show); // racingLine, kept
 bool OverlayTvReplays(); // replays through our television camera (tv_camera.h) instead of the original's own
 bool OverlayTutorial(); // the coach on the dyno
 void SetOverlayTutorial(bool on);

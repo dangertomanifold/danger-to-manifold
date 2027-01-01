@@ -18329,3 +18329,16 @@ Dashboard
   Deska rozdzielcza
 back to the race
   wróć do wyścigu
+
+RACING LINE OFF
+  LINIA JAZDY WYŁ.
+RACING LINE: BRAKING ONLY
+  LINIA JAZDY: TYLKO HAMOWANIE
+RACING LINE: ALL THE WAY
+  LINIA JAZDY: NA CAŁEJ TRASIE
+Nothing is drawn on the road
+  Na drodze nic nie widać
+Yellow: ease off, red: brake
+  Żółte: odpuść, czerwone: hamuj
+Green: gas, yellow: ease off, red: brake
+  Zielone: gaz, żółte: odpuść, czerwone: hamuj

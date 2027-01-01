@@ -28,6 +28,9 @@ int main(int argc, char** argv) {
     Check(!OnPanel(setup, kPanelGauges) && !OnPanel(setup, kPanelSize), "no gauges to choose: covers");
     setup.gaugeSet = 3, setup.gaugeSize = 80;
     Check(SwitchStateOf(setup, nullptr, {}, kPanelGauges, k90s).says.starts_with("GAUGES OF THE CAR, 2ND SET ") && SwitchStateOf(setup, nullptr, {}, kPanelSize, k90s).says.starts_with("GAUGE SIZE 80% "), "they say what is set");
+    Check(!OnPanel(setup, kPanelLine), "no racing line, no key");
+    setup.line = 1;
+    Check(OnPanel(setup, kPanelLine) && SwitchStateOf(setup, nullptr, {}, kPanelLine, k90s).says.starts_with("RACING LINE: BRAKING ONLY "), "the racing line says what it shows");
     Check(!OnPanel(setup, kPanelVolume) && !OnPanel(setup, kPanelSong), "no music, no radio");
     setup.musicVolume = 0, setup.song = "GT2  3/6";
     Check(SwitchStateOf(setup, nullptr, {}, kPanelVolume, k90s).says.starts_with("MUSIC OFF ") && SwitchStateOf(setup, nullptr, {}, kPanelVolume, k90s).loud == "OFF", "volume zero is off");
@@ -72,6 +75,12 @@ int main(int argc, char** argv) {
         int steps = 0;
         while (panel.Step(s) && steps < 100) steps++;
         Check(steps > 4 && steps < 40, "the knob turns there and stops");
+        const auto noLine = panel.Picture();
+        s.line = (d + 1) % 2 + 1, panel.Step(s);
+        Check(Different(noLine, panel.Picture(), 220, 396, 320, 477) > 30, "the lamps of the racing line on its key only");
+        s.item = kPanelLine, panel.Step(s);
+        if (argc > 1) Save(panel.Picture(), SwitchPanel::W, SwitchPanel::H, std::string(argv[1]) + "/line" + std::to_string(d) + ".ppm");
+        s.item = kTrimLights, s.line = 0, panel.Step(s);
         const auto toMenu = panel.Picture();
         s.direct = true, panel.Step(s);
         Check(toMenu != panel.Picture(), "from the wheel it says that A goes back to the race");

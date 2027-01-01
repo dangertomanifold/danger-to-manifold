@@ -1815,6 +1815,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const std::vector<int> rows = gaugeRows();
         trims.setup.gaugeSet = gauges && std::ranges::count(rows, int(kRowKind)) ? OverlayCarGauges().kind : -1;
         trims.setup.gaugeSize = gauges ? OverlayCarGauges().size : 0;
+        trims.setup.line = config.contest || config.duel ? -1 : racingLine;
         trims.setup.musicVolume = musicPlayer ? (musicVolume + 15) / kMusicSteps : -1;
         const auto song = musicPlayer ? musicPlayer->Playing() : audio::MusicPlayer::Song{};
         trims.setup.song = song.game ? "GT" + std::to_string(song.game) + "  " + std::to_string(song.number) + "/" + std::to_string(song.count) : std::string();
@@ -1823,7 +1824,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     const auto turnPanel = [&](int choose, int by) {
         trims.panel = NextOnPanel(trims.setup, trims.panel, choose);
         if (trims.panel < kTrimItems) trims.item = trims.panel, turnTrim(0, by);
-        else if (trims.panel == kPanelSong) {
+        else if (trims.panel == kPanelLine) {
+            if (const int to = std::clamp(racingLine + by, 0, 2); to != racingLine) SetOverlayRacingLine(to), std::printf("racing line: %d\n", to);
+        } else if (trims.panel == kPanelSong) {
             if (by && musicPlayer && musicPlayer->Skip(by)) std::printf("radio: %s song\n", by > 0 ? "next" : "previous");
         } else if (trims.panel == kPanelVolume) {
             const int to = std::clamp(((musicVolume + 15) / 16 + by) * 16, 0, 255); // the steps of the OPTIONS page
@@ -2490,7 +2493,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 const auto pressed = [&](size_t i, uint16_t button, int key, int arrow) { // again while held
                     const bool down = window.KeyHeld(key) || window.KeyHeld(arrow) || (window.Pad().buttons & button);
                     trims.held[i] = down ? trims.held[i] + 1 : 0;
-                    return int(trims.held[i] == 1 || (i < 2 && trims.panel != kPanelGauges && trims.panel != kPanelSong && trims.held[i] > 24 && trims.held[i] % 8 == 0));
+                    return int(trims.held[i] == 1 || (i < 2 && trims.panel != kPanelGauges && trims.panel != kPanelSong && trims.panel != kPanelLine && trims.held[i] > 24 && trims.held[i] % 8 == 0));
                 };
                 const int by = pressed(0, input::ps1::kUp, keys::kPageUp, keys::kUp) - pressed(1, input::ps1::kDown, keys::kPageDown, keys::kDown);
                 const int choose = pressed(2, input::ps1::kRight, keys::kEnd, keys::kRight) - pressed(3, input::ps1::kLeft, keys::kHome, keys::kLeft);
@@ -3748,7 +3751,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 for (size_t j=blendStart; j<blended.size(); ++j) blended[j].headlightReceiver=true;
             }
             if (graphics.tyreMarks) AppendTyreMarks(tyreMarks, renderer, items, vp); // under the cars and their shadows
-            if (!photo.on) raceLine.Append(renderer, items, vp);
+            if (!photo.on && racingLine) raceLine.Append(renderer, items, vp);
         }
         AppendCourseObjects(assets, items, vp, courseObjects); // a mod course's glTF objects (mod_scene.h)
         float carMvp[16];

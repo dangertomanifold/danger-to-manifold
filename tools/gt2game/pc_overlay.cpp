@@ -619,6 +619,7 @@ void SetOverlayUnits(const UnitsChoice& choice) {
     Save();
 }
 void SetOverlayHeadlights(bool on) { if (on != headlightsOn) headlightsOn = on, Save(); }
+void SetOverlayRacingLine(int show) { if (show != racingLine) racingLine = show, Save(); }
 bool OverlayRightStickPedals() { return rightStickPedals; }
 bool OverlayRightStickLook() { return rightStickLook && !rightStickPedals; }
 int AdaptivePedalStrength() { return adaptive; }
