@@ -3,6 +3,7 @@
 #pragma once
 #include "gt2view/course_culling.h"
 #include "gt2view/course_faces.h"
+#include "gt2view/course_far_copies.h"
 #include "gt2view/course_visibility.h"
 #include "gt2formats/car_params.h"
 #include "gt2view/generated_world.h"
@@ -1469,8 +1470,11 @@ public:
         }
         std::vector<SceneVertex> vertices;vertices.reserve(count);
         std::vector<CourseMeshRange> ranges;
+        const auto farCopies=CourseFarCopies(mesh);
         for(const auto& p:mesh.primitives) {
             if(p.indices.empty())continue;
+            const int farCopy=p.courseSlot==1 && p.courseModel>=0 && size_t(p.courseModel)<farCopies.size()?farCopies[size_t(p.courseModel)]:0;
+            if(farCopy==2)continue;
             const auto* mat=p.material>=0?&mesh.materials.at(size_t(p.material)):nullptr;
             const int image=mat?mat->baseColorImage:-1;
             CourseMeshRange range;range.visibilityModel=p.courseSlot==1?p.courseModel:-1;range.first=uint32_t(vertices.size());range.sky=p.nodeName=="GT4Sky";
@@ -1518,6 +1522,7 @@ public:
                 const auto& v=p.vertices.at(index);SceneVertex o{};o.coverage=v.color[3];
                 for(size_t k=0;k<3;k++) {
                     o.pos[k]=v.position[k]*(range.sky?1000.0f:1.0f);o.color[k]=mat && mat->courseSpecPower?v.normal[k]:v.color[k]*(mat?mat->baseColorFactor[k]:1.0f);
+                    if(k==1 && farCopy)o.pos[k]-=kFarCopyDrop;
                     range.minimum[k]=std::min(range.minimum[k],o.pos[k]);range.maximum[k]=std::max(range.maximum[k],o.pos[k]);
                 }
                 if(image>=0 && p.hasUvs) {

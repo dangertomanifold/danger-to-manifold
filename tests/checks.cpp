@@ -1,4 +1,5 @@
 #include "../tools/gt2game/ride_pose.h"
+#include "gt2view/course_far_copies.h"
 #include "gt2view/course_visibility.h"
 #include "gt2formats/replay.h"
 #include "gt2formats/car_info.h"
@@ -1040,6 +1041,29 @@ int main(int argc, char** argv) {
             Check(gt2view::CourseVisibleModels(grid,nullptr).empty(),"course PVS unknown camera keeps full scene");
             grid.cells[3].clear();
             Check(gt2view::CourseVisibleModels(grid,boundary).empty(),"course PVS absent source cell keeps full scene");
+        }
+        {
+            // 200 x 200 m of ground in `n` x `n` squares at `height`, as one model of a GT4 course.
+            const auto ground=[](int model,int n,float height) {
+                gt2::GltfPrimitive p;p.courseSlot=1;p.courseModel=model;
+                const float side=200.f/float(n);
+                for(int x=0;x<n;x++)for(int z=0;z<n;z++)for(const auto& [dx,dz]:{std::pair{0,0},{0,1},{1,1},{0,0},{1,1},{1,0}}) {
+                    gt2::GltfVertex v{};v.position={float(x+dx)*side,height,float(z+dz)*side};
+                    p.indices.push_back(uint32_t(p.vertices.size()));p.vertices.push_back(v);
+                }
+                return p;
+            };
+            const auto only=[](size_t count,size_t model){std::vector<uint8_t> v(count,0);if(model<count)v[model]=2;return v;};
+            gt2::GltfMesh mesh;mesh.primitives={ground(0,40,0),ground(20,4,.02f)};
+            Check(gt2view::CourseFarCopies(mesh)==only(21,20),"coarse second ground of a GT4 course is found");
+            mesh.primitives={ground(0,4,.02f),ground(20,40,0)};
+            Check(gt2view::CourseFarCopies(mesh)==only(21,0),"coarse second ground is found when it comes first");
+            mesh.primitives={ground(0,40,0),ground(20,4,3)};
+            Check(gt2view::CourseFarCopies(mesh)==only(21,99),"a bridge over the road is not a copy");
+            mesh.primitives={ground(0,40,0),ground(20,4,.3f)};
+            Check(gt2view::CourseFarCopies(mesh)==only(21,99),"a road on a bank is not a copy");
+            mesh.primitives={ground(20,4,0)};
+            Check(gt2view::CourseFarCopies(mesh)==only(21,99),"coarse ground on its own stays");
         }
         std::cout << checks << " regression checks passed\n";
         return 0;
