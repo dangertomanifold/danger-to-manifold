@@ -72,6 +72,12 @@ int main(int argc, char** argv) {
         int steps = 0;
         while (panel.Step(s) && steps < 100) steps++;
         Check(steps > 4 && steps < 40, "the knob turns there and stops");
+        const auto toMenu = panel.Picture();
+        s.direct = true, panel.Step(s);
+        Check(toMenu != panel.Picture(), "from the wheel it says that A goes back to the race");
+        const auto see = [&](int x, int y) { return panel.Picture()[size_t(y) * SwitchPanel::W + size_t(x)] >> 24; };
+        Check(!see(0, 0) && !see(SwitchPanel::W - 1, SwitchPanel::H - 1) && see(SwitchPanel::W / 2, SwitchPanel::H - 2) < 255 && see(SwitchPanel::W / 2, SwitchPanel::H - 2) > 225, "all corners are round and the race shows through a little");
+        s.direct = false;
         s.has.fill(false), s.has[kTrimLights] = true, s.item = kTrimLights, s.says = "LIGHTS ON     Headlights", panel.Step(s);
         if (argc > 1) Save(panel.Picture(), SwitchPanel::W, SwitchPanel::H, std::string(argv[1]) + "/plates" + std::to_string(d) + ".ppm");
         for (int i = 0; i < 20; i++) panel.Slide(true);

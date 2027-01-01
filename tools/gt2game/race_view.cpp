@@ -419,9 +419,6 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     std::vector<uint32_t> banner;
     SwitchPanel switches;
     std::string bannerText;
-    TrimTag padTag; // the D-pad's sign and what it was drawn from
-    struct { dyno::Trim trim; int item = -1, colour = 0, height = 0; bool lights = false, lit = false; } padTagOf;
-    uint32_t padTagVersion = 0;
     uint32_t bannerVersion = 0;
     if (config.sessionReplay) {
         replayStream = config.sessionReplay->stream;
@@ -661,6 +658,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         bool fresh = true;                    // the race does not know the ECU's tables yet
         size_t next = 0;                      // of the replayed log
         bool paused = false;                  // the pad turns them in the pause, not the pause menu
+        bool direct = false;                  // from the wheel, past that menu: closing them goes back to the race
         int shownUntil = 0;                   // the banner, a step
         std::array<int, 4> held{};            // fields a direction has been down
     } trims;
@@ -2466,7 +2464,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             pauseMenu.photo = photoAllowed, pauseMenu.menu = window.NativeMenuEnabled(), pauseMenu.gauges = gaugesAllowed();
             // 0x80029D6C: up / down move (the selection flashes again), X / Enter chooses; Esc = Continue (ours).
             // Ours: left / right takes the pad to the car's settings, there it works as at the wheel; X or Circle goes back to the menu.
-            bool turning = trims.paused = trims.paused && pauseTrims();
+            bool turning = trims.paused = trims.paused && pauseTrims(), onward = trims.direct && !trims.paused;
             if (!pauseMenu.page.empty()) { // the gauges' page has the pad
                 const std::vector<int> rows = gaugeRows();
                 const int row = rows[std::min(size_t(pauseMenu.selection), rows.size() - 1)];
@@ -2498,13 +2496,14 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 const int choose = pressed(2, input::ps1::kRight, keys::kEnd, keys::kRight) - pressed(3, input::ps1::kLeft, keys::kHome, keys::kLeft);
                 if (!trims.paused) {
                     if (choose) turning = trims.paused = true, fitPanel(), turnPanel(0, 0); // the first press only shows them
-                } else if (enter || window.Pressed(keys::kSpace)) trims.paused = false;
+                } else if (enter || window.Pressed(keys::kSpace)) trims.paused = false, onward = trims.direct;
                 else if (by || choose) fitPanel(), turnPanel(choose, by); // along the panel
                 if (trims.gaugesTurned && trims.held[0] <= 0 && trims.held[1] <= 0) KeepCarGauges(), trims.gaugesTurned = false; // once let go
             }
-            const int chosen = window.PausePressed() ? 0 : turning ? -1 : pauseMenu.Update(window.Pressed(keys::kUp), window.Pressed(keys::kDown), enter);
+            const int chosen = window.PausePressed() || onward ? 0 : turning ? -1 : pauseMenu.Update(window.Pressed(keys::kUp), window.Pressed(keys::kDown), enter);
             if (chosen >= 0) {
-                pauseMenu = gt2::raceui::PauseMenu{}, trims.paused = false;
+                pauseMenu = gt2::raceui::PauseMenu{}, trims.paused = trims.direct = false;
+                if (!trims.setup.clearing) trims.shownUntil = 0; // the dashboard has shown it
                 if (trims.gaugesTurned) KeepCarGauges(), trims.gaugesTurned = false;
                 if (chosen == gt2::raceui::PauseMenu::kPhoto) {
                     photo.on = true, photo.notice = 0;
@@ -2662,7 +2661,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 else if (faster < 0) timeScale = std::max(1, timeScale / 2);
             } else timeScale = 1;
             // Ours: left and right choose what to set (boost, ignition, mixture...), up and down turn it; a button the player has given a job keeps it.
-            if (trims.setup.Count() && !race.HasExternalDynamics() && !replaying && !online && phase == Phase::kRacing && !race.Driven(localCar) && race.CarAt(localCar).body.finishFlag == 0) {
+            if (!race.HasExternalDynamics() && !replaying && !online && phase == Phase::kRacing && !race.Driven(localCar) && race.CarAt(localCar).body.finishFlag == 0) {
                 const bool pitMenu = pit.open && !pit.working;
                 const auto& bound = OverlayDesktopBindings().source;
                 const auto taken = [&](int source) { return OverlayDesktopCustomBindings() && std::ranges::find(bound, source) != bound.end(); }; // desktopControlSources
@@ -2671,9 +2670,18 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     trims.held[i] = down ? trims.held[i] + 1 : 0;
                     return int(trims.held[i] == 1 || (i < 2 && trims.held[i] > 24 && trims.held[i] % 8 == 0));
                 };
-                const int by = pressed(0, input::ps1::kUp, 11, keys::kPageUp, true) - pressed(1, input::ps1::kDown, 12, keys::kPageDown, true);
-                const int choose = pressed(2, input::ps1::kRight, 14, keys::kEnd, !pitMenu) - pressed(3, input::ps1::kLeft, 13, keys::kHome, !pitMenu);
-                if (by || choose) turnTrim(choose, by);
+                // Ours: the D-pad stops the race and brings the dashboard up. Without a stick left and right steer.
+                const auto& pad = window.RacePad();
+                const bool stick = pad.type == input::kTypeAnalog || pad.type == input::kTypeAnalogJoystick;
+                const bool upDown = pressed(0, input::ps1::kUp, 11, keys::kPageUp, true) + pressed(1, input::ps1::kDown, 12, keys::kPageDown, true) > 0;
+                const bool across = pressed(2, stick ? input::ps1::kRight : 0, 14, keys::kEnd, !pitMenu) + pressed(3, stick ? input::ps1::kLeft : 0, 13, keys::kHome, !pitMenu) > 0;
+                if ((upDown || across) && flow && pauseTrims()) {
+                    phase = Phase::kPaused, pauseMenu = gt2::raceui::PauseMenu{};
+                    trims.paused = trims.direct = true;
+                    if (trims.setup.has[kTrimScanner]) trims.panel = trims.item = kTrimScanner; // a code to clear comes first
+                    fitPanel(), turnPanel(0, 0);
+                    for (int& held : trims.held) if (held) held = -(1 << 30); // this press only shows it
+                }
             }
             if (pit.open && !pit.working && !replaying && phase == Phase::kRacing) {
                 const int by = int(window.PadPressed(input::ps1::kRight) || window.KeyPressed(keys::kRight)) - int(window.PadPressed(input::ps1::kLeft) || window.KeyPressed(keys::kLeft));
@@ -2854,8 +2862,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 }
                 if (!OverlayDesktopCustomBindings()) {
                     const auto& raw = window.RacePad();
-                    // With several settings on it the D-pad does not steer, as long as the stick does.
-                    if (!replaying && trims.setup.Count() > 1 && !race.HasExternalDynamics() && !online && OverlayDpadTunes() && (merged.analog & 1) && (raw.type == input::kTypeAnalog || raw.type == input::kTypeAnalogJoystick)) {
+                    // With the dashboard on it the D-pad does not steer, as long as the stick does.
+                    if (flow && pauseTrims() && OverlayDpadTunes() && (merged.analog & 1) && (raw.type == input::kTypeAnalog || raw.type == input::kTypeAnalogJoystick)) {
                         if (raw.buttons & (input::ps1::kLeft | input::ps1::kRight)) merged.buttons &= ~(kPadLeft | kPadRight) | keyboardPad.buttons;
                     } else gt2::vr::ApplyDpadSteering(merged, raw);
                 }
@@ -4198,19 +4206,6 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             if (const auto gap = lapDelta.Difference(); gap && !config.contest && !config.licenceLap && !hf.finished && !raceOptions.license && body.finishFlag == 0) hf.timed = true, hf.delta = *gap;
             if (config.duel && config.duel->SinceGreen() < 0) hf.startTimer = -1; // the tree instead of the digits
             const auto screenUnit = [&] { return std::min(1. / 240, double(hudAspect) / 320) * renderer.Extent().height; }; // pixels for a line of the display
-            // Ours: what the D-pad stands on, always in view, lit while it is used.
-            if (trims.setup.Count() > 1 && OverlayDpadTunes() && !replaying && !online && !race.HasExternalDynamics() && !race.Driven(localCar) && body.finishFlag == 0 && !config.duel) {
-                int item = trims.item;
-                while (!trims.setup.has[size_t(item)]) item = (item + 1) % kTrimItems;
-                const bool lit = steps < trims.shownUntil;
-                const int tall = int(std::lround(screenUnit() * gt2view::kPadTagUnits));
-                if (auto& of = padTagOf; padTag.px.empty() || of.trim != trims.now || of.item != item || of.colour != OverlayGaugeColour() || of.lights != headlights || of.lit != lit || of.height != tall) {
-                    of.trim = trims.now, of.item = item, of.colour = OverlayGaugeColour(), of.lights = headlights, of.lit = lit, of.height = tall;
-                    trims.setup.colour = of.colour, trims.setup.lights = of.lights;
-                    padTag = TrimTagOf(TrimTextOf(trims.setup, engine.tune ? &*engine.tune : nullptr, trims.now, item), lit, tall), padTagVersion++;
-                }
-                if (padTag.width) hf.padTag = &padTag.px, hf.padTagW = padTag.width, hf.padTagH = padTag.height, hf.padTagVersion = padTagVersion;
-            }
             if (phase != Phase::kPaused) switches.Slide(false);
             if (phase == Phase::kPaused && pauseTrims()) { // ours: the D-pad and all it sets
                 trims.setup.colour = OverlayGaugeColour(), trims.setup.lights = headlights;
@@ -4218,7 +4213,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 if (switches.Shown() > 0) {
                     fitPanel();
                     const int style = DecadeStyleOf(ownId()); // the switches are as old as the car
-                    const bool fresh = switches.Step(SwitchStateOf(trims.setup, engine.tune ? &*engine.tune : nullptr, trims.now, NextOnPanel(trims.setup, trims.panel, 0), style));
+                    SwitchState state = SwitchStateOf(trims.setup, engine.tune ? &*engine.tune : nullptr, trims.now, NextOnPanel(trims.setup, trims.panel, 0), style);
+                    state.direct = trims.direct;
+                    const bool fresh = switches.Step(state);
                     if (fresh || bannerText != "switches") bannerText = "switches", bannerVersion++;
                     hf.banner = &switches.Picture(), hf.bannerW = SwitchPanel::W, hf.bannerH = SwitchPanel::H;
                     const double left = 1 - switches.Shown();
@@ -4228,7 +4225,6 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     hf.banner = &banner, hf.bannerW = SwitchPanel::kTabW, hf.bannerH = SwitchPanel::kTabH;
                 }
                 hf.bannerVersion = bannerVersion, hf.bannerPause = true;
-                hf.padTag = nullptr;
             } else
             if (config.duel && config.duel->SinceGreen() < 60) {
                 const quarter::Duel& duel = *config.duel;

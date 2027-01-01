@@ -170,7 +170,7 @@ inline const std::vector<const char*>* ValueWords(std::string_view option) {
         {"Steer with", {"The left stick steers.",
             "The right stick steers."}},
         {"D-pad in a race", {"The D-pad only steers the car.",
-            "Left and right choose a setting, up and down change it."}},
+            "The race stops and the dashboard of the car comes up. Left and right choose a switch, up and down change it."}},
         {"Brake also reverses", {"The brake only brakes. For reverse you press the Reverse button.",
             "Stop, keep holding the brake and the car goes backwards."}},
         {"GT4 car models", {"The simpler bodies from the GT2 disc.",

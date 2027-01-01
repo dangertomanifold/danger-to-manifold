@@ -76,8 +76,8 @@ struct HudFrame {
     uint32_t padTagVersion = 0; // changes with the picture
     float bannerFine = 1; // the picture's pixels for one of kBannerW: a picture as sharp as the screen
     int bannerW = kBannerW, bannerH = kBannerH; // a picture of another size (at most kBannerTexels) is drawn large, times `bannerColour`
-    bool bannerPause = false; // a picture in the bottom left corner
-    float bannerShown = 1;    // of its width, the rest is still out of the screen
+    bool bannerPause = false; // a picture in the middle of the screen; a low one (a tab) in the bottom left corner
+    float bannerShown = 1;    // of its way up into the screen
     bool bannerAlone = false; // nothing else of the display: the photo mode
     bool bannerSide = false; // a large picture stands at the left instead of in the middle
     std::array<uint8_t, 3> bannerColour{255, 255, 255};

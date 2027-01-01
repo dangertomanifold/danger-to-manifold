@@ -379,7 +379,7 @@ struct Menu {
         }
         Pick("Right stick", "What the right stick does.", {"Look around", "Gas and brake", "As in GT2"}, unusedStick, 0, When::kResume);
         RightStick(options.back());
-        Switch("D-pad in a race", "What the D-pad does while you drive.", dpadTunes, true, When::kResume).labels = {"Steering", "Car settings"};
+        Switch("D-pad in a race", "What the D-pad does while you drive.", dpadTunes, true, When::kResume).labels = {"Steering", "Dashboard"};
         Switch("Brake also reverses", "How you reverse with an automatic gearbox.", desktopBindings.brakeReverse, gt2::vr::DesktopBindings().brakeReverse, When::kResume);
         {
             Option& o = Range("Vibration", "How strong the pad shakes. 0% turns it off. You feel it at once.", rumble, 0, 100, 5, "%", 50, When::kNow);

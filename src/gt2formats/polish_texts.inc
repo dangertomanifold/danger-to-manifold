@@ -9073,3 +9073,6 @@
 {"Real life inspired races", "Wyścigi na wzór prawdziwych"},
 {"One-Make Cups", "Puchary jednej marki"},
 {"THE RACE", "WYŚCIG"},
+{"The race stops and the dashboard of the car comes up. Left and right choose a switch, up and down change it.", "Wyścig staje i pojawia się deska rozdzielcza auta. W lewo i w prawo wybierasz przełącznik, w górę i w dół go zmieniasz."},
+{"Dashboard", "Deska rozdzielcza"},
+{"back to the race", "wróć do wyścigu"},

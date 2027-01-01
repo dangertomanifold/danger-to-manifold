@@ -1,5 +1,5 @@
 #pragma once
-// The pause: what the D-pad sets, as the switches of a dashboard of the car's decade. The panel slides in from the bottom left corner; a cover plate sits where the car has no such thing.
+// The pause: what the D-pad sets, as the switches of a dashboard of the car's decade. The panel comes up in the middle of the screen, a little of the race shows through it; a cover plate sits where the car has no such thing.
 #include <array>
 #include <cstdint>
 #include <string>
@@ -25,6 +25,7 @@ struct SwitchState {
     std::string song, loud;            // in its window
     std::string says;                  // the line under the panel
     bool warning = false;
+    bool direct = false;               // opened from the wheel: back to the race, not to the menu
     bool operator==(const SwitchState&) const = default;
 };
 

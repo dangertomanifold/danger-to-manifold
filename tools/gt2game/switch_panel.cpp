@@ -232,11 +232,13 @@ void SwitchPanel::Paint() {
     const int foot = Px(440) + kRadioH;
     board.ground = page::Canvas::Ground::kDark; // the arrows of the pad in white
     board.Text(f, W / 2, foot + 4, s.says, s.warning ? page::kCoin : page::kWhite, 1);
-    board.Text(f, W / 2, H - f.height - 5, "{S}choose     {U}change     {A} back to the menu", page::Raw(190), 1);
+    board.Text(f, W / 2, H - f.height - 5, state_.direct ? "{S}choose     {U}change     {A} back to the race" : "{S}choose     {U}change     {A} back to the menu", page::Raw(190), 1);
     picture_.resize(size_t(W) * H);
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
-        const double r = 22, dx = std::max(x + .5 - (W - r), 0.), dy = std::max(r - y - .5, 0.); // the one corner that stands free
-        picture_[size_t(y) * W + size_t(x)] = (board.px[size_t(y) * page::Canvas::W + size_t(x)] & 0xFFFFFFu) | uint32_t(std::lround(255 * std::clamp(r - std::hypot(dx, dy) + .5, 0., 1.))) << 24;
+        const double r = 22, dx = std::max({x + .5 - (W - r), r - x - .5, 0.}), dy = std::max({r - y - .5, y + .5 - (H - r), 0.});
+        const uint32_t c = board.px[size_t(y) * page::Canvas::W + size_t(x)] & 0xFFFFFFu;
+        const double bright = std::max({c & 255, c >> 8 & 255, c >> 16 & 255}) / 255., solid = .92 + .08 * std::clamp((bright - .25) * 3, 0., 1.); // the letters, lamps and knobs stay whole
+        picture_[size_t(y) * W + size_t(x)] = c | uint32_t(std::lround(255 * solid * std::clamp(r - std::hypot(dx, dy) + .5, 0., 1.))) << 24;
     }
 }
 
