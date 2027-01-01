@@ -586,11 +586,12 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     } // the simple page
     static constexpr const char* kModes[dyno::kModes] = {"Advanced", "Normal", "Eco", "Aggressive"};
     const std::string buttons[] = {"Pull", parts_.Mechanical() ? "Safe setup" : "Base map", tables ? std::string("Auto AFR") : "Tuner  $" + Thousands(TunerPrice()),
-                                   parts_.Mechanical() ? std::string("One setup") : map_.sets ? std::string("Map: ") + kModes[map_.mode] : std::string("Maps: need an ECU"), parts_.Mechanical() ? "Save setup" : "Flash ECU", tables ? "Mode" : "History", "Exit"};
+                                   parts_.Mechanical() ? std::string("One setup") : map_.sets ? std::string("Map: ") + kModes[map_.mode] : std::string("Maps: need an ECU"), Kept() ? parts_.Mechanical() ? "Setup saved" : "FLASHED" : parts_.Mechanical() ? "Save setup" : "Flash ECU", tables ? "Mode" : "History", "Exit"};
     for (int i = 0; i < kButtonCount; i++) {
         const bool selected = (tables ? OnButtons() : row_ == kButtons) && column_ == i;
         const int wide = i == kMaps ? 200 : i == kTuner ? 180 : 148, x = 40 + i * 160 + (i > kTuner ? 32 : 0) + (i > kMaps ? 52 : 0);
-        Pill(c, x, 638, wide, 40, buttons[i], selected, (i == kSave && !Dirty() && (Flashed() || !map_.sets)) || (i == kTuner && !tables && !TiredParts().empty()) || (i == kMaps && !dyno::ModesFit(parts_)));
+        Pill(c, x, 638, wide, 40, buttons[i], selected, (i == kSave && !Dirty() && (Flashed() || !map_.sets)) || (i == kTuner && !tables && !TiredParts().empty()) || (i == kMaps && !dyno::ModesFit(parts_)),
+             i == kSave && !Kept() && (parts_.computer || parts_.Mechanical()));
     }
     const bool cellsOpen = screen_ == kTable && OpenTable() >= 0;
     const std::string hints = screen_ == kList ? OnButtons() ? "{A}confirm   {X}exit" : showDrive_ ? "{A}open   {Y}last pull   {Start} pull   {X}exit" : "{A}open   {Y}last drive   {Start} pull   {X}exit" : cellsOpen && live_ ? "{LB}{RB} change   {LT} smooth   {RT} to base   {Y}release   {X}list"

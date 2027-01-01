@@ -112,6 +112,7 @@ public:
     // The three maps for the D-pad: the tuner sets them up once for each car, after that the button picks the one the car starts with.
     bool Flashed() const { return bool(stored_.sets) && Saved(); } // the maps are in the ECU: the D-pad finds them
     bool Saved() const;
+    bool Kept() const { return (parts_.computer || parts_.Mechanical()) && !Dirty() && (Flashed() || !map_.sets); } // nothing new to store
     void NextMode();
     // Lets the tuner work for `money`; true when the map got better and the price is due. Sets the message.
     bool HireTuner(int money);

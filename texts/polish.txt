@@ -2711,7 +2711,7 @@ The ECU has counted # km!
 New parts, old map: the ECU keeps what you flashed. Tune it or load a base map before you drive.
   Nowe części, stara mapa: w ECU siedzi to, co ostatnio wgrane. Wystrój je albo załaduj mapę bazową przed jazdą.
 This map is above 90%, so it is your Advanced map now. Simple stops at 90%. Flash the ECU to keep both.
-  Ta mapa ma ponad 90%, więc jest teraz mapą Advanced. Simple kończy się na 90%. Wgraj do ECU, żeby mieć obie.
+  Ta mapa ma ponad 90%, więc jest teraz mapą Advanced. Simple kończy się na 90%. Naciśnij Flash ECU, żeby mieć obie.
 This setup knocked once the engine was hot, so it is a little safer now. Save it to keep it.
   Na gorącym silniku były stuki, więc ustawienie jest teraz trochę bezpieczniejsze. Zapisz je, żeby zostało.
 This map knocked once the engine was hot, so it is a little safer now. Flash the ECU to keep it.
@@ -2979,7 +2979,7 @@ Tuner: safe now, at #%. No charge. *
 Save the setup.
   Zapisz ustawienie.
 Flash the ECU.
-  Wgraj do ECU.
+  Naciśnij Flash ECU.
 The tuner reached #% of the potential for $*.
   Tuner doszedł do #% potencjału za $*.
 Saves fuel, has less power
@@ -2997,7 +2997,7 @@ ACTIVE
 NOT ACTIVE: tune it here and flash the ECU
   NIEAKTYWNA: wystrój i wgraj do ECU
 NOT ACTIVE: press Flash ECU
-  NIEAKTYWNA: naciśnij Wgraj do ECU
+  NIEAKTYWNA: naciśnij Flash ECU
 The screws hold one setup: Normal.
   Śruby trzymają jedno ustawienie: Normal.
 Jets and a distributor hold one map: Normal.
@@ -3013,7 +3013,7 @@ Eco: made from Normal by itself. Less power, less fuel.
 Aggressive: 100%, but hot. Wears the engine fast, burns a lot.
   Aggressive: 100%, ale gorąco. Szybko zużywa silnik i dużo pali.
 Flash the ECU to start on it.
-  Wgraj do ECU, żeby od niej zaczynać.
+  Naciśnij Flash ECU, żeby od niej zaczynać.
 The power still climbs here.
   Moc dalej tu rośnie.
 Worth revving this far.
@@ -3073,11 +3073,11 @@ The most fuel at each speed, to protect the engine and the clutch.
 Raise it once the smoke limiter is no longer in the way.
   Podnieś, gdy limiter dymu już nie przeszkadza.
 Your Normal map. Flash the ECU to start on it.
-  Twoja mapa Normal. Wgraj do ECU, żeby od niej zaczynać.
+  Twoja mapa Normal. Naciśnij Flash ECU, żeby od niej zaczynać.
 Your Simple map as full tables. Pick one and open it. From here it is yours, up to 100%.
   Mapa Simple jako pełne tabele. Otwórz jedną. Teraz do 100%.
 Your Advanced map. Pick a table and open it. Flash the ECU to start on it.
-  Twoja mapa Advanced. Wybierz tabelę i otwórz. Wgraj do ECU, żeby od niej zaczynać.
+  Twoja mapa Advanced. Wybierz tabelę i otwórz. Naciśnij Flash ECU, żeby od niej zaczynać.
 Injection
   Wtrysk
 Fuel quantity
@@ -3153,7 +3153,7 @@ Flat out the engine does not run here. {Y} holds it at this cell.
 Live: the rollers hold the engine at this cell. Change it and watch.
   Live: rolki trzymają silnik w tej komórce. Zmień ją i patrz.
 No drive on record yet. Flash the ECU, race the car and come back.
-  Brak zapisanej jazdy. Wgraj do ECU, przejedź wyścig i wróć.
+  Brak zapisanej jazdy. Naciśnij Flash ECU, przejedź wyścig i wróć.
 The maps show the last pull.
   Mapy pokazują ostatni pomiar.
 Last drive, #:# on the throttle.
@@ -3265,7 +3265,7 @@ The log of your last drive, on the tables
 In a race: D-pad left or right to MAP, up or down changes it. The lamp over the gauges shows which one is on.
   W wyścigu: krzyżak w lewo lub prawo na MAPA, góra lub dół zmienia. Lampka nad zegarami pokazuje, która działa.
 Tune, then press Flash ECU. In a race the D-pad changes the maps.
-  Wystrój, potem naciśnij Wgraj do ECU. W wyścigu mapy zmienia krzyżak.
+  Wystrój, potem naciśnij Flash ECU. W wyścigu mapy zmienia krzyżak.
 {R3} Tutorial in Advanced: on
   {R3} Tutorial w Advanced: wł.
 {R3} Tutorial in Advanced: off
@@ -3687,7 +3687,7 @@ Fuel screw and pump timing...
 Mixture and distributor...
   Mieszanka i aparat...
 Flash ECU
-  Wgraj do ECU
+  Flash ECU
 Writing block # of #...  Do not switch off the ignition!
   Blok # z #...  Nie wyłączaj zapłonu!
 Connecting to the map server...
@@ -17708,3 +17708,11 @@ That's not drifting, that's a rally that took a wrong turn.
   To nie drift, to rajd, który zgubił drogę.
 Four driven wheels? Ken would smile. The judges won't.
   Cztery koła napędowe? Ken by się uśmiechnął. Sędziowie niekoniecznie.
+FLASHED
+  FLASHED
+Setup saved
+  Zapisane
+Nothing to save. The car has this setup already.
+  Nie ma czego zapisywać. Auto ma już to ustawienie.
+Nothing to flash. This map is already in the ECU.
+  Nie ma czego wgrywać. Ta mapa już jest w ECU.
