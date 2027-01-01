@@ -69,7 +69,7 @@ std::vector<std::string> Race(GameWindow& window, const DiscImage& disc, const G
     DataOptions wearing;
     if (event.endurance) wearing.tyreWearScale = event.laps > 10 ? 2 : 4; // a shortened race has its pit stops all the same
     LoadModRaceTrack(disc, vol, (std::filesystem::path(options.gt4Tracks) / "tracks" / (track + ".json")).string(), track, wearing, data);
-    data.constants.tyreHeat = tyreHeat, data.constants.lockUps = true;
+    data.constants.tyreHeat = tyreHeat, data.constants.lockUps = data.constants.kickdown = true;
     constexpr int kGrid = 6;
     CarConfig own = car.config;
     SetPowerCap(own, powerCap); // the race's copy only
@@ -115,7 +115,7 @@ bool RunTestDrive(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
     ShowLoading(window, "Test drive");
     RaceData data;
     LoadRaceTrack(disc, vol, "seatt_s", DataOptions{}, data); // Seattle Short Course: city streets, the same for every car
-    data.constants.tyreHeat = tyreHeat, data.constants.lockUps = true;
+    data.constants.tyreHeat = tyreHeat, data.constants.lockUps = data.constants.kickdown = true;
     AddCarRecord(vol, tables, car.modelId, car.config, uint32_t(advert.paint), data);
     if (!data.paints.empty()) data.paints[0] = uint32_t(advert.paint);
     RaceOptions race = options.race;

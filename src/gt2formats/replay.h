@@ -152,6 +152,7 @@ struct ReplayFile {
     // The PC "CPU Variation" enable the race was recorded with (native trailer bit 4; false for retail / legacy files):
     // a replay re-simulates with the recorded enable whatever the live option is.
     bool cpuVariationEnabled = false;
+    bool kickdown = false;    // ours: full throttle changes an automatic gearbox down; false for every older file
     bool lockUps = false;     // ours: cars without ABS lock their wheels (abs_parts.h); false for every older file
     bool street = false;      // ours: the player's car ran on the Street physics (game/sim/street_physics.h); false for every older file
     bool tyreHeat = false;    // ours: the temperatures of the tyres (game/sim/tyre_heat.h); false for every older file

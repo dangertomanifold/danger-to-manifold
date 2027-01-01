@@ -126,6 +126,7 @@ struct ReplayPayload {
     bool catchUpEnabled = true;       // the AI catch-up enable recorded with the race (native trailer; true without one)
     // The PC "CPU Variation" enable recorded with the race (native trailer bit 4; false without one).
     bool cpuVariationEnabled = false;
+    bool kickdown = false;    // ours: full throttle changes an automatic gearbox down
     bool lockUps = false;     // ours: cars without ABS lock their wheels (abs_parts.h)
     bool street = false;      // ours: the player's car ran on the Street physics (game/sim/street_physics.h)
     bool tyreHeat = false;    // ours: the temperatures of the tyres (game/sim/tyre_heat.h)

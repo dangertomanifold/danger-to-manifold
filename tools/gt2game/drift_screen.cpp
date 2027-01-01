@@ -82,7 +82,7 @@ void RunDriftContest(GameWindow& window, const DiscImage& disc, const GtfsVolume
     ShowLoading(window, course);
     RaceData data;
     LoadModRaceTrack(disc, vol, (std::filesystem::path(options.gt4Tracks) / "tracks" / (track + ".json")).string(), track, DataOptions{}, data);
-    data.constants.tyreHeat = tyreHeat, data.constants.lockUps = true;
+    data.constants.tyreHeat = tyreHeat, data.constants.lockUps = data.constants.kickdown = true;
     AddCarRecord(vol, tables, car.modelId, car.config, uint32_t(paint), data);
     if (!data.paints.empty()) data.paints[0] = uint32_t(paint);
     auto& params = data.params[0]; // no aids for this race, whatever the car is set to

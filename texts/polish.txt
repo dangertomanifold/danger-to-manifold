@@ -17202,3 +17202,17 @@ Reconnect the selected USB shifter
   Podłącz wybrany lewarek USB
 Choose rim buttons in Devices, or learn your buttons
   Wybierz przyciski kierownicy w urządzeniach albo naucz grę swoich
+MONEY SHIFT AVOIDED
+  UNIKNIĘTO MONEY SHIFTU
+Don't test your luck
+  Nie kuś losu
+MONEY SHIFT
+  MONEY SHIFT
+Gearbox damage 50%. The Workshop rebuilds it
+  Skrzynia uszkodzona o 50%. Warsztat ją odbuduje
+Most Expensive Downshift
+  Najdroższa redukcja w życiu
+Ignore the money shift warning
+  Zignoruj ostrzeżenie przed money shiftem
+MONEY SHIFT: the gearbox is #% worn. The Workshop rebuilds it.
+  MONEY SHIFT: skrzynia zużyta w #%. Warsztat ją odbuduje.

@@ -1139,8 +1139,8 @@ void Hud::Banner(const HudFrame& f) {
         bannerVersion_ = f.bannerVersion;
     }
     const bool large = f.bannerH != kBannerH;
-    const float across = float(f.bannerW), down = float(f.bannerH), scale = f.bannerSide ? down / 126 : f.bannerPause ? 4.057f : large ? across / 200 : f.bannerTop ? 2.6f : f.bannerHigh ? 3.6f : 4.6f;
-    const float w = across / scale, h = down / scale, x = f.bannerPause ? -w * (1 - f.bannerShown) : f.bannerSide ? 14 : 160 - w / 2, y = f.bannerSide ? 56 : f.bannerPause ? (h < 40 ? 232 : 240) - h : large ? 52 : f.bannerTop ? 12 : f.bannerHigh ? 62 : 236 - h;
+    const float across = float(f.bannerW), down = float(f.bannerH), scale = f.bannerSide ? down / 126 : f.bannerPause ? 4.057f : large ? across / 200 : f.bannerMiddle ? 2.5f : f.bannerTop ? 2.6f : f.bannerHigh ? 3.6f : 4.6f;
+    const float w = across / scale, h = down / scale, x = f.bannerPause ? -w * (1 - f.bannerShown) : f.bannerSide ? 14 : 160 - w / 2, y = f.bannerSide ? 56 : f.bannerPause ? (h < 40 ? 232 : 240) - h : large ? 52 : f.bannerMiddle ? 120 - h / 2 : f.bannerTop ? 12 : f.bannerHigh ? 62 : 236 - h;
     Quad q;
     const float xs[4] = {x, x + w, x + w, x}, ys[4] = {y, y, y + h, y + h}, us[4] = {0, across, across, 0}, vs[4] = {0, 0, down, down};
     std::copy(xs, xs + 4, q.x), std::copy(ys, ys + 4, q.y), std::copy(us, us + 4, q.u), std::copy(vs, vs + 4, q.v);

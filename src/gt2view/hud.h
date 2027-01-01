@@ -66,6 +66,7 @@ struct HudFrame {
     const std::vector<uint32_t>* banner = nullptr; // ours: kBannerW x kBannerH RGBA at the bottom, uploaded when `bannerVersion` changes
     uint32_t bannerVersion = 0;
     bool bannerTop = false; // larger and near the top, clear of the car: what the player reads while driving
+    bool bannerMiddle = false; // large, in the middle of the picture: a short warning
     bool bannerHigh = false, bannerDark = false; // a warning over the road instead, and its blink
     const std::vector<uint32_t>* padTag = nullptr; // kPadTagW x kPadTagH, the left `padTagW` of it: what the D-pad sets, always there
     int padTagW = 0;

@@ -112,8 +112,10 @@ struct DriveLog {
         bool pits = false; // a rival comes in for a repair
         std::optional<gt2::sim::RaceSim::PitWork> work;
         std::optional<gt2::sim::RaceSim::Chassis> chassis; // worn tyres and brakes
+        bool grind = false; // the gear just put in was a money shift
     };
     std::vector<Fault> faults;
+    int moneyShifts = 0;     // of the player, each costs half a gearbox
     double tyreStress = 1;   // how much faster hot tyres wore, on the average (game/sim/tyre_heat.h)
     double freshTyresKm = -1; // where the crew last changed the player's tyres
     gt2::wear::RoadEnd road; // the player's car at the end

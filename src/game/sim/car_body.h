@@ -393,7 +393,9 @@ struct CarBody {
     // Ours: a car without ABS whose wheels lock (drivetrain.cpp, ApplyBrakeAssist), and that its brake is a button just now.
     uint8_t lockUps;                 // 0x7B4
     uint8_t brakeButton;             // 0x7B5
-    uint8_t reserved7B6[0xA60 - 0x7B6];
+    // Ours: full throttle makes the automatic gearbox change down (drivetrain.cpp, SelectGear).
+    uint8_t kickdown;                // 0x7B6
+    uint8_t reserved7B7[0xA60 - 0x7B7];
     // ---- the shell's HUD request fields of the car record (car + 0xA8C..) ----
     int8_t hudInvalid;               // 0xA60  (car + 0xA8C) the displayed lap / split is flagged
     uint8_t hudMessageKind;          // 0xA61  (car + 0xA8D) 2 = reset request (0x800156B8)

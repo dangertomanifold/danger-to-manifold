@@ -11,6 +11,8 @@
 #include "native_race.h"
 #include "texture_comparison.h"
 #include "gt2formats/abs_parts.h"
+#include "gt2formats/semi_auto.h"
+#include "gear_guard.h"
 #include "gt2formats/lap_delta.h"
 #include "gt2formats/licence_pages.h"
 #include "licence_card.h"
@@ -255,7 +257,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     OnlineRace* online = config.online;
     // Licence tests and time trials (the ghosts and the medals) are the original's: their times stay comparable.
     const bool streetAllowed = !config.duel && !config.licenceLap && data.constants.gameMode != 3 && data.constants.gameMode != 6;
-    if (config.duel || config.licenceLap) data.constants.tyreHeat = data.constants.lockUps = false; // tyre_heat.h, the same
+    if (config.duel || config.licenceLap) data.constants.tyreHeat = data.constants.lockUps = data.constants.kickdown = false; // tyre_heat.h, the same
     auto simulationMode = [&] {
         if (config.sessionReplay) return config.sessionReplay->physics.at(0).mode;
         if(config.replay && config.replay->street)return sim::SimulationMode::Street;
@@ -938,6 +940,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     WheelShiftHint wheelShiftHint;
     WheelDrivingAids wheelDrivingAids;
     WheelGearbox wheelGearbox;
+    GearGuard gearGuard; // a downshift the engine could not take
+    struct { int until = 0; bool broke = false; } moneyShift; // its notice in the middle of the screen
     bool wheelGrinds = false; // the lever was pushed into a gear without the clutch
     int shiftRequest = 0;
     int cameraMode = 0; // --old-camera only
@@ -1184,7 +1188,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         drive = {}, heatSteps = 0;
         driveToggle = !replaying && config.bspec && driverStarts;
         wheelShiftHint.Reset();
-        wheelDrivingAids.Reset(), wheelGearbox.Reset(), wheelGrinds = false;
+        wheelDrivingAids.Reset(), wheelGearbox.Reset(), wheelGrinds = false, gearGuard.Reset(), moneyShift = {};
         pads.assign(race.CarCount(), sim::PadRecord{});
     };
 
@@ -1392,6 +1396,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if (f.work) race.ChangeEngine(f.car, *f.work);
         if (f.pits) race.CallToPits(f.car);
         if (f.chassis) race.SetChassis(f.car, *f.chassis);
+        if (f.grind) race.GrindGear(f.car);
     };
     const auto fault = [&](DriveLog::Fault f) { f.step = steps, drive.faults.push_back(f), playFault(f); };
     const auto ownWear = [&] { // after a change: the dash, the crew, the scanner
@@ -1452,6 +1457,30 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             else if (watch.won >= 0 && home == 2 && !w.close) w.close = steps - watch.won < 3; // 30 steps a second
             if (home >= 2) watch.won = -2;
         }
+    };
+    // A money shift: before the step the pad asks for it, after the step the gear is in and half the gearbox gone.
+    bool shiftForced = false;
+    const auto guardGears = [&](LogicalPad& asked) {
+        shiftForced = false;
+        // Licence tests, time trials and the quarter mile are left alone, and so is a car whose gearbox nobody keeps.
+        if (online || raceOptions.license || config.duel || config.licenceLap || config.contest || data.constants.gameMode == 3 || data.constants.gameMode == 6) return;
+        if (race.HasExternalDynamics() || race.Driven(localCar) || race.HoldFrames() > 0 || localCar >= data.params.size()) return;
+        const bool known = trouble.own && trouble.own->kit.Has(chassis::kGearbox);
+        const GearGuard::Car car{data.params[localCar].revLimitRpm100 * 100, GearGuard::kMargin, localCar < data.carIds.size() && data.carIds[localCar].size() == 5 && SemiAutomatic(PackCarId(data.carIds[localCar])),
+                                 known, known && !config.testDrive};
+        const auto what = gearGuard.Step(asked, race.CarAt(localCar).body, car);
+        if (what == GearGuard::What::kWarned) moneyShift = {steps + 75, false}, std::printf("money shift avoided: step %d\n", steps);
+        shiftForced = what == GearGuard::What::kForced;
+    };
+    const auto breakGearbox = [&] {
+        if (!std::exchange(shiftForced, false) || !trouble.own || race.CarAt(localCar).body.gear != gearGuard.Gear()) return;
+        double& worn = trouble.own->chassis.more[chassis::kGearbox];
+        worn = std::min(1.0, worn + chassis::kMoneyShift), drive.moneyShifts++;
+        for (auto& [car, now] : trouble.chassis)
+            if (car == localCar) now.more = chassis::SymptomsOf(trouble.own->chassis, trouble.own->kit), fault({.step = 0, .car = car, .chassis = now, .grind = true});
+        trouble.felt |= 1u << chassis::kGearbox, moneyShift = {steps + 105, true};
+        career::feats::Unlock(career::feats::kDearShift);
+        std::printf("money shift: step %d, gearbox %.0f%% used\n", steps, worn * 100);
     };
     const auto stepTroubles = [&] { // after the step
         if (trouble.cars.empty()) return;
@@ -2656,6 +2685,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 input::wheel::Apply(input::wheel::Config(), window.Input().Wheel().Current(), replayDriver.pad);
                 input::wheel::ApplyRaceTransmission(replayDriver.pad, race.CarAt(localCar).body.transmissionMode == 1, race.CarAt(localCar).body.gear);
                 wheelGrinds = wheelGearbox.Apply(replayDriver.pad, race.CarAt(localCar).body, input::wheel::Config());
+                guardGears(replayDriver.pad);
                 wheelDrivingAids.Apply(replayDriver.pad, race.CarAt(localCar).body, input::wheel::Config());
                 if (replayDriver.pad.wheel) pads[localCar] = PadOfFrame(FrameOfPad(replayDriver.pad), replayDriver.pedalTable);
             }
@@ -2760,6 +2790,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     for (; nextFault < playbackDrive.faults.size() && playbackDrive.faults[nextFault].step <= steps; nextFault++) playFault(playbackDrive.faults[nextFault]);
                 if (pit.crew) stepPit();
                 stepTroubles();
+                breakGearbox();
                 stepFeats();
                 if (const auto& own = race.CarAt(localCar).body; own.finishFlag == 0 || lapDelta.Difference()) {
                     const auto& laps = race.Shell().State().results[localCar];
@@ -4006,6 +4037,13 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 hf.banner = &banner, hf.bannerVersion = bannerVersion, hf.bannerTop = true;
                 hf.visibility.lap = hf.visibility.records = hf.visibility.messages = false; // laps and their times mean nothing here
             } else
+            if (steps < moneyShift.until && !replaying && body.finishFlag == 0) {
+                if (const std::string text = moneyShift.broke ? "money shift" : "money shift avoided"; text != bannerText) {
+                    bannerText = text, bannerVersion++;
+                    banner = moneyShift.broke ? WarningBoard("MONEY SHIFT", "Gearbox damage 50%. The Workshop rebuilds it") : WarningBoard("MONEY SHIFT AVOIDED", "Don't test your luck");
+                }
+                hf.banner = &banner, hf.bannerVersion = bannerVersion, hf.bannerMiddle = true;
+            } else
             if (fuel.on && body.finishFlag == 0 && (fuel.dry || (fuel.warned >= 0 && steps - fuel.warned < 180 && !pit.open))) {
                 const double laps = fuel.car.litres / fuelPerKm() / (data.extras.courseLength / 65536.0 / 1000);
                 char left[80];
@@ -4103,7 +4141,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         }
 
         // ---- the flow's panels over the scene (a replay without a flow: its pause menu)
-        if (phase == Phase::kPreRace || phase == Phase::kRacing && race.CarAt(localCar).body.finishFlag == 0) pausePanel.Hide();
+        if (phase == Phase::kPreRace || (phase == Phase::kRacing && race.CarAt(localCar).body.finishFlag == 0)) pausePanel.Hide();
         if (panels && (flow || phase == Phase::kPaused)) {
             if (fieldFrame) panels->SoundFrame();
             panels->Clear();
