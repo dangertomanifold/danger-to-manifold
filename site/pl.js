@@ -2,6 +2,7 @@
 const PL = {
   "title": "Danger to Manifold: darmowy dodatek do Gran Turismo 2 na PC",
   "line": "Kup auto od kłamcy. Napisz mu mapę ECU. I nie zajedź silnika.",
+  "chip": "W GT2 kupujesz chip. Tutaj piszesz to, co na nim jest.",
   "intro": "Danger to Manifold to darmowy, fanowski dodatek, który zmienia Gran Turismo&nbsp;2 na PC w grę o życiu z tuningowanym autem. Sprzedawcy ukrywają usterki. Części się zużywają. Boost, zapłon i paliwo ustawiasz komórka po komórce, a zła mapa może zakończyć wyścig.",
   "get": "Pobierz na Windows",
   "how": "Jak zainstalować",
