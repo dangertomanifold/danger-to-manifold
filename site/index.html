@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-t="title">Danger to Manifold: a free add-on for Gran Turismo 2 on PC</title>
-<meta name="description" content="An unofficial fan-made add-on for Gran Turismo 2 on PC. Real tuning parts, a dyno, parts that wear out, two players on one screen. You need your own discs.">
+<meta name="description" content="A free, fan-made add-on for Gran Turismo 2 on PC. Buy a used car with hidden faults, write its ECU map on the dyno, and keep the engine alive. You need your own discs.">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo-sticker.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -32,8 +32,8 @@
   </div>
   <div class="hero-text">
     <h1><img src="img/logo-dark.svg" alt="Danger to Manifold" width="1039" height="124"></h1>
-    <p data-t="line" class="line">You're still playing Gran Turismo&nbsp;2. Danger to Manifold just takes it further.</p>
-    <p data-t="intro" class="intro">A free, fan-made add-on for Gran Turismo&nbsp;2 on PC, focused on tuning.</p>
+    <p data-t="line" class="line">Buy a car from a liar. Write its ECU map. Try not to blow it up.</p>
+    <p data-t="intro" class="intro">Danger to Manifold is a free, fan-made add-on that turns Gran Turismo&nbsp;2 on PC into a game about owning a tuned car. Sellers hide faults. Parts wear out. You set boost, ignition and fuel cell by cell, and a bad map can end your race.</p>
     <p class="get"><a data-t="get" class="plate red" data-download href="https://github.com/dangertomanifold/danger-to-manifold/releases/latest">Download for Windows</a>
     <a data-t="how" class="plate" href="#install">How to install it</a></p>
     <p class="version" data-version></p>
@@ -43,6 +43,29 @@
 </header>
 
 <main>
+<section class="story" aria-labelledby="story-title">
+  <h2 data-t="story" id="story-title">From the advert to the first flames</h2>
+  <p class="lead" data-t="story2">You're still playing Gran Turismo&nbsp;2. Danger to Manifold just takes it further.</p>
+  <div class="steps">
+    <article><div><h3 data-t="st-used">The seller says it is perfect</h3><p data-t="st-used2">The used car market has 100 private adverts, and new ones come every day. Some of the cars hide a fault. Plug in a scanner, take a test drive, and only then haggle.</p></div>
+      <a href="img/game-used.webp"><img src="img/game-used.webp" width="1800" height="1013" loading="lazy" alt="Used Cars: a list of private adverts with price, mileage and power, and the seller&#x27;s own words about a Skyline R32"></a></article>
+    <article><div><h3 data-t="st-turbo">Every turbo gives and takes</h3><p data-t="st-turbo2">Before you pay, you see what a part adds across the rev range and what it costs you elsewhere. This Stage 2 kit gives up to 50 PS at one end and takes 15 PS at the other.</p></div>
+      <a href="img/game-turbo.webp"><img src="img/game-turbo.webp" width="1800" height="1013" loading="lazy" alt="Tuning shop: four stages of turbo for a Mazda Cosmo, each with its price and the power and torque it adds"></a></article>
+    <article><div><h3 data-t="st-dyno">The engine answers on the dyno</h3><p data-t="st-dyno2">Change boost, ignition or fuel, then pull again. You get a new power curve, and the engine tells you how it took it: AFR, knock, exhaust temperature and injector load.</p></div>
+      <a href="img/game-dyno.webp"><img src="img/game-dyno.webp" width="1800" height="1011" loading="lazy" alt="The dyno: an Impreza on the rollers, its power and torque curve, the map, and gauges for revs, boost and AFR"></a></article>
+    <article><div><h3 data-t="st-tables">Then open the full tables</h3><p data-t="st-tables2">The ignition map alone is 14 by 12 cells. The game points out which of them can still take a degree without knock. Nothing changes on the road until you flash the ECU.</p></div>
+      <a href="img/game-tables.webp"><img src="img/game-tables.webp" width="1800" height="925" loading="lazy" alt="Advanced dyno: the ignition map as a three-dimensional surface, with the list of maps and the last pull"></a></article>
+    <article><div><h3 data-t="st-setup">Slam it, and read the bill</h3><p data-t="st-setup2">Ride height, camber, toe, springs and dampers move the car while you watch. Next to it you see the price: this low, the Impreza needs half a metre more to stop from 100 km/h.</p></div>
+      <a href="img/game-setup.webp"><img src="img/game-setup.webp" width="1800" height="1012" loading="lazy" alt="Car Setup: suspension sliders, a lowered gold Impreza wagon, and its cornering, braking and acceleration"></a></article>
+    <article><div><h3 data-t="st-wheels">Wheels by maker, style and size</h3><p data-t="st-wheels2">Try them on your car, from 15 to 20 inches, with tyre sizes for the front and the rear. They change the looks only, and sometimes that is the whole point.</p></div>
+      <a href="img/game-wheels.webp"><img src="img/game-wheels.webp" width="1800" height="1010" loading="lazy" alt="Wheel Shop: a black Mazda Cosmo on gunmetal wheels and a page of other wheels to choose from"></a></article>
+    <article class="wide"><div><h3 data-t="st-drive">Now drive what you made</h3><p data-t="st-drive2">Switch between your maps from the D-pad. Keep an eye on boost, AFR and tyre temperature. Retard the ignition on the overrun and the exhaust throws flames.</p></div>
+      <a href="img/game-drive.webp"><img src="img/game-drive.webp" width="2200" height="1232" loading="lazy" alt="A blue Skyline on a mountain road with the aggressive map on, two flames from its exhaust, and gauges for boost, AFR, tyres, revs and speed"></a></article>
+    <article><div><h3 data-t="st-wear">And pay for it in the workshop</h3><p data-t="st-wear2">Pads, dampers, gearbox, turbo and engine all wear out, and you feel it at the wheel. The workshop shows the condition of every part and what it costs to put right.</p></div>
+      <a href="img/page-workshop.webp"><img src="img/page-workshop.webp" width="908" height="360" loading="lazy" alt="The workshop: a list of parts with the condition and price of each"></a></article>
+  </div>
+</section>
+
 <section class="places" aria-labelledby="places-title">
   <h2 data-t="places" id="places-title">Where you can go</h2>
   <p class="lead" data-t="places2">The game starts from a city map. This is what waits at each sign.</p>
@@ -86,8 +109,12 @@
   <h2 data-t="shots" id="shots-title">From the game</h2>
   <div class="grid">
     <figure class="photo p1" data-photo="photo-1" hidden><img src="" alt="A blue coupé drifting on a mountain road, white smoke behind it and fire from its exhaust"><p class="slot"></p><figcaption data-t="shot1">Smoke from the tyres, fire from the exhaust</figcaption></figure>
-    <figure class="screen"><img src="img/page-dyno.webp" width="904" height="423" loading="lazy" alt="The dyno: a power curve, the map table of boost, ignition and fuel, and a note from the tuner"><figcaption data-t="shot2">The dyno, with the map open</figcaption></figure>
-    <figure class="screen"><img src="img/page-workshop.webp" width="908" height="360" loading="lazy" alt="The workshop: a list of parts with the condition and price of each"><figcaption data-t="shot3">The workshop knows what is worn</figcaption></figure>
+    <figure><img src="img/game-cold.webp" width="1400" height="636" loading="lazy" alt="A Skyline with blue tyre icons at 33 degrees"><figcaption data-t="g-cold">Cold tyres: blue, and short on grip</figcaption></figure>
+    <figure><img src="img/game-warm.webp" width="1400" height="636" loading="lazy" alt="The same Skyline with green tyre icons at 66 and 69 degrees"><figcaption data-t="g-warm">Warm tyres: green, and ready</figcaption></figure>
+    <figure><img src="img/game-ae86.webp" width="1400" height="636" loading="lazy" alt="A white Sprinter Trueno with a green digital speedometer and a curved rev counter"><figcaption data-t="g-ae86">A Sprinter Trueno has the digital dash of its time</figcaption></figure>
+    <figure><img src="img/game-xantia.webp" width="1400" height="636" loading="lazy" alt="A dark red Citroen Xantia with two round gauges and an orange display"><figcaption data-t="g-xantia">A Xantia has needles and an orange trip computer</figcaption></figure>
+    <figure><img src="img/game-map.webp" width="1400" height="867" loading="lazy" alt="The city map of the game with signs for the dyno, shops, races and circuits"><figcaption data-t="g-map">The city map, where every sign is a place to go</figcaption></figure>
+    <figure><img src="img/game-two.webp" width="1400" height="788" loading="lazy" alt="The two player page, waiting for both players to join"><figcaption data-t="g-two">Two players on one screen, each in any car</figcaption></figure>
     <figure class="photo p4" data-photo="photo-4" hidden><img src="" alt="Driving on a mountain road: lap time, track map, tyres, boost and AFR gauges, engine map, rev counter and speedometer"><p class="slot"></p><figcaption data-t="shot6">Boost, AFR, tyres and the engine map, all in view while you drive</figcaption></figure>
     <figure class="photo p2" data-photo="photo-2" hidden><img src="" alt="The same blue coupé up close: the rear wheel, the flame and the smoke"><p class="slot"></p><figcaption data-t="shot4">Pause anywhere and the photo mode takes you round the car</figcaption></figure>
     <figure class="photo p3" data-photo="photo-3" hidden><img src="" alt="A red coupé from behind at sunset, a long flame from its exhaust"><p class="slot"></p><figcaption data-t="shot5">Retard the ignition, lift off, and the exhaust spits fire</figcaption></figure>
