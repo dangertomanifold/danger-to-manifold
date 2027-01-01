@@ -2056,7 +2056,7 @@ void ShowSettingsMenu(GameWindow& window) {
 #endif
                 else if (page == 6 && !vr && selected == 9 && direction) {
                     dpadTunes = !dpadTunes;
-                    status = dpadTunes ? "Saved. Left, right: choose. Up, down: change. Maps need an ECU." : "Saved. The D-pad only steers.";
+                    status = dpadTunes ? "Saved. Left, right: the dashboard. Up: the lights." : "Saved. The D-pad only steers.";
                 }
                 else if (page == 6 && selected == (vr ? 6 : 8) && direction) {
                     // Look around, throttle / brake, original; a headset looks around by itself.

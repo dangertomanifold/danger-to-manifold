@@ -661,6 +661,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         bool paused = false;                  // the pad turns them in the pause, not the pause menu
         bool direct = false;                  // from the wheel, past that menu: closing them goes back to the race
         int shownUntil = 0;                   // the banner, a step
+        int lightsUntil = 0;               // the sticker of the lights, up on the D-pad
         std::array<int, 4> held{};            // fields a direction has been down
     } trims;
     const auto readFaults = [&](const dyno::Parts& parts) { engine.lamp = wear::Lamp(engine.wear, parts, engine.power), engine.faults = wear::FaultsOf(engine.wear, parts); };
@@ -1249,7 +1250,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         steps = 0;
         nextSwitch = nextPit = nextCall = nextFault = 0, timeScale = 1, drivenSteps = 0;
         pit = {};
-        aidLamps = {}, trims.now = {}, trims.next = 0, trims.shownUntil = 0, trims.fresh = true, trims.restore = !replaying && !(trims.kept == dyno::Trim{});
+        aidLamps = {}, trims.now = {}, trims.next = 0, trims.shownUntil = trims.lightsUntil = 0, trims.fresh = true, trims.restore = !replaying && !(trims.kept == dyno::Trim{});
         startLapDelta();
         trouble = {}, tyreNotes.clear(), bangers = {};
         watch = {}, driven = 0, filmLines.Reset();
@@ -1687,7 +1688,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             now.hotCoolant = engine.heat.coolant > EngineHeat::kHotCoolant, now.hotManifold = engine.heat.manifold > EngineHeat::kHotManifold;
             now.longKnock = engine.heat.knocking > EngineHeat::kLongKnock, now.longPush = engine.heat.pushed >= EngineHeat::kPushWarning;
             now.lowOil = trouble.raced.engine > wear::kLowOilPressure, now.boost = trouble.own->parts.Turbo();
-            const bool board = steps < trouble.until || steps < trims.shownUntil || manifold.Shown() || pit.open || steps < (engine.faults.empty() ? 0 : 300) + 150 * int(tyreNotes.size());
+            const bool board = steps < trouble.until || steps < std::max(trims.shownUntil, trims.lightsUntil) || manifold.Shown() || pit.open || steps < (engine.faults.empty() ? 0 : 300) + 150 * int(tyreNotes.size());
             chassis::Wear worn = trouble.own->chassis;
             if (drive.freshTyresKm >= 0) worn.front = worn.rear = 0, worn.old = false; // the crew has changed them
             if (b.finishFlag == 0 && b.raceState == 0 && !fuel.dry && !(config.bangers && bangers.cars[localCar].stopped))
@@ -2674,12 +2675,13 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     trims.held[i] = down ? trims.held[i] + 1 : 0;
                     return int(trims.held[i] == 1 || (i < 2 && trims.held[i] > 24 && trims.held[i] % 8 == 0));
                 };
-                // Ours: the D-pad stops the race and brings the dashboard up. Without a stick left and right steer.
+                // Ours: up is the lights, left and right stop the race and bring the dashboard up. Without a stick those two steer.
                 const auto& pad = window.RacePad();
                 const bool stick = pad.type == input::kTypeAnalog || pad.type == input::kTypeAnalogJoystick;
-                const bool upDown = pressed(0, input::ps1::kUp, 11, keys::kPageUp, true) + pressed(1, input::ps1::kDown, 12, keys::kPageDown, true) > 0;
+                pressed(0, input::ps1::kUp, 11, keys::kPageUp, true);
+                if (trims.held[0] == 1) headlights = !headlights, SetOverlayHeadlights(headlights), trims.lightsUntil = steps + 60;
                 const bool across = pressed(2, stick ? input::ps1::kRight : 0, 14, keys::kEnd, !pitMenu) + pressed(3, stick ? input::ps1::kLeft : 0, 13, keys::kHome, !pitMenu) > 0;
-                if ((upDown || across) && flow && pauseTrims()) {
+                if (across && flow && pauseTrims()) {
                     phase = Phase::kPaused, pauseMenu = gt2::raceui::PauseMenu{};
                     trims.paused = trims.direct = true;
                     if (trims.setup.has[kTrimScanner]) trims.panel = trims.item = kTrimScanner; // a code to clear comes first
@@ -4313,9 +4315,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 }
                 hf.banner = &banner, hf.bannerVersion = bannerVersion;
             } else
-            if (steps < trims.shownUntil && !replaying && trims.setup.Count() && body.finishFlag == 0) { // ours: what the D-pad sets
+            if ((steps < trims.shownUntil || steps < trims.lightsUntil) && !replaying && trims.setup.Count() && body.finishFlag == 0) { // ours: what the D-pad sets
                 trims.setup.colour = OverlayGaugeColour(), trims.setup.lights = headlights;
-                const TrimText text = TrimTextOf(trims.setup, engine.tune ? &*engine.tune : nullptr, trims.now, trims.item);
+                const TrimText text = TrimTextOf(trims.setup, engine.tune ? &*engine.tune : nullptr, trims.now, steps < trims.lightsUntil ? int(kTrimLights) : trims.item);
                 const double fine = std::clamp(screenUnit() / 4.6, .5, 1.5);
                 if (const std::string key = text.Key() + std::to_string(fine); key != bannerText) {
                     bannerText = key, bannerVersion++;
