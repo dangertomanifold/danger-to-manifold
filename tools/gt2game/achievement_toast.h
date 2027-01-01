@@ -73,7 +73,7 @@ private:
     }
     static constexpr int kFor = 5000, kWheel = 1 << 20, kLine = 1 << 21;
     // Of the movies' store: above our pages (1280 x 720), below the race's gauges and the title's labels. The profiler's last vertices.
-    static constexpr uint32_t kTexels = gt2view::MovieView::kTexelBase + 1024 * 1024, kVertices = gt2view::SceneRenderer::kProfilerVertexBase + 8192 - 6;
+    static constexpr uint32_t kTexels = gt2view::MovieView::kTexelBase + 1280 * 720, kVertices = gt2view::SceneRenderer::kProfilerVertexBase + 8192 - 6;
     static_assert(kTexels + uint32_t(kStickerW * 1.333 + 1) * uint32_t(kStickerH * 1.333 + 1) <= gt2view::Hud::kTyreTexelBase);
     int results_ = 0;
     int id_ = -1, w_ = kToastW, h_ = kToastH; // the picture's size
