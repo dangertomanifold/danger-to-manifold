@@ -1191,6 +1191,9 @@ func (c *Ctl) update(m *core.Manifest) {
 			c.renew()
 			c.finish(ctx)
 		}
+		if err == nil && c.in.SpareMissing(m.Version) {
+			return "Version " + m.Version + " is installed, but your antivirus blocked the new launcher.", nil
+		}
 		return "Version " + m.Version + " is installed. Your saves were backed up.", err
 	})
 }

@@ -155,6 +155,19 @@ func TestUpdateRollbackBackup(t *testing.T) {
 	if b, _ := os.ReadFile(save); string(b) != "day 1" {
 		t.Fatal("a damaged backup touched the saves")
 	}
+	// The spare copy of the launcher may be taken away by an antivirus. The version works without it, but a copy that
+	// is there and is not the right one still counts as damaged.
+	spare := filepath.Join(in.Program("1.10"), core.LauncherFile)
+	whole, _ := os.ReadFile(spare)
+	os.Remove(spare)
+	if err := in.Check("1.10"); err != nil || !in.SpareMissing("1.10") {
+		t.Fatal(err)
+	}
+	put(t, spare, []byte("something else"))
+	if in.Check("1.10") == nil || in.SpareMissing("1.10") {
+		t.Fatal("a changed launcher passed")
+	}
+	put(t, spare, whole)
 	// A damaged file is noticed and fixed by installing the same version again.
 	os.Remove(filepath.Join(in.Program("1.10"), "tools/gt2game.exe"))
 	if in.Check("1.10") == nil {

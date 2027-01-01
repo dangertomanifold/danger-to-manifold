@@ -284,7 +284,7 @@ func (in *Install) Add(ctx context.Context, m *Manifest, progress func(float64))
 		to := filepath.Join(stage, filepath.FromSlash(f.Path))
 		if from := have[f.SHA256]; from != "" {
 			if sum, err := FileSum(from); err == nil && sum == f.SHA256 {
-				if err := place(from, to); err != nil {
+				if err := place(from, to); err != nil && !(f.Path == LauncherFile && Guarded(err)) {
 					return err
 				}
 				continue
@@ -318,6 +318,10 @@ func (in *Install) Add(ctx context.Context, m *Manifest, progress func(float64))
 				return err
 			}
 			if err = in.asset(ctx, stage, files, func(n int64) { progress(float64(done+min(n, packed)) / float64(total)) }); err == nil {
+				break
+			}
+			if files[0].Path == LauncherFile && len(files) == 1 && Guarded(err) {
+				err = nil // see SpareMissing
 				break
 			}
 			var disk *os.PathError
@@ -470,6 +474,9 @@ func (in *Install) Check(v string) error {
 	}
 	for _, f := range m.Files {
 		sum, err := FileSum(filepath.Join(in.Program(v), filepath.FromSlash(f.Path)))
+		if f.Path == LauncherFile && in.SpareMissing(v) {
+			continue
+		}
 		if err != nil {
 			return err
 		}

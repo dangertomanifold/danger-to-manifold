@@ -163,6 +163,9 @@ func (s *Setup) Run(ctx context.Context) error {
 	if err := s.In.Check(s.M.Version); err != nil {
 		return err
 	}
+	if s.In.SpareMissing(s.M.Version) {
+		s.Log.Line("warning: the spare copy of the launcher is missing, probably blocked by an antivirus")
+	}
 	if !s.In.GT2Ready() || !s.In.GT4Ready() {
 		return errors.New("some files are missing after reading the disc images")
 	}
@@ -699,6 +702,8 @@ func Explain(err error) string {
 		return r.Text
 	case errors.Is(err, ErrNoSpace), strings.Contains(t, "no space left"), strings.Contains(t, "not enough space"), strings.Contains(t, "disk is full"), strings.Contains(t, "winerror 112"):
 		return "The drive is full. Free up some space, then press Try again."
+	case Guarded(err):
+		return "Your antivirus blocked a file of this mod. Open your antivirus and check its history to see which file it was. Then press Try again. If the error returns, press Report a bug."
 	case errors.Is(err, errNoNet):
 		return "The converter for Gran Turismo 4 could not be downloaded. Check your internet connection. If you use a VPN, check that it is connected, then press Try again."
 	case strings.Contains(t, "gran turismo 2 could not"):
