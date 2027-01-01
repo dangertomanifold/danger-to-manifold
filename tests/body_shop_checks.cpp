@@ -304,8 +304,12 @@ int main(int argc, char** argv) {
             SetPowerCap(old, 300);
             Check(PowerCapOf(old) == 300 && !StylingBits(old), "a cap without parts");
             old.word38 = uint16_t(0x4000 | 0x3FFF);
-            Check(StylingBits(old) == 0x2FCF && !(LookOf(d.tables, old) >> kLookStyling & 0x1030), "window tint and missing mirrors of v194 are gone");
-            old.word38 = uint16_t(0x4000 | 0x1030), Check(!StylingBits(old), "a car that had nothing else is as from the factory");
+            Check(StylingBits(old) == 0x01C3 && !(LookOf(d.tables, old) >> kLookStyling & 0x3E3C), "the withdrawn parts of v194 are gone");
+            for (const int bits : {0x1030, 0x0004, 0x0E00, 0x0200, 0x2000, 0x3E3C}) { // tint and mirrors, spoiler, strips, rails, all
+                old.word38 = uint16_t(0x4000 | bits);
+                Check(!StylingBits(old) && !LookOf(d.tables, old) && !CarStanceOf(d.tables, old).styling, "a car that had nothing else is as from the factory");
+            }
+            old.word38 = uint16_t(0x4000 | 0x2E04 | 3), SetStylingBits(old, StylingBits(old)), Check(old.word38 == 0x4003, "and its Angel Eyes stay");
             old.word38 = 0, SetStylingBits(old, 3), old.flags |= 1;
             Check(!StylingBits(old), "a rival has no parts");
         }

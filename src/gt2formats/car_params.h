@@ -529,7 +529,7 @@ constexpr void SetPowerCap(CarConfig& c, int ps) {
     if (c.word38 & kStyled) c.word38 |= kCapped, c.word7E = uint16_t(ps);
     else c.word38 = uint16_t(kCapped | ps);
 }
-constexpr uint16_t kStylingBits = 0x2FCF; // not 4, 5 and 12: parts that were withdrawn
+constexpr uint16_t kStylingBits = 0x01C3; // the others: parts that were withdrawn (styling.h)
 // The option of every Styling part (styling.h) in bits of its own. A rival's car (flags bit 0) has none.
 constexpr uint16_t StylingBits(const CarConfig& c) { return !(c.flags & 1) && (c.word38 & kStyled) ? c.word38 & kStylingBits : 0; }
 constexpr void SetStylingBits(CarConfig& c, uint32_t bits) { if (!(c.flags & 1)) c.word38 = uint16_t(kStyled | (bits & kStylingBits)); }

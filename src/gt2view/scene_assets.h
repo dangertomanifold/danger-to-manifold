@@ -939,7 +939,7 @@ public:
         CarModel model = ParseCarModel(vol_.Read("carobj/" + id + (night ? ".cno" : ".cdo")));
         CarTexture texture = ParseCarTexture(vol_.Read("carobj/" + id + (night ? ".cnp" : ".cdp")));
         if (id == "m2w5r") MirrorUnusedWinfieldLivery(model);
-        uint32_t stylingKinds = looks::TakeOff(model, look, studyLooks);
+        uint32_t stylingKinds = 0;
         // Livery layers the console drew over a curved panel but whose flat quad dips inside it.
         std::vector<gt2::CarDecalOutset> decalOutsets = gt2::CarDecalOutsets(model.lods.front());
 
@@ -1112,9 +1112,6 @@ public:
             if(vertices.size()>kCarVertexStride)throw std::runtime_error("road shadow exceeds car slot");
         }
         renderer_.SetVertices(kCarVertexBase + slot * kCarVertexStride, vertices);
-        looks::Screen screen;
-        if (!key.starts_with("race:")) screen = looks::ScreenOf(std::span(mesh).first(std::min<size_t>(mesh.size(), wheelRanges[0][1] ? wheelRanges[0][0] : mesh.size())), texture);
-        if (!screen.columns.empty()) stylingKinds |= gt2::styling::Bit(gt2::styling::Kind::kStrip);
         looks::Entries lampColours{};
         if (studyLooks || looks::Value(look, gt2::styling::Kind::kRearLamps)) lampColours = looks::RearLampEntries(mesh, texture);
         if (lampColours != looks::Entries{}) stylingKinds |= gt2::styling::Bit(gt2::styling::Kind::kRearLamps);
@@ -1143,7 +1140,7 @@ public:
         slots_.back().decalOutsets = std::move(decalOutsets);
         slots_.back().surface = std::move(surface);
         slots_.back().ownE46 = OwnE46(id), slots_.back().ownCar = OwnCar(id);
-        slots_.back().look = look, slots_.back().stylingKinds = stylingKinds, slots_.back().screen = std::move(screen);
+        slots_.back().look = look, slots_.back().stylingKinds = stylingKinds;
         slots_.back().hdTexels = hd.texels, slots_.back().hdLamps = hdLamps, slots_.back().hdId = id;
         slots_.back().restored = restored;
         slots_.back().tail = tail;
@@ -2478,7 +2475,7 @@ public:
     void SetCarStance(int slot, const gt2::WheelStance& stance) {
         if (slot >= 0 && size_t(slot) < slots_.size()) slots_[size_t(slot)].standing = stance;
     }
-    // Ours: look for every loose part of the cars loaded from now on, for the Body Shop's list.
+    // Ours: look for the rear lamps of the cars loaded from now on, for the Body Shop's list.
     bool studyLooks = false;
     // Whether the loaded body can show an iconic colour: one that came in a single paint does not tell what its paint covers.
     bool TakesSpecial(int slot) const { return UsesGt4(slot) ? gt4Cars_[size_t(slot)].paints.size() > 1 : !BodyColours(slots_.at(size_t(slot))).empty(); }
@@ -2502,7 +2499,7 @@ public:
             s.stylingBuilt = true, s.stylingCounts = {};
             static const Gt4Car stock;
             const auto& car = file ? gt4Cars_[size_t(slot)] : stock;
-            const auto shapes = styling::Build(file ? car.sourceId : std::string(), s.styling, file ? car.screen : s.screen);
+            const auto shapes = styling::Build(file ? car.sourceId : std::string(), s.styling);
             std::vector<SceneVertex> all = shapes.day;
             all.insert(all.end(), shapes.lit.begin(), shapes.lit.end()), all.insert(all.end(), shapes.glow.begin(), shapes.glow.end());
             if (all.size() > SceneRenderer::kStylingVertexStride) throw std::runtime_error("styling: too many vertices");
@@ -2954,7 +2951,6 @@ private:
     struct Gt4Car {
         LampFit headlights;
         TailFit tail;
-        looks::Screen screen; // in metres of its file
         struct PaintTexture {uint32_t base;PngImage original;std::string name;};
         std::vector<PaintTexture> paintTextures;
         std::vector<std::map<std::string,std::filesystem::path>> paints;
@@ -3334,8 +3330,7 @@ private:
             if (state.carbonBonnet) AddCarbonBonnet(car);
             {
                 auto& s = slots_[size_t(slot)];
-                auto found = looks::Apply(car, s.look, studyLooks);
-                s.stylingKinds = found.kinds, state.screen = std::move(found.screen);
+                s.stylingKinds = looks::Apply(car, s.look);
             }
             // Some GT4 bodies put all clearcoat in a separate environment
             // branch and leave diffuse MTL Ks at zero. Keep a soft clearcoat
@@ -5554,7 +5549,6 @@ private:
         // the side-mirror glass), rebuilt through VisualDamage::DisplaceCarMesh on SetCarDamage.
         gt2::VisualDamage damage;
         uint32_t look = 0, stylingKinds = 0; // ours: LookOf; the Styling parts its model can take (all of them after studyLooks)
-        looks::Screen screen;
         LampFit headlights;
         TailFit tail;
         int workingLamps=3;
