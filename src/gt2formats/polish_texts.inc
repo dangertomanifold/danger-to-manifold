@@ -6648,7 +6648,7 @@
 {"Launch # rpm, flat shift off.", "Launch # obr., flat shift wył."},
 {"Launch # rpm, flat shift off, less boost in some gears.", "Launch # obr., flat shift wył., na części biegów mniej boostu."},
 {"Launch # rpm, flat shift off, full boost in every gear.", "Launch # obr., flat shift wył., pełny boost na każdym biegu."},
-{"badge:Free", "Bez"},
+{"badge:Free", "Free"},
 {"Replay", "Powtórka"},
 {"LICENCE", "LICENCJA"},
 {"TEST INFO", "O TEŚCIE"},
