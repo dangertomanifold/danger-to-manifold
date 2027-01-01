@@ -1,3 +1,4 @@
+Dyno: you can always leave. Exit twice to drop a map you have not flashed, and the car keeps its old one. The tuner now takes cars from 70% condition
 A new Danger to Manifold window on the race screen with all our races. Turn its pages with LB and RB
 Our races and the Banger Cup ask for Easy, Normal or Hard before the start
 Racing line with braking arrows, off at first: F10 > Race > Racing line
@@ -10,5 +11,4 @@ GT4 tracks: rivals stay on the road, and the road no longer shimmers or shows th
 Music volume is one for the whole game and stays saved. GT4's 15 classical pieces are gone
 Lights shine from the lamps, not from above the bonnet (Mazda Cosmo and others)
 Licence demo laps count down before the car moves. Worn engine messages start below 90%
-Corrected power of the Audi quattro parts
-After this update the launcher updates the parts by itself. Keep the image of your GT4 disc in its place
+Corrected parts for the Audi quattro. After this update the launcher adds them by itself. Keep the image of your GT4 disc in its place

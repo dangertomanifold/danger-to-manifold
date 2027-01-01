@@ -6,6 +6,7 @@ A free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning. The game, l
 
 Already have the game? Open the launcher and press **Update**. Your saves and settings stay.
 
+- Dyno: you can always leave. Exit twice to drop a map you have not flashed, and the car keeps its old one. The tuner now takes cars from 70% condition
 - A new Danger to Manifold window on the race screen with all our races. Turn its pages with LB and RB
 - Our races and the Banger Cup ask for Easy, Normal or Hard before the start
 - Racing line with braking arrows, off at first: F10 > Race > Racing line
@@ -18,8 +19,7 @@ Already have the game? Open the launcher and press **Update**. Your saves and se
 - Music volume is one for the whole game and stays saved. GT4's 15 classical pieces are gone
 - Lights shine from the lamps, not from above the bonnet (Mazda Cosmo and others)
 - Licence demo laps count down before the car moves. Worn engine messages start below 90%
-- Corrected power of the Audi quattro parts
-- After this update the launcher updates the parts by itself. Keep the image of your GT4 disc in its place
+- Corrected parts for the Audi quattro. After this update the launcher adds them by itself. Keep the image of your GT4 disc in its place
 
 **Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. The new gearbox rule in split screen, Arcade and online, pad vibration, races on GT4 tracks and steering wheels need your eyes most. Save regularly, and if something breaks, use **Report a bug** in the launcher.
 

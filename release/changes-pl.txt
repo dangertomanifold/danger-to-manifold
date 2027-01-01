@@ -1,3 +1,4 @@
+Hamownia: zawsze da się wyjść. Drugie wyjście porzuca niewgraną mapę, a w aucie zostaje stara. Tuner przyjmuje auta od 70% kondycji
 Nowe okno Danger to Manifold na ekranie wyścigów ze wszystkimi naszymi wyścigami. Strony zmienia LB i RB
 Nasze wyścigi i Banger Cup pytają przed startem o poziom: Łatwy, Normal albo Trudny
 Linia jazdy ze strzałkami hamowania, na początku wyłączona: F10 > Wyścig > Linia jazdy
@@ -10,5 +11,4 @@ Tory z GT4: rywale trzymają się drogi, a asfalt nie migocze i nie prześwituje
 Głośność muzyki jest jedna dla całej gry i zapisana na stałe. Nie ma już 15 klasycznych utworów z GT4
 Światła świecą z lamp, a nie znad maski (Mazda Cosmo i inne)
 Pokazy licencji odliczają przed ruszeniem auta. Komunikat o zużytym silniku dopiero poniżej 90%
-Poprawiona moc części Audi quattro
-Po tej aktualizacji launcher sam poprawi części. Obraz płyty GT4 musi leżeć tam, gdzie był
+Poprawione części Audi quattro. Launcher sam je dołoży po tej aktualizacji. Obraz płyty GT4 musi leżeć tam, gdzie był
