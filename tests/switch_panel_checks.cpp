@@ -60,6 +60,14 @@ int main(int argc, char** argv) {
         s.song = "GT4  12/65", s.loud = "VOL 13", s.item = d % 2 ? int(kPanelSong) : int(kPanelVolume), panel.Step(s);
         if (argc > 1) Save(panel.Picture(), SwitchPanel::W, SwitchPanel::H, std::string(argv[1]) + "/radio" + std::to_string(d) + ".ppm");
         s.item = kTrimLights, panel.Step(s);
+        const auto off = panel.Picture();
+        s.abs = true, panel.Step(s);
+        Check(Different(off, panel.Picture(), 729, 396, 828, 477) > 50, "the lamp of ABS on its key only");
+        const auto one = panel.Picture();
+        s.esp = true, s.item = d % 2 ? int(kTrimEsp) : int(kTrimAbs), panel.Step(s);
+        if (argc > 1) Save(panel.Picture(), SwitchPanel::W, SwitchPanel::H, std::string(argv[1]) + "/aids" + std::to_string(d) + ".ppm");
+        s.item = kTrimLights, panel.Step(s);
+        Check(Different(one, panel.Picture(), 873, 396, 972, 477) > 50, "the lamp of ESP on its key only");
         s.tcs = .5;
         int steps = 0;
         while (panel.Step(s) && steps < 100) steps++;

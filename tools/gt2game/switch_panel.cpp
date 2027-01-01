@@ -18,6 +18,10 @@ constexpr Sheet kSheets[5] = {
 constexpr Sheet kRadios[5] = {
 #include "radio_sheets.inc"
 };
+constexpr Sheet kAidKeys[5] = {
+#include "aid_keys.inc"
+};
+constexpr int kAidsW = 594, kAidsH = 81; // six cells
 constexpr int kSheetW = 1386, kSheetH = 1683;
 constexpr int Px(int units) { return units * 9 / 8; } // the sheets are laid out in units of 8 = 9 pixels
 
@@ -69,6 +73,7 @@ SwitchState SwitchStateOf(const TrimSetup& setup, const std::pair<gt2::dyno::Par
         s.overrun = s.diesel ? dyno::PostLevel(dyno::Overrun(now)) / 5. : double(dyno::Overrun(now)) / dyno::kMostOverrun;
     }
     if (!setup.tcsGains.empty()) s.tcs = std::clamp(double(setup.Tcs(trim)) / double(setup.tcsGains.size()), 0., 1.);
+    s.abs = setup.Abs(trim), s.esp = setup.Esp(trim);
     s.valve = trim.valve >= 0 ? trim.valve != 0 : setup.valve;
     s.lights = setup.lights, s.colour = std::clamp(setup.colour, 0, kGaugeColours - 1), s.clearing = setup.clearing;
     s.size = (std::clamp(setup.gaugeSize, 70, 150) - 70) / 80.;
@@ -124,7 +129,7 @@ bool SwitchPanel::Step(const SwitchState& state) {
             }
         };
         const size_t decade = size_t(std::clamp(state.decade, 0, 4));
-        load(kSheets[decade], kSheetW, kSheetH, sprites_), load(kRadios[decade], W, 2 * kRadioH, radio_);
+        load(kSheets[decade], kSheetW, kSheetH, sprites_), load(kRadios[decade], W, 2 * kRadioH, radio_), load(kAidKeys[decade], kAidsW, kAidsH, aids_);
         sheet_ = state.decade;
     }
     Paint();
@@ -192,6 +197,12 @@ void SwitchPanel::Paint() {
         if (chosen(kTrimTcs)) put(264, 1040, 264, 272, 624, 160);
         hand(756 * 1.125, 296 * 1.125, tcs_);
     }
+    const auto aid = [&](int item, bool on, int first, int x) { // the small keys on both sides of the knob's name
+        const auto cell = [&](int n) { for (int j = 0; j < kAidsH; j++) for (int i = 0; i < kAidsW / 6; i++) over(Px(x) + i, Px(352) + j, &aids_[(size_t(j) * kAidsW + size_t(n * (kAidsW / 6) + i)) * 4]); };
+        cell(has(item) ? first + on : 0);
+        if (chosen(item)) cell(5);
+    };
+    aid(kTrimAbs, s.abs, 1, 648), aid(kTrimEsp, s.esp, 3, 776);
     constexpr int kSlideX = 280, kAntilagY = 152, kSizeY = 286;
     const auto tab = [&](double way, int y) { // of a slider, where it stands
         const double x = (kSlideX + 56 + way * 232 - 32) * 1.125, left = std::floor(x);
