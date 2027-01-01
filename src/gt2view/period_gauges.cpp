@@ -802,7 +802,7 @@ void Selected(Parts& b, int style, char gear, Tint c) {
 // A cluster without a place for it: a narrow capsule above, beside the computer. The letters, and under them the gear it has chosen.
 void Column(Parts& b, const GaugeFace& f, const GaugeState& s, char gear) {
     const int style = f.period; const bool model = style >= kPorsche;
-    const Rgb lamp = style == k60s ? kCream : style == k70s ? kMint : style == k80s ? kTeal : style == k90s ? kLcd : style == k90sVag ? kGreen : style == kAlfa ? kAlfaLit : !model ? C(255, 150, 110) : ModelOf(style).trip.r > 0 ? ModelOf(style).trip : ModelOf(style).gear.c;
+    const Rgb lamp = style == k60s ? kCream : style == k70s ? kMint : style == k80s ? kTeal : style == k90s ? kLcd : style == k90sVag ? kGreen : style == kAlfa ? kAlfaLit : !model ? C(255, 150, 110) : ModelOf(style).trip.r > 0 ? ModelOf(style).trip : style == kGolf2 ? ModelOf(style).hand.c : ModelOf(style).gear.c;
     const bool beside = model && ModelOf(style).trip.r > 0 && f.economyUnit;
     const double z = model || style == kAlfa ? 1 : 1.4, w = 42 * z, h = 139 * z, x = beside ? kTripX - w - 8 : 976 - w, y = (model ? ModelOf(style).top : style == kLexus ? 92 : style == kAlfa ? 106 : 40) - 8 - h, mid = x + w / 2;
     const auto capsule = [&](double in, Tint c) {
@@ -990,8 +990,9 @@ void BuildModel(Parts& b, const GaugeFace& f, const GaugeState& s, double fuel, 
             const double h = m.gear.size * .7; b.Digit(m.gear.x - h * .28, m.gear.y - h / 2, h * .56, h, gear, lamp(m.gear.c));
             if (f.automatic && SelectorOf(f.period)) Selected(b, f.period, gear, lamp(m.gear.c));
         } else if (f.automatic && SelectorOf(f.period) && !Lcd(f.period)) {
-            Selected(b, f.period, gear, lamp(f.period == kSupraWhite ? C(206, 24, 30) : f.period == kE46 ? m.gear.c : C(70, 255, 180)));
+            Selected(b, f.period, gear, lamp(f.period == kSupraWhite ? C(206, 24, 30) : f.period == kE46 || f.period == kTt ? m.gear.c : C(70, 255, 180)));
             if (f.period == kE46 && gear != 'N' && gear != 'R') b.Digit(540, 104.5, 13, 20, gear, lamp(m.gear.c));
+            if (f.period == kTt) b.Written(m.gear.x, m.gear.y, m.gear.size, std::string(1, gear), lamp(m.gear.c));
             if (Supra(f.period) && gear != 'N' && gear != 'R') b.Written(500, 341, 24, std::string(1, gear), lamp(m.gear.c));
         }
         else if (f.period == kE36 || f.period == kE46 || E39(f.period) || Z33(f.period) || Evo(f.period)) b.Digit(m.gear.x - 8, m.gear.y - 12, 16, 24, gear, lamp(m.gear.c)); else b.Written(m.gear.x, m.gear.y, m.gear.size, std::string(1, gear), lamp(m.gear.c));
@@ -1038,6 +1039,24 @@ void BuildModel(Parts& b, const GaugeFace& f, const GaugeState& s, double fuel, 
             for (size_t i = 0; i < 4; i++) q.x[i] = float(b.X(m.revs.x + si * at[i][0] - co * at[i][1])), q.y[i] = float(b.Y(m.revs.y + co * at[i][0] + si * at[i][1])), q.u[i] = float(kDisc.x + 8), q.v[i] = float(kDisc.y + 8);
             q.color = Of(m.hand.c), b.quads.push_back(q);
         }
+        if (Later(f.period)) { // the clocks and the computers of their displays
+            const double per = s.consumption.average > 0 ? s.consumption.average : s.consumption.now; const bool counts = f.economyUnit != 0;
+            const std::string use = ConsumptionText(per, f.economyUnit), range = s.litres >= 0 && per > 0 ? std::to_string(std::clamp(int(s.litres / per * 100 * (f.metric ? 1 : kMilesPerKm)), 0, 9999)) : "--";
+            const auto time = [&](double x, double y, double h, Tint c) { // its middle
+                char text[8]; std::snprintf(text, sizeof text, "%02d%02d", int(s.hours) % 24, int(s.hours * 60) % 60); const double w = h * .5;
+                b.Digits(x + 2 * w * 1.42 + h * .15, y - h / 2, w, h, std::string(text).substr(2), c, 1.42), b.Digits(x - h * .15, y - h / 2, w, h, std::string(text).substr(0, 2), c, 1.42);
+                for (const double at : {-.26, .14}) b.Put(x - h * .03, y + h * at, h * .13, h * .13, kDisc, c);
+            };
+            if (f.period == kLegacy) time(692, 352, 15, Of(m.odo.c));
+            if (f.period == kP306) time(492, 371, 20, Of(m.odo.c));
+            if (f.period == kRx8) b.Digits(590, 291, 28, 50, std::to_string(std::clamp(s.speed, 0, 999)), Of(m.gear.c), 1.36);
+            if (f.period == kTt) {
+                const Tint c = Of(m.gear.c); time(238, 366, 15, c);
+                if (counts) b.Written(513, 234, 27, use, c, -1), b.Written(513, 264, 27, range, c, -1); else time(500, 246, 26, c);
+            }
+            if (f.period == kGolf2) { const Tint c = Of(m.gear.c); if (counts) b.Digits(560, 318, 17, 32, use, c, 1.36); else time(520, 334, 24, c); }
+            if (Audi(f.period)) { const Tint c{225, 232, 255}; if (counts) b.Written(528, 192, 30, use, c, -1), b.Written(528, 217, 24, range, c, -1); else time(500, 204, 22, c); }
+        }
         if (FootUse(f.period) && f.economyUnit && s.consumption.AtNeedle() >= 0) { // only the tip of its needle shows
             const double a = FootTurn(s.consumption.AtNeedle()), si = std::sin(a / kDeg), co = -std::cos(a / kDeg), r = m.revs.out - 4, r0 = m.revs.r * .76; GaugeQuad q;
             const double at[4][2] = {{r, -1.5}, {r, 1.5}, {r0, 2.4}, {r0, -2.4}};
@@ -1054,9 +1073,10 @@ void BuildModel(Parts& b, const GaugeFace& f, const GaugeState& s, double fuel, 
         const double load = std::clamp(revs / top, 0., 1.);
         for (size_t i = 0; i < m.smalls.size(); i++) if (const Small& n = m.smalls[i]; n.r > 0 && (n.kind != kUse || f.economyUnit)) {
             const double share = n.kind == kFuel ? fuel : n.kind == kTemp ? heat : n.kind == kOil ? s.rpm > 300 ? .25 + .55 * load : 0 : n.kind == kUse ? UseShare(s.consumption.AtNeedle(), f.economyUnit) : n.kind == kOilHeat ? std::clamp((s.coolant ? s.coolant - 50 : 40) / 100., 0., 1.) : n.kind == kHour ? std::fmod(s.hours, 12) / 12 : n.kind == kBoost ? std::clamp((s.boost / .933 + 1) / 2, 0., 1.) : 0;
-            hand(2 + int(i), n.x, n.y, n.a0 + (n.a1 - n.a0) * share), hub(n.x, n.y, n.hub, 2, m.smalls[0].hub);
+            const double over = std::max(0., kHandPivot - n.r - 8); const Cell c = HandCell(2 + int(i)); // without the empty part beyond its tip
+            b.Turned(n.x, n.y, n.a0 + (n.a1 - n.a0) * share, Cell{c.x, c.y + int(over), c.w, c.h - int(over)}, c.w / 2., kHandPivot - int(over)), hub(n.x, n.y, n.hub, 2, m.smalls[0].hub);
         }
-        hand(0, m.speed.x, m.speed.y, At(m.speed, s.speed, f.speedTop)), hub(m.speed.x, m.speed.y, m.hand.hub, 0, m.hand.hub);
+        if (f.period != kRx8) hand(0, m.speed.x, m.speed.y, At(m.speed, s.speed, f.speedTop)), hub(m.speed.x, m.speed.y, m.hand.hub, 0, m.hand.hub);
         hand(1, m.revs.x, m.revs.y, ClockOnly(f.period) ? std::fmod(s.hours, 1) * 360 : At(m.revs, revs, top)), hub(m.revs.x, m.revs.y, m.revHand.hub, 1, m.revHand.hub);
     }
     if (m.trip.r <= 0 || !f.economyUnit) return;

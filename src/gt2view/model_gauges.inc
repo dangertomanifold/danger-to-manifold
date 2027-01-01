@@ -16,6 +16,7 @@ struct Scale_ {
     bool noZero = false; double times = 1; // no figure at nothing; the figures in parts of a thousand
     bool sparse = false;                 // on a long scale only every second figure
     bool faint = false;                  // the figures of `other` in grey
+    double first = 0;                    // the first figure of a scale that counts 10, 30, 50; the marks begin there
 };
 struct RedZone { double r = 0, w = 0; Rgb c{}; int stripes = 0; bool ink = false, bare = false; }; // `ink`: the marks and figures are red too; `bare`: no small marks in it
 struct Hand { double r = 0, back = 0, w = 0, hub = 0; Rgb c{}, light{}; bool chrome = false; }; // a needle; back below 0 = it starts beside the hub
@@ -445,6 +446,74 @@ constexpr Model kModels[] = {
     {{674, 250, 144, -132, 132, 260, 160, 20, 4, 2, 136, 119, 122, 126, 3.6, 2, 2, kWideFace, {14, 98}, {10.8, 96}}, {326, 250, 144, -132, 128, 9, 9, 1, 4, 2, 136, 119, 122, 126, 3.6, 2, 2, kWideFace, {18, 97}, {}},
      {136, 15, C(236, 40, 36)}, C(240, 242, 244), false, {674, 208, 10, kWideFace}, Red(122, 22, 6, 17, C(226, 44, 36), C(255, 150, 130)), Red(122, 22, 6, 17, C(226, 44, 36), C(255, 150, 130)),
      {{{kTemp, 112, 322, -132, -48, 52, 4, 10}, {kFuel, 888, 322, -132, -48, 52, 4, 10}, {}, {}, {}}}, {kDrums, 674, 298, 15, {}, kBlackDrums}, {500, 386, 28, C(110, 180, 255)}, 62, C(110, 180, 255)},
+    // the small French one of 1998: uneven tens, two small dials grown into the big ones
+    {{648, 262, 142, -153.9, 138, 210, 130, 20, 4, 4, 138, 124, 130.3, 130.3, 4, 2, 2, kWideFace, {16.5, 113, 10.1}, {16.5, 113, 17.9}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 10}, {352, 262, 142, -140, 136, 7, 7, 1, 4, 4, 138, 124, 130.3, 130.3, 4, 2, 2, kWideFace, {18.5, 112, 11.3}, {}, {}, 0, 1, .6, false, 0, 0, false, 10, false, false, 0},
+     {136, 18, C(230, 46, 44), 0, false}, C(240, 232, 232), false, {648, 200, 11, kWideFace}, {126, 0, 7, 21, C(238, 234, 228), C(246, 244, 241)}, {126, 0, 7, 21, C(238, 234, 228), C(246, 244, 241)},
+     {{{kFuel, 188, 350, -142, -50, 80, 6, 0, 0}, {kTemp, 892, 350, -106, -52, 80, 6, 0, 0}, {}, {}, {}}}, {kSegments, 562, 71, 26, C(255, 58, 48)}, {352, 352, 42, C(255, 70, 56)}, 50, C(255, 70, 56)},
+    // the saloon of 1996 with the V6: the gear letters between the dials
+    {{308, 262, 146, -130, 130, 260, 160, 20, 2, 2, 142, 124, 132.1, 132.1, 4.4, 2.2, 2.2, kSansFace, {17.5, 113, 3.56}, {17.5, 113, 8.44}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0}, {692, 262, 146, -130, 130, 8, 8, 1, 4, 4, 142, 124, 132.1, 132.1, 4.8, 2.4, 2.4, kSansFace, {23, 111, -1.56}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {140, 9, C(216, 40, 38), 0, true}, C(236, 236, 234), false, {308, 218, 15, kSansFace}, {126, 14, 6.5, 20, C(240, 96, 40), C(247, 175, 147)}, {126, 14, 6.5, 20, C(240, 96, 40), C(247, 175, 147)},
+     {{{kFuel, 104, 346, -62, 62, 50, 6.5, 11, 8}, {kTemp, 896, 346, -62, 62, 50, 6.5, 11, 8}, {}, {}, {}}}, {kDrums, 308, 318, 16, {}, kBlackDrums}, {500, 252, 54, C(90, 235, 125)}, 70, C(90, 235, 125)},
+    // the saloon of 1998: displays in the dials, the gear letters between them
+    {{308, 258, 148, -130, 130, 260, 160, 20, 2, 2, 144, 127, 134.65, 134.65, 4.4, 2.2, 2.2, kWideFace, {14, 117, 8.57}, {12.4, 117, 13.5}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0}, {692, 258, 148, -130, 130, 8, 8, 1, 10, 10, 144, 125, 133.55, 133.55, 5.6, 1.904, 1.904, kWideFace, {24, 111, 3.64}, {}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0},
+     {142, 8, C(230, 62, 50), 0, true}, C(206, 218, 216), false, {308, 206, 12.5, kWideFace}, {130, 0, 8, 24, C(230, 62, 50), C(242, 158, 152)}, {130, 0, 8, 24, C(230, 62, 50), C(242, 158, 152)},
+     {{{kFuel, 100, 330, -128, -52, 54, 8, 13, 0}, {kTemp, 900, 330, 128, 52, 54, 8, 13, 0}, {}, {}, {}}}, {kInk, 308, 352, 18, C(18, 24, 14)}, {500, 256, 54, C(96, 240, 140)}, 70, C(96, 240, 140)},
+    // the American of 1997: flat feet, four small ones on plates, miles inside
+    {{646, 274, 162, -113, 106, 260, 160, 20, 10, 10, 158, 141, 147.8, 147.8, 3.4, 1.7, 1.7, kGeoFace, {16.5, 130, 4.19}, {16.5, 130, 9.12}, {}, 0, 1, 0, false, 20, -106, true, 1, false, false, 0}, {338, 274, 149, -106, 106, 7, 7, 1, 5, 5, 145, 130, 136.75, 136.75, 3.6, 1.8, 1.8, kGeoFace, {22, 117, -4.19}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {145, 7, C(255, 74, 40), 0, true}, C(232, 234, 234), false, {560, 346, 14, kGeoFace}, {146, 0, 8, 28, C(255, 74, 40), C(255, 164, 147)}, {134, 0, 8, 26, C(255, 74, 40), C(255, 164, 147)},
+     {{{kFuel, 892, 242, -92, -8, 48, 8, 13, 0}, {kTemp, 910, 348, -92, -8, 48, 8, 13, 0}, {kOil, 156, 242, -92, -8, 48, 8, 13, 0}, {kStill, 138, 348, -38, -38, 48, 8, 13, 0}, {}}}, {kDrums, 800, 134, 13, {}, kBlackDrums}, {646, 346, 42, C(255, 150, 110)}, 76, C(255, 150, 110)},
+    // the American coupe of 1999: white dials, red hands, four small ones on the right
+    {{226, 284, 144, -122, 122, 260, 160, 20, 2, 2, 140, 123, 130.65, 130.65, 4.2, 2.1, 2.1, kSansFace, {15.5, 113, 3.19}, {15.5, 113, 7.5}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0}, {528, 244, 158, -136, 120, 8, 8, 1, 10, 10, 154, 136, 144.1, 144.1, 5, 2, 2, kSansFace, {21, 124, -1.44}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {152, 8, C(226, 54, 58), 0, true}, C(34, 36, 44), false, {226, 232, 13, kSansFace}, {122, 0, 8, 26, C(226, 54, 58), C(240, 154, 156)}, {136, 0, 8, 28, C(226, 54, 58), C(240, 154, 156)},
+     {{{kTemp, 742, 190, -66, 66, 42, 8, 13, 0}, {kOil, 872, 246, -66, 66, 42, 8, 13, 0}, {kFuel, 758, 346, -66, 66, 42, 8, 13, 0}, {kStill, 888, 382, 10, 10, 42, 8, 13, 0}, {}}}, {kInk, 528, 350, 20, C(16, 20, 28)}, {226, 358, 40, C(190, 34, 40)}, 72, C(190, 205, 235)},
+    // the big American of 1996: white dials in a silver plate
+    {{170, 276, 130, -132, 132, 320, 200, 40, 4, 4, 126, 111, 117.75, 117.75, 4, 2, 2, kSansFace, {15.5, 101, 3.19}, {15.5, 101, 7.5}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0}, {470, 262, 144, -132, 132, 7, 7, 1, 5, 5, 140, 123, 130.65, 130.65, 4.6, 2.3, 2.3, kSansFace, {23, 110, -1.56}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {138, 9, C(226, 40, 40), 0, true}, C(34, 34, 38), false, {170, 224, 12, kSansFace}, {114, 0, 7, 20, C(226, 40, 40), C(240, 147, 147)}, {126, 0, 7.5, 22, C(226, 40, 40), C(240, 147, 147)},
+     {{{kTemp, 664, 162, -120, 120, 27, 3.6, 6, 0}, {kOil, 746, 146, -120, 120, 27, 3.6, 6, 0}, {kFuel, 828, 154, -120, 120, 27, 3.6, 6, 0}, {kStill, 902, 190, 26, 26, 27, 3.6, 6, 0}, {}}}, {kSegments, 864, 346, 26, C(255, 120, 50)}, {700, 356, 32, C(255, 120, 50)}, 72, C(255, 120, 50)},
+    // the winged one of 1992: figures outside the marks; by day, and lit at night
+    {{474, 256, 124, -112, 92, 260, 160, 20, 4, 4, 120, 102, 110.1, 110.1, 7, 2.8, 2.8, kSansFace, {16.5, 131, -3.38}, {16.5, 131, -7.94}, {}, 0, 1, 0, false, 0, 0, true, 1, false, false, 0}, {192, 262, 100, -118, 70, 7, 7, 1, 4, 4, 96, 81, 87.75, 87.75, 6, 3, 3, kSansFace, {19, 108, 1.25}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {96, 13, C(226, 46, 40), 0, true}, C(238, 240, 238), false, {474, 204, 20, kSansFace}, {110, 26, 8, 22, C(246, 120, 40), C(250, 187, 147)}, {90, 26, 8, 19, C(246, 120, 40), C(250, 187, 147)},
+     {{{kFuel, 738, 274, -142, -38, 64, 8, 11, 10}, {kTemp, 840, 286, 142, 38, 64, 8, 11, 10}, {}, {}, {}}}, {kDrums, 536, 284, 13, {}, kBlackDrums}, {500, 397, 36, C(255, 140, 60)}, 76, C(150, 235, 120)},
+    // the same at night: red all over
+    {{474, 256, 124, -112, 92, 260, 160, 20, 4, 4, 120, 102, 110.1, 110.1, 7, 2.8, 2.8, kSansFace, {16.5, 131, -3.38}, {16.5, 131, -7.94}, {}, 0, 1, 0, false, 0, 0, true, 1, false, false, 0}, {192, 262, 100, -118, 70, 7, 7, 1, 4, 4, 96, 81, 87.75, 87.75, 6, 3, 3, kSansFace, {19, 108, 1.25}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {96, 13, C(255, 150, 130), 0, true}, C(255, 240, 206), false, {474, 204, 20, kSansFace}, {110, 26, 8, 22, C(255, 214, 226), C(255, 234, 240)}, {90, 26, 8, 19, C(255, 214, 226), C(255, 234, 240)},
+     {{{kFuel, 738, 274, -142, -38, 64, 8, 11, 10}, {kTemp, 840, 286, 142, 38, 64, 8, 11, 10}, {}, {}, {}}}, {kDrums, 536, 284, 13, {}, kRedDrums}, {500, 397, 36, C(255, 235, 190)}, 76, C(255, 120, 60)},
+    // the four wheel drive saloon of 1990: three windows, the boost in the corner
+    {{785, 262, 144, -128, 128, 280, 180, 20, 2, 2, 140, 124, 131.2, 131.2, 4.8, 2.4, 2.4, kWideFace, {12.5, 114, 7.69}, {11.6, 114, 12.5}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0}, {232, 282, 118, -128, 116, 8, 8, 1, 4, 4, 114, 99, 105.75, 105.75, 5, 2.5, 2.5, kWideFace, {18.5, 87.1, 2.8}, {}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0},
+     {112, 8, C(236, 60, 46), 0, true}, C(236, 238, 238), false, {785, 214, 13, kWideFace}, {124, 16, 7, 20, C(250, 112, 62), C(252, 183, 158)}, {102, 16, 7, 19, C(250, 112, 62), C(252, 183, 158)},
+     {{{kFuel, 470, 190, -130, -50, 48, 5, 11, 6}, {kTemp, 530, 190, 130, 50, 48, 5, 11, 6}, {kBoost, 112, 152, -110, 110, 34, 4, 7, 6}, {}, {}}}, {kDrums, 785, 312, 15, {}, kBlackDrums}, {232, 350, 40, C(250, 112, 62)}, 84, C(250, 112, 62)},
+    // the square one of 1984: cream hands and a small computer
+    {{244, 256, 148, -132, 132, 240, 150, 20, 4, 4, 144, 129, 135.75, 135.75, 6.5, 2.21, 2.21, kWideFace, {14.5, 118, 8.79}, {14.5, 118, 15.7}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0}, {756, 256, 148, -132, 132, 7, 7, 1, 8, 8, 144, 129, 135.75, 135.75, 7, 2.1, 2.1, kWideFace, {20, 116, 3}, {}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0},
+     {139, 10, C(238, 70, 44), 0, true}, C(232, 234, 228), false, {244, 354, 13, kWideFace}, {132, 0, 6.5, 19, C(244, 226, 130), C(249, 240, 192)}, {132, 0, 6.5, 19, C(244, 226, 130), C(249, 240, 192)},
+     {{{kFuel, 756, 404, -52, 52, 54, 6.5, 9, 0}, {}, {}, {}, {}}}, {kDrums, 244, 212, 15, {}, kBlackDrums}, {452, 334, 38, C(22, 30, 14)}, 80, kNoTrip},
+    // the saloon of 1991: a small display, black, and the sporty white one
+    {{700, 246, 136, -136, 132, 280, 180, 20, 2, 2, 132, 114, 122.1, 122.1, 4.6, 2.07, 2.07, kWideFace, {11.5, 104, 7.01}, {10.2, 105, 10.9}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0}, {300, 246, 136, -136, 132, 8, 8, 1, 4, 4, 132, 114, 122.1, 122.1, 4.6, 2.07, 2.07, kWideFace, {18, 102, 11}, {}, {}, 0, 1, .6, false, 0, 0, false, 10, false, false, 0},
+     {132, 18, C(214, 36, 36), 0, true}, C(236, 238, 236), false, {700, 206, 13, kWideFace}, {118, 24, 7.5, 22, C(255, 104, 30), C(255, 179, 142)}, {118, 24, 7.5, 22, C(255, 104, 30), C(255, 179, 142)},
+     {{{kTemp, 94, 354, -64, 64, 54, 7.5, 13, 8}, {kFuel, 906, 354, -64, 64, 54, 7.5, 13, 8}, {}, {}, {}}}, {kDrums, 700, 296, 15, {}, kBlackDrums}, {300, 332, 42, C(255, 120, 50)}, 74, kNoTrip},
+    // the white one
+    {{700, 246, 136, -136, 132, 280, 180, 20, 2, 2, 132, 114, 122.1, 122.1, 4.6, 2.07, 2.07, kWideFace, {11.5, 104, 7.01}, {10.2, 105, 10.9}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0}, {300, 246, 136, -136, 132, 8, 8, 1, 4, 4, 132, 114, 122.1, 122.1, 4.6, 2.07, 2.07, kWideFace, {18, 102, 11}, {}, {}, 0, 1, .6, false, 0, 0, false, 10, false, false, 0},
+     {132, 18, C(214, 36, 36), 0, true}, C(36, 36, 38), false, {700, 206, 13, kWideFace}, {118, 24, 7.5, 22, C(220, 40, 38), C(237, 147, 146)}, {118, 24, 7.5, 22, C(220, 40, 38), C(237, 147, 146)},
+     {{{kTemp, 94, 354, -64, 64, 54, 7.5, 13, 8}, {kFuel, 906, 354, -64, 64, 54, 7.5, 13, 8}, {}, {}, {}}}, {kInk, 700, 350, 16, C(24, 24, 26)}, {300, 332, 42, C(206, 40, 38)}, 74, kNoTrip},
+    // the round coupe of 1998: silver rings, a wide red field, a display in the middle
+    {{762, 278, 147, -132, 132, 260, 160, 20, 2, 2, 143, 128, 134.75, 134.75, 3.8, 1.9, 1.9, kDinFace, {17, 117, 2.31}, {17, 117, 6.69}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0}, {238, 278, 147, -132, 132, 8, 8, 1, 2, 2, 143, 128, 134.75, 134.75, 3.8, 1.9, 1.9, kDinFace, {20, 116, 2.81}, {}, {}, 0, 1, 0, false, 0, 0, false, 10, false, false, 0},
+     {142, 50, C(206, 34, 32), 0, false}, C(238, 240, 240), false, {762, 228, 12, kDinFace}, {130, 0, 7, 20, C(240, 40, 36), C(247, 147, 145), true}, {130, 0, 7, 20, C(240, 40, 36), C(247, 147, 145), true},
+     {{{kTemp, 432, 122, -118, -2, 44, 7, 13, 0}, {kFuel, 568, 122, -118, -2, 44, 7, 13, 0}, {}, {}, {}}}, {kFigures, 762, 380, 16, C(255, 60, 50)}, {500, 312, 52, C(255, 70, 56)}, 58, kNoTrip},
+    // the sporty French one of 2000: lit red, a silver bridge in the middle
+    {{768, 272, 146, -128, 128, 240, 150, 20, 2, 2, 142, 125, 132.65, 132.65, 5, 2.5, 2.5, kDinFace, {16.5, 114, 2.25}, {16.5, 114, 6.5}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0}, {232, 272, 146, -120, 126, 8, 8, 1, 2, 2, 142, 125, 132.65, 132.65, 5, 2.5, 2.5, kDinFace, {20, 113, 2.81}, {}, {}, 0, 1, 0, false, 0, 0, false, 10, false, false, 0},
+     {142, 17, C(255, 30, 24), 0, true}, C(255, 74, 52), true, {768, 228, 12, kDinFace}, {128, 0, 9, 23, C(255, 104, 84), C(255, 179, 169)}, {128, 0, 9, 23, C(255, 104, 84), C(255, 179, 169)},
+     {{{kFuel, 446, 176, -60, 60, 50, 9, 9, 0}, {kTemp, 554, 176, -60, 60, 50, 9, 9, 0}, {}, {}, {}}}, {kSegments, 822, 351, 22, C(255, 90, 60)}, {500, 354, 44, C(255, 110, 80)}, 68, C(255, 100, 70)},
+    // the French one of 1997: silver plate, two small displays
+    {{270, 250, 130, -147.333, 136, 250, 150, 20, 2, 2, 126, 111, 117.75, 117.75, 4, 2, 2, kWideFace, {12.5, 101, 7.69}, {12.5, 101, 13.6}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 10}, {730, 250, 130, -136, 132, 8, 8, 1, 4, 4, 126, 111, 117.75, 117.75, 4.4, 2.2, 2.2, kWideFace, {20, 98.5, 3}, {}, {}, 0, 1, .6, false, 0, 0, false, 1, false, false, 0},
+     {125, 10, C(230, 50, 44), 0, true}, C(234, 236, 236), false, {270, 206, 12, kWideFace}, {114, 0, 7, 20, C(242, 240, 232), C(248, 247, 243)}, {114, 0, 7, 20, C(242, 240, 232), C(248, 247, 243)},
+     {{{kFuel, 126, 352, -136, -44, 54, 5, 12, 0}, {kTemp, 874, 352, 136, 44, 54, 5, 12, 0}, {}, {}, {}}}, {kFigures, 500, 319, 22, C(255, 150, 60)}, {542, 371, 30, C(255, 150, 60)}, 70, C(255, 150, 60)},
+    // the coupe of 1994: up to ten, two small dials one over the other
+    {{764, 272, 150, -132, 132, 260, 160, 20, 2, 2, 146, 128, 136.1, 136.1, 4.4, 2.2, 2.2, kSansFace, {17, 117, 3.44}, {17, 117, 8.19}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0}, {236, 272, 150, -132, 132, 10, 10, 1, 4, 4, 146, 128, 136.1, 136.1, 4.6, 2.3, 2.3, kSansFace, {22, 115, -1.44}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {144, 9, C(238, 52, 44), 0, true}, C(234, 236, 236), false, {764, 216, 14, kSansFace}, {132, 0, 7.5, 22, C(238, 52, 44), C(246, 153, 149)}, {132, 0, 7.5, 22, C(238, 52, 44), C(246, 153, 149)},
+     {{{kTemp, 500, 166, -64, 64, 46, 7.5, 11, 0}, {kFuel, 500, 314, -64, 64, 46, 7.5, 11, 0}, {}, {}, {}}}, {kInk, 764, 358, 19, C(18, 24, 14)}, {236, 358, 44, C(255, 110, 70)}, 66, C(255, 110, 70)},
+    // the rotary of 2003: the speed in figures inside the rev counter
+    {{788, 284, 138, 0, 0, 260, 160, 20}, {500, 246, 186, -132, 98, 10, 10, 1, 5, 5, 182, 165, 172.65, 172.65, 4.6, 2.3, 2.3, kGeoFace, {25, 148, -4.75}, {}, {}, 0, 1, 0, false, 0, 0, false, 1, false, false, 0},
+     {181, 11, C(240, 44, 38), 0, true}, C(232, 236, 240), false, {622, 334, 11, kGeoFace}, {0, 0, 1, 0, C(240, 44, 38), C(240, 44, 38)}, {164, 0, 8, 26, C(240, 44, 38), C(247, 149, 146)},
+     {{{kTemp, 196, 286, -142, -38, 94, 6, 16, 0}, {kFuel, 804, 286, 142, 38, 94, 6, 16, 0}, {}, {}, {}}}, {kFigures, 500, 380, 20, C(255, 92, 44)}, {430, 318, 46, C(255, 92, 44)}, 54, C(255, 92, 44)},
 };
 static_assert(std::size(kModels) == size_t(kStyles - kPorsche));
 const Model& ModelOf(int style) { return kModels[style - kPorsche]; }
@@ -468,6 +537,8 @@ bool Coupes(int style) { return style >= kT18 && style <= kPre5Sky; }
 bool Jzx(int style) { return style >= kJzx && style <= kJzxSport; }
 bool Prelude3(int style) { return style == kPre3 || style == kPre3Night; }
 bool Prelude5(int style) { return style >= kPre5 && style <= kPre5Sky; } // those of 1989 to 1999
+bool Later(int style) { return style >= kP206 && style <= kRx8; } // the seventeen drawn last
+bool Audi(int style) { return style == kAudi || style == kAudiWhite; }
 bool ClockOnly(int style) { return style == kP106D || style == kBenzOld; } // in the place of the rev counter
 bool E39(int style) { return style == kE39 || style == kE39Day; }
 bool Bmw(int style) { return style == kE36 || style == kE46; }
@@ -490,6 +561,10 @@ const Selector* SelectorOf(int style) {
         kLitDark{"PRND2L", 676, 242, 0, 18.4, 6, 0, 14.5, 20, 20, C(206, 92, 34), kDinFace}, kLitRed{"PRND2L", 676, 242, 0, 18.4, 6, 0, 14.5, 20, 20, C(122, 10, 44), kDinFace};
     static constexpr Selector kBetween{"PRND2L", 500, 168, 0, 24, 6, 0, 17, 24, 24, C(150, 82, 34), kDinFace}, kBetweenRed{"PRND2L", 500, 168, 0, 24, 6, 0, 17, 24, 24, C(160, 44, 24), kDinFace}, kBetweenWhite{"PRND2L", 500, 168, 0, 24, 6, 0, 17, 24, 24, C(126, 128, 130), kDinFace};
     static constexpr Selector kInDial{"PRND2L", 824, 176, 0, 21, 6, 0, 14, 22, 22, C(150, 152, 156), kDinFace}, kInDialLit{"PRND2L", 824, 176, 0, 21, 6, 0, 14, 22, 22, C(60, 136, 120), kDinFace}, kSlanted{"PRND2L", 458, 196, -7, 25, 6, 0, 16, 24, 24, C(58, 128, 120), kDinFace}, kPrinted{"PRND2L", 378, 196, 0, 21, 6, 0, 13, 22, 22, C(160, 162, 166), kDinFace};
+    static constexpr Selector kTall{"PRND21", 500, 168, 0, 34, 6, 0, 19, 24, 24, C(150, 152, 150), kSansFace}, kTallWide{"PRND321", 500, 166, 0, 31, 7, 0, 17, 24, 24, C(128, 140, 138), kWideFace}, kInDisplay{"PRND", 464, 352, 24, 0, 4, 0, 17, 24, 24, C(140, 44, 38), kDinFace};
+    if (style == kGalant) return &kTall;
+    if (style == kLegacy) return &kTallWide;
+    if (style == kTt) return &kInDisplay;
     if (Jzx(style)) return style == kJzx ? &kBetween : style == kJzxRed ? &kBetweenRed : &kBetweenWhite;
     if (Prelude3(style)) return style == kPre3 ? &kInDial : &kInDialLit;
     if (style == kPre4) return &kSlanted;
@@ -522,14 +597,14 @@ void Write(Painter& p, Fonts& F, Face face, double x, double y, double size, con
 void DrawScale(Painter& p, Fonts& F, const Scale_& s, double top, Rgb ink, const RedZone* zone, double red) {
     double step = s.step; const double most = s.step > 1 ? s.top / s.step * 1.6 : 12;
     while (top / step > most) step *= 2;
-    const int marks = int(std::floor(top / step * s.parts + 1e-6));
+    const int marks = int(std::floor((top - s.first) / step * s.parts + 1e-6));
     if (zone && zone->w > 0 && red < top) {
         const double a = At(s, red, top), b = At(s, top, top);
         if (zone->stripes) for (int i = 0, n = std::max(2, int(std::lround((b - a) / (s.a1 - s.a0) * zone->stripes * 5))); i < n; i++) p.Spoke(s.x, s.y, a + (b - a) * (i + .5) / n, zone->r - zone->w, zone->r, 2.4, 2.4, zone->c);
         else p.Arc(s.x, s.y, zone->r - zone->w, zone->r, a, b, zone->c);
     }
     for (int i = 0; i <= marks; i++) {
-        const double v = i * step / s.parts, a = At(s, v, top); if (s.noZero && v < s.bendAt - 1e-6) continue; // such a scale begins there
+        const double v = s.first + i * step / s.parts, a = At(s, v, top); if (s.noZero && v < s.bendAt - 1e-6) continue; // such a scale begins there
         const bool big = i % s.parts == 0, mid = i % s.middle == 0, hot = zone && v >= red - 1e-6;
         const Rgb c = hot && zone->ink ? zone->c : ink;
         if (big || !(hot && zone->bare)) p.Spoke(s.x, s.y, a, big ? s.big : mid ? s.mid : s.small, s.out, big ? s.wBig : mid ? s.wMid : s.wSmall, big ? s.wBig : mid ? s.wMid : s.wSmall, c);
@@ -754,6 +829,31 @@ void ExtrasMunich(Painter& p, Fonts& F, const GaugeFace& f, const Model& m) {
         Write(p, F, kDinFace, s.x, s.y - 17, 9, f.economyUnit == 1 ? "l/100 km" : "mpg", m.ink);
     }
 }
+// The later ones: the other unit inside, the limits of their country, the small words of their displays.
+void ExtrasLater(Painter& p, Fonts& F, const GaugeFace& f, const Model& m) {
+    const int style = f.period; const Scale_& s = m.speed; const double R = s.out;
+    const auto mark = [&](double v, double from, double to, double w, Rgb c) { const double a = At(s, v, f.speedTop); p.Spoke(s.x, s.y, a, from, to, w, w, c); };
+    if (style == kCamaro || (!f.metric && style != kRx8)) { // km/h inside the miles; the American has always both
+        const double other = f.metric ? 1 / kMilesPerKm : kMilesPerKm, ri = style == kEscort || style == kEscortNight ? 84 : style == kCamaro ? 110 : s.letters.r - 13; const int by = f.metric ? 20 : 40; const Rgb c = style == kCamaro ? C(150, 152, 154) : m.ink;
+        for (int v = by; v * other <= f.speedTop; v += by) {
+            const double a = At(s, v * other, f.speedTop), r = ri - 12; if (style != kCamaro) p.Spoke(s.x, s.y, a, ri - 4, ri, 1.6, 1.6, c);
+            Write(p, F, style == kCamaro ? kGeoFace : kDinFace, s.x + std::sin(a / kDeg) * r, s.y - std::cos(a / kDeg) * r, style == kCamaro ? 11.5 : 10, std::to_string(v), c);
+        }
+        if (style == kCamaro) Write(p, F, kGeoFace, 730, 346, 11, f.metric ? "MPH" : "km/h", c);
+    }
+    if (f.metric && style == kP206) for (const int v : {50, 90, 130}) mark(v, R - 16, R, 4.4, C(255, 96, 40));
+    if (f.metric && style == kTt) for (const int v : {30, 50, 130}) mark(v, R - 15, R, 5, m.red.c);
+    if (m.odo.kind == kDrums && style != kCamaro) Write(p, F, kDinFace, style == kEscort || style == kEscortNight ? m.odo.x - 52 : m.odo.x, style == kEscort || style == kEscortNight ? m.odo.y : m.odo.y + (style == kGolf2 ? -19 : 19), 9, f.metric ? "km" : "mi", m.ink);
+    if (style == kTt) {
+        Write(p, F, kDinFace, 762, 363, 8, f.metric ? "km" : "mi", m.odo.c);
+        if (f.economyUnit) Write(p, F, kDinFace, 533, 234, 15, f.economyUnit == 1 ? "l/100" : "mpg", m.gear.c), Write(p, F, kDinFace, 533, 264, 15, f.metric ? "km" : "mi", m.gear.c);
+    }
+    if (style == kGolf2) Write(p, F, kWideFace, 500, 299, 9, f.economyUnit == 1 ? "l/100 km" : f.economyUnit ? "mpg" : "", m.ink), Write(p, F, kWideFace, 500, 372, 9, f.metric ? "km" : "mi", C(110, 112, 110));
+    if (Audi(style)) {
+        const Rgb c = C(230, 230, 226); Write(p, F, kDinFace, 500, 170, 10, f.economyUnit == 1 ? "l/100 km" : f.economyUnit ? "mpg" : "", c), Write(p, F, kDinFace, 500, 238, 10, f.economyUnit ? f.metric ? "km" : "mi" : "", c);
+    }
+    if (style == kSierra || style == kFto || style == kRx8) return;
+}
 struct Body { std::vector<uint8_t> colours, cover; };
 // Takes the empty rows out from under the dials; what stands above them keeps its place.
 void Lower(std::vector<uint8_t>& px, int style) {
@@ -856,7 +956,7 @@ void FaceModel(Painter& p, Fonts& F, const GaugeFace& f) {
     if (f.period == kZ31) return FaceZ31(p, F, top, red, f.metric, f.economyUnit);
     Painter lit(p.w, p.h);
     const bool uneven = f.period == kGolf5 && f.metric && f.speedTop == 300; // every 10 up to 100, then every 20, from 180 on every 30
-    if (!uneven) DrawScale(lit, F, m.speed, f.speedTop, m.ink, nullptr, 0);
+    if (!uneven && f.period != kRx8) DrawScale(lit, F, m.speed, f.speedTop, m.ink, nullptr, 0);
     if (f.period == kR33 && red < top) { // a lighter piece before the red
         const double a = At(m.revs, red - .8, top), b = At(m.revs, red, top); for (int i = 0; i < 12; i++) lit.Spoke(m.revs.x, m.revs.y, a + (b - a) * (i + .5) / 12, 121, 138, 3, 3, C(255, 244, 196));
     }
@@ -949,6 +1049,7 @@ void FaceModel(Painter& p, Fonts& F, const GaugeFace& f) {
     if (f.period >= kBenz && f.period <= kEKlSport) ExtrasStuttgart(lit, F, f, m, top);
     if (Munich(f.period)) ExtrasMunich(lit, F, f, m);
     if (Coupes(f.period)) ExtrasCoupes(lit, F, f, m, top, red);
+    if (Later(f.period)) ExtrasLater(lit, F, f, m);
     if (EKl(f.period) && f.economyUnit) Write(lit, F, kDinFace, 537, 228, 14, f.economyUnit == 1 ? "l/100" : "mpg", C(214, 228, 250)), Write(lit, F, kDinFace, 530, 264, 14, f.metric ? "km" : "mi", C(214, 228, 250));
     if (m.glow) lit.Bloom(5, .3);
     p.Put(lit, 0, 0);
@@ -989,7 +1090,7 @@ void PaintHands(int style, const GaugeFace& f, Fonts& F, std::vector<uint32_t>& 
     const auto hub = [&](int i, const Hand& h) {
         const Cell c = HubCell(i); Painter p(c.w, c.h); const double x = c.w / 2.;
         if (h.hub > 0) p.Ring(x + 2, x + 3, 0, h.hub, Rgb{0, 0, 0}, .35);
-        const Rgb hc = style == kPorsche ? C(46, 46, 48) : style == kMx5 ? C(62, 56, 56) : style == kMx5Na ? C(34, 32, 31) : style == kFc ? C(46, 42, 38) : style == kGolf4 ? C(9, 9, 12) : style == kGolf4R ? C(25, 23, 24) : style == kS14 ? C(30, 31, 34) : style == kE46 ? C(13, 12, 13) : style == kZ33White ? C(198, 202, 208) : kDarkHub;
+        const Rgb hc = style == kPorsche ? C(46, 46, 48) : style == kMx5 ? C(62, 56, 56) : style == kMx5Na ? C(34, 32, 31) : style == kFc ? C(46, 42, 38) : style == kGolf4 ? C(9, 9, 12) : style == kGolf4R ? C(25, 23, 24) : style == kS14 ? C(30, 31, 34) : style == kE46 ? C(13, 12, 13) : style == kZ33White ? C(198, 202, 208) : style == kEscortNight ? C(104, 14, 4) : kDarkHub;
         if (h.hub > 0) p.Ring(x, x, 0, h.hub, [&](double X, double Y) {
             if (h.chrome) { const double v = (168 + 70 * std::cos((std::atan2(X - x, x - Y) * 2) - 1)) / 255; return Rgb{v, v, v}; }
             const Rgb v = Mul(hc, 1.9 - .9 * std::hypot(X - x, Y - x) / h.hub); return Rgb{std::min(v.r, 1.), std::min(v.g, 1.), std::min(v.b, 1.)}; });

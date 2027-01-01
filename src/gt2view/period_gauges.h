@@ -15,7 +15,8 @@ enum Style { kNone, k60s, k70s, k80s, k90s, k90sVag, // GaugeFace::period; none 
              kAlfa, kLexus, // painted here; from kPorsche on the rows of model_gauges.inc, in this order
              kPorsche, kMini, kR34, kS2000, kS13, kFd, kMx5, kMx5Na, kR32, kR33, kNsx, kImpreza, kImpreza2, kGc8, kGc8Sti, kFc, kGolf4, kGolf4R, kS14, kE36, kE46, kAlfa156, kCivic, kCivicR, kCivicEg, kP106Y, kP106W, kP106D, kAe86D, kAe86, kEvo4, kEvo6, kEvoRed, kEvoWide, kEvo7, kSupra, kSupraRace, kSupraWhite, kIbiza, kGolf1, kGolf1P, kGolf1W, kGolf1G, kP205, kP205R, kC5, kGolf5, kZ31, kFdRed, kE39, kE39Day, kZ33, kZ33Sport, kZ33Blue, kZ33Net, kZ33White, kZ33Cyan, kBenz, kBenzNight, kBenzWhite, kBenzLime, kBenzWood, kBenzOld, kSlk, kSlkBlack, kSlkRed, kClk, kClkBlue, kClkWhite, kEKl, kEKlBlack, kEKlSport, kE30, kE30Night, kE30M, kE30Yellow, kE30Blue, kE34, kE34M, kE28, kE28Diesel, kE28M, kE38, kE38Day, kE38Amber,
     kT18, kT18White, kT20, kT20Red, kT20Night, kT20Blue, kT23, kT23Amber, kT23Blue, kT23Thin, kT23Red, kClio, kZ32, kZ32Cream, kMr2, kMr2Turbo, kMr2Chrome,
-    kA70, kA70Sport, kA70Night, kJzx, kJzxRed, kJzxWhite, kJzxSport, kDc2, kDc2Silver, kDc2White, kDc2Red, kDc5, kDc5Red, kPre3, kPre3Night, kPre4, kPre5, kPre5Blue, kPre5Sky, kStyles }; // the cluster of one model, only for the cars that had it: larger, the dials opaque, half of the road through the surround
+    kA70, kA70Sport, kA70Night, kJzx, kJzxRed, kJzxWhite, kJzxSport, kDc2, kDc2Silver, kDc2White, kDc2Red, kDc5, kDc5Red, kPre3, kPre3Night, kPre4, kPre5, kPre5Blue, kPre5Sky,
+    kP206, kGalant, kLegacy, kCamaro, kCobra, kViper, kEscort, kEscortNight, kSierra, kGolf2, kAudi, kAudiWhite, kTt, kClio2, kP306, kFto, kRx8, kStyles }; // the cluster of one model, only for the cars that had it: larger, the dials opaque, half of the road through the surround
 Style StyleOf(int year, bool vag);
 int Year(int year); // of the disc's tables: two digits
 
