@@ -108,7 +108,7 @@ std::function<std::string(int)> racePhysicsToggle;
 int raceOpponents = 5;
 int raceOpponentSource = 0;
 int careerLapsMultiplier = 1;
-int careerTyreWearScale = 0; // the "Career tyre wear" scale: 0 off (default), 1, 2, 4 or 8
+int careerTyreWearScale = 0; // the "Career tyre wear" scale: 0 off, 1, 2, 4 or 8; a new install starts on 1 (main.cpp)
 bool& gt4ModelSet = gt2::gt4ModelSetEnabled;
 struct HudSetting { const char* label; const char* key; bool gt2view::HudVisibility::*member; };
 constexpr HudSetting hudSettings[] = {
@@ -275,7 +275,7 @@ void Save() {
         out << "vr_refresh=" << vrRefresh << '\n';
 #endif
         out << "unlock_sim_events=" << int(gt2::pc::unlockSimulationEvents)
-            << "\ngt4_music=" << int(gt2::audio::useGt4Music.load())
+            << "\ngt4_music=" << gt2::audio::musicChoice.load()
             << "\nengine_audio=" << engineAudioMode
             << "\nengine_volume=" << engineVolume << "\nspool_volume=" << spoolVolume << "\nblow_off_volume=" << blowOffVolume
             << "\nsimulation_damage=" << int(gt2::pc::simulationDamage)
@@ -345,7 +345,7 @@ void LoadOverlaySettings(const std::string& basePath) {
     gt2::generated::categories=gt2::generated::allCategories;
     gt2::pc::SetUnlocks(false, false);
     gt2::pc::unlockSimulationEvents = false;
-    gt2::audio::useGt4Music = false;
+    gt2::audio::musicChoice = gt2::audio::kGt2Music;
     engineAudioMode = 3;
     engineVolume = spoolVolume = blowOffVolume = 100;
     gt2::pc::simulationDamage = false;
@@ -371,7 +371,6 @@ void LoadOverlaySettings(const std::string& basePath) {
         gt2::shell::VrPreferences(gt2::shell::MigrateRaceViewPreferences(gt2::shell::ReadPreferences(gt2::shell::sharedVrSettingsPath))));
     auto graphics = CurrentGraphics();
     bool courses = false, cars = false;
-    bool streetUsual = false; // settings from before Street was the usual physics hold the old one: they start on Street once, later choices stay
     std::string line;
     while (std::getline(in, line)) {
         const auto eq = line.find('=');
@@ -479,7 +478,7 @@ void LoadOverlaySettings(const std::string& basePath) {
 #endif
         else if (key == "vr_render_scale") vrScale = std::clamp(std::atoi(value.c_str()), 50, 200);
         else if (key == "unlock_sim_events") gt2::pc::unlockSimulationEvents = value == "1";
-        else if (key == "gt4_music") gt2::audio::useGt4Music = value == "1";
+        else if (key == "gt4_music") gt2::audio::musicChoice = value == "1" ? gt2::audio::kGt4Music : value == "2" ? gt2::audio::kBothMusic : gt2::audio::kGt2Music;
         else if (key == "engine_audio") engineAudioMode = value == "1" ? 1 : value == "2" ? 2 : value == "3" ? 3 : 0;
         else if (key == "engine_volume") engineVolume = std::clamp(std::atoi(value.c_str()), 0, kLoudestVolume);
         else if (key == "spool_volume") spoolVolume = std::clamp(std::atoi(value.c_str()), 0, kLoudestVolume);
@@ -493,7 +492,6 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "lamp_shadows") gt2::pc::lampShadows = value == "1";
         else if (key == "lamp_damage") gt2::pc::lampDamage = value == "1";
         else if (key == "pc_street_physics") gt2::pc::streetPhysics = value == "1";
-        else if (key == "pc_street_usual") streetUsual = value == "1";
         else if (key == "car_sound_gain") gt2::pc::carSoundGain = value == "1";
         else if (key == "expanded_garage") gt2::pc::expandedGarage = value == "1";
         else if (key == "skip_race_replays") gt2::pc::skipRaceReplays = value == "1";
@@ -508,7 +506,6 @@ void LoadOverlaySettings(const std::string& basePath) {
             if (!hudKey) graphics.Parse(key, value);
         }
     }
-    if (!streetUsual) gt2::pc::streetPhysics = true;
     if (gaugeSizes < 2) { // before, the size went from one car to the next: now every car starts the same
         hudVisibility.gaugeSize = CarGauges{}.size;
         for (auto& [id, g] : carGauges) g.size = CarGauges{}.size;
@@ -1575,9 +1572,9 @@ void ShowSettingsMenu(GameWindow& window) {
                 "Fuel use: "+std::string(fuelUse ? "ON" : "OFF"),
                 std::string("Fuel consumption: ")+(consumptionUnit==1 ? "l/100 km" : consumptionUnit==2 ? "UK mpg" : consumptionUnit==3 ? "US mpg" : "OFF")};
             rows.push_back(racePhysicsLabel ? racePhysicsLabel() : std::string("Physics: ") + (gt2::pc::streetPhysics ? "Danger to Manifold" : "GT2"));
-            rows.push_back(std::string("Engine sound: ") + (engineAudioMode == 1 ? "GT4" : engineAudioMode == 2 ? "Hybrid" : engineAudioMode == 3 ? "Computed" : "GT2"));
+            rows.push_back(std::string("Engine sound: ") + (engineAudioMode == 1 ? "GT4" : engineAudioMode == 2 ? "Hybrid" : engineAudioMode == 3 ? "Danger to Manifold" : "GT2"));
             rows.push_back("Engine, spool and blow-off volume...");
-            rows.push_back(gt2::audio::useGt4Music ? "Music: GT4" : "Music: GT2");
+            rows.push_back(gt2::audio::musicChoice == gt2::audio::kBothMusic ? "Music: GT2 and GT4" : gt2::audio::musicChoice == gt2::audio::kGt4Music ? "Music: GT4" : "Music: GT2");
             rows.push_back(std::string("Car sound: ")+(gt2::pc::carSoundGain ? "Gain" : "Original"));
             rows.push_back(std::string("Backyard events: ")+(backyardEvents==0 ? "Off" : backyardEvents==1 ? "Normal" : "Chaos"));
             rows.push_back("Back");
@@ -1975,11 +1972,11 @@ void ShowSettingsMenu(GameWindow& window) {
                     if (selected==10 && direction) { consumptionUnit=(consumptionUnit+direction+4)%4; status="Saved. Beside our gauges, for the cars of your garage."; }
                     if (selected==int(rows.size())-1 && accept) { page=0; selected=kMainRace; }
                     else if (selected == carSoundRow - 1 && direction) {
-                        gt2::audio::useGt4Music = !gt2::audio::useGt4Music;
+                        gt2::audio::musicChoice = (gt2::audio::musicChoice + direction + 3) % 3;
                         std::error_code error;
                         const bool available = !gt2::gt4ModelSetRoot.empty() &&
                             std::filesystem::is_regular_file(gt2::gt4ModelSetRoot / "music/0.ads", error);
-                        status = gt2::audio::useGt4Music && !available
+                        status = gt2::audio::musicChoice != gt2::audio::kGt2Music && !available
                             ? "GT2 music until you export GT4 USA v1.01 again." : "Music preference saved.";
                     }
                     else if (selected==eventsRow) {

@@ -275,7 +275,7 @@ struct Menu {
         }
         {
             Option& o = Add("Tyre wear", "How fast tyres wear down in GT Mode races. Worn tyres grip less.");
-            for (int n : from(gt2::shell::kTyreWearScaleChoices, careerTyreWearScale, 0, o)) o.labels.push_back(n ? "x" + std::to_string(n) : "Off");
+            for (int n : from(gt2::shell::kTyreWearScaleChoices, careerTyreWearScale, 1, o)) o.labels.push_back(n ? "x" + std::to_string(n) : "Off");
         }
         Switch("Tyre temperature", "Whether warmth changes the grip. Your car only, not in licence tests.", tyreHeat, true, When::kRace);
         Switch("Fuel is used up", "Whether your car burns fuel in a race.", fuelUse, true, When::kRace);
@@ -286,7 +286,7 @@ struct Menu {
         Switch("Crashes hurt the car", "Whether a crash changes how the car drives.", gt2::pc::simulationDamage, false, When::kRace);
     }
     void BuildSound() {
-        Pick("Engine sound", "Where the sound of engines and turbos comes from.", {"GT2", "GT4", "Hybrid", "Computed"}, engineAudioMode, 3, When::kResume);
+        Pick("Engine sound", "Where the sound of engines and turbos comes from.", {"GT2", "GT4", "Hybrid", "Danger to Manifold"}, engineAudioMode, 3, When::kResume);
         Range("Engine and exhaust", "Engines and exhaust bangs of all cars. 0% is silent, 100% is normal.", engineVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
         Range("Turbo whistle", "How loud turbos spool up. 0% is silent, 100% is normal.", spoolVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
         Range("Blow-off", "The hiss when you lift off the throttle. 0% is silent, 100% is normal.", blowOffVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
@@ -298,7 +298,7 @@ struct Menu {
             std::error_code error;
             const bool there = !gt2::gt4ModelSetRoot.empty() && std::filesystem::is_regular_file(gt2::gt4ModelSetRoot / "music/0.ads", error);
             Option& o = Add("Music", there ? "The songs of the menus and races." : "GT4's songs play once you import them from your own GT4 disc.");
-            o.labels = {"GT2", "GT4"}, o.get = [] { return int(gt2::audio::useGt4Music.load()); }, o.set = [](int v) { gt2::audio::useGt4Music = v != 0; }, o.usual = 0, o.when = When::kResume;
+            o.labels = {"GT2", "GT4", "GT2 and GT4"}, o.get = [] { return gt2::audio::musicChoice.load(); }, o.set = [](int v) { gt2::audio::musicChoice = v; }, o.usual = 0, o.when = When::kResume;
         }
     }
     void BuildScreen() {

@@ -24,7 +24,8 @@
 // interpolation is not reproduced).
 namespace gt2::audio {
 
-inline std::atomic_bool useGt4Music{false};
+enum MusicChoice { kGt2Music, kGt4Music, kBothMusic }; // kBothMusic: a song of each game in turn
+inline std::atomic_int musicChoice{kGt2Music};
 
 class MusicPlayer final : public StreamSource {
 public:
@@ -66,7 +67,8 @@ private:
     size_t nextSong_ = 0;
     uint32_t songBytes_ = 0;
     int32_t predictors_[2][2] = {};
-    bool gt4Requested_ = false;
+    int choice_ = kGt2Music;
+    bool gt4Turn_ = false;       // kBothMusic: the next looping track is one of GT4
 
     std::unique_ptr<DiscImage> disc_;
     std::vector<MusicTrack> tracks_;

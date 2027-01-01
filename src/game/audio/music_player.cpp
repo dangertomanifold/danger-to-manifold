@@ -12,6 +12,7 @@ namespace {
 constexpr uint32_t kFieldSamples = kSampleRate / 60; // the stream driver's fade tick 0x8007CF38 runs once per field
 constexpr int32_t kFadeStep = 0x2000;                // script ops 6 / 7: +0x2000 / 0xE000 per tick (0x801F0522)
 constexpr int32_t kFadeFull = 0x8000;
+constexpr int kRaceSongs = 6;                        // tracks 0..5: the six songs of the races (0x800299D8)
 
 float Hermite(float xm1, float x0, float x1, float x2, float t) {
     const float c1 = 0.5f * (x1 - xm1);
@@ -46,6 +47,7 @@ void MusicPlayer::Open(const std::string& discPath, const GuestImage& exe) {
             }
         }
     }
+    gt4Turn_ = std::chrono::steady_clock::now().time_since_epoch().count() / 1000 % 2 != 0;
     if (!songs_.empty()) nextSong_ = size_t(std::chrono::steady_clock::now().time_since_epoch().count()) % songs_.size();
     disc_ = std::move(disc);
     tracks_ = std::move(tracks);
@@ -98,7 +100,8 @@ void MusicPlayer::Start(int id, bool loop) {
     phase_ = 0;
     for (auto& h : history_) h[0] = h[1] = 0;
     if (song_.is_open()) song_.close();
-    if (loop && gt4Requested_ && !songs_.empty()) StartSong();
+    if (loop && !songs_.empty() && (choice_ == kGt4Music || (choice_ == kBothMusic && gt4Turn_))) StartSong();
+    if (loop) gt4Turn_ = !song_.is_open();
     state_ = State::kPlaying;
     fade_ = 0;
     fadeRate_ = kFadeStep; // script op 6 after ReadS: fade in
@@ -196,10 +199,12 @@ void MusicPlayer::SetPaused(bool paused) {
 void MusicPlayer::MixStream(float* output, size_t frames) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (!disc_ || paused_) return;
-    const bool selected = useGt4Music.load(std::memory_order_relaxed);
-    if (selected != gt4Requested_) {
-        gt4Requested_ = selected;
-        if (!songs_.empty() && loop_ && state_ != State::kIdle && !request_.pending)
+    const int selected = musicChoice.load(std::memory_order_relaxed);
+    if (selected != choice_) {
+        choice_ = selected;
+        // The running song stays when it is one of the newly chosen game, and always with both.
+        const bool stays = selected == kBothMusic || (selected == kGt4Music) == song_.is_open();
+        if (!stays && !songs_.empty() && loop_ && state_ != State::kIdle && !request_.pending)
             request_ = {true, id_, true};
     }
     for (size_t f = 0; f < frames; f++) {
@@ -215,7 +220,8 @@ void MusicPlayer::MixStream(float* output, size_t frames) {
         }
         // The end sector was reached and the fade-out is over: pause, then restart (loop) or stop.
         if (state_ == State::kEnding && fade_ == 0 && !request_.pending) {
-            if (loop_) Start(id_, true);
+            // With both games a race goes on to GT2's next race song instead of the same one again.
+            if (loop_) Start(choice_ == kBothMusic && song_.is_open() && id_ < kRaceSongs ? (id_ + 1) % kRaceSongs : id_, true);
             else { state_ = State::kIdle; ended_ = true; }
         }
         if (++fieldSamples_ >= kFieldSamples) { // 0x8007CF38
