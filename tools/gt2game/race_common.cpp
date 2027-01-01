@@ -218,7 +218,7 @@ void LoadCourseData(const DiscImage& disc, const GtfsVolume& vol, const std::str
     data.constants.cpuVariation.level = uint8_t(gt2game::cpuLevel);
     data.constants.yellowFlags = gt2::shell::CpuVariationForMode(data.constants.gameMode, gt2game::yellowFlags);
     data.constants.tyreHeat = gt2::shell::CpuVariationForMode(data.constants.gameMode, gt2game::tyreHeat);
-    data.constants.lockUps = gt2::shell::CpuVariationForMode(data.constants.gameMode, true);
+    data.constants.kickdown = data.constants.lockUps = gt2::shell::CpuVariationForMode(data.constants.gameMode, true);
     { // 0x8003C12C -> 0x80041E4C: the AI catch-up tuning from the settings block (enabled in game modes 2 / 4 / 0xC)
         const std::array<uint8_t, kLicenseSettingsSize>* block = options.license ? &options.license->settings : options.eventSettings;
         const uint8_t mode = data.constants.gameMode;
@@ -738,7 +738,7 @@ void LoadReplayRace(const DiscImage& disc, const GtfsVolume& vol, const ReplayFi
     data.constants.cpuVariation.enabled = data.cpuVariationEnabled;
     data.constants.cpuVariation.level = replay.cpuLevel;
     data.constants.yellowFlags = gt2::shell::CpuVariationForMode(replay.GameMode(), replay.yellowFlags);
-    data.constants.tyreHeat = replay.tyreHeat, data.constants.lockUps = replay.lockUps, data.street = replay.street;
+    data.constants.tyreHeat = replay.tyreHeat, data.constants.lockUps = replay.lockUps, data.street = replay.street, data.constants.kickdown = replay.kickdown;
     const CarParamTables tables = licence ? licence->Tables() : arcadeData ? arcadeData->Tables() : CarParamTables::Load(vol);
     std::optional<CarParamTables> gtTables;
     const CarInfoDirectory carInfo = CarInfoDirectory::Load(vol);
@@ -789,7 +789,7 @@ ReplayFile BuildReplayFile(const GtfsVolume& vol, const RaceData& data, size_t c
     r.cpuVariationEnabled = data.cpuVariationEnabled;
     r.cpuLevel = data.constants.cpuVariation.level;
     r.yellowFlags = data.constants.yellowFlags;
-    r.tyreHeat = data.constants.tyreHeat, r.lockUps = data.constants.lockUps, r.street = data.street;
+    r.tyreHeat = data.constants.tyreHeat, r.lockUps = data.constants.lockUps, r.street = data.street, r.kickdown = data.constants.kickdown;
     r.tyreWearScale = data.tyreWearScale;
     auto& b = r.raceBlock;
     const sim::SimConstants& c = data.constants;

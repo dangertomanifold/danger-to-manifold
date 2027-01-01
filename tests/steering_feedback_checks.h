@@ -53,13 +53,18 @@ inline void CheckSteeringFeedback() {
     Check(Near(w::CalculateSteeringMoments(frame, twiceTravel).handwheelNm, baseline.handwheelNm / 2), "steering ratio scales moment consistently with physical wheel travel");
     changed = frame; changed.front[0].lateralForceN = std::numeric_limits<float>::quiet_NaN();
     Check(!w::CalculateSteeringMoments(changed, settings.steeringGeometry).valid, "non-finite contact data invalidates output");
-    w::SteeringMoments excessive; excessive.handwheelNm = 1000;
-    Check(Near(w::Force(excessive, 0, settings), .25f), "FFB strength remains an absolute output cap");
+    Check(Near(w::AligningShare(baseline, settings), baseline.handwheelNm / settings.steeringGeometry.referenceTorqueNm), "aligning torque in shares of the reference");
+    {
+        auto shortRim = settings; shortRim.steeringGeometry.wheelDegrees = 270;
+        Check(Near(w::AligningShare(w::CalculateSteeringMoments(frame, shortRim.steeringGeometry), shortRim), w::AligningShare(baseline, settings)),
+              "a short rim pushes as hard as a long one");
+    }
+    Check(w::MotorSign(settings) == 1, "a plain axis keeps the motor's direction");
     settings.invertForce = true;
-    Check(w::Force(baseline, 0, settings) < 0 && w::Force({}, 3, settings) < 0, "inversion affects aligning moment while damping stays passive");
+    Check(w::MotorSign(settings) == -1, "inversion turns the whole motor round");
     settings.invertForce = false; settings.axes[w::Steering].right = -32768;
-    Check(w::Force(baseline, 0, settings) < 0, "inverted physical axis calibration preserves torque direction");
-    settings.feedback = false; Check(w::Force(baseline, 0, settings) == 0, "disabled FFB is zero");
+    Check(w::MotorSign(settings) == -1, "inverted physical axis calibration preserves torque direction");
+    settings.feedback = false; Check(w::AligningShare(baseline, settings) == 0, "disabled FFB is zero");
     settings.steeringGeometry = {1080, 45, 65, 17};
     const auto roundTrip = w::Settings::Parse(settings.Serialize()).steeringGeometry;
     Check(roundTrip.wheelDegrees == 1080 && roundTrip.mechanicalTrailMm == 45 && roundTrip.patchHalfLengthMm == 65 && roundTrip.referenceTorqueNm == 17,

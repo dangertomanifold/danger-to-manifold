@@ -1,6 +1,7 @@
 #include "pc_overlay.h"
 // GT-mode career races: headless (--career) and from the menus (see career_race.h).
 #include "career_race.h"
+#include "drive_record.h"
 #include "loading.h"
 #include "race_notes.h"
 #include "dyno_history.h"
@@ -66,6 +67,8 @@
 #include "gt2view/race_menu_views.h"
 #include "gt2view/race_record_screens.h"
 #include "gt2view/race_session_screens.h"
+#include "after_race_view.h"
+#include "pause_panel_view.h"
 #include "gt2view/race_result_screens.h"
 #include "gt2view/title_view.h"
 #include "panel.h"
@@ -323,6 +326,10 @@ std::vector<std::string> WearCar(career::CareerState& state, career::GarageCar& 
     const bool fresh = drive.freshTyresKm >= 0;
     chassis::Wear rolled = chassis::After(start->chassis, start->kit, km, fresh ? std::max(0.0, km - drive.freshTyresKm) : km, fresh, drive.tyreStress);
     if (crackedDiscs) rolled.discs = 0;
+    if (drive.moneyShifts && start->kit.Has(chassis::kGearbox)) { // gear_guard.h
+        rolled.more[chassis::kGearbox] = std::min(1.0, rolled.more[chassis::kGearbox] + drive.moneyShifts * chassis::kMoneyShift);
+        lines.push_back("MONEY SHIFT: the gearbox is " + std::to_string(int(std::lround(rolled.more[chassis::kGearbox] * 100))) + "% worn. The Workshop rebuilds it.");
+    }
     career::history::KeepChassis(car, rolled, state.record.days);
     std::printf("wear: tyres %.0f%% front, %.0f%% rear, pads %.0f%%, discs %.0f%% used\n", rolled.front * 100, rolled.rear * 100, rolled.pads * 100, rolled.discs * 100);
     for (const auto& n : chassis::NotesOf(rolled, start->kit.diesel)) {
@@ -385,7 +392,7 @@ void BuildEventRace(const DiscImage& disc, const GtfsVolume& vol, const career::
     out.constants.cpuVariation.level = uint8_t(cpuLevel);
     out.constants.yellowFlags = gt2::shell::CpuVariationForMode(out.constants.gameMode, yellowFlags);
     out.constants.tyreHeat = gt2::shell::CpuVariationForMode(out.constants.gameMode, tyreHeat);
-    out.constants.lockUps = gt2::shell::CpuVariationForMode(out.constants.gameMode, true);
+    out.constants.kickdown = out.constants.lockUps = gt2::shell::CpuVariationForMode(out.constants.gameMode, true);
     for (const career::GridCar& car : p.grid) AddCarRecord(vol, data.tables, car.carId, car.config, PaintIndexOf(data, car.carId, car.paint), out);
     if (p.dirt && p.grid.size() == 2 && p.ghostStream.empty()) {
         out.gridSlots = {0, 1};
@@ -845,6 +852,16 @@ private:
 PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRaceShow& show, bool autoAdvance,
                                 const std::function<void(int)>& music = {}) {
     const RaceMenuAssets& a = panels.MenuAssets(Panels::Screen::kSettings);
+    // Ours: the pages as stickers (after_race_view.h). They stand there complete, without the disc's two seconds of lines coming in.
+    const bool ours = PausePanelView::Used(VrMode());
+    AfterRaceView picture;
+    std::optional<AfterRacePage> page;
+    std::optional<screens::PostRaceModel> shownModel;
+    int rest = 0; // fields without buttons at the start of a page: a press meant for the page before
+    const auto ahead = [&](screens::PostRaceView& v, auto&& done) {
+        if (ours) for (int i = 0; i < 600 && !done(); i++) v.Update(nullptr);
+        v.sounds.clear(), rest = ours ? 18 : 0;
+    };
     enum class Stage { kWaitResults, kResults, kWaitBonus, kBonus, kWaitMenu, kMenu, kLeave };
     screens::PostRaceFlow flow;
     Stage stage = Stage::kWaitResults;
@@ -877,6 +894,7 @@ PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRa
                 {
                     auto v = std::make_unique<screens::ResultsView>(a);
                     v->Setup(*show.results);
+                    ahead(*v, [&] { return v->done != 0; });
                     flow.Switch(std::move(v));
                 }
                 return true;
@@ -895,6 +913,7 @@ PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRa
                 {
                     auto v = std::make_unique<screens::BonusView>(a);
                     v->Setup(*show.bonus);
+                    ahead(*v, [&] { return v->t >= 120; }); // then the money is counted
                     flow.Switch(std::move(v));
                 }
                 return true;
@@ -912,7 +931,12 @@ PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRa
             case Stage::kWaitMenu:
                 stage = Stage::kMenu;
                 if (!show.menu) continue;
-                flow.Switch(makeMenu(true));
+                {
+                    auto v = makeMenu(true);
+                    int fields = 0;
+                    ahead(*v, [&] { return fields++ >= 60; });
+                    flow.Switch(std::move(v));
+                }
                 return true;
             case Stage::kMenu:
                 if (auto* v = dynamic_cast<screens::PostRaceMenuView*>(flow.Current())) {
@@ -960,8 +984,11 @@ PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRa
                                       menu->rows[size_t(menu->list.selection)].action == -2); // the dev aid goes on: not Replay / Save Replay
             pad.pressed |= disabledRow ? menu_list_pad::kDown : menu_list_pad::kCross;
         }
+        if (rest > 0) rest--, pad.pressed = 0;
         const int left = flow.Update(&pad);
         if (flow.Current()) panels.Sounds(flow.Current()->sounds); // the view's 0x80060840 requests of this field
+        if (auto* v = ours && left != 1 ? dynamic_cast<screens::BonusView*>(flow.Current()) : nullptr; v && v->remaining == 0 && v->t > 146) // the money is counted
+            for (int i = 0; i < 60 && !v->done; i++) v->Update(nullptr);
         panels.SoundFrame();
         if (left == 1 && !next()) {
             closed = false;
@@ -969,6 +996,18 @@ PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRa
         }
         std::vector<gt2view::DrawItem> items;
         panels.Clear();
+        if (ours) {
+            if (flow.Current()) {
+                if (auto now = AfterRaceView::PageOf(*flow.Current(), show.menu ? &*show.menu : nullptr)) page = std::move(now), shownModel = flow.Current()->Model();
+            }
+            if (page && stage != Stage::kLeave) {
+                picture.Append(window.Renderer(), items, *page);
+                const auto size = window.Renderer().Extent();
+                if (shownModel) panels.AppendModel(AfterRaceView::Placed(*shownModel, *page, size.width, size.height), show.carId, show.paint, window.Renderer().AspectRatio(), items);
+            }
+            window.EndFrame(items);
+            continue;
+        }
         size_t modelAt = 0;
         std::optional<screens::PostRaceModel> model;
         std::vector<MenuPrim> frame = flow.Frame(a, modelAt, model); // with the 3D car / trophy (0x80048754)
@@ -2306,10 +2345,12 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
             show.saveGame = [&] { RunSaveGameScreen(*ctx.window, *ctx.panels, disc, vol, s, ctx.card1Path, ctx.card2Path); };
             // The race's replay (the race view's recorded stream): the menu's Replay (state 11 -> 12 -> 13 -> 6) and Save Replay.
             std::optional<ReplayFile> replay;
+            ro.manual = r.manual; // the gearbox chosen before the start, not the command line's
             if (!r.recordedStream.empty()) replay = eventReplay(BuildReplayFile(vol, rd, plan->grid.size(), ro, ReplayStream::FromBytes(r.recordedStream)));
+            if (replay) replay->drive = PackDriveRecord(r.drive);
             show.replay = replay.has_value() || !r.sessionReplay.stream.empty();
             const sim::PlayerResults raceResults = r.playerResults;
-            if (replay && r.drive.switches.empty() && r.drive.trims.empty() && r.drive.faults.empty() && r.drive.dry < 0 && std::ranges::all_of(r.drive.pits, [](const PitOrder& p) { return p.work.frames == 0; })) // a card's replay holds the pad only
+            if (replay)
                 show.saveReplay = [&](const LentMenu& lent) {
                     RunSaveReplayScreen(*ctx.window, *ctx.panels, disc, vol, Panels::Screen::kSettings, *replay, rd.params[0], raceResults, ctx.card1Path, ctx.card2Path,
                                         &eventTail, lent);
@@ -2319,6 +2360,7 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
                 postMusic.reset(); // the replay race opens its own output
                 RaceData replayData;
                 BuildEventRace(disc, vol, data, *plan, race, replayData);
+                if (!replayData.transmissions.empty()) replayData.transmissions[0] = uint8_t(r.manual);
                 RaceViewConfig replayView = ctx.view;
                 replayView.hudMode = 2;
                 replayView.driveReplay = &r.drive;

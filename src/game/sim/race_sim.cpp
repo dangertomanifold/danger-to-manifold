@@ -593,6 +593,7 @@ void RaceSim::Setup(const Track& track, const CourseExtras& extras, const SimCon
             cars_[car].body.tyreRubber = heat::RubberOf(percent ? percent : 100), heat::Start(cars_[car].body);
         }
         if (constants_.lockUps && int8_t(cars_[car].body.controlClass) == 0) cars_[car].body.lockUps = params_[car].reserved15E[25] == kNoAbsMark; // ours, the same
+        if (constants_.kickdown && int8_t(cars_[car].body.controlClass) == 0) cars_[car].body.kickdown = 1; // ours, the same
         // 0x8003EF40 inside the car start of the ghost (contact type 2): a ghost with a lap waits at the reference's start.
         // The original's car start ends there; the rest of StartCar writes only body + 0x45C .. + 0x798, which the restore
         // clears and rebuilds, so running it first leaves the same body.
@@ -1087,7 +1088,7 @@ void RaceSim::ConfigureNetworkDrivers(uint8_t humanMask) {
     networkDrivers_ = true;
     constants_.catchUp = {};
     constants_.yellowFlags = false;
-    constants_.tyreHeat = constants_.lockUps = false;
+    constants_.tyreHeat = constants_.lockUps = constants_.kickdown = false;
     constants_.cpuVariation = {}; // lockstep must not depend on a per-peer PC option
     constants_.viewMode = 0;
     for (size_t i = 0; i < cars_.size(); ++i) {
@@ -1280,7 +1281,7 @@ void RaceSim::Step(const PadRecord* pads, const uint32_t* buttons) {
         }
     for (int car = 0; car < count; car++) {
         const chassis::Symptoms& s = chassis_[size_t(car)].more;
-        if (s == chassis::Symptoms{}) continue;
+        if (s == chassis::Symptoms{} && !worn_[size_t(car)].grind) continue;
         StepWorn(size_t(car));
         if (s.leak) { uint8_t& sag = cars_[size_t(car)].body.boostSag; sag = uint8_t(s.leak + (surge_[size_t(car)] ? sag : 0) * (100 - s.leak) / 100); }
     }

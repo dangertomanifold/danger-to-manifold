@@ -4,6 +4,7 @@
 #include "platform/xr/vr_input_merge.h"
 // The interactive race in the game window (see race_view.h). The frame loop is the former main.cpp race loop.
 #include "race_view.h"
+#include "drive_record.h"
 #include "drift_contest.h"
 #include "racing_licence.h"
 #include "drift_driver.h"
@@ -11,11 +12,15 @@
 #include "native_race.h"
 #include "texture_comparison.h"
 #include "gt2formats/abs_parts.h"
+#include "gt2formats/semi_auto.h"
+#include "gear_guard.h"
 #include "gt2formats/lap_delta.h"
 #include "gt2formats/licence_pages.h"
 #include "licence_card.h"
 #include "page_window.h"
+#include "pause_panel_view.h"
 #include "gt2formats/car_wear.h"
+#include "game/sim/banger_race.h"
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/exhaust_smoke.h"
 #include "gt2view/exhaust_flame.h"
@@ -31,6 +36,7 @@
 #include <fstream>
 #include <iomanip>
 #include <limits>
+#include <map>
 #include <stdexcept>
 #include <thread>
 
@@ -45,6 +51,7 @@
 #include "wheel_shift_hint.h"
 #include "wheel_feedback.h"
 #include "wheel_driving_aids.h"
+#include "wheel_gearbox.h"
 #include "xr_field_pacing.h"
 #include "graphics_options.h"
 #include "menu_race_setup.h"
@@ -77,6 +84,7 @@
 #include "gt2formats/road_feel.h"
 #include "gt2formats/fuel_parts.h"
 #include "gt2formats/gauge_parts.h"
+#include "gt2formats/gtmode_tables.h"
 #include "game_window.h"
 #include "manifold_board.h"
 #include "notice_board.h"
@@ -243,6 +251,19 @@ gt2::raceui::RaceEndState RaceEndOf(const sim::RaceSim& race, const RaceFlow& fl
 
 void SetLapStore(const std::filesystem::path& folder) { lapStore = folder; }
 
+// The name in the game's car list, or the text itself when it is not the id of a car (a name can have five letters too).
+static std::string NameOfCarId(const GtfsVolume& vol, const std::string& id) {
+    std::string name = id;
+    try {
+        const CarInfoDirectory cars = CarInfoDirectory::Load(vol);
+        if (const CarInfoRecord* car = cars.FindBase(PackCarId(id)); car && !car->rawName.empty()) name = car->rawName;
+    } catch (const std::exception&) {
+    }
+    for (char& c : name)
+        if (uint8_t(c) >= 0x80) c = 'e'; // as in the career: the race font has no Latin-1 accents
+    return name;
+}
+
 RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& disc, const GtfsVolume& vol, RaceData& data, size_t carCount,
                            const RaceOptions& raceOptions, const RaceViewConfig& config, RaceFlow* flow) {
     SceneRenderer& renderer = window.Renderer();
@@ -253,19 +274,21 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     OnlineRace* online = config.online;
     // Licence tests and time trials (the ghosts and the medals) are the original's: their times stay comparable.
     const bool streetAllowed = !config.duel && !config.licenceLap && data.constants.gameMode != 3 && data.constants.gameMode != 6;
-    if (config.duel || config.licenceLap) data.constants.tyreHeat = data.constants.lockUps = false; // tyre_heat.h, the same
+    if (config.duel || config.licenceLap) data.constants.tyreHeat = data.constants.lockUps = data.constants.kickdown = false; // tyre_heat.h, the same
     auto simulationMode = [&] {
         if (config.sessionReplay) return config.sessionReplay->physics.at(0).mode;
         if(config.replay && config.replay->street)return sim::SimulationMode::Street;
         if(online || config.replay || config.ghostReplay || config.duel)return sim::SimulationMode::Gt2;
         if(config.contest || (config.licenceLap && config.licenceLap->Street()))return sim::SimulationMode::Street;
         const auto requested = RequestedSimulationMode();
+        if (config.bangers && requested != sim::SimulationMode::Gt2) return sim::SimulationMode::Street; // the GT4 physics know no faults
         return requested == sim::SimulationMode::Street && !streetAllowed ? sim::SimulationMode::Gt2 : requested;
     }();
     const size_t localCar = online ? online->LocalCar() : 0;
     if (localCar >= carCount || (online && (flow || config.sessionReplay || config.replay || config.ghostReplay || !config.replayOut.empty())))
         throw std::invalid_argument("invalid online race presentation configuration");
     const std::string carId = data.carIds.empty() ? std::string() : data.carIds[localCar];
+    std::map<std::string, std::string> replayNames; // car id -> the name a replay shows
     RaceViewResult result;
 
     // Race music (game/audio/race_music.h, 0x800299D8): the executable's track table; the pre-race intro raises the
@@ -319,6 +342,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     size_t nextChange = 1;
     // Ours, the B-Spec driver. `drive` is the running race's log, `playbackDrive` that of the race a replay shows.
     DriveLog drive, playbackDrive, lastDrive;
+    RaceOptions activeOptions = raceOptions; // as driven: with the gearbox chosen before the start
     size_t nextSwitch = 0, nextPit = 0, nextCall = 0, nextFault = 0;
     // Ours, the pit crew: what the next stop is to do. The car drives itself down the lane, so left and right choose.
     struct PitStop {
@@ -350,6 +374,12 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         std::string title, detail;
         int until = 0;        // the notice, a step
     } trouble;
+    struct { // the Banger Cup, every car
+        std::vector<banger::Racer> cars;
+        std::vector<RaceViewResult::Bangers::Event> events;
+        bool over = false;        // the race is, for him
+        int still = 0, since = 0; // steps the player's dead car has stood; since it died
+    } bangers;
     struct {
         career::feats::Race race;
         int won = -1, hidden = 0, blown = -30; // the step the player was first home; steps a rival was in his smoke
@@ -374,6 +404,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     bool driftShow = false; // the driver at the wheel goes sideways (drift_driver.h)
     drift::Driver drifter;
     if (config.driveReplay) playbackDrive = *config.driveReplay;
+    else if (config.replay && !config.replay->drive.empty()) { // a saved one brings it along
+        try { playbackDrive = UnpackDriveRecord(config.replay->drive); } catch (const std::exception& e) { std::printf("%s\n", e.what()); }
+    }
     std::vector<uint32_t> banner;
     SwitchPanel switches;
     std::string bannerText;
@@ -447,7 +480,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if (nativeRaceUsed || config.replayOut.empty() || replaying || replayWritten || replayDriver.stream.Frames() == 0) return;
         ReplayStream s = replayDriver.stream;
         s.End(false); // 0x800167D0: the last run flushed
-        const ReplayFile file = BuildReplayFile(vol, data, race.CarCount(), raceOptions, s);
+        ReplayFile file = BuildReplayFile(vol, data, race.CarCount(), activeOptions, s);
+        file.drive = PackDriveRecord(drive);
         // the original's replay file format (.gmr) or a memory card image (.mcd: the title's Replay Theater lists it)
         if (WriteReplayOut(config.replayOut, file, data.params.empty() ? nullptr : &data.params[0], disc)) {
             std::printf("replay: %d frames (%u bytes coded)\n", s.Frames(), unsigned(s.Used()));
@@ -935,6 +969,10 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     WheelRaceTrace wheelTrace;
     WheelShiftHint wheelShiftHint;
     WheelDrivingAids wheelDrivingAids;
+    WheelGearbox wheelGearbox;
+    GearGuard gearGuard; // a downshift the engine could not take
+    struct { int until = 0; bool broke = false; } moneyShift; // its notice in the middle of the screen
+    bool wheelGrinds = false; // the lever was pushed into a gear without the clutch
     int shiftRequest = 0;
     int cameraMode = 0; // --old-camera only
 
@@ -1032,7 +1070,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     // The event menu's Test Run (RaceFlow): the race block as 0x80017098 leaves it (1 car, 100 laps, countdown 0, sub-mode 1);
     // "Start Race" puts the event's back (0x8001710C). The race set up by resetRace.
     size_t activeCars = carCount;
-    RaceOptions activeOptions = raceOptions;
+    activeOptions = raceOptions;
     const uint8_t eventGameMode = data.constants.gameMode;
     const gt2::sim::TyreWearConstants eventTyreWear = data.constants.wear;
     const int eventTyreWearScale = data.tyreWearScale;
@@ -1072,6 +1110,36 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     const auto chassisOf = [](const chassis::Wear& w, const chassis::Kit& kit) {
         return sim::RaceSim::Chassis{uint8_t(chassis::GripLoss(w.front, w.old)), uint8_t(chassis::GripLoss(w.rear, w.old)), uint8_t(std::min(85, chassis::BrakeLoss(w) + kit.odd.brakes)), uint8_t(chassis::Judder(w)), chassis::FadeAt(w, kit), chassis::SymptomsOf(w, kit)};
     };
+    const auto startBangers = [&](uint32_t seed) { // every car worn in a way of its own, and now and then a coil or an injector that will not see the finish
+        bangers.cars.assign(race.CarCount(), {});
+        for (size_t i = 0; i < race.CarCount() && i < data.carIds.size() && i < data.params.size(); i++) {
+            const uint32_t dice = (seed ^ uint32_t(i + 1) * 0x9E3779B1u) * 0xC2B2AE35u;
+            const auto of = [&](int shift) { return .3 + .4 * ((dice >> shift & 15) / 15.0); };
+            auto& b = bangers.cars[i];
+            banger::Lot lot;
+            dyno::Parts parts;
+            wear::Wear raced;
+            const bool rival = i != localCar;
+            if (rival) {
+                const uint32_t id = PackCarId(data.carIds[i]);
+                parts.computer = dyno::FuelComputer(id), parts.carburettor = !parts.computer, parts.diesel = dyno::Diesel(id);
+                lot.worn = {of(0), of(4), of(8), .6, of(12)}, lot.strain = 1.3;
+                (parts.diesel || dice >> 16 & 1 ? raced.injectors : raced.coils) = .7;
+                b.base = chassisOf({.5, .6, of(8), of(8), true}, {});
+            } else {
+                const auto& worn = trouble.own->chassis;
+                parts = trouble.own->parts, raced = trouble.raced;
+                lot.worn = {raced.engine, worn.more[chassis::kGearbox], std::max(worn.pads, worn.discs), std::max(worn.front, worn.rear), worn.more[chassis::kExhaust]};
+                lot.strain = backyard::StrainOf(parts).engine;
+                b.base = trouble.chassis[0].second;
+            }
+            b.car = banger::Car(lot, dice), b.now = b.base;
+            if (rival) trouble.chassis.push_back({i, b.base});
+            const double dies = banger::IgnitionDies(dice ^ 0x5bd1e995u, rival) * raceOptions.laps * data.extras.courseLength / 65536.0 / 1000;
+            trouble.cars.push_back({i, wear::RoadTrouble(raced, parts, dice, wear::Dead(raced) ? -1 : dies)});
+        }
+        std::ranges::stable_partition(trouble.cars, [&](const Troubles::Of& t) { return t.car == localCar; });
+    };
     const auto startTroubles = [&] {
         trouble.own = config.pitCar();
         if (!trouble.own) return;
@@ -1096,6 +1164,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             for (const auto& names : rest) tyreNotes.push_back({0, "Also worn", names, ""});
         }
         trouble.chassis.push_back({localCar, chassisOf(trouble.own->chassis, trouble.own->kit)});
+        if (config.bangers) return startBangers(seed);
         for (size_t i = 0; i < race.CarCount() && i < data.carIds.size(); i++) { // one rival in fifteen is on tyres or brakes he should have changed, or something else is worn
             uint32_t dice = (seed ^ uint32_t(i + 1) * 0x27D4EB2Fu) * 0x165667B1u;
             dice ^= dice >> 15;
@@ -1163,7 +1232,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         pit = {};
         trims.now = {}, trims.next = 0, trims.shownUntil = 0, trims.fresh = true, trims.restore = !replaying && !(trims.kept == dyno::Trim{});
         startLapDelta();
-        trouble = {}, tyreNotes.clear();
+        trouble = {}, tyreNotes.clear(), bangers = {};
         watch = {}, driven = 0;
         if (raceAudio) raceAudio->SetMisfire(false);
         if (!replaying && !online && config.pitCar && !raceOptions.license && !config.duel && !config.contest && !config.attractShell && localCar < data.carIds.size() && data.carIds[localCar].size() == 5) startTroubles();
@@ -1180,7 +1249,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         drive = {}, heatSteps = 0;
         driveToggle = !replaying && config.bspec && driverStarts;
         wheelShiftHint.Reset();
-        wheelDrivingAids.Reset();
+        wheelDrivingAids.Reset(), wheelGearbox.Reset(), wheelGrinds = false, gearGuard.Reset(), moneyShift = {};
         pads.assign(race.CarCount(), sim::PadRecord{});
     };
 
@@ -1203,6 +1272,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     int menuSelected = 0; // the pre-race menu's selection (startItem below)
     bool racedOnce = false;
     gt2::raceui::PauseMenu pauseMenu; // 0x800A94C0 / 0x800A94C1
+    PausePanelView pausePanel; // ours: that menu and the results as pictures
     // Ours: the gauges' page of the pause. It changes the gauges under it at once and keeps them for this car.
     const auto ownId = [&] { return localCar < data.carIds.size() ? data.carIds[localCar] : std::string(); };
     std::array<int, 2> gaugeHeld{};
@@ -1387,6 +1457,11 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if (f.work) race.ChangeEngine(f.car, *f.work);
         if (f.pits) race.CallToPits(f.car);
         if (f.chassis) race.SetChassis(f.car, *f.chassis);
+        if (f.grind) race.GrindGear(f.car);
+        if (f.stops) {
+            race.CutFuel(f.car);
+            if (raceAudio) raceAudio->SetStalled(int(f.car));
+        }
     };
     const auto fault = [&](DriveLog::Fault f) { f.step = steps, drive.faults.push_back(f), playFault(f); };
     const auto ownWear = [&] { // after a change: the dash, the crew, the scanner
@@ -1448,10 +1523,92 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             if (home >= 2) watch.won = -2;
         }
     };
+    // A money shift: before the step the pad asks for it, after the step the gear is in and half the gearbox gone.
+    bool shiftForced = false;
+    const auto guardGears = [&](LogicalPad& asked) {
+        shiftForced = false;
+        // Licence tests, time trials and the quarter mile are left alone, and so is a car whose gearbox nobody keeps.
+        if (online || raceOptions.license || config.duel || config.licenceLap || config.contest || data.constants.gameMode == 3 || data.constants.gameMode == 6) return;
+        if (race.HasExternalDynamics() || race.Driven(localCar) || race.HoldFrames() > 0 || localCar >= data.params.size()) return;
+        const bool known = trouble.own && trouble.own->kit.Has(chassis::kGearbox);
+        const GearGuard::Car car{data.params[localCar].revLimitRpm100 * 100, GearGuard::kMargin, localCar < data.carIds.size() && data.carIds[localCar].size() == 5 && SemiAutomatic(PackCarId(data.carIds[localCar])),
+                                 known, known && !config.testDrive};
+        const auto what = gearGuard.Step(asked, race.CarAt(localCar).body, car);
+        if (what == GearGuard::What::kWarned) moneyShift = {steps + 75, false}, std::printf("money shift prevented: step %d\n", steps);
+        shiftForced = what == GearGuard::What::kForced;
+    };
+    const auto bangerLog = [&](const char* what, const char* effect, bool bad = true) {
+        if (config.bangers) bangers.events.push_back({std::clamp(int(race.CarAt(localCar).body.lap), 1, int(raceOptions.laps)), what, effect, bad});
+    };
+    const auto breakGearbox = [&] {
+        if (!std::exchange(shiftForced, false) || !trouble.own || race.CarAt(localCar).body.gear != gearGuard.Gear()) return;
+        double& worn = trouble.own->chassis.more[chassis::kGearbox];
+        worn = std::min(1.0, worn + chassis::kMoneyShift), drive.moneyShifts++;
+        for (auto& [car, now] : trouble.chassis)
+            if (car == localCar) now.more = chassis::SymptomsOf(trouble.own->chassis, trouble.own->kit), fault({.step = 0, .car = car, .chassis = now, .grind = true});
+        if (config.bangers && localCar < bangers.cars.size()) {
+            auto& own = bangers.cars[localCar];
+            own.base.more = chassis::SymptomsOf(trouble.own->chassis, trouble.own->kit), own.car.Hurt(banger::kGearbox, chassis::kMoneyShift), bangerLog("Money shift", "Half the gearbox is gone.");
+        }
+        trouble.felt |= 1u << chassis::kGearbox, moneyShift = {steps + 105, true};
+        career::feats::Unlock(career::feats::kDearShift);
+        std::printf("money shift: step %d, gearbox %.0f%% used\n", steps, worn * 100);
+    };
+    const auto stepBangers = [&] {
+        struct Said { const char *title, *text, *what, *effect; };
+        static constexpr Said kSaid[banger::kParts][2] = {
+            {{"ENGINE RUNS HOT     It is losing power", "Lift before the red line, or it will not see the flag", "Engine runs hot", "It is losing power."},
+             {"ENGINE BLOWN     The race is over", "It rolls to a stop", "Engine blown", "It went no further."}},
+            {{"GEARBOX WORN     It grinds into gear", "Change gear before the red line, and less often", "Gearbox worn", "It grinds, and the shifts take longer."},
+             {"GEARBOX NEARLY GONE     Some gears do not go in", "Change gear as little as you can", "Gearbox nearly gone", "Some gears did not go in."}},
+            {{"BRAKES WORN     Longer stops", "Brake sooner and not so hard", "Brakes worn", "Longer stops, and they fade sooner."},
+             {"BRAKE PADS GONE     It hardly stops", "Brake much sooner, use the gears", "Brake pads gone", "Iron on iron: it hardly stopped."}},
+            {{"TYRES NEARLY BALD     They slide early", "Every slide takes more of them", "Tyres nearly bald", "It slid early."},
+             {"TYRES BALD     Hardly any grip", "Take the corners slowly", "Tyres bald", "Hardly any grip was left."}},
+            {{"THE EXHAUST IS HANGING     Some power is gone", "That is rust, drive on", "Exhaust hanging", "It blew at the joints."},
+             {"THE EXHAUST FELL OFF     Some power is gone", "Well, it is lighter now", "Exhaust fell off", "Louder, lighter, slower."}},
+        };
+        for (size_t i = 0; i < bangers.cars.size(); i++) {
+            auto& b = bangers.cars[i];
+            const bool own = i == localCar;
+            const auto news = banger::Step(b, race.CarAt(i).body, data.extras.courseLength, raceOptions.laps);
+            const int part = news.part;
+            if (news.died) {
+                fault({.step = 0, .car = i, .misfire = 0, .stops = true});
+                std::erase_if(trouble.cars, [&](const Troubles::Of& t) { return t.car == i && !own; });
+            }
+            if (news.changed) {
+                for (auto& [car, kept] : trouble.chassis) if (car == i) kept = b.now;
+                fault({.step = 0, .car = i, .chassis = b.now});
+            }
+            if (part < 0) continue;
+            const int stage = b.car.Broken(part) ? 1 : 0;
+            std::printf("banger: step %d, car %d, %.0f%% of the race, %s\n", steps, int(i), b.share * 100, kSaid[part][stage].what);
+            if (own) {
+                if (part == banger::kGearbox) trouble.felt |= 1u << chassis::kGearbox; // it has just been said
+                notice(kSaid[part][stage].title, kSaid[part][stage].text), bangerLog(kSaid[part][stage].what, kSaid[part][stage].effect);
+            } else if (b.stopped) notice((flow && i < flow->carNames.size() ? flow->carNames[i] : std::string("A rival")) + " stops", "Engine blown");
+        }
+        if (bangers.cars[localCar].stopped && race.CarAt(localCar).body.finishFlag == 0) {
+            bangers.since++, bangers.still = std::abs(race.CarAt(localCar).body.forwardSpeed) < 4096 ? bangers.still + 1 : 0;
+            if (!replaying && (bangers.still > 75 || bangers.since > 30 * 20)) bangers.over = true;
+        }
+    };
+    const auto keepBangers = [&] { // into the result, however the race ended
+        if (!config.bangers || bangers.cars.empty()) return;
+        auto& out = result.bangers.emplace();
+        const auto& own = bangers.cars[localCar];
+        out.events = bangers.events, out.car = own.car, out.dead = own.stopped, out.km = racedKm();
+        out.laps = race.CarAt(localCar).body.finishFlag != 0 ? int(raceOptions.laps) : std::clamp(int(race.CarAt(localCar).body.lap) - 1, 0, int(raceOptions.laps) - 1);
+        if (out.laps == int(raceOptions.laps)) out.km = raceKm();
+        for (const auto& b : bangers.cars) out.out.push_back(b.stopped);
+        result.feats = watch.race, result.drive = drive, result.drivenSteps = drivenSteps, result.repairs = pit.repairs, result.steps = steps;
+    };
     const auto stepTroubles = [&] { // after the step
         if (trouble.cars.empty()) return;
         if (std::exchange(trouble.fresh, false)) engine.wear = trouble.raced, ownWear(), putChassis(); // a restarted race: as it left the garage
         if (race.HasExternalDynamics() || race.HoldFrames() > 0) return;
+        if (!bangers.cars.empty()) stepBangers();
         // On the test drive of an advert only what is felt, not the part.
         const auto feel = [&](int part, bool now, const char* title, const char* text, const char* symptom) {
             if (now && !(trouble.felt >> part & 1) && steps >= trouble.until) trouble.felt |= 1u << part, config.testDrive ? notice(symptom, feel::kAsk) : notice(title, text);
@@ -1483,7 +1640,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             const bool board = steps < trouble.until || steps < trims.shownUntil || manifold.Shown() || pit.open || steps < (engine.faults.empty() ? 0 : 300) + 150 * int(tyreNotes.size());
             chassis::Wear worn = trouble.own->chassis;
             if (drive.freshTyresKm >= 0) worn.front = worn.rear = 0, worn.old = false; // the crew has changed them
-            if (b.finishFlag == 0 && b.raceState == 0 && !fuel.dry)
+            if (b.finishFlag == 0 && b.raceState == 0 && !fuel.dry && !(config.bangers && bangers.cars[localCar].stopped))
                 if (const auto said = trouble.road.Step(now, worn, trouble.own->kit, board, config.testDrive)) notice(said->title, said->text), std::printf("felt: step %d, %s\n", steps, said->title);
         }
         for (auto& [car, worn] : trouble.chassis) { // new tyres in the pits
@@ -1491,12 +1648,12 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             worn.front = worn.rear = 0, fault({.step = 0, .car = car, .chassis = worn});
         }
         if (refuels() && race.InPitBox(localCar)) drive.freshTyresKm = racedKm();
-        if (const int fade = race.BrakeFade(localCar); fade >= 12 && !std::exchange(trouble.faded, true)) notice("BRAKES FADING     The pads are too hot", trouble.own->chassis.pads >= chassis::kThinPads ? "Worn pads fade early. Brake sooner, let them cool" : "Brake sooner and let them cool");
+        if (const int fade = race.BrakeFade(localCar); fade >= 12 && !std::exchange(trouble.faded, true)) bangerLog("Brakes fading", "Longer stops until they cool down."), notice("BRAKES FADING     The pads are too hot", trouble.own->chassis.pads >= chassis::kThinPads ? "Worn pads fade early. Brake sooner, let them cool" : "Brake sooner and let them cool");
         else if (!fade) trouble.faded = false;
         for (auto& t : trouble.cars) {
             const sim::CarBody& b = race.CarAt(t.car).body;
             const bool own = t.car == localCar, lane = b.raceState == 2 || b.raceState == 3;
-            if (b.finishFlag != 0 || (own && fuel.dry)) { if (std::exchange(t.cut, false)) fault({0, t.car, 0}); continue; }
+            if (b.finishFlag != 0 || (own && (fuel.dry || (config.bangers && bangers.cars[localCar].stopped)))) { if (std::exchange(t.cut, false)) fault({0, t.car, 0}); continue; }
             const bool dead = t.road.Dead(), limp = t.road.Limp();
             if (lane) {
                 if (std::exchange(t.cut, false)) fault({0, t.car, 0});
@@ -1526,6 +1683,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 if (now.changed && t.road.Dead() && !dead) {
                     const bool coil = now.what == wear::RoadTrouble::kCoil;
                     const std::string what = coil ? "Ignition coil dead" : parts.carburettor ? "Carburettor jets blocked" : end.drops ? "Injector cuts out" : dieselCar ? "Injector leaks, runs rich" : "Injector clogged, runs lean";
+                    bangerLog(coil ? "Ignition coil dead" : parts.carburettor ? "Carburettor jets blocked" : "Injector dead", t.road.Limp() ? "Limp mode: less power, fewer revs." : "One cylinder less.");
                     const std::string how = coil || end.drops ? "One cylinder less. " : dieselCar ? "Too much fuel, hot exhaust. " : "Lean mixture, hot exhaust. ";
                     config.testDrive ? notice(coil || end.drops ? "CHECK ENGINE     It misfires" : "CHECK ENGINE     Down on power", t.road.Limp() ? "Limp mode. " + wayOut : feel::kAsk) : notice("CHECK ENGINE     " + what, t.road.Limp() ? "Limp mode. " + wayOut : how + "The Workshop mends it");
                 } else if (now.changed && t.road.Limp()) {
@@ -1537,6 +1695,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                         : culprit == wear::RoadTrouble::kTurbo ? "The turbo is worn, the next fall of the boost brings it back" : t.road.Misfires() ? "A worn part is left, the next bad misfire brings it back" : "The parts are good, it stays off");
                 } else if (now.began && !dead && !(t.told >> now.what & 1)) {
                     t.told |= 1u << now.what;
+                    bangerLog(now.what == wear::RoadTrouble::kTurbo ? "Boost drops" : now.what == wear::RoadTrouble::kCoil ? "Ignition coil misfires" : parts.carburettor ? "Carburettor jets dirty" : "Injector misfires",
+                              now.what == wear::RoadTrouble::kTurbo ? "The turbo could not hold it." : "It stutters under full throttle.");
                     if (config.testDrive) notice(now.what == wear::RoadTrouble::kTurbo ? "BOOST DROPS     It comes and goes" : "MISFIRE     It stutters", feel::kAsk);
                     else notice(now.what == wear::RoadTrouble::kTurbo ? "BOOST DROPS     Worn turbo" : "MISFIRE     Worn " + part, now.what == wear::RoadTrouble::kTurbo ? "It cannot hold its boost. The Workshop rebuilds it" : "It will get worse. The Workshop fits a new one");
                 }
@@ -1898,6 +2058,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     }, [&](int direction) -> std::string {
         if(online || replaying || config.ghostReplay)
             return "Physics switching is available in offline driving only.";
+        if(config.bangers)return "The Banger Cup keeps the physics it started with.";
         if(config.contest)return "The drift contest always uses the Danger to Manifold physics.";
         if(config.licenceLap && config.licenceLap->Street())return "The drift lap always uses the Danger to Manifold physics.";
         auto next=sim::StepSimulationMode(simulationMode, direction);
@@ -2132,7 +2293,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     }
                     const uint8_t mode = data.constants.gameMode;
                     data.constants.gameMode = lastTestRun ? uint8_t(1) : eventGameMode; // race block + 0xA of that race
-                    const ReplayFile file = BuildReplayFile(vol, data, cars, o, ReplayStream::FromBytes(lastStream));
+                    ReplayFile file = BuildReplayFile(vol, data, cars, o, ReplayStream::FromBytes(lastStream));
+                    file.drive = PackDriveRecord(lastDrive);
                     data.constants.gameMode = mode;
                     flow->lentMenu = menuView;
                     flow->resetupMenu = [&] {
@@ -2317,6 +2479,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     result.playerResults = s.results[0];
                     result.newRecord = s.newRecord;
                     result.exit = RaceExit::kExited;
+                    keepBangers();
                     std::printf("race: exit from the pause menu (the race ends: %d lap(s) kept, new record %u)\n", int(s.results[0].count), unsigned(s.newRecord));
                     leave = true;
                 } else if (flow && (flow->mapDemo || config.duel)) { // the map's Demo: the demonstration race is left (no replay, no result)
@@ -2650,6 +2813,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             if (!replaying) {
                 input::wheel::Apply(input::wheel::Config(), window.Input().Wheel().Current(), replayDriver.pad);
                 input::wheel::ApplyRaceTransmission(replayDriver.pad, race.CarAt(localCar).body.transmissionMode == 1, race.CarAt(localCar).body.gear);
+                wheelGrinds = wheelGearbox.Apply(replayDriver.pad, race.CarAt(localCar).body, input::wheel::Config());
+                guardGears(replayDriver.pad);
                 wheelDrivingAids.Apply(replayDriver.pad, race.CarAt(localCar).body, input::wheel::Config());
                 if (replayDriver.pad.wheel) pads[localCar] = PadOfFrame(FrameOfPad(replayDriver.pad), replayDriver.pedalTable);
             }
@@ -2754,6 +2919,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     for (; nextFault < playbackDrive.faults.size() && playbackDrive.faults[nextFault].step <= steps; nextFault++) playFault(playbackDrive.faults[nextFault]);
                 if (pit.crew) stepPit();
                 stepTroubles();
+                breakGearbox();
                 stepFeats();
                 if (const auto& own = race.CarAt(localCar).body; own.finishFlag == 0 || lapDelta.Difference()) {
                     const auto& laps = race.Shell().State().results[localCar];
@@ -2782,8 +2948,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             wheelShiftHint.Tick(race.WheelDirectionBlocked(localCar), race.CarAt(localCar).body.gear, !replaying && phase == Phase::kRacing);
             {
                 const auto& b = race.CarAt(localCar).body;
-                window.Input().Wheel().Feedback(WheelFeedbackOf(b),
-                    !replaying && phase == Phase::kRacing && b.raceState == 0);
+                window.Input().Wheel().Feedback(WheelFeedbackOf(b, race.StreetPhysics()),
+                    !replaying && phase == Phase::kRacing && b.raceState == 0, RoadFeelOf(b, race.Grinds(localCar) || wheelGrinds));
             }
             if (!replaying) wheelTrace.Sample(window.Input().Wheel(), pads[localCar], race.CarAt(localCar).body, steps, race.WheelDirectionBlocked(localCar));
             enterPressedForShell = 0;
@@ -2958,7 +3124,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             stepsSinceListener++;
             if (raceAudio && (race.CutsOut(localCar) || race.Grinds(localCar))) raceAudio->SetMisfire(true);
             else if (raceAudio) raceAudio->SetMisfire(trouble.misfire);
-            if (raceAudio) raceAudio->SetGrinding(race.Grinds(localCar));
+            if (raceAudio) raceAudio->SetGrinding(race.Grinds(localCar) || (wheelGrinds && !replaying));
             if (raceAudio) raceAudio->SetEngineMode(engineAudioMode), raceAudio->SetLevels({engineVolume, spoolVolume, blowOffVolume}), raceAudio->SetExhaustValve(localCar, trims.now.valve >= 0 ? trims.now.valve != 0 : trims.setup.valve);
             if (raceAudio && engine.tune) raceAudio->SetOverrun(localCar, dyno::Overrun(dyno::WithPops(engine.tune->second, trims.now.pops, trims.now.overrun)));
             if (raceAudio && listenerValid) {
@@ -3021,7 +3187,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 for (size_t i = 0; i < race.CarCount(); i++)
                     if (race.RaceOrder()[i] == 0) result.orderPosition = int32_t(i + 1);
                 result.feats = watch.race;
-                result.drive = drive, result.drivenSteps = drivenSteps, result.repairs = pit.repairs;
+                result.manual = activeOptions.manual;
+                result.drive = drive, result.drivenSteps = drivenSteps, result.repairs = pit.repairs, keepBangers();
                 PrintPlayerResults(race);
                 racedOnce = true;
                 accumulator = 0;
@@ -3072,6 +3239,10 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 } else phase = Phase::kResult;
                 break;
             }
+        }
+        if (bangers.over && phase == Phase::kRacing) { // the engine is dead and the car stands
+            keepBangers(), postRaceLeaves = true, result.exit = RaceExit::kExited;
+            std::printf("banger: out after %.1f km, %d laps\n", result.bangers->km, result.bangers->laps);
         }
         if (config.contest && config.contest->Over() && phase == Phase::kRacing) postRaceLeaves = true, result.exit = RaceExit::kFinished, result.steps = steps;
         if (config.licenceLap && config.licenceLap->Over() && phase == Phase::kRacing) postRaceLeaves = true, result.exit = RaceExit::kFinished, result.steps = steps;
@@ -3525,7 +3696,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             const bool blendInstruments = interp && !PoseJump(previous.poses[localCar], race.Pose(localCar));
             const float steer = float(blendInstruments ? LerpInt(previous.steerAngle, body.steerAngle, at) : body.steerAngle);
             const float turn = body.steerLock ? std::clamp(steer / float(body.steerLock), -1.f, 1.f) : 0.f;
-            const float degrees = window.Input().Wheel().Current().ready ? float(input::wheel::Config().steeringGeometry.wheelDegrees) : 360.f;
+            const float degrees = window.Input().Wheel().Current().ready ? float(input::wheel::Config().LockDegrees()) : 360.f;
             const float rpm = float(blendInstruments ? LerpInt(previous.rpm, body.engineRpm, at) : body.engineRpm);
             const float speed = float(blendInstruments ? LerpInt(previous.speedReadout, body.speedReadout, at) : body.speedReadout) * .01609344f;
             float authoredWheelAngle=turn * degrees * .00872664626f;
@@ -3850,6 +4021,11 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                          : flow && followedCar < flow->carNames.size() ? flow->carNames[followedCar] // the race slot's name (+ 0x90) in the replays of the menus' races
                          : followedCar < data.carIds.size() ? data.carIds[followedCar] // a replay file: the followed slot's name
                                                             : carId;
+            // The title's demos and replays from a file know the cars by their id: show the name.
+            if (hf.replay && hf.carName.size() == 5) {
+                const auto known = replayNames.find(hf.carName);
+                hf.carName = known != replayNames.end() ? known->second : (replayNames[hf.carName] = NameOfCarId(vol, hf.carName));
+            }
             hf.lapCount = activeOptions.laps;
             hf.lap = body.lap;                           // car + 0x634
             hf.position = int(int8_t(body.racePosition)); // car + 0x77C
@@ -4000,6 +4176,13 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 hf.banner = &banner, hf.bannerVersion = bannerVersion, hf.bannerTop = true;
                 hf.visibility.lap = hf.visibility.records = hf.visibility.messages = false; // laps and their times mean nothing here
             } else
+            if (steps < moneyShift.until && !replaying && body.finishFlag == 0) {
+                if (const std::string text = moneyShift.broke ? "money shift" : "money shift prevented"; text != bannerText) {
+                    bannerText = text, bannerVersion++;
+                    banner = moneyShift.broke ? WarningBoard("MONEY SHIFT", "Gearbox damage 50%. The Workshop rebuilds it") : WarningBoard("MONEY SHIFT PREVENTED", "Don't test your luck");
+                }
+                hf.banner = &banner, hf.bannerVersion = bannerVersion, hf.bannerMiddle = true;
+            } else
             if (fuel.on && body.finishFlag == 0 && (fuel.dry || (fuel.warned >= 0 && steps - fuel.warned < 180 && !pit.open))) {
                 const double laps = fuel.car.litres / fuelPerKm() / (data.extras.courseLength / 65536.0 / 1000);
                 char left[80];
@@ -4097,6 +4280,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         }
 
         // ---- the flow's panels over the scene (a replay without a flow: its pause menu)
+        if (phase == Phase::kPreRace || (phase == Phase::kRacing && race.CarAt(localCar).body.finishFlag == 0)) pausePanel.Hide();
         if (panels && (flow || phase == Phase::kPaused)) {
             if (fieldFrame) panels->SoundFrame();
             panels->Clear();
@@ -4151,7 +4335,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 flow->settings->Draw(*panels);
             } else if (photo.on) {
             } else if (phase == Phase::kPaused) {
-                if (!trims.paused) panels->Overlay(gt2::raceui::BuildPauseFrame(panels->OverlayAssets(), pauseMenu)); // 0x80029E80; the panel of switches takes its place
+                if (trims.paused) {} // the panel of switches takes its place
+                else if (!PausePanelView::Used(VrMode())) panels->Overlay(gt2::raceui::BuildPauseFrame(panels->OverlayAssets(), pauseMenu)); // 0x80029E80
+                else if (pauseMenu.IsOpen()) pausePanel.Append(renderer, items, PausePanelOf(pauseMenu));
             } else if (phase == Phase::kResult) {
                 Panels::Menu m;
                 m.title = flow->licence ? "Licence Test Result" : "Race Result";
@@ -4167,7 +4353,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     if (!resultsStarted) resultsStarted = now;
                     end.resultsPage = unsigned(std::chrono::duration_cast<std::chrono::seconds>(now - *resultsStarted).count() / 6);
                 }
-                panels->Overlay(gt2::raceui::BuildRaceEndFrame(panels->OverlayAssets(), end));
+                gt2::raceui::RaceEndTable table;
+                panels->Overlay(gt2::raceui::BuildRaceEndFrame(panels->OverlayAssets(), end, PausePanelView::Used(VrMode()) ? &table : nullptr));
+                if (!table.title.empty()) pausePanel.Append(renderer, items, ResultPanelOf(table));
             }
             panels->Append(hudAspect, items);
         }

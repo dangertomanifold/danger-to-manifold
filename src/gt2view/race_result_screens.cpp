@@ -579,6 +579,7 @@ void ResultsView::Setup(const ResultsInput& in) { // 0x80050FD0
         place.c0 = o.Get<uint32_t>(kPlaceColours + p * 4);
     }
     remark_ = TextObject::FromTemplate(o, kCourseText, in.remark);
+    finished = std::max(0, in.place), said = in.remark;
     placeBand = Band::Read(o, kResPlaceBand);
     placeBand.anim = -1;
     total = in.totalTime;

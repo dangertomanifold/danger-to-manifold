@@ -319,7 +319,7 @@ int LicencePrizeOf(const RaceEndState& s) {
     return prize;
 }
 
-std::vector<Gp0Prim> BuildRaceEndFrame(const RaceOverlayAssets& a, const RaceEndState& s) {
+std::vector<Gp0Prim> BuildRaceEndFrame(const RaceOverlayAssets& a, const RaceEndState& s, RaceEndTable* table) {
     std::vector<Gp0Prim> out;
     if (s.timer < 0) return out;
     Slot ot;
@@ -378,6 +378,11 @@ std::vector<Gp0Prim> BuildRaceEndFrame(const RaceOverlayAssets& a, const RaceEnd
         if (lang::Current() != lang::Language::kEnglish && std::any_of(value.begin(), value.end(), [](char c) { return (c | 32) >= 'a' && (c | 32) <= 'z'; })) timeValue = false;
         const int rank = i + 1;
         if (cars > 6) { if (i / 6 != resultPage) return; i %= 6; }
+        if (table) {
+            if (table->rows.empty()) table->first = rank, table->cars = std::min(6, cars - (rank - 1));
+            table->rows.push_back({r.name, value, r.player && s.subMode != 0});
+            return;
+        }
         t = std::min(t, 8);
         rowText.colour = 0x2004670;
         rowText.Text(ot, std::to_string(rank), i * 4 + 0x12, i * 24 + 0x51, 1);
@@ -460,7 +465,8 @@ std::vector<Gp0Prim> BuildRaceEndFrame(const RaceOverlayAssets& a, const RaceEnd
             const bool secondWins = cars > 0 && s.rows[0].car != 0;
             t = std::min(t, 8);
             big.colour = Lerp(a.Colour(0x8002F604), 0x144080u, t, 8);           // 0x8006B548(0x8002F604, 0x144080, t, 8)
-            big.Centred(ot, a.Text(0x801C7814u, secondWins ? 24u : 0u), 0xA0, 0xB4, 0); // Arcade 0x801C74F4 + 24 * (row 0 car != 0); 0x8006ADB4 at (160, 180)
+            if (table) table->winner = secondWins ? 2 : 1;
+            else big.Centred(ot, a.Text(0x801C7814u, secondWins ? 24u : 0u), 0xA0, 0xB4, 0); // Arcade 0x801C74F4 + 24 * (row 0 car != 0); 0x8006ADB4 at (160, 180)
         }
     } else if (s.subMode != 1 && (s.subMode < 6 || s.subMode > 10)) {
         resultRows();
@@ -474,12 +480,13 @@ std::vector<Gp0Prim> BuildRaceEndFrame(const RaceOverlayAssets& a, const RaceEnd
         }
     } else {
         const int t = timer - 0x9E;
-        if (t > 0) { // the table's band darkens
+        if (table && !table->rows.empty()) table->title = a.Text(header);
+        if (t > 0 && !table) { // the table's band darkens
             const int c = std::min(t, 16);
             ot.Packet({Tile(0, 0x32, 0x140, 0xBE, uint32_t(c * 4) | uint32_t(c) << 10 | uint32_t(c) << 18 | 0x2000000u)});
             ot.Mode(0x40);
         }
-        if (timer > 0x95) { // header: a red line, the title, a black band
+        if (timer > 0x95 && !table) { // header: a red line, the title, a black band
             ot.Packet({Tile(0, 0x30, 0x140, 2, 0x80)});
             big.colour = 0xA376F;
             big.Centred(ot, a.Text(header), 0xA0, 0x2E, 0);

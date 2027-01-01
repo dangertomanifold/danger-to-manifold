@@ -2,24 +2,22 @@
 
 A free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning. The game, launcher and installer are in English and Polish; some of the original game's screens are in English only.
 
-## New in 1.1
+## New in 1.2
 
 Already have the game? Open the launcher and press **Update**. Your saves stay.
 
-- Our own driving physics is now the default (GT2 is still in F10)
-- Split screen for two players, started from the map
-- Tyres warm up and cool down, and that changes their grip
-- Real dials for many more models, chosen and sized in the pause menu
-- Rivals on three levels: Easy, Normal and Hard
-- New Intake and Exhaust departments, a timing kit and a water pump. More parts for the Alfa 147 and 156
-- ABS only in cars that really had it, and as a kit in the shop
-- New asphalt and kerbs, tyre marks, exhaust flames right at the pipe and smooth pop-up headlamps
-- Factory cars have a slow, gentle rev limiter. Tuned ones keep the fast one
-- If Windows takes the picture away, the game sets it up again instead of closing. The screen stays awake while you play with a pad
-- Every setting in F10 explains what it does. My Home has a Units page
-- Depth of field blurs only the far scenery. Your car and the road stay sharp
-- The launcher recommends a waiting update. The installer tries again after a lost connection
-- New players start with better settings. If you already play, only the physics changes, once
+- New look: pause, results, settings and city maps in one rally sticker style
+- Banger Cup: a race for cheap wrecks that break down on the way. Look in Circuits
+- Steering wheels: force feedback, H-shifter and a settings page. For testing, no real wheel has tried it yet
+- Shifting down far too early can wreck the gearbox. Automatics kick down at full throttle
+- Used-car adverts show the exact version, year, engine, gearbox, weight and factory power
+- Replays show the drive as it was with a manual gearbox, and can always be saved. Replays saved before stay wrong
+- Race words, tyres and the car's name in replays are redrawn
+- Cars with paddles or a semi-automatic gearbox refuse a downshift that would over-rev the engine
+- The launcher looks for updates by itself and has a Check for updates button
+- Clearer steps when an antivirus blocks a file
+
+**Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. Steering wheels, the Banger Cup and the new screens need your eyes most. Save regularly, and if something breaks, use **Report a bug** in the launcher.
 
 ## Before you download
 
@@ -50,7 +48,7 @@ Some antivirus programs, including Microsoft Defender, may block the installer o
 - **Sound:** engine sounds are calculated for each engine, without recordings
 - **Dashboards:** gauges and pause menu switches that match the age of the car, with gauges modelled on the real ones for dozens of cars
 - **Licences:** 30 new driving tests, the Racing Licence
-- **Driving:** our own physics or the original one, split screen, a drift contest, the quarter mile, achievements and a photo mode
+- **Driving:** our own physics or the original one, split screen, a drift contest, the Banger Cup, the quarter mile, achievements and a photo mode
 
 ## Work in progress
 

@@ -20,6 +20,7 @@
 
 #include "game/career/achievements.h"
 #include "game/career/fuel_tank.h"
+#include "gt2formats/banger_wear.h"
 #include "gt2formats/pit_work.h"
 #include "gt2formats/race_faults.h"
 #include "gt2view/race_menus.h"
@@ -112,8 +113,11 @@ struct DriveLog {
         bool pits = false; // a rival comes in for a repair
         std::optional<gt2::sim::RaceSim::PitWork> work;
         std::optional<gt2::sim::RaceSim::Chassis> chassis; // worn tyres and brakes
+        bool grind = false; // the gear just put in was a money shift
+        bool stops = false; // the engine is done for
     };
     std::vector<Fault> faults;
+    int moneyShifts = 0;     // of the player, each costs half a gearbox
     double tyreStress = 1;   // how much faster hot tyres wore, on the average (game/sim/tyre_heat.h)
     double freshTyresKm = -1; // where the crew last changed the player's tyres
     gt2::wear::RoadEnd road; // the player's car at the end
@@ -201,6 +205,7 @@ struct RaceViewConfig {
     std::function<bool()> contestAgain;      // ours: after its time; true = once more, with everything still loaded
     licence::Lap* licenceLap = nullptr;       // ours: a lap of the Racing Licence, judged; the licence tests' physics
     std::function<bool()> licenceAgain;      // ours: after it, or once its rule was broken; as contestAgain
+    bool bangers = false;                    // ours: the Banger Cup: every car wears out within the race (gt2formats/banger_wear.h); with pitCar, never with the GT4 physics
     const DriveLog* driveReplay = nullptr;   // with `replay` / `sessionReplay`: that race's switches
 };
 
@@ -232,10 +237,21 @@ struct RaceViewResult {
     SessionReplay sessionReplay;
     std::vector<uint8_t> recordedStream;
     DriveLog drive;                           // the B-Spec driver's part of the race
+    bool manual = false;                      // the gearbox it was driven with: a replay needs the same
     struct Repair { double km; unsigned parts; };
     std::vector<Repair> repairs;              // at the pit stops (gt2formats/pit_work.h)
     int drivenSteps = 0; // without a drift show, which teaches nobody
     gt2::career::feats::Race feats;            // ours, what the achievements ask
+    struct Bangers { // ours, of a race with RaceViewConfig::bangers
+        struct Event { int lap; std::string what, effect; bool bad; };
+        std::vector<Event> events; // the player's car, in the order they came
+        gt2::banger::Car car;      // as it is now
+        double km = 0;             // driven
+        int laps = 0;              // finished
+        bool dead = false;         // the engine gave up before the finish
+        std::vector<bool> out;     // the same of every car
+    };
+    std::optional<Bangers> bangers;
     int licenceTest = -1;                     // the licence menu's selector (block + 0x4B8, 0..9) when the view ended
     uint16_t playerDirt = 0;                  // 0x801DE8B8 at the race end (0x800131AC: (body + 0x658 << 12) / 600000)
 };

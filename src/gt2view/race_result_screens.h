@@ -253,6 +253,8 @@ public:
     ResultBar bar;                                          // W+0x4F8
     ResultDialog dialog;                                    // W+0x58C
     bool saveBar = true;                                    // 0x80050D00
+    int finished = 1;                                       // ours: ResultsInput::place (0: gave up) and ::remark, for the picture of
+    std::string said;                                       // tools/gt2game/after_race_view.h
     menu::OverlayModelCamera carCamera;                     // W+0x1D8 (0x80050BC4, turned by 0x80050CC4)
     int32_t frameLength = 256;                              // M+0x234 (u32 0x801F0698)
 

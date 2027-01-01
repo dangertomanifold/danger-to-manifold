@@ -29,6 +29,15 @@ inline std::vector<uint32_t> NoticeBoard(const std::string& title, const std::st
     return BannerPixels(board);
 }
 
+// A short warning in the middle of the screen, in the colour of the rev counter's end.
+inline std::vector<uint32_t> WarningBoard(const std::string& title, const std::string& detail) {
+    constexpr int w = gt2view::Hud::kBannerW;
+    page::Canvas board;
+    board.Text(page::font::kSmall, w / 2, 5, title, page::Rgb(255, 92, 72), 1);
+    board.Text(page::font::kSmall, w / 2, 34, detail, page::kText, 1);
+    return BannerPixels(board);
+}
+
 // The marshals' yellow flag with what it means for the driver.
 inline std::vector<uint32_t> FlagBoard(const std::string& title, const std::string& detail) {
     constexpr int w = gt2view::Hud::kBannerW;

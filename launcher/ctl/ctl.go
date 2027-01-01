@@ -67,7 +67,8 @@ type Ctl struct {
 	copy  []core.Copy
 	toast int
 	leave time.Time
-	asked bool       // the update was recommended already
+	asked string     // the version that was recommended already
+	seen  time.Time  // when the last look for updates began
 	from  app.Screen // where About was opened
 	came  app.Screen // where the report page was opened
 	setup bool
@@ -361,7 +362,7 @@ func (c *Ctl) Click(id string) {
 	case "release":
 		c.Host.Open(core.Repo + "/releases")
 	case "security":
-		c.Host.Open("windowsdefender://history") // the page the player needs; Microsoft lists the address in its help
+		c.Host.Open("windowsdefender://threat/")
 	case "retry":
 		c.work()
 	case "log":
@@ -389,6 +390,13 @@ func (c *Ctl) Click(id string) {
 		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover = app.Home, "play", "" })
 		if !busy && !running {
 			c.play()
+		}
+	case "check":
+		c.mu.Lock()
+		on := c.s.Checking
+		c.mu.Unlock()
+		if !busy && !on {
+			c.seek()
 		}
 	case "update":
 		if scr == app.Ask {
@@ -1019,15 +1027,59 @@ func (c *Ctl) renew() {
 	}
 }
 
-func (c *Ctl) look() {
+// look asks for the newest version. When there is no answer, what was known stays.
+func (c *Ctl) look() error {
+	c.mu.Lock()
+	c.seen = time.Now()
+	c.mu.Unlock()
 	ctx, stop := context.WithTimeout(context.Background(), 40*time.Second)
 	defer stop()
-	if m, err := core.Latest(ctx, c.in.Conf().Channel); err == nil {
+	ch := c.in.Conf().Channel
+	m, err := core.Latest(ctx, ch)
+	if err == nil && ch == c.in.Conf().Channel { // the player may have switched meanwhile, with a look of its own
 		c.mu.Lock()
 		c.m = m
 		c.mu.Unlock()
 	}
 	c.refresh()
+	return err
+}
+
+// How old the last look may be: while the launcher just stays open, and when the player comes back to it.
+const Often, Return = 15 * time.Minute, 2 * time.Minute
+
+// Peek looks for updates again when the last look is older than that. It is silent, and it leaves the installer, a
+// running game and an update at work alone.
+func (c *Ctl) Peek(old time.Duration) {
+	c.mu.Lock()
+	ok := c.in != nil && !c.seen.IsZero() && time.Since(c.seen) >= old && !c.s.Busy && !c.s.Running && !c.s.Checking
+	if ok {
+		c.seen = time.Now()
+	}
+	c.mu.Unlock()
+	if ok {
+		go c.look()
+	}
+}
+
+// seek is the button: the same look, but it tells how it went.
+func (c *Ctl) seek() {
+	c.change(func(s *app.State) { s.Checking = true })
+	go func() {
+		err := c.look()
+		found := false
+		c.change(func(s *app.State) {
+			s.Checking, found = false, s.Update != nil
+			if found && s.Screen == app.Home && s.Focus == "check" {
+				s.Focus = "update"
+			}
+		})
+		if err != nil {
+			c.say("Could not check for updates. Check your internet connection.")
+		} else if !found {
+			c.say("You have the newest version.")
+		}
+	}()
 }
 
 var options = []struct {
@@ -1231,13 +1283,13 @@ func (c *Ctl) get(v string) {
 	}()
 }
 
-// recommend shows the waiting update before the game starts, once each time the launcher is opened. An update that is
+// recommend shows the waiting update before the game starts, once for each version while the launcher is open. An update that is
 // not known, because there is no connection or the check is still going on, holds nobody up.
 func (c *Ctl) recommend() bool {
 	show := false
 	c.change(func(s *app.State) {
-		if s.Update != nil && !c.asked {
-			show, c.asked = true, true
+		if s.Update != nil && c.asked != s.Update.Version {
+			show, c.asked = true, s.Update.Version
 			s.Screen, s.Focus, s.Hover = app.Ask, "update", ""
 		}
 	})
@@ -1284,6 +1336,7 @@ func (c *Ctl) play() {
 		c.tongue()
 		c.Host.Show(true)
 		c.refresh()
+		c.Peek(Return)
 		if err != nil { // the game ends with an error only when something broke
 			c.change(func(s *app.State) { s.Topic = 0 })
 			c.say("The game closed unexpectedly. Press Report a bug to report it.")

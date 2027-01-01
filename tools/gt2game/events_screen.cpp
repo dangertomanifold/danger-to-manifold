@@ -8,6 +8,7 @@
 #include <exception>
 #include <filesystem>
 
+#include "banger_screen.h"
 #include "career_race.h"
 #include "drift_screen.h"
 #include "driver_choice.h"
@@ -69,7 +70,7 @@ std::vector<std::string> Race(GameWindow& window, const DiscImage& disc, const G
     DataOptions wearing;
     if (event.endurance) wearing.tyreWearScale = event.laps > 10 ? 2 : 4; // a shortened race has its pit stops all the same
     LoadModRaceTrack(disc, vol, (std::filesystem::path(options.gt4Tracks) / "tracks" / (track + ".json")).string(), track, wearing, data);
-    data.constants.tyreHeat = tyreHeat, data.constants.lockUps = true;
+    data.constants.tyreHeat = tyreHeat, data.constants.lockUps = data.constants.kickdown = true;
     constexpr int kGrid = 6;
     CarConfig own = car.config;
     SetPowerCap(own, powerCap); // the race's copy only
@@ -115,7 +116,7 @@ bool RunTestDrive(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
     ShowLoading(window, "Test drive");
     RaceData data;
     LoadRaceTrack(disc, vol, "seatt_s", DataOptions{}, data); // Seattle Short Course: city streets, the same for every car
-    data.constants.tyreHeat = tyreHeat, data.constants.lockUps = true;
+    data.constants.tyreHeat = tyreHeat, data.constants.lockUps = data.constants.kickdown = true;
     AddCarRecord(vol, tables, car.modelId, car.config, uint32_t(advert.paint), data);
     if (!data.paints.empty()) data.paints[0] = uint32_t(advert.paint);
     RaceOptions race = options.race;
@@ -193,6 +194,10 @@ void RunOwnEvents(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
             window.SetDrivingActive(false);
             window.BlockMenuInputUntilRelease();
             window.ResetPacing();
+        } else if (page.Bangers()) {
+            seed = seed * 1664525u + 1013904223u;
+            if (std::string trouble = RunBangerCup(window, disc, vol, options, tables, cars, state, seed); !trouble.empty()) page.Show({std::move(trouble)}, true);
+            window.BlockMenuInputUntilRelease();
         } else {
             auto& car = career::GarageCarAt(state.garage, state.garage.currentCar);
             const auto* info = cars.Find(car.modelId);

@@ -18,9 +18,10 @@ public:
 
     bool Move(int by);
     int Selected() const { return selected_; }
-    // Row 0 is the free choice of a course and row 1 the drift contest (both null), then the events.
-    static constexpr int kFirstEvent = 2;
+    // Row 0 is the free choice of a course, row 1 the drift contest and row 2 the Banger Cup (all null), then the events.
+    static constexpr int kFirstEvent = 3;
     bool Drift() const { return selected_ == 1; }
+    bool Bangers() const { return selected_ == 2; }
     const gt2::career::SpecialEvent* Current() const { return selected_ < kFirstEvent ? nullptr : &gt2::career::SpecialEvents()[size_t(selected_ - kFirstEvent)]; }
     bool Accept(); // whether the chosen one may start now
     int OverLimit() const { return overLimit_; } // after a refusal: the limit in PS when only the power is too much, else 0

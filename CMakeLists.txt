@@ -75,7 +75,7 @@ add_library(gt2formats STATIC
   src/gt2formats/vtec.cpp
   src/gt2formats/car_wear.cpp
   src/gt2formats/backyard_mods.cpp src/gt2formats/engine_extras.cpp
-  src/gt2formats/pit_work.cpp src/gt2formats/race_faults.cpp src/gt2formats/lap_delta.cpp
+  src/gt2formats/pit_work.cpp src/gt2formats/race_faults.cpp src/gt2formats/banger_wear.cpp src/gt2formats/lap_delta.cpp
   src/gt2formats/boot_images.cpp
   src/gt2formats/hd_media.cpp
   src/gt2formats/backdrop.cpp
@@ -235,7 +235,7 @@ add_library(gt2career STATIC
   src/game/career/adverts.cpp
   src/game/career/bspec.cpp
   src/game/career/fuel_tank.cpp
-  src/game/career/special_events.cpp
+  src/game/career/special_events.cpp src/game/career/banger_cup.cpp
   src/game/career/career_state.cpp
   src/game/career/cheats.cpp
   src/game/career/garage.cpp
@@ -537,10 +537,10 @@ if(Vulkan_FOUND AND Vulkan_glslc_FOUND AND WIN32)
 
   # The product: native game. Must never link gt2interp (no PS1 code execution inside the game).
   add_executable(gt2game tools/gt2game/main.cpp tools/gt2game/menu_mode.cpp tools/gt2game/title_mode.cpp tools/gt2game/game_window.cpp tools/gt2game/race_common.cpp tools/gt2game/split_race.cpp
-  tools/gt2game/race_view.cpp tools/gt2game/switch_panel.cpp tools/gt2game/drift_driver.cpp tools/gt2game/event_card.cpp tools/gt2game/race_board.cpp tools/gt2game/career_race.cpp tools/gt2game/panel.cpp tools/gt2game/settings_screen.cpp tools/gt2game/race_menu_check.cpp tools/gt2game/machine_test_check.cpp tools/gt2game/change_parts_check.cpp tools/gt2game/race_result_check.cpp tools/gt2game/arcade_race.cpp tools/gt2game/arcade_mode.cpp tools/gt2game/arcade_title.cpp tools/gt2game/title_attract.cpp tools/gt2game/arcade_post_race.cpp tools/gt2game/ghost_replay.cpp tools/gt2game/arcade_menu_check.cpp tools/gt2game/graphics_options.cpp tools/gt2game/frame_interp.cpp tools/gt2game/mods.cpp tools/gt2game/mod_scene.cpp tools/gt2game/movie_player.cpp ${GT2_DEV_DUMP_SOURCES})
+  tools/gt2game/race_view.cpp tools/gt2game/pause_panel.cpp tools/gt2game/switch_panel.cpp tools/gt2game/drift_driver.cpp tools/gt2game/event_card.cpp tools/gt2game/race_board.cpp tools/gt2game/career_race.cpp tools/gt2game/panel.cpp tools/gt2game/settings_screen.cpp tools/gt2game/race_menu_check.cpp tools/gt2game/machine_test_check.cpp tools/gt2game/change_parts_check.cpp tools/gt2game/race_result_check.cpp tools/gt2game/arcade_race.cpp tools/gt2game/arcade_mode.cpp tools/gt2game/arcade_title.cpp tools/gt2game/title_attract.cpp tools/gt2game/arcade_post_race.cpp tools/gt2game/ghost_replay.cpp tools/gt2game/arcade_menu_check.cpp tools/gt2game/graphics_options.cpp tools/gt2game/frame_interp.cpp tools/gt2game/mods.cpp tools/gt2game/mod_scene.cpp tools/gt2game/movie_player.cpp ${GT2_DEV_DUMP_SOURCES})
   target_sources(gt2game PRIVATE tools/gt2game/gt4_track_menu.cpp tools/gt2game/online_race.cpp tools/gt2game/network_setup.cpp)
   target_link_libraries(gt2game PRIVATE gt2lan)
-  target_sources(gt2game PRIVATE tools/gt2game/pc_overlay.cpp tools/gt2game/boot_screen.cpp tools/gt2game/game_main.cpp tools/gt2game/game_window_win32.cpp tools/gt2game/game_window_xr.cpp tools/gt2game/dyno_page.cpp tools/gt2game/dyno_draw.cpp tools/gt2game/dyno_tables.cpp tools/gt2game/dyno_guide.cpp tools/gt2game/dyno_history.cpp tools/gt2game/dyno_screen.cpp tools/gt2game/parts_page.cpp tools/gt2game/backyard_page.cpp tools/gt2game/workshop_page.cpp tools/gt2game/achievements_page.cpp tools/gt2game/units_page.cpp tools/gt2game/grip_test.cpp tools/gt2game/parts_screen.cpp tools/gt2game/showroom_page.cpp tools/gt2game/car_sheet.cpp tools/gt2game/used_lot.cpp tools/gt2game/showroom_screen.cpp tools/gt2game/car_sheet_screen.cpp tools/gt2game/adverts_page.cpp tools/gt2game/adverts_screen.cpp tools/gt2game/events_page.cpp tools/gt2game/events_screen.cpp tools/gt2game/driver_choice.cpp tools/gt2game/driver_choice_page.cpp tools/gt2game/race_notes.cpp tools/gt2game/race_notes_page.cpp tools/gt2game/licence_card.cpp tools/gt2game/quarter_mile.cpp tools/gt2game/quarter_mile_page.cpp tools/gt2game/quarter_mile_screen.cpp tools/gt2game/drift_contest.cpp tools/gt2game/drift_page.cpp tools/gt2game/drift_screen.cpp tools/gt2game/racing_licence_page.cpp tools/gt2game/racing_licence_lap.cpp tools/gt2game/licence_show.cpp tools/gt2game/racing_licence_screen.cpp tools/gt2game/two_players.cpp tools/gt2game/two_players_page.cpp tools/gt2game/loading.cpp tools/gt2game/wheel_page.cpp tools/gt2game/wheel_screen.cpp tools/gt2game/body_page.cpp tools/gt2game/body_screen.cpp tools/gt2game/setup_page.cpp tools/gt2game/setup_screen.cpp)
+  target_sources(gt2game PRIVATE tools/gt2game/pc_overlay.cpp tools/gt2game/boot_screen.cpp tools/gt2game/game_main.cpp tools/gt2game/game_window_win32.cpp tools/gt2game/game_window_xr.cpp tools/gt2game/dyno_page.cpp tools/gt2game/dyno_draw.cpp tools/gt2game/dyno_tables.cpp tools/gt2game/dyno_guide.cpp tools/gt2game/dyno_history.cpp tools/gt2game/dyno_screen.cpp tools/gt2game/parts_page.cpp tools/gt2game/backyard_page.cpp tools/gt2game/workshop_page.cpp tools/gt2game/achievements_page.cpp tools/gt2game/units_page.cpp tools/gt2game/wheel_feel_page.cpp tools/gt2game/wheel_feel_screen.cpp tools/gt2game/grip_test.cpp tools/gt2game/parts_screen.cpp tools/gt2game/showroom_page.cpp tools/gt2game/car_sheet.cpp tools/gt2game/used_lot.cpp tools/gt2game/showroom_screen.cpp tools/gt2game/car_sheet_screen.cpp tools/gt2game/adverts_page.cpp tools/gt2game/adverts_screen.cpp tools/gt2game/events_page.cpp tools/gt2game/events_screen.cpp tools/gt2game/banger_page.cpp tools/gt2game/banger_screen.cpp tools/gt2game/driver_choice.cpp tools/gt2game/driver_choice_page.cpp tools/gt2game/race_notes.cpp tools/gt2game/race_notes_page.cpp tools/gt2game/licence_card.cpp tools/gt2game/quarter_mile.cpp tools/gt2game/quarter_mile_page.cpp tools/gt2game/quarter_mile_screen.cpp tools/gt2game/drift_contest.cpp tools/gt2game/drift_page.cpp tools/gt2game/drift_screen.cpp tools/gt2game/racing_licence_page.cpp tools/gt2game/racing_licence_lap.cpp tools/gt2game/licence_show.cpp tools/gt2game/racing_licence_screen.cpp tools/gt2game/two_players.cpp tools/gt2game/two_players_page.cpp tools/gt2game/loading.cpp tools/gt2game/wheel_page.cpp tools/gt2game/wheel_screen.cpp tools/gt2game/body_page.cpp tools/gt2game/body_screen.cpp tools/gt2game/setup_page.cpp tools/gt2game/setup_screen.cpp)
   add_library(gt2os STATIC src/platform/os/paths_win32.cpp)
   target_include_directories(gt2os PUBLIC src)
   add_library(gt2xr STATIC src/platform/xr/xr_actions.cpp src/platform/xr/xr_session.cpp src/platform/xr/vr_rig.cpp src/platform/xr/vr_driving.cpp)
@@ -906,6 +906,9 @@ if(BUILD_TESTING AND NOT ANDROID)
   add_executable(gt2dynoallchecks tests/dyno_all_cars_checks.cpp)
   target_include_directories(gt2dynoallchecks PRIVATE src)
   target_link_libraries(gt2dynoallchecks PRIVATE gt2menu gt2career gt2formats)
+  add_executable(gt2gearguardchecks tests/gear_guard_checks.cpp)
+  target_include_directories(gt2gearguardchecks PRIVATE src)
+  target_link_libraries(gt2gearguardchecks PRIVATE gt2menu gt2career gt2formats)
   add_executable(gt2clutchchecks tests/clutch_checks.cpp)
   target_include_directories(gt2clutchchecks PRIVATE src)
   target_link_libraries(gt2clutchchecks PRIVATE gt2menu gt2career gt2formats)
@@ -1023,6 +1026,9 @@ if(BUILD_TESTING AND NOT ANDROID)
   add_executable(gt2abschecks tests/abs_checks.cpp tools/gt2game/race_common.cpp tools/gt2game/mods.cpp src/game/sim/dev_dump_constants.cpp)
   target_include_directories(gt2abschecks PRIVATE src tests tools/gt2game)
   target_link_libraries(gt2abschecks PRIVATE gt2input gt2gamelib gt2export gt2menu gt2career gt2audio gt2formats gt2vfs)
+  add_executable(gt2bangercupchecks tests/banger_cup_checks.cpp tools/gt2game/banger_page.cpp tools/gt2game/event_card.cpp tools/gt2game/race_common.cpp tools/gt2game/mods.cpp src/game/sim/dev_dump_constants.cpp)
+  target_include_directories(gt2bangercupchecks PRIVATE src tests tools/gt2game)
+  target_link_libraries(gt2bangercupchecks PRIVATE gt2input gt2gamelib gt2screens gt2export gt2menu gt2career gt2audio gt2formats gt2vfs)
   add_executable(gt2tyreheatchecks tests/tyre_heat_checks.cpp tools/gt2game/race_common.cpp tools/gt2game/mods.cpp src/game/sim/dev_dump_constants.cpp)
   target_include_directories(gt2tyreheatchecks PRIVATE src tests tools/gt2game)
   target_link_libraries(gt2tyreheatchecks PRIVATE gt2input gt2gamelib gt2export gt2menu gt2career gt2audio gt2formats gt2vfs)
@@ -1060,6 +1066,10 @@ if(BUILD_TESTING AND NOT ANDROID)
   target_link_libraries(gt2dynopagechecks PRIVATE gt2export gt2menu gt2career gt2formats)
   target_link_libraries(gt2tunernextchecks PRIVATE gt2export gt2menu gt2career gt2formats)
   if(TARGET gt2vk)
+    add_executable(gt2racewordschecks tests/race_words_checks.cpp)
+    target_include_directories(gt2racewordschecks PRIVATE src tests)
+    target_link_libraries(gt2racewordschecks PRIVATE gt2vk gt2formats)
+    add_test(NAME race_words_checks COMMAND gt2racewordschecks)
     add_executable(gt2racegaugechecks tests/race_gauge_checks.cpp)
     target_include_directories(gt2racegaugechecks PRIVATE src tests)
     target_link_libraries(gt2racegaugechecks PRIVATE gt2vk gt2formats)

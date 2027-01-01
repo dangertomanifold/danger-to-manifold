@@ -89,6 +89,7 @@ type State struct {
 	Err      string
 	Blocked  string // the file an antivirus took away, when that is what stopped the installation
 	Busy     bool
+	Checking bool // the player asked for updates and the answer is not here yet
 	Email    string
 	Beta     bool          // which updates the player gets
 	Running  bool          // the game is open
@@ -344,6 +345,13 @@ func (s *State) home(c *Canvas) {
 		} else {
 			primary(c, s, "update", "Update", 1096, 66, 126, 56, 30, true)
 		}
+	}
+	if s.Update == nil && s.Version != "" && !s.Busy {
+		t := "Check for updates"
+		if s.Checking {
+			t = "Checking…"
+		}
+		plain(c, s, "check", t, 1040, 48, 200, 42)
 	}
 	if len(s.Releases) > 0 {
 		r := s.Releases[0]
@@ -780,18 +788,18 @@ func (s *State) blocked(c *Canvas) {
 	panel(c, 40, 120, 1200, 440)
 	c.Text(Title, 42, 72, 178, -1, White, "Your antivirus blocked a file of this mod.")
 	c.Text(Bold, 18, 72, 212, -1, Blue, "File: "+s.Blocked)
-	c.Para(Regular, 18, 72, 246, 1130, 27, Soft, "This may be a false alarm, because the program is new and has no digital signature yet. Check the file before you allow it.")
+	c.Para(Regular, 18, 72, 246, 1130, 27, Soft, "This may be a false alarm, because the program is new and has no digital signature yet.")
 	y := 312.0
 	for i, t := range []string{
-		"Check that you downloaded the installer from the official release page. If you are not sure, press Release page and download it again.",
-		"Press Windows Security. In Protection history, open the entry with this file.",
-		"Choose Actions, then Restore. If the file is reported again, choose Actions, then Allow on device.",
-		"Come back here and press Try again. Keep the protection turned on.",
+		"Press Try again. The file is downloaded once more.",
+		"If it is blocked again, update your antivirus. In Windows Security, choose Virus & threat protection, then Protection updates.",
+		"If that does not help, press Release page, download the newest installer and run it. The installation continues from the same point.",
+		"If the file is still blocked, press Report a bug and include the name of the file. Keep the protection turned on.",
 	} {
 		c.Text(Title, 30, 72, y+4, -1, Blue, fmt.Sprint(i+1))
 		y = c.Para(Regular, 18, 104, y, 1090, 27, White, t) + 11
 	}
-	c.Text(Regular, 16, 72, 498, -1, Soft, "If you use a different antivirus, look for this file in its history.")
+	c.Text(Regular, 16, 72, 498, -1, Soft, "If you use a different antivirus, update it in its own window.")
 	c.Para(Regular, 16, 72, 526, 1130, 24, Soft, "Your disc images and saves were not changed. Completed steps will not be repeated.")
 	plain(c, s, "release", "Release page", 568, 604, 160, 48)
 	plain(c, s, "security", "Windows Security", 744, 604, 226, 48)

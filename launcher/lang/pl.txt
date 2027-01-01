@@ -676,23 +676,23 @@ Antywirus zablokował plik tego moda.
 File: {}
 Plik: {}
 
-This may be a false alarm, because the program is new and has no digital signature yet. Check the file before you allow it.
-To może być fałszywy alarm, bo program jest nowy i nie ma jeszcze podpisu cyfrowego. Sprawdź plik, zanim go dopuścisz.
+This may be a false alarm, because the program is new and has no digital signature yet.
+To może być fałszywy alarm, bo program jest nowy i nie ma jeszcze podpisu cyfrowego.
 
-Check that you downloaded the installer from the official release page. If you are not sure, press Release page and download it again.
-Sprawdź, czy instalator pochodzi z oficjalnej strony wydania. Jeśli nie masz pewności, naciśnij Strona wydania i pobierz go jeszcze raz.
+Press Try again. The file is downloaded once more.
+Naciśnij Spróbuj ponownie. Plik zostanie pobrany jeszcze raz.
 
-Press Windows Security. In Protection history, open the entry with this file.
-Naciśnij Zabezpieczenia Windows. W Historii ochrony otwórz wpis z tym plikiem.
+If it is blocked again, update your antivirus. In Windows Security, choose Virus & threat protection, then Protection updates.
+Jeśli znów zostanie zablokowany, zaktualizuj antywirusa. W Zabezpieczeniach Windows wybierz ochronę przed wirusami i sprawdź aktualizacje.
 
-Choose Actions, then Restore. If the file is reported again, choose Actions, then Allow on device.
-Wybierz Akcje, a potem Przywróć. Jeśli plik zostanie zgłoszony ponownie, wybierz Akcje i zezwól na niego na tym urządzeniu.
+If that does not help, press Release page, download the newest installer and run it. The installation continues from the same point.
+Jeśli to nie pomoże, naciśnij Strona wydania, pobierz najnowszy instalator i uruchom go. Instalacja ruszy od tego samego miejsca.
 
-Come back here and press Try again. Keep the protection turned on.
-Wróć tutaj i naciśnij Spróbuj ponownie. Nie wyłączaj ochrony.
+If the file is still blocked, press Report a bug and include the name of the file. Keep the protection turned on.
+Jeśli plik nadal jest blokowany, naciśnij Zgłoś błąd i podaj nazwę pliku. Nie wyłączaj ochrony.
 
-If you use a different antivirus, look for this file in its history.
-Jeśli używasz innego antywirusa, poszukaj tego pliku w jego historii.
+If you use a different antivirus, update it in its own window.
+Jeśli używasz innego antywirusa, zaktualizuj go w jego oknie.
 
 Windows Security
 Zabezpieczenia Windows
@@ -960,3 +960,15 @@ Nie udało się otworzyć okna.
 
 {n} December
 {n} grudnia
+
+Check for updates
+Sprawdź aktualizacje
+
+Checking…
+Sprawdzanie…
+
+You have the newest version.
+Masz najnowszą wersję.
+
+Could not check for updates. Check your internet connection.
+Nie udało się sprawdzić aktualizacji. Sprawdź połączenie z internetem.

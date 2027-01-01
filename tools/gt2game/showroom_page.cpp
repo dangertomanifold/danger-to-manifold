@@ -13,6 +13,7 @@
 #include "game/career/car_history.h"
 #include "game/career/tuning.h"
 #include "gt2formats/car_info.h"
+#include "gt2formats/car_versions.h"
 #include "gt2formats/car_prices.h"
 #include "gt2formats/gtmode_tables.h"
 #include "gt2formats/units.h"
@@ -157,7 +158,7 @@ Showroom::Showroom(career::GarageBlock& garage, const career::CareerData& data, 
             career::BuildMenuRecord(data_.tables, built, record);
             Car c;
             c.id = id, c.name = info->name, c.make = dealer->name, c.price = career::CataloguePrice(data_.tables, id);
-            c.year = catalogue.year ? (catalogue.year < 30 ? 2000 : 1900) + catalogue.year : 0;
+            c.year = CarYear(id, info->name, catalogue.year ? (catalogue.year < 30 ? 2000 : 1900) + catalogue.year : 0);
             c.mass = record.weightKg, c.drive = std::min<int>(record.driveType, 4), c.gears = record.gearCount;
             c.power = career::CarPowerFigures(record, figures);
             shorten(c, dealer->name);
@@ -169,7 +170,7 @@ Showroom::Showroom(career::GarageBlock& garage, const career::CareerData& data, 
         if (dealer && !ours && (std::find(dealer->makers.begin(), dealer->makers.end(), s.maker) == dealer->makers.end() || s.twin)) continue;
         if (!kept(s.id, s.name, s.year, s.gears)) continue;
         Car c;
-        c.id = s.id, c.name = s.name, c.make = own ? s.name.substr(0, s.name.find(' ')) : wide_ ? dealer->name : s.make, c.year = s.year, c.mass = s.mass, c.drive = s.drive, c.gears = s.gears, c.price = s.price;
+        c.id = s.id, c.name = s.name, c.make = own ? s.name.substr(0, s.name.find(' ')) : wide_ ? dealer->name : s.make, c.year = CarYear(s.id, s.name, s.year), c.mass = s.mass, c.drive = s.drive, c.gears = s.gears, c.price = s.price;
         c.gt4 = !ours;
         shorten(c, wide_ && c.name.starts_with(s.make + " ") ? s.make : c.make);
         if (auto config = CatalogueCarConfig(data_.tables, c.id)) {
@@ -510,6 +511,7 @@ std::vector<uint32_t> Showroom::DrawSheet() const {
     const Car& car = *Current();
     CarSheet s;
     s.id = car.id, s.make = car.make, s.name = car.shortName, s.whole = car.name, s.place = title_, s.gt4 = car.gt4 && dealer_, s.year = car.year;
+    if (const std::string full = FullCarName(car.id, car.name); full != car.name) s.name = full.starts_with(s.make + " ") ? full.substr(s.make.size() + 1) : full;
     if (const auto config = CatalogueCarConfig(data_.tables, car.id))
         if (auto figures = FiguresOf(data_, *config, texts_)) s.factory = std::move(*figures);
     s.price = car.price, s.newPrice = car.newPrice, s.used = car.paint >= 0, s.owned = Owned(car.id), s.afford = car.price <= garage_.money, s.money = garage_.money;
@@ -608,16 +610,16 @@ std::vector<uint32_t> Showroom::Draw() const {
     return std::move(c.px);
 }
 
-void ShowroomStand(Canvas& c) {
+void ShowroomStand(Canvas& c, int height) {
     // The stand: a dark wall, a lit floor, the car itself comes from the 3D view.
-    for (int y = 0; y < Showroom::kCarH; y++)
+    for (int y = 0; y < height; y++)
         for (int x = 0; x < Showroom::kCarW; x++) {
-            const double u = (x - Showroom::kCarW / 2.0) / (Showroom::kCarW / 2.0), v = double(y) / Showroom::kCarH, horizon = .52;
+            const double u = (x - Showroom::kCarW / 2.0) / (Showroom::kCarW / 2.0), v = double(y) / height, horizon = .52;
             double light = v < horizon ? 16 + 26 * v / horizon * (1 - .6 * u * u) : 46 - 26 * (v - horizon);
             if (v >= horizon) light += 34 * std::exp(-(u * u * 2.2 + (v - .74) * (v - .74) * 26));
             c.px[size_t(Showroom::kCarY + y) * Canvas::W + size_t(Showroom::kCarX + x)] = Grey(int(light));
         }
-    c.Frame(Showroom::kCarX, Showroom::kCarY, Showroom::kCarW, Showroom::kCarH, kMainDark, 2);
+    c.Frame(Showroom::kCarX, Showroom::kCarY, Showroom::kCarW, height, kMainDark, 2);
 }
 
 menu::MenuCarProjection ShowroomView(double aspect, int yaw, const Showroom::Cell& cell) {

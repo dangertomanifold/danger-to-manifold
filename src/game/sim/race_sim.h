@@ -98,6 +98,7 @@ struct SimConstants {
     CpuVariationTuning cpuVariation;                       // PC "CPU Variation": the optional persona layer (cpu_variation.h)
     bool yellowFlags = false; // ours: race_flags.h
     bool tyreHeat = false;    // ours: tyre_heat.h, for the cars driven with a pad
+    bool kickdown = false;    // ours: full throttle changes an automatic gearbox down, for the cars driven with a pad (drivetrain.cpp, SelectGear)
     bool lockUps = false;     // ours: a car without ABS locks its wheels at the end of the pedal, for the cars driven with a pad (gt2formats/abs_parts.h)
     // Build differences (gt2formats/exe_profile.h): the Simulation build's tail of UpdateWheelEffects (ground.h).
     bool wheelEffectsTail = true;
@@ -386,6 +387,7 @@ public:
         if (worn_[car].gear < 0) worn_[car].gear = body.gear;
     }
     // What the other worn parts do right now.
+    void GrindGear(size_t car) { worn_[car].gear = cars_[car].body.gear, worn_[car].grind = 14, worn_[car].missed = false; } // the gear just put in went in with violence (a money shift), from the next step on
     bool Grinds(size_t car) const { return worn_[car].grind > 0; }
     bool MissedGear(size_t car) const { return cars_[car].body.missedGear != 0; } // it did not go in
     bool CutsOut(size_t car) const { return worn_[car].cuts; } // the plugs miss

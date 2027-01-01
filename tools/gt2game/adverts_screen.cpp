@@ -25,6 +25,14 @@ void RunAdverts(GameWindow& window, gt2::career::CareerState& state, const gt2::
         return text ? text->name : CommonPartName(kind);
     });
 
+    CarTexts texts;
+    try {
+        texts = gt2::ParseUniStrDb(vol.Read(gt2::RegionalDataPath(vol, "carparam/usa_unistrdb.dat", "carparam/eng_unistrdb.dat")));
+        page.UseTexts(&texts);
+    } catch (const std::exception& e) {
+        std::printf("adverts: texts: %s\n", e.what());
+    }
+
     for (bool drives = true; drives && !window.Closed();) {
     drives = false;
     {
@@ -100,7 +108,7 @@ void RunAdverts(GameWindow& window, gt2::career::CareerState& state, const gt2::
         }
         auto items = PageItems(renderer);
         const double aspect = renderer.AspectRatio();
-        if (shown && car == wanted) carView.Append(items, ShowroomView(aspect, yaw), page.ShownPaint(), float(aspect), false);
+        if (shown && car == wanted) carView.Append(items, ShowroomView(aspect, yaw, {.h = AdvertsPage::kCarH}), page.ShownPaint(), float(aspect), false);
         window.EndFrame(items, {}, std::chrono::nanoseconds(16'683'333));
     }
     }

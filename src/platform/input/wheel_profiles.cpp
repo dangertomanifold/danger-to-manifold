@@ -4,6 +4,16 @@
 namespace gt2::input::wheel {
 namespace {
 #include "wheel_profiles_data.h"
+// Wheels known by their number only: the game can name them, their controls are learned from the player (QuickSetup).
+struct KnownName { uint16_t vendor, product; const char* name; };
+constexpr KnownName knownNames[] = {
+    {0x044f, 0xb664, "Thrustmaster TX"}, {0x044f, 0xb668, "Thrustmaster T80"}, {0x044f, 0xb66a, "Thrustmaster T80 Ferrari 488 GTB"},
+    {0x044f, 0xb66d, "Thrustmaster T300RS"}, {0x044f, 0xb66f, "Thrustmaster T300 Ferrari Alcantara"}, {0x044f, 0xb677, "Thrustmaster T150"},
+    {0x044f, 0xb67f, "Thrustmaster TMX"}, {0x044f, 0xb689, "Thrustmaster TS-PC Racer"}, {0x044f, 0xb69c, "Thrustmaster T128"}};
+const KnownName* KnownWheel(const DeviceState& d) {
+    for (const auto& k : knownNames) if (k.vendor == d.vendor && k.product == d.product) return &k;
+    return nullptr;
+}
 bool PresentButton(const DeviceState& d, int b) {
     return b >= 0 && b < kButtons && (b < 128 ? b < d.buttonCount : (b - 128) / 4 < d.hatCount);
 }
@@ -42,7 +52,37 @@ bool FitsDeviceRole(const DeviceState& d, DeviceRole role) {
 std::string DeviceName(const DeviceState& d) {
     if (const auto* p = MatchProfile(d)) return p->name;
     if (d.vendor == 0x0eb7 && d.product == 0x1a92) return "Fanatec USB shifter";
+    if (const auto* k = KnownWheel(d)) return k->name;
     return d.name;
+}
+bool NeedsSetup(const DeviceState& d) {
+    if (const auto* p = MatchProfile(d)) return p->HasAxis(Steering) && FitsDeviceRole(d, DeviceRole::Wheel) && !(p->HasAxis(Throttle) && p->HasAxis(Brake));
+    return d.driving || KnownWheel(d);
+}
+const DeviceState* NewWheel(const Settings& s, const std::vector<DeviceState>& devices) {
+    for (const auto& d : devices) {
+        if (!d.online || !NeedsSetup(d) || d.id == s.asked) continue;
+        if (s.axes[Steering].device == d.id && s.axes[Throttle].axis >= 0) continue; // set up already, or with pedals of their own
+        // A rig that works stays as it is.
+        if (s.enabled && std::any_of(devices.begin(), devices.end(), [&](const auto& o) { return o.online && o.id == s.axes[Steering].device && s.axes[Throttle].axis >= 0; })) continue;
+        return &d;
+    }
+    return nullptr;
+}
+Drive DriveOf(const DeviceState& d) {
+    if (d.vendor == 0x046d) return d.product == 0xc268 || d.product == 0xc272 ? Drive::Direct : Drive::Gear;
+    if (d.vendor == 0x044f) return d.product == 0xb6a1 ? Drive::Direct : Drive::Belt;
+    if (d.vendor == 0x0eb7) return d.product == 0x0020 || d.product == 0x0006 || d.product == 0x0007 ? Drive::Direct : Drive::Belt;
+    if (d.vendor == 0x346e || d.vendor == 0x16d0) return Drive::Direct;
+    return Drive::Unknown;
+}
+void UsualFeel(Settings& s, Drive drive) {
+    // Strength, damping, the smallest force. A strong motor starts low: it can hurt, and nothing small gets lost in it.
+    const int usual[][3] = {{50, 15, 4}, {85, 20, 10}, {70, 15, 5}, {35, 25, 0}};
+    const auto& u = usual[int(drive)];
+    s.gain = u[0], s.damping = u[1];
+    s.feel = {};
+    s.feel.minimum = u[2];
 }
 void ResetAutomatic(Settings& s) {
     s.automatic = true; s.enabled = false; s.profile.clear(); s.signature.clear();
@@ -94,6 +134,9 @@ bool AutoConfigure(Settings& s, const std::vector<DeviceState>& devices, std::st
             if ((a.target == Steering) != steering || (a.target == Clutch && !s.useClutch)) continue;
             if (a.axis < 0 || a.axis >= kAxes || !d.available[a.axis]) continue;
             next.axes[a.target] = {d.id, a.axis, a.rest, a.end, a.right, a.target == Steering ? 0 : 2, 100, 100};
+            // A change of the devices keeps what the player set for the same pedal.
+            if (const auto& own = s.axes[a.target]; own.axis >= 0 && !s.profile.empty())
+                next.axes[a.target].deadzone = own.deadzone, next.axes[a.target].saturation = own.saturation, next.axes[a.target].curve = own.curve;
         }
     };
     axes(*base, true); axes(pedals ? *pedals : *base, false);
@@ -115,6 +158,7 @@ bool AutoConfigure(Settings& s, const std::vector<DeviceState>& devices, std::st
     if (s.profile.empty()) {
         next.enabled = true;
         if (s.autoFeedback) next.feedback = base->forceCapable;
+        if (s.firstRig) UsualFeel(next, DriveOf(*base)), next.firstRig = false;
     }
     if (s.autoGearbox) next.gearbox = shifter && MatchProfile(*shifter)->HasButton(Gear1) ? 2 : 1;
     next.profile = profile.name; next.signature = signature;

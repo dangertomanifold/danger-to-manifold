@@ -8,6 +8,7 @@
 #include "gt2formats/car_families.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/car_stories.h"
+#include "gt2formats/car_versions.h"
 #include "gt2formats/gtmode_tables.h"
 #include "gt2formats/units.h"
 #include "page_canvas.h"
@@ -120,7 +121,11 @@ std::optional<CarFigures> FiguresOf(const career::CareerData& data, const CarCon
         };
         const std::string air = text(u16(engine, 8));
         f.engine = Engine(text(u16(engine, 4)), text(u16(engine, 6)));
-        f.air = air == "NA" ? "Natural" : air == "TURBO" ? "Turbo" : air == "SuperCharger" ? "Supercharger" : air;
+        f.air = air == "NA" || air == "-" ? "Natural" : air == "TURBO" || air == "TUBRO" ? "Turbo" : air == "SuperCharger" || air == "MA" ? "Supercharger" : air == "MA+TURBO" ? "Twincharged" : air; // MA: a mechanical one
+        if (const auto* known = EngineFactsOf(uint32_t(u16(engine, 0)) | uint32_t(u16(engine, 2)) << 16)) {
+            f.cc = known->cc, f.rotors = known->rotors;
+            if (!known->engine.empty()) f.engine = known->engine;
+        }
         return f;
     } catch (const std::exception&) {
         return std::nullopt; // a part the tables do not have

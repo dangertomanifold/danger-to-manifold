@@ -772,6 +772,21 @@ uint32_t Over(uint32_t below, int r, int g, int b, double a) {
     const auto mix = [&](int shift, int v) { return uint32_t((int(below >> shift & 255) * (256 - w) + v * w) >> 8) << shift; };
     return mix(0, r) | mix(8, g) | mix(16, b) | 0xFF000000u;
 }
+struct File { const uint64_t* words; size_t bytes; };
+// A map in its own colours, and over it what another language or the second districts change (clear elsewhere).
+Image MapOf(File base, File other, int width, int height) {
+    Image map = Decode(base.words, base.bytes, width, height);
+    if (!other.bytes) return map;
+    const Image over = Decode(other.words, other.bytes, width, height);
+    for (size_t i = 0; i < map.rgba.size(); i++)
+        if (over.rgba[i] >> 24) map.rgba[i] = over.rgba[i];
+    return map;
+}
+bool Polish() { return lang::Current() == lang::Language::kPolish; }
+Image MainMap(bool districts) {
+    const File other = Polish() ? districts ? File{kMapPlTwoPng, kMapPlTwoBytes} : File{kMapPlOnePng, kMapPlOneBytes} : districts ? File{} : File{kMapEnOnePng, kMapEnOneBytes};
+    return MapOf({kMapPng, kMapBytes}, other, kWidth, kHeight);
+}
 // The sign of the split-screen race, over either map: a picture of its own, so that it can go again (kTwoPlayers).
 void TwoPlayersSign(Image& map) {
     if (!TwoPlayers()) return;
@@ -802,16 +817,21 @@ void Dollar(Image& p, int cx, int cy, double r) {
 constexpr int kBarCoinX = 736, kBarCoinY = 1022; // in the bar of all the 1920 x 1080 pictures
 void BarDollar(Image& p) { Dollar(p, kBarCoinX, kBarCoinY, 27); }
 const Image& Town(size_t index) {
-    static constexpr std::pair<const uint64_t*, size_t> kFiles[] = {{kNorthPng, kNorthBytes}, {kNorth2Png, kNorth2Bytes}, {kSouthPng, kSouthBytes}, {kSouth2Png, kSouth2Bytes},
-                                                                   {kEastPng, kEastBytes},   {kEast2Png, kEast2Bytes},   {kWestPng, kWestBytes},   {kWest2Png, kWest2Bytes}};
+    static constexpr File kFiles[][2] = {{{kNorthPng, kNorthBytes}, {kNorthPlPng, kNorthPlBytes}},
+                                         {{kNorth2Png, kNorth2Bytes}, {kNorth2PlPng, kNorth2PlBytes}},
+                                         {{kSouthPng, kSouthBytes}, {kSouthPlPng, kSouthPlBytes}},
+                                         {{kSouth2Png, kSouth2Bytes}, {kSouth2PlPng, kSouth2PlBytes}},
+                                         {{kEastPng, kEastBytes}, {kEastPlPng, kEastPlBytes}},
+                                         {{kEast2Png, kEast2Bytes}, {kEast2PlPng, kEast2PlBytes}},
+                                         {{kWestPng, kWestBytes}, {kWestPlPng, kWestPlBytes}},
+                                         {{kWest2Png, kWest2Bytes}, {kWest2PlPng, kWest2PlBytes}}};
     static_assert(std::size(kFiles) == std::size(town_map::kPages));
     static size_t shown = std::size(kFiles);
     static Image picture;
     static int spoken = -1;
-    if (Turned(spoken) || index != shown) picture = Decode(kFiles[index].first, kFiles[index].second, town_map::kWidth, town_map::kHeight), Painted(picture, ui::Picture::kDrawn), BarDollar(picture), shown = index;
+    if (Turned(spoken) || index != shown) picture = MapOf(kFiles[index][0], Polish() ? kFiles[index][1] : File{}, town_map::kWidth, town_map::kHeight), BarDollar(picture), shown = index;
     return picture;
 }
-struct File { const uint64_t* words; size_t bytes; };
 constexpr File kPhotos[tuning_page::kPages] = {{kPhoto0Png, kPhoto0Bytes}, {kPhoto1Png, kPhoto1Bytes}, {kPhoto2Png, kPhoto2Bytes}, {kPhoto3Png, kPhoto3Bytes}, {kPhoto4Png, kPhoto4Bytes},
                                              {kPhoto5Png, kPhoto5Bytes}, {kPhoto6Png, kPhoto6Bytes}, {kPhoto7Png, kPhoto7Bytes}, {kPhoto8Png, kPhoto8Bytes}};
 // The photograph, the light around the chosen sign, the signs.
@@ -894,13 +914,12 @@ const Image& Picture(int number) {
     if (const int page = number - home_page::kFirstPicture; page >= 0 && page < int(std::size(kHomeFiles))) return Home(size_t(page));
     if (number >= licence_page::kFirstPicture) return Licence(size_t(number - licence_page::kFirstPicture));
     if (number >= 3) return Town(size_t(number - 3));
-    static constexpr ui::Region kMark[] = {{0, 1228, kWidth, kHeight, false}}; // the name under the frame has its own colours
     static int shown = 0;
     static Image map;
     static int spoken = -1;
     if (Turned(spoken)) shown = 0;
     if (number = number == 2 ? 2 : 1; number != shown)
-        map = number == 2 ? Decode(kMapDistrictsPng, kMapDistrictsBytes, kWidth, kHeight) : Decode(kMapPng, kMapBytes, kWidth, kHeight), TwoPlayersSign(map), Painted(map, ui::Picture::kMap, kMark), shown = number;
+        map = MainMap(number == 2), TwoPlayersSign(map), shown = number;
     return map;
 }
 bool TwoPlayers() {

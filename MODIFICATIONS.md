@@ -18,6 +18,10 @@ The screenshots and the release workflow of the original project are left out; i
 - **Street physics** (F10), variable valve timing, fuel use and refuelling, soft tyre smoke, exhaust smoke and flames, looking around with
   the right stick, a time difference to the best lap, a photo mode and a television camera in replays.
 - **Gauges and pause menu switches of each decade.**
+- **Steering wheels**: force feedback from our physics, an H-shifter and a settings page with a description of every slider
+  ([docs/WHEELS.md](docs/WHEELS.md)). Not yet tried on a real wheel.
+- **Banger Cup**, a race for cheap worn-out cars; money shifts, semi-automatic gearboxes and kickdown.
+- **Rally sticker look** of the pause menu, results, settings and maps. `scripts/rally` and `scripts/race_words` make its letters and icons.
 - **"Did you know" cards** on the loading screens, 80 of them, drawn for this mod.
 - **Worn gearboxes** grind and miss gears, a worn driveshaft shakes the car. The cockpit view is there only in cars with a real interior.
 - **The conversion of a GT4 disc** is faster and carries on after an interruption.

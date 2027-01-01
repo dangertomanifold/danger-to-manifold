@@ -12,6 +12,7 @@
 #include "gt2formats/car_families.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/car_stories.h"
+#include "gt2formats/car_versions.h"
 #include "gt2formats/gtmode_tables.h"
 #include "gt2formats/json.h"
 #include <cstdlib>
@@ -40,6 +41,7 @@ static std::vector<uint8_t> Gtdt(const std::vector<size_t>& sizes) {
 }
 int main(int argc, char** argv) {
     gt2game::page::sonyPad = std::getenv("GT2_SONY_PAD") != nullptr;
+    if (std::getenv("GT2_POLISH")) gt2::lang::Use(gt2::lang::Language::kPolish);
     try {
         Check(argc > 2, "assets folder, picture folder");
         const std::string dir = argv[1];
@@ -197,6 +199,20 @@ int main(int argc, char** argv) {
         }
         for (const char* id : {"us51n", "z0731", "z0652", "zpa6n"}) std::cout << id << ": " << pages.PartTextOf(PackCarId(id), 6)->name << "\n";
         std::cout << oldOnes << " cars for the adverts have no ECU\n";
+        const auto names = ParseUniStrDb(Bytes(dir + "/carparam/usa_unistrdb.dat.gz"));
+        { // every car says what it is: its version, year, engine
+            size_t sizeless = 0;
+            for (const auto& v : kCarVersions) Check(PackCarId(std::string(v.id)) && v.name.size() < 70, "a version");
+            for (const auto& c : cars) {
+                const auto f = FiguresOf(d, *CatalogueCarConfig(d.tables, c.id), &names);
+                Check(c.year > 1930 && c.year < 2007, "no year: " + c.name);
+                Check(CarYear(0, c.name, c.year) == c.year && CarYear(0, FullCarName(c.id, c.name), c.year) == c.year, "two years: " + c.name);
+                Check(f && f->mass > 0 && f->power > 0 && f->gears > 0 && f->engine.size() > 1 && !f->engine.ends_with("-") && !f->air.starts_with("MA"), "no data: " + c.name);
+                if (!f->cc) sizeless++, std::cout << "no engine size: " << c.name << "\n";
+            }
+            Check(sizeless <= 1, "engines without a size");
+            Check(FullCarName(PackCarId("tceln"), "Toyota Celica '96") == "Toyota Celica SS-II (ST202) '96" && CarYear(PackCarId("tceln"), "Toyota Celica '96", 1995) == 1996 && CarYear(PackCarId("gb52n"), "BMW 528i", 0) == 1998, "the versions");
+        }
         Check(oldOnes > 80, "where are the old cars");
         std::set<std::string> maps;
         int listed = 0, mods = 0, mapped = 0, ourAds = 0, dead = 0, liars = 0, clocks = 0, erased = 0, gems = 0;
@@ -263,7 +279,22 @@ int main(int argc, char** argv) {
         }
         garage->count = 0, garage->currentCar = -1, garage->money = 500000;
         AdvertsPage u(*garage, 5, d, pages, [](uint32_t, int kind) { return CommonPartName(kind); });
+        u.UseTexts(&names);
         save(u, "adverts.png");
+        for (const char* id : {"tceln", "n2rnn", "z0345", "a28bn", "io11n"}) { // the longest names, a rotary, a middle engine
+            bool there = false;
+            for (uint32_t day = 0; day < 400 && !there; day++) {
+                const auto list = AdvertsOn(day, cars, d);
+                if (std::none_of(list.begin(), list.end(), [&](const Advert& a) { return a.carId == PackCarId(id); })) continue;
+                AdvertsPage p(*garage, day, d, pages, [](uint32_t, int kind) { return CommonPartName(kind); });
+                p.UseTexts(&names);
+                do there = p.ShownCar() == PackCarId(id); while (!there && p.Move(1));
+                if (!there) continue;
+                save(p, std::string("adverts-car-") + id + ".png");
+                p.Inspect(), save(p, std::string("adverts-car-") + id + "-scanned.png");
+                p.OpenWanted(), save(p, std::string("adverts-car-") + id + "-wanted.png");
+            }
+        }
         for (int k = 0; k < AdvertsPage::kSorts; k++) {
             int last = -1 << 30;
             do {

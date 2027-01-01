@@ -18,6 +18,7 @@
 #include "page_window.h"
 #include "platform/os/keys.h"
 #include "showroom_page.h"
+#include "gt2formats/car_versions.h"
 
 namespace gt2game {
 
@@ -40,6 +41,10 @@ void RunCarSheet(GameWindow& window, const gt2::career::CareerState& state, cons
     if (sheet.whole.empty())
         if (const auto* info = data.cars.Find(car.carId)) sheet.whole = info->name, sheet.make = info->name.substr(0, info->name.find(' '));
     sheet.name = sheet.whole.starts_with(sheet.make + " ") ? sheet.whole.substr(sheet.make.size() + 1) : sheet.whole;
+    if (const auto row = gt2::FindCatalogueRow(data.tables, car.carId); row && !sheet.year) sheet.year = gt2::CarCatalogueAt(data.tables, *row).year;
+    if (sheet.year && sheet.year < 100) sheet.year += sheet.year < 30 ? 2000 : 1900;
+    sheet.year = gt2::CarYear(car.carId, sheet.whole, sheet.year);
+    if (const std::string full = gt2::FullCarName(car.carId, sheet.whole); full != sheet.whole) sheet.name = full.starts_with(sheet.make + " ") ? full.substr(sheet.make.size() + 1) : full;
     CarTexts texts;
     try {
         texts = gt2::ParseUniStrDb(vol.Read(gt2::RegionalDataPath(vol, "carparam/usa_unistrdb.dat", "carparam/eng_unistrdb.dat")));

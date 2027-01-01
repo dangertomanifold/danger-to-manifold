@@ -600,6 +600,10 @@ func proc(h, m, w, l uintptr) uintptr {
 		return 0
 	case 0x7E, 0x218: // DISPLAYCHANGE, POWERBROADCAST: the screen was off or is another one now
 		host{}.Redraw()
+	case 0x1C: // ACTIVATEAPP: the player came back to the launcher
+		if w != 0 && c != nil {
+			c.Peek(ctl.Return)
+		}
 	case wmShow:
 		hidden.Store(w == 0)
 		if w == 0 {
@@ -678,10 +682,13 @@ func proc(h, m, w, l uintptr) uintptr {
 				late = 0
 				draw()
 			}
-		} else if on := guard.Load(); on {
-			call(k32, "SetThreadExecutionState", 0x80000001)
 		} else {
-			call(k32, "SetThreadExecutionState", 0x80000000)
+			c.Peek(ctl.Often)
+			if guard.Load() {
+				call(k32, "SetThreadExecutionState", 0x80000001)
+			} else {
+				call(k32, "SetThreadExecutionState", 0x80000000)
+			}
 		}
 		return 0
 	case 0x02E0: // DPICHANGED

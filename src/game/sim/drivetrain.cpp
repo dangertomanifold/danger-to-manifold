@@ -44,6 +44,9 @@ int32_t GearForSpeed(const CarBody& body, int32_t speed) {
     return gears;
 }
 
+// Ours, the kickdown: the pedal from which it works (of 4096), and how near the upshift the revs may be after it, per cent; first gear less.
+constexpr int32_t kKickdownPedal = 0xF80, kKickdownRevs = 85, kKickdownFirst = 60;
+
 // Which axles the automatic gearbox and the traction control watch for the drive type (0x800449C8 switch).
 void DrivenAxles(uint8_t driveType, bool& front, bool& rear) {
     switch (driveType) {
@@ -321,6 +324,24 @@ int32_t SelectGear(CarBody& body, const GearRequest& request) { // 0x800449C8
         if (GearLimitSpeed(body.revLimitRpm, body.revsPerSpeed[gear]) < speed) return gear + 1;
     }
     if (body.clutchState != 1 || gear == 0) return -1;
+
+    // Ours, the kickdown: the pedal on the floor takes the lowest gear that leaves the engine some revs to pull with. Never near
+    // the limiter, and the next upshift stays where it is, so it does not hunt between two gears.
+    if (body.kickdown && body.controlClass == 0 && body.raceState == 0 && gear > 1 && gears > 2 && body.throttle >= kKickdownPedal) {
+        int32_t down = gear;
+        for (; down > 1; down--) {
+            const int64_t revs = (int64_t(speed) * body.revsPerSpeed[down - 1] >> 12) * 60 >> 12;
+            if (revs <= 0 || revs * 100 > int64_t(body.upshiftRpm) * (down == 2 ? kKickdownFirst : kKickdownRevs)) break;
+        }
+        bool front, rear, grips = true;
+        DrivenAxles(body.driveType, front, rear);
+        for (uint32_t wheel = 0; wheel < 4; wheel++) {
+            const Wheel& w = body.wheels[wheel];
+            if (!(wheel < 2 ? front : rear)) continue;
+            if (w.load == 0 || w.slipRatio < int16_t(-(MulLo(w.slipScale, -body.tyres[wheel >> 1].peakSlipRatioNeg) >> 12))) grips = false; // in the air or spinning
+        }
+        if (down < gear && grips) return down;
+    }
 
     // Shift thresholds in rpm: down below `downshiftRpm`, up above `upshiftRpm`.
     int32_t downshiftRpm, upshiftRpm;

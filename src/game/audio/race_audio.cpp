@@ -418,23 +418,24 @@ void RaceAudio::SetExhaustValve(size_t car, bool open) {
 }
 
 void RaceAudio::SetStalled(int car) {
-    if (car == stalled_) return;
-    stalled_ = car;
+    const uint32_t now = car < 0 ? 0 : stalled_ | 1u << car;
+    if (now == stalled_) return;
+    stalled_ = now;
     if (loaded_) BindLevels();
 }
 
 void RaceAudio::BindLevels() {
     driver_.ResetLevels();
     const bool cams = std::any_of(computedCars_.begin(), computedCars_.end(), [](const computed::Car& c) { return c.vtec > 0; });
-    if (levels_ == Levels{} && shutCar_ < 0 && stalled_ < 0 && !cams) return;
+    if (levels_ == Levels{} && shutCar_ < 0 && !stalled_ && !cams) return;
     for (size_t car = 0; car < cars_.size(); car++) {
         CarSound& sound = cars_[car];
         const bool shut = int(car) == shutCar_; // the original's banks have no filter: the exhaust's goes further down
-        const int engine = int(car) == stalled_ ? 0 : levels_.engine;
+        const int engine = stalled_ >> car & 1 ? 0 : levels_.engine;
         const bool vtec = car < computedCars_.size() && computedCars_[car].vtec > 0; // the game's banks: the intake opens up on the big cams
         for (EngineSlot& slot : sound.engine.slots) driver_.LevelVoice(&slot.handle, unsigned(engine * (shut ? 75 : 100) * (!vtec ? 100 : bigCam_[car] ? 130 : 78) / 10000));
         for (EngineSlot& slot : sound.exhaust.slots) driver_.LevelVoice(&slot.handle, unsigned(engine * (shut ? 35 : 100) * (!vtec ? 100 : bigCam_[car] ? 115 : 88) / 10000));
-        driver_.LevelVoice(&sound.voices[0].handle, int(car) == stalled_ ? 0 : unsigned(levels_.spool));
+        driver_.LevelVoice(&sound.voices[0].handle, stalled_ >> car & 1 ? 0 : unsigned(levels_.spool));
     }
     driver_.LevelSample(EffectOf(context_.user, context_.effectSamples[4])->address, unsigned(levels_.blowOff));
     for (const auto& s : turboSamples_) if (s) driver_.LevelSample(s->address, unsigned(levels_.blowOff));
@@ -608,9 +609,9 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
         e.left = lr[0] * gain, e.right = lr[1] * gain;
         e.valve = int(car) == shutCar_ ? 0.0f : 1.0f;
         e.cams = !vtec ? 0 : bigCam_[car] ? 1.0f : -1.0f;
-        e.engine = int(car) == stalled_ ? 0 : levels_.engine / 100.0f, e.blowOff = levels_.blowOff / 100.0f;
+        e.engine = stalled_ >> car & 1 ? 0 : levels_.engine / 100.0f, e.blowOff = levels_.blowOff / 100.0f;
         // The limiter only cuts the fuel: the throttle stays open and so the valve stays shut.
-        if (computed) computed_.Set(car, {std::max(0.0, e.rpm), shut ? 0 : std::clamp(body.throttle / 4096.0, 0.0, 1.0), !cut, e.pitch, e.left, e.right, e.cockpit, lifted || shut, e.engine, int(car) == stalled_ ? 0 : levels_.spool / 100.0f, e.blowOff, e.valve, bigCam_[car] ? 1.0f : 0.0f, ((body.ecuFlags & sim::kEcuHardCut) || (body.launchArmed && body.launchRpm100)) != 0, body.revLimiterActive != 0});
+        if (computed) computed_.Set(car, {std::max(0.0, e.rpm), shut ? 0 : std::clamp(body.throttle / 4096.0, 0.0, 1.0), !cut, e.pitch, e.left, e.right, e.cockpit, lifted || shut, e.engine, stalled_ >> car & 1 ? 0 : levels_.spool / 100.0f, e.blowOff, e.valve, bigCam_[car] ? 1.0f : 0.0f, ((body.ecuFlags & sim::kEcuHardCut) || (body.launchArmed && body.launchRpm100)) != 0, body.revLimiterActive != 0});
         else engines_.Set(car, e);
     }
     if (!player) return;

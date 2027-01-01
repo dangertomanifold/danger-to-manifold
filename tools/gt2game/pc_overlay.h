@@ -67,6 +67,11 @@ UnitsChoice OverlayUnits(); // units_page.h
 void SetOverlayUnits(const UnitsChoice& choice); // in use at once, and kept
 int OverlayVrScale(); // -1 unless the player saved an eye scale
 int OverlayRumbleStrength(); // 0..100 percent
+// The racing wheel (wheel_feel_screen.cpp): its page, and learning a wheel the game does not know; `offer` asks first. `race`: over one.
+bool WheelsWork();
+void ShowWheelFeel(GameWindow& window, bool race);
+bool ShowWheelSetup(GameWindow& window, bool offer, bool race = false); // true: a wheel was set up
+void ShowWheelDevices(GameWindow& window); // the older lists: devices, buttons, the shifter
 void ShowPcOverlay(GameWindow& window, const std::vector<gt2view::DrawItem>& background, size_t sceneCount);
 void SetRacePhysicsContext(std::function<std::string()> label, std::function<std::string(int)> toggle);
 void SetArcadeGarageCheatContext(std::function<std::string()> action);

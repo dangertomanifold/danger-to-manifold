@@ -32,6 +32,7 @@ struct Kit { // what the car has on
 };
 constexpr int kTyres = 0x90, kPads = 0x91, kDiscs = 0x92, kFirstMore = 0x93; // in the Workshop's numbering, the others from kFirstMore on
 constexpr double kBald = .8, kThinPads = .75, kWarped = .7; // from here on the player is told
+constexpr double kMoneyShift = .5; // of the gearbox, for a downshift far over the rev limit (tools/gt2game/gear_guard.h)
 constexpr double kTired = .7; // the same for the others
 
 constexpr const char* MoreName(int part, bool diesel) {

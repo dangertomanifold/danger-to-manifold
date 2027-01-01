@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <set>
 
+#include "game/career/banger_cup.h"
 #include "gt2formats/units.h"
 #include "page_canvas.h"
 
@@ -27,10 +28,10 @@ constexpr const char* kPlaces[] = {"", "1st", "2nd", "3rd", "4th", "5th", "6th"}
 } // namespace
 
 EventsPage::EventsPage(const career::GarageBlock& garage, CarName carName, HasCourse hasCourse, int selected)
-    : garage_(garage), carName_(std::move(carName)), hasCourse_(std::move(hasCourse)), selected_(std::clamp(selected, 0, int(career::SpecialEvents().size()) + 1)) {}
+    : garage_(garage), carName_(std::move(carName)), hasCourse_(std::move(hasCourse)), selected_(std::clamp(selected, 0, int(career::SpecialEvents().size()) + kFirstEvent - 1)) {}
 
 bool EventsPage::Move(int by) {
-    const int to = std::clamp(selected_ + by, 0, int(career::SpecialEvents().size()) + 1);
+    const int to = std::clamp(selected_ + by, 0, int(career::SpecialEvents().size()) + kFirstEvent - 1);
     if (to == selected_) return false;
     selected_ = to;
     lines_.clear(), bad_ = false;
@@ -40,7 +41,7 @@ bool EventsPage::Move(int by) {
 bool EventsPage::Accept() {
     lines_.clear(), bad_ = false, overLimit_ = 0;
     const auto* e = Current();
-    if (!e) return true;
+    if (!e) return !Bangers() || garage_.currentCar >= 0 || (lines_ = {"You have no car."}, bad_ = true, false);
     bad_ = true;
     if (garage_.currentCar < 0) lines_ = {"You have no car."};
     else if (!hasCourse_(e->track)) lines_ = {"This course is not installed."};
@@ -61,15 +62,21 @@ std::vector<uint32_t> EventsPage::Draw() const {
     const auto &small = font::kSmall, &medium = font::kMedium;
     const auto& events = career::SpecialEvents();
     Header(c, "CIRCUITS", "Races after real series", garage_.money);
-    constexpr int kX = 40, kW = 700, kTop = 76, kRow = 32, kSideX = 770, kSideW = 470;
+    constexpr int kX = 40, kW = 700, kTop = 76, kRow = 30, kSideX = 770, kSideW = 470;
     int won = 0;
     const int rows = int(events.size()) + kFirstEvent;
     for (int i = 0; i < rows; i++) {
-        const int y = kTop + i * kRow, ty = y + (kRow - 4 - small.height) / 2;
+        const int y = kTop + i * kRow, ty = y + (kRow - 3 - small.height) / 2;
         const bool on = i == selected_;
-        Row(c, kX, y, kW, kRow - 4, on);
+        Row(c, kX, y, kW, kRow - 3, on);
         if (i < kFirstEvent) {
-            c.Text(small, kX + 14, ty, i == 0 ? "Any course, free race or time attack" : "Drift contest, any course", kText);
+            c.Text(small, kX + 14, ty, i == 0 ? "Any course, free race or time attack" : i == 1 ? "Drift contest, any course" : "Banger Cup, old cars with Backyard Mods", kText);
+            if (i == 2) {
+                int best = 0;
+                for (const auto& g : career::banger::kGroups) if (const int b = career::SpecialBest(g.id)) best = best ? std::min(best, b) : b;
+                if (best) c.Text(small, kX + 560, ty, kPlaces[best], best == 1 ? kMain : kDim, 2);
+                c.Text(small, kX + kW - 14, ty, "$" + Thousands(career::banger::kGroups[1].prizes[0]), kDim, 2);
+            }
             continue;
         }
         const auto& e = events[size_t(i - kFirstEvent)];
@@ -82,7 +89,7 @@ std::vector<uint32_t> EventsPage::Draw() const {
     }
 
     int y = kTop;
-    Panel(c, kSideX - 14, y, kSideW + 14, kRow * rows - 4);
+    Panel(c, kSideX - 14, y, kSideW + 14, kRow * rows - 3);
     y += 14;
     if (const auto* e = Current()) {
         y = Wrapped(c, medium, kSideX, y, kSideW - 14, e->title, kText) + 4;
@@ -109,13 +116,20 @@ std::vector<uint32_t> EventsPage::Draw() const {
                                  "A spin, a wall or the grass takes the points of the running slide away.", "Always with the Danger to Manifold physics, without TCS and ASM."})
             y = Wrapped(c, small, kSideX, y, kSideW - 14, rule, Grey(200)) + 8;
         y = Wrapped(c, small, kSideX, y + 6, kSideW - 14, "Best with a rear-driven car. The Tuning Shop has a Welded Differential and a Steering Angle Kit.", kSteel);
+    } else if (Bangers()) {
+        y = Wrapped(c, medium, kSideX, y, kSideW - 14, "Banger Cup", kText) + 4;
+        y = Wrapped(c, small, kSideX, y, kSideW - 14, "Five laps for cars nobody wants any more. Their parts wear out much faster than anywhere else, and getting home is half the race.", Grey(200)) + 12;
+        for (const char* rule : {"Only cars worth $2,500 or less, with Backyard Mods and nothing from the Tuning Shop.", "Part worn tyres and a friend's engine map are compulsory. Whatever is missing is fitted before the start.",
+                                 "Lift before the red line, brake early and do not slide, and it may last.", "Whoever reaches the finish gets $250 on top of the prize."})
+            y = Wrapped(c, small, kSideX, y, kSideW - 14, rule, Grey(200)) + 8;
+        for (const auto& g : career::banger::kGroups) c.Text(small, kSideX, y + 6, std::string(gt2::lang::Tr(g.name)) + ": " + g.course, kSteel), y += 27;
     } else {
         y = Wrapped(c, medium, kSideX, y, kSideW - 14, "Any course", kText) + 4;
         y = Wrapped(c, small, kSideX, y, kSideW - 14, "All the GT4 courses with the car you are driving, against cars of about its strength. No prizes.", Grey(200)) + 12;
         c.Text(small, kSideX, y, Format("Races won: %d of %d", won, int(events.size())), kDim);
     }
     if (!lines_.empty()) { // over the panel's foot
-        const int height = 16 + 27 * int(lines_.size()), top = kTop + kRow * rows - 4 - height;
+        const int height = 16 + 27 * int(lines_.size()), top = kTop + kRow * rows - 3 - height;
         c.Round(kSideX - 14, top, kSideW + 14, height, 14, kCell);
         for (size_t i = 0; i < lines_.size(); i++) {
             std::string line = lines_[i];

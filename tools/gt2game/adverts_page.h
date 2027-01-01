@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "car_sheet.h"
 #include "game/career/adverts.h"
 #include "gt2formats/gt_menu.h"
 
@@ -37,6 +38,8 @@ public:
     bool CloseWanted(); // false: the page itself is left
     bool InWanted() const { return wantedOpen_; }
     uint32_t ShownCar() const; // the one in the 3D cell
+    static constexpr int kCarH = 206; // the height of its cell, lower than the showroom's: the car's data stands below it
+    void UseTexts(const CarTexts* texts) { texts_ = texts; } // the names of the engines
     int ShownPaint() const { return wantedOpen_ || !Current() ? 0 : Current()->paint; }
     void Inspect(); // the player's own scanner, free; once more the mechanic, for a fee: the car's real condition
     bool CanDrive(); // the test drive: no dead car, no offended seller; says why not
@@ -50,6 +53,7 @@ public:
 
 private:
     void DrawWanted(page::Canvas& c) const;
+    int Facts(page::Canvas& c, int y, uint32_t car, const std::string& name, int year) const; // what it is, from the factory; returns the y below
     void BuildWanted();
     void ReadPaper(); // the adverts of the day
     void Build(uint32_t keep); // the list, after a change of the order or of what is shown
@@ -60,6 +64,7 @@ private:
     uint32_t day_;
     const gt2::career::CareerData& data_;
     PartName partName_;
+    const CarTexts* texts_ = nullptr;
     std::vector<gt2::career::AdvertCar> cars_;
     std::vector<gt2::career::Advert> adverts_;
     std::vector<std::string> makes_; // the first is "All makes"

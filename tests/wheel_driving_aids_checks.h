@@ -4,8 +4,8 @@
 
 void CheckWheelDrivingAids() {
     const auto defaults = w::Settings::Parse("");
-    Check(defaults.tractionControl == 0 && defaults.countersteer == 1 && !defaults.ignoreShiftSpeed,
-          "default wheel aids are TCS off, weak countersteer, speed interlock on");
+    Check(defaults.tractionControl == 0 && defaults.countersteer == 0 && !defaults.ignoreShiftSpeed,
+          "default wheel aids are TCS off, countersteer off, speed interlock on");
     gt2::sim::CarBody car{};
     car.gear = 2; car.steerLock = 512; car.forwardSpeed = 4096 * 20; car.driveType = 0;
     for (auto& wheel : car.wheels) wheel.load = 10000;

@@ -1,12 +1,14 @@
 // The 2 player Battle's split-screen race (split_race.h).
 #include "gt2export/rim_paint.h"
 #include "split_race.h"
+#include "pause_panel_view.h"
 #include "gt2view/race_road_contact.h"
 #include "desktop_field_pacing.h"
 #include "wheel_race_trace.h"
 #include "wheel_shift_hint.h"
 #include "wheel_feedback.h"
 #include "wheel_driving_aids.h"
+#include "wheel_gearbox.h"
 
 #include "platform/os/keys.h"
 #include "platform/os/paths.h"
@@ -602,6 +604,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
     SplitSnapshot previous; // the render state before the last step
     FrameLog frameLog(config.frameLog);
     gt2::raceui::PauseMenu pauseMenu;
+    PausePanelView pausePanel;
     bool paused = false;
     std::array<bool, 2> cameraPressed{};
     std::array<uint32_t, 2> replayButtons{}; // 0x800109FC's buttons per camera since the last step (camera + 0x6C)
@@ -609,6 +612,8 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
     int steps = 0, shiftRequest = 0;
     WheelShiftHint wheelShiftHint;
     WheelDrivingAids wheelDrivingAids;
+    WheelGearbox wheelGearbox;
+    bool wheelGrinds = false; // the lever was pushed into a gear without the clutch
     WheelRaceTrace wheelTrace;
     std::vector<sim::PadRecord> pads(race.CarCount());
     bool finishLogged = false, replayEndLogged = false;
@@ -744,6 +749,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 }
                 if (p == 0 && !replaying && !seated) input::wheel::Apply(input::wheel::Config(), window.Input().Wheel().Current(), merged);
                 if (p == 0 && !replaying) input::wheel::ApplyRaceTransmission(merged, race.CarAt(0).body.transmissionMode == 1, race.CarAt(0).body.gear);
+                if (p == 0 && !replaying) wheelGrinds = wheelGearbox.Apply(merged, race.CarAt(0).body, input::wheel::Config());
                 if (p == 0 && !replaying) wheelDrivingAids.Apply(merged, race.CarAt(0).body, input::wheel::Config());
                 gt2::vr::ApplyDpadSteering(merged, f);
                 PreferDigitalSteering(merged); // the D-pad overrides an analogue stick that still has its axis flag
@@ -791,8 +797,8 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
             wheelShiftHint.Tick(race.WheelDirectionBlocked(0), race.CarAt(0).body.gear, !replaying);
             {
                 const auto& b = race.CarAt(0).body;
-                window.Input().Wheel().Feedback(WheelFeedbackOf(b),
-                    !replaying && b.raceState == 0);
+                window.Input().Wheel().Feedback(WheelFeedbackOf(b, race.StreetPhysics()),
+                    !replaying && b.raceState == 0, RoadFeelOf(b, race.Grinds(0) || wheelGrinds));
             }
             if (!replaying) wheelTrace.Sample(window.Input().Wheel(), pads[0], race.CarAt(0).body, steps, race.WheelDirectionBlocked(0));
             SplitHudCounter(race, hudCounter);
@@ -987,7 +993,8 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                     const std::string who = window.Input().SeatOf(0).Lost() ? "1" : "2";
                     panels->DrawMenu({"CONTROLLER LOST", {"Player " + who + " has no controller.", "Connect one and press A on it."}, {}, 0, {}, 400}, 180);
                 } else if (paused) {
-                    panels->Overlay(gt2::raceui::BuildPauseFrame(panels->OverlayAssets(), pauseMenu)); // 0x80029E80
+                    if (!PausePanelView::Used(false)) panels->Overlay(gt2::raceui::BuildPauseFrame(panels->OverlayAssets(), pauseMenu)); // 0x80029E80
+                    else if (pauseMenu.IsOpen()) pausePanel.Append(renderer, items, PausePanelOf(pauseMenu));
                 } else if (!replaying && race.Shell().State().endTimer >= 0) { // 0x8002B170 of mode 0 over both views
                     gt2::raceui::RaceEndState s;
                     const sim::RaceShellState& shell = race.Shell().State();
@@ -1007,7 +1014,9 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                         r.laps = race.CarAt(size_t(car)).body.lap;
                         s.rows.push_back(r);
                     }
-                    panels->Overlay(gt2::raceui::BuildRaceEndFrame(panels->OverlayAssets(), s));
+                    gt2::raceui::RaceEndTable table;
+                    panels->Overlay(gt2::raceui::BuildRaceEndFrame(panels->OverlayAssets(), s, PausePanelView::Used(false) ? &table : nullptr));
+                    if (!table.title.empty()) pausePanel.Append(renderer, items, ResultPanelOf(table));
                 }
                 panels->Append(renderer.AspectRatio(), items);
             }
