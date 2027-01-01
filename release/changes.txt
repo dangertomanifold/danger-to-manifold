@@ -10,4 +10,5 @@ Two players: pick any car of the game, both get our gauges, and the black bar be
 My Home is now called The Lock-Up
 Replays: the camera no longer shakes while the cars wait for the start
 Every car shows whether it has ABS: in the dealers, the adverts and your garage
+Workshop: worn spark plugs of cheap cars can be replaced again
 Saves work as before. Parts you own stay yours, only their names change
