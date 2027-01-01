@@ -17778,3 +17778,321 @@ The races after real series are among the Special Events, the Endurance Races an
   Wyścigi na wzór prawdziwych serii są wśród wyścigów specjalnych, długodystansowych oraz w salonach BMW i Hondy.
 Drift contest
   Konkurs driftu
+
+== real parts for 433 more cars
+Plenty for a car this light.
+  Do tak lekkiego auta w zupełności starczy.
+The full race engine, about # HP without a turbo.
+  Pełny silnik wyścigowy, około # HP bez turbo.
+# cc Big-Bore Kit
+  Zestaw big bore # cc
+# cid Stroker Kit
+  Stroker kit # cid
+#L #E Stroker Kit
+  Stroker kit #L #E
+#L #G# Crank Kit
+  Zestaw z wałem #L #G#
+#L #JZ Crank Kit
+  Zestaw z wałem #L #JZ
+#L #S Stroker Kit
+  Stroker kit #L #S
+#L #UZ Crank Kit
+  Zestaw z wałem #L #UZ
+#L Big-Bore Kit
+  Zestaw big bore #L
+#L Crank Kit
+  Zestaw z wałem #L
+#L Duratec Crank Kit
+  Zestaw z wałem #L Duratec
+#L GTA Crank and Pistons
+  Wał GTA #L i tłoki
+#L J# Crank Kit
+  Zestaw z wałem #L J#
+#L KL Crank Kit
+  Zestaw z wałem #L KL
+#L L# Crank Kit
+  Zestaw z wałem #L L#
+#L Race Bottom End
+  Wyścigowy dół silnika #L
+#L SRT# Crank Kit
+  Zestaw z wałem #L SRT#
+#L Stage II Bottom End
+  Dół silnika Stage II #L
+#L VQ# Crank Kit
+  Zestaw z wałem #L VQ#
+Apex Towel FC
+  Apex Towel FC
+Barrett GT#R, # bar
+  Turbo Barrett GT#R, # bar
+Barrett GT#RS, # bar
+  Turbo Barrett GT#RS, # bar
+Barrett GTX#R
+  Turbo Barrett GTX#R
+Bellion Single Turbo Kit
+  Zestaw single turbo Bellion
+Bellion Twin # mm Turbo Kit
+  Zestaw twin turbo Bellion # mm
+Blowmaster Silencer
+  Tłumik Blowmaster
+Boost-Up Kit, Stock Twins
+  Zestaw boost-up, seryjne twin turbo
+Carbon Airbox
+  Karbonowy airbox
+Crone Race Cams
+  Wyścigowe wałki Crone
+Crone Street Cams
+  Wałki na ulicę Crone
+DR-# Twins
+  Twin turbo DR-#
+Edelbruck Aluminium Heads
+  Aluminiowe głowice Edelbruck
+Edelbruck Performer RPM Intake
+  Kolektor ssący Edelbruck Performer RPM
+Eibech Pro-Kit
+  Sprężyny Eibech Pro-Kit
+GM Hot Cam Kit
+  Zestaw ostrych wałków GM Hot Cam
+GReedy Twin TD# Turbo Kit
+  Zestaw twin turbo GReedy TD#
+HKZ F Turbo Upgrade
+  Większe turbo HKZ F
+HKZ F-CON V Pro
+  ECU HKZ F-CON V Pro
+HKZ Fast Road Cam
+  Ostry wałek na ulicę HKZ
+HKZ Fast Road Cams
+  Ostre wałki na ulicę HKZ
+HKZ GT#R Turbo Kit
+  Turbo kit HKZ GT#R
+HKZ GT-RS Turbo
+  Turbo HKZ GT-RS
+HKZ Silent Hi-Power
+  Tłumik HKZ Silent Hi-Power
+HKZ T#Z Turbo
+  Turbo HKZ T#Z
+Hennessay # cid Stroker Kit
+  Stroker kit Hennessay # cid
+Hennessay Heads and Cam
+  Głowice i wałek Hennessay
+Hennessay Venom # Cams
+  Wałki Hennessay Venom #
+Hennessay Venom #R Engine
+  Silnik Hennessay Venom #R
+Hennessay Venom #TT Kit
+  Zestaw Hennessay Venom #TT
+Hondato S# Engine Management
+  ECU Hondato S#
+Hooks Headers and Exhaust
+  Kolektory Hooks i wydech
+Hooks Long-Tube Full System
+  Długie kolektory i pełny wydech Hooks
+Hybrid of the Stock GT#
+  Hybryda seryjnego GT#
+IHY RHB# Turbo Kit
+  Turbo kit IHY RHB#
+IHY RHF# Turbo Kit
+  Turbo kit IHY RHF#
+IHY Turbo at Full Boost
+  Turbo IHY na pełnym booście
+IHY VF Turbo Upgrade
+  Większe turbo IHY VF
+IHY VF# Single Turbo Conversion
+  Przeróbka na single turbo IHY VF#
+IHY VF# Turbo
+  Turbo IHY VF#
+JCW Ported Cylinder Head
+  Portowana głowica JCW
+JWD S# Cams
+  Wałki JWD S#
+JWD Sport # Twins
+  Twin turbo JWD Sport #
+JWD Street Cams
+  Wałki na ulicę JWD
+JWD Twin GT#R Turbo Kit
+  Zestaw twin turbo JWD GT#R
+Janvey Throttle Bodies, High Compression
+  Przepustnice Janvey, wysoka kompresja
+K# Turbo Upgrade
+  Większe turbo K#
+Kant Fast Road Cam
+  Ostry wałek na ulicę Kant
+Lingenfelder # cid Kit
+  Zestaw Lingenfelder # cid
+Lingenfelder Heads and Cam
+  Głowice i wałek Lingenfelder
+Lingenfelder LT# Cams
+  Wałki Lingenfelder LT#
+Lingenfelder Twin Turbo Kit
+  Zestaw twin turbo Lingenfelder
+McLeed RST Twin-Disc Clutch
+  Sprzęgło dwutarczowe McLeed RST
+McLeed RXT Twin-Disc Clutch
+  Sprzęgło dwutarczowe McLeed RXT
+McLeed Street Pro Clutch
+  Sprzęgło McLeed Street Pro
+Mopar Stage # Turbo Kit
+  Turbo kit Mopar Stage #
+Mounture Cams
+  Wałki Mounture
+Pipor Fast Road Cams
+  Ostre wałki na ulicę Pipor
+Ported # Cylinder Heads
+  Portowane głowice #
+Ported #A Cylinder Head
+  Portowana głowica #A
+Ported #A# Cylinder Heads
+  Portowane głowice #A#
+Ported #E Cylinder Head
+  Portowana głowica #E
+Ported #G Cylinder Head
+  Portowana głowica #G
+Ported #G# Cylinder Heads
+  Portowane głowice #G#
+Ported #NZ Cylinder Head
+  Portowana głowica #NZ
+Ported #T Cylinder Head
+  Portowana głowica #T
+Ported #UZ Cylinder Heads
+  Portowane głowice #UZ
+Ported AJ-V# Cylinder Heads
+  Portowane głowice AJ-V#
+Ported AJP# Cylinder Heads
+  Portowane głowice AJP#
+Ported BP Cylinder Head
+  Portowana głowica BP
+Ported Cobra Cylinder Heads
+  Portowane głowice Cobra
+Ported Duratec Cylinder Heads
+  Portowane głowice Duratec
+Ported Duratec RS Cylinder Head
+  Portowana głowica Duratec RS
+Ported E#A Cylinder Head
+  Portowana głowica E#A
+Ported EG# Cylinder Heads
+  Portowane głowice EG#
+Ported EJ# Cylinder Heads
+  Portowane głowice EJ#
+Ported ER Cylinder Head
+  Portowana głowica ER
+Ported EZ# Cylinder Heads
+  Portowane głowice EZ#
+Ported Ecotec Cylinder Head
+  Portowana głowica Ecotec
+Ported Ecotec V# Cylinder Heads
+  Portowane głowice Ecotec V#
+Ported FJ# Cylinder Head
+  Portowana głowica FJ#
+Ported FS Cylinder Head
+  Portowana głowica FS
+Ported Fire Cylinder Head
+  Portowana głowica Fire
+Ported Hemi Cylinder Heads
+  Portowane głowice Hemi
+Ported Intake Plenum
+  Portowany kolektor ssący
+Ported Intake and Race Cam
+  Portowany dolot i wyścigowy wałek
+Ported J# Cylinder Heads
+  Portowane głowice J#
+Ported K-Series Cylinder Head
+  Portowana głowica K-Series
+Ported KF Cylinder Heads
+  Portowane głowice KF
+Ported L-Series Cylinder Head
+  Portowana głowica L-Series
+Ported LS Cylinder Heads
+  Portowane głowice LS
+Ported LT# Cylinder Heads
+  Portowane głowice LT#
+Ported MZR Cylinder Head
+  Portowana głowica MZR
+Ported N# Cylinder Head
+  Portowana głowica N#
+Ported Rover V# Cylinder Heads
+  Portowane głowice Rover V#
+Ported SHO Cylinder Heads
+  Portowane głowice SHO
+Ported SR#VE Cylinder Head
+  Portowana głowica SR#VE
+Ported SRT-# Cylinder Head
+  Portowana głowica SRT-#
+Ported Speed Six Cylinder Head
+  Portowana głowica Speed Six
+Ported T# Cylinder Head
+  Portowana głowica T#
+Ported Twin Cam Cylinder Head
+  Portowana głowica Twin Cam
+Ported V# Cylinder Heads
+  Portowane głowice V#
+Ported VG# Cylinder Heads
+  Portowane głowice VG#
+Ported VQ# Cylinder Heads
+  Portowane głowice VQ#
+Ported Z#LET Cylinder Head
+  Portowana głowica Z#LET
+Ported Zetec Cylinder Head
+  Portowana głowica Zetec
+Race Cam
+  Wyścigowy wałek
+Race Cam and Ported Blower
+  Wyścigowy wałek i portowany kompresor
+Race Cams and Ported Blower
+  Wyścigowe wałki i portowany kompresor
+Race Ports and High Compression
+  Wyścigowe porty i wysoka kompresja
+Race Throttle Bodies
+  Wyścigowe przepustnice
+Racing Boat Intake
+  Dolot Racing Boat
+Rebuilt Rotary with #-Piece Seals
+  Wankel po remoncie, uszczelniacze #-częściowe
+Romp Cams Street Cam
+  Wałek na ulicę Romp Cams
+Romp Cams Street Cams
+  Wałki na ulicę Romp Cams
+SR#VE N# Cams
+  Wałki SR#VE N#
+ST# Cams and Intake
+  Wałki i dolot z ST#
+STZ Rear-Mount Twin Turbo Kit
+  Twin turbo STZ montowane z tyłu auta
+Slotted Rotors and Sports Pads
+  Nacinane tarcze i sportowe klocki
+Smaller Blower Pulley and Cold Air Intake
+  Mniejsze koło kompresora i zimny dolot
+Stroker Crank and Pistons
+  Dłuższy skok: wał i tłoki
+TA-# Turbo
+  Turbo TA-#
+TD# #B Turbo
+  Turbo TD# #B
+TD# #G Single Turbo
+  Single turbo TD# #G
+TD# #G Turbo
+  Turbo TD# #G
+TD# #G Twins
+  Twin turbo TD# #G
+TE-# Turbo
+  Turbo TE-#
+TTE# Twins
+  Twin turbo TTE#
+Ten-Throttle Carbon Intake
+  Karbonowy dolot z dziesięcioma przepustnicami
+Titanium Turbo-Back Full System
+  Pełny wydech z tytanu od turbo
+Toin Lowering Springs
+  Krótsze sprężyny Toin
+Trick Glow Cylinder Heads
+  Głowice Trick Glow
+Trick Glow Heads and Race Cams
+  Głowice Trick Glow i wyścigowe wałki
+Triple Solax Carburettors
+  Trzy gaźniki Solax
+Twin GTX#R Turbo Kit
+  Zestaw twin turbo GTX#R
+Twin Turbo Kit, Low Boost
+  Zestaw twin turbo, mały boost
+Yoda A# Cams
+  Wałki Yoda A#
+dbilos Fast Road Cams
+  Ostre wałki na ulicę dbilos
