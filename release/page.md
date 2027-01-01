@@ -39,6 +39,8 @@ You also need 64-bit Windows, a graphics card with Vulkan, about 30 GB of free s
 
 The installer is not signed, so Windows may show a blue SmartScreen window. Get the file only from this page.
 
+Some antivirus programs, including Microsoft Defender, may block the installer or the launcher with a name such as `Trojan:Win32/Bearfoos.A!ml`. We believe this is a false alarm: the program is new and unsigned, and that name comes from an automatic guess, not from a known virus. Do not turn your antivirus off for it. You can read the source here, build the launcher yourself with `launcher/build.sh` and compare its SHA-256 with the file below.
+
 ## What is in it
 
 - **Tuning:** a Tuning Shop, Body Shop and Wheel Shop with parts modelled on real ones

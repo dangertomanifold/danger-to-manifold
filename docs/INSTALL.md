@@ -29,4 +29,10 @@ older version. Keep the GT4 image where it was: some updates read it again.
 
 ## Problems
 
+**Your antivirus blocks the installer or the launcher.** Microsoft Defender may name it `Trojan:Win32/Bearfoos.A!ml`. We
+believe this is a false alarm: the program is new and unsigned, and that name comes from an automatic guess, not from a
+known virus. Do not turn your antivirus off for it. The source is in this repository. To check the file yourself, build
+the launcher of the same version with `launcher/build.sh` and compare its SHA-256 with the one on the release page
+(possible from version 1.1). Please tell us the exact name your antivirus shows.
+
 Use **Report a bug** in the launcher, or open an issue here. Do not attach game data.
