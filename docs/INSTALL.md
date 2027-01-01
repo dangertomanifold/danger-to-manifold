@@ -17,7 +17,7 @@ We cannot supply disc images or tell you where to download them.
 2. Choose the images of both discs. The installer checks that they are the right versions.
 3. Choose a folder. It must be on a drive of this PC, not on the network.
 4. Wait for the installation to finish. The installer downloads the program, the tools it needs and the HD textures, then
-   converts the cars and tracks of GT4. This can take two hours or more. If it is interrupted, start it again and it continues.
+   converts the cars and tracks of GT4. This takes about 20 minutes on a fast PC and up to an hour and a half on a slow one. If it is interrupted, start it again and it continues.
 5. Press **Play** in the launcher.
 
 Your disc images are only read, never changed. The converted files are for your own use: please do not share them.

@@ -1,0 +1,60 @@
+name: Release
+# Builds the release in release/. A pull request only builds it; main also makes a draft. A person publishes.
+on:
+  pull_request:
+    paths: ["release/**", ".github/workflows/release.yml"]
+  push:
+    branches: [main]
+    paths: ["release/**"]
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: launcher/go.sum
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64-posix ninja-build glslc libvulkan-dev unzip
+      - run: bash release/build.sh "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release/files
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+  draft:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: files
+      - name: Make the draft
+        run: |
+          set -euo pipefail
+          V=$(tr -d '[:space:]' < release/version.txt)
+          DRAFT=$(gh release view "v$V" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$DRAFT" = false ]; then echo "Version $V is already published. Nothing to do."; exit 0; fi
+          if [ "$DRAFT" = true ]; then gh release delete "v$V" --yes; fi
+          PRE=(); case $V in *-*) PRE=(--prerelease);; esac
+          gh release create "v$V" files/* --draft "${PRE[@]}" --target "$GITHUB_SHA" --title "Danger to Manifold $V" --notes-file release/page.md

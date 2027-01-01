@@ -34,7 +34,7 @@ const PL = {
   "i2": "Wskaż obrazy płyt",
   "i2b": "Wybierz pliki z obrazami obu gier. Instalator sprawdzi, czy to właściwe wersje.",
   "i3": "Wybierz folder",
-  "i3b": "Instalator konwertuje auta i tory. Może to potrwać dwie godziny lub dłużej. Obrazy płyt nie są zmieniane.",
+  "i3b": "Instalator konwertuje auta i tory. Na szybkim komputerze trwa to około 20 minut, na wolnym do półtorej godziny. Obrazy płyt nie są zmieniane.",
   "i4": "Graj",
   "i4b": "Uruchom grę z launchera. Launcher robi też kopie zapisów i instaluje aktualizacje.",
   "news": "Co nowego",
