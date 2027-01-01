@@ -163,7 +163,7 @@ public:
     // The gauge atlas (race_gauges.h): the end of the movie picture's space, which no movie reaches and the race does not use.
     static constexpr uint32_t kGaugeTexelBase = SceneRenderer::kHdMenuTexelBase - uint32_t(kGaugeAtlas) * kGaugeAtlasH;
     static constexpr int kBannerW = HudFrame::kBannerW, kBannerH = HudFrame::kBannerH;
-    static constexpr uint32_t kBannerTexels = 1024 * 576;
+    static constexpr uint32_t kBannerTexels = 1024 * 704;
     static constexpr uint32_t kBannerTexelBase = kGaugeTexelBase - kBannerTexels;
     static constexpr uint32_t kSmokeTexelBase = kBannerTexelBase - uint32_t(SmokeCloud::kTextures) * SmokeCloud::kTexture * SmokeCloud::kTexture;
     static constexpr uint32_t kMapTexelBase = kSmokeTexelBase - uint32_t(kMapTexelsW) * kMapTexelsH;

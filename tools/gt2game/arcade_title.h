@@ -72,7 +72,7 @@ public:
     void SetCareer(std::span<const uint8_t> career);
     // The options of the career for the races (race_view.h RaceViewConfig: volumes, camera, view angle, chase view, the pad
     // block of player 1) and ours (PC SETTINGS: units, trigger pedals, ...).
-    ArcadeModeOptions RaceOptions(const ArcadeModeOptions& base) const;
+    ArcadeModeOptions RaceOptions(const ArcadeModeOptions& base);
 
 private:
     // The theater / transfer views (as title_mode.cpp's Screen for the Simulation title; the arcade member 1 runs the same code,

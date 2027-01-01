@@ -66,9 +66,10 @@ void ArcadeTitleScreens::SyncSettings() {
     settings_.havePadBlocks = true;
 }
 
-ArcadeModeOptions ArcadeTitleScreens::RaceOptions(const ArcadeModeOptions& base) const {
+ArcadeModeOptions ArcadeTitleScreens::RaceOptions(const ArcadeModeOptions& base) {
     ArcadeModeOptions o = base;
     o.view.pcSettings = &settings_;
+    o.view.keepMusicVolume = [this](uint8_t volume) { shell::SetOptionValue(career_, shell::kMusicVolume, volume), settings_.options.musicVolume = volume; };
     o.view.metric = settings_.metric || (base.view.metric && !(base.view.pcSettings && base.view.pcSettings->metric)); // PC SETTINGS or --kmh
     o.view.padBlock.assign(settings_.padBlocks[0].begin(), settings_.padBlocks[0].end());
     o.view.triggerPedals = settings_.triggerPedals;

@@ -45,6 +45,10 @@ public:
     void Stop();
     // Silence output without advancing the decoder, fade or playback cursor.
     void SetPaused(bool paused);
+    // The radio of the pause: the next (1) or the previous (-1) song of what musicChoice plays. False while no looping song does.
+    bool Skip(int way);
+    struct Song { int game = 0, number = 0, count = 0; }; // of GT 2 or 4, counted from 1; game 0 = none plays
+    Song Playing() const;
     // A non-looping track has played to its end sector (0x801F0674) and nothing else was requested since.
     bool Ended() const;
     // 0x801C9993: the music volume of the options (0..255; 0xF0 in every dump).
@@ -55,16 +59,19 @@ public:
 
 private:
     enum class State { kIdle, kPlaying, kEnding };
-    struct Request { bool pending = false; int id = -1; bool loop = false; };
+    static constexpr int kAnySong = -2, kDiscSong = -1; // of a request: whose turn it is, or the track of GT2; from 0 up one of songs_
+    struct Request { bool pending = false; int id = -1; bool loop = false; int song = kAnySong; };
 
     bool DecodeNext();           // the next sector of the channel into source_; false at the track's end
-    void Start(int id, bool loop);
+    void Start(const Request& r);
 
-    bool StartSong();
+    bool StartSong(int way = 1);
     bool ReadSongBlock();
     std::vector<std::filesystem::path> songs_;
     std::ifstream song_;
     size_t nextSong_ = 0;
+    int songAt_ = kDiscSong;     // in songs_, the one that plays
+    int way_ = 1;                // past a damaged file
     uint32_t songBytes_ = 0;
     int32_t predictors_[2][2] = {};
     int choice_ = kGt2Music;

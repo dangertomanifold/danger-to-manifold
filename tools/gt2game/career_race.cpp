@@ -1841,10 +1841,11 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
     raceSettings.options = shell::ReadGameOptions(s);
     raceSettings.haveCareerOptions = true;
     ctx.view.pcSettings = &raceSettings;
+    ctx.view.keepMusicVolume = [&s, &raceSettings](uint8_t volume) { shell::SetOptionValue(s, shell::kMusicVolume, volume), raceSettings.options.musicVolume = volume; };
     struct RestoreSettings { // ctx outlives this call: do not leave it pointing at the local
         MenuRaceContext& c;
         const shell::PcSettings* previous;
-        ~RestoreSettings() { c.view.pcSettings = previous; }
+        ~RestoreSettings() { c.view.pcSettings = previous, c.view.keepMusicVolume = {}; }
     } restoreSettings{ctx, startupSettings};
 
     // ---- licence tests (names starting with 'L'; the menus checked the entry with 0x80019B88)

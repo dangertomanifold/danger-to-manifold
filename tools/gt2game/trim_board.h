@@ -16,7 +16,8 @@
 namespace gt2game {
 
 enum TrimItem { kTrimScanner, kTrimMap, kTrimAntilag, kTrimTcs, kTrimPops, kTrimValve, kTrimColour, kTrimLights, kTrimItems };
-enum { kPanelGauges = kTrimItems, kPanelSize, kPanelItems }; // only on the panel of the pause: the set of gauges and how large they are
+enum { kPanelGauges = kTrimItems, kPanelSize, kPanelVolume, kPanelSong, kPanelItems }; // only on the panel of the pause: the set of gauges, how large they are, and the radio
+constexpr int kMusicSteps = 16; // of the volume, as on the OPTIONS page
 constexpr int kGaugeColours = 5; // of the boost and AFR gauges: as made, or one colour for all of it
 
 // What can be turned on this car, and how it was set up.
@@ -31,6 +32,8 @@ struct TrimSetup {
     const char* oneMap = nullptr;  // why there is nothing to choose from under MAP
     int gaugeSet = -1;             // GaugeKind, when the car has more than one
     int gaugeSize = 0;             // percent, 0 = not to be set here
+    int musicVolume = -1;          // 0 off .. kMusicSteps, -1 = no music to turn
+    std::string song;              // on the radio, empty = none plays yet
     bool capped = false;           // an event's power limit: no map gives more
     bool Maps() const { return has[kTrimMap] && !oneMap; }
     int Count() const { return int(std::ranges::count(has, true)); }

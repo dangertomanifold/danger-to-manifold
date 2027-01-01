@@ -17716,3 +17716,19 @@ Nothing to save. The car has this setup already.
   Nie ma czego zapisywać. Auto ma już to ustawienie.
 Nothing to flash. This map is already in the ECU.
   Nie ma czego wgrywać. Ta mapa już jest w ECU.
+MUSIC VOLUME *
+  GŁOŚNOŚĆ MUZYKI *
+Down to zero turns it off
+  Zero to wyłączona
+MUSIC OFF
+  MUZYKA WYŁĄCZONA
+Turn it up to hear it again
+  Podgłośnij, a wróci
+SONG *
+  UTWÓR *
+SONG
+  UTWÓR
+The music starts with the race
+  Muzyka rusza razem z wyścigiem
+Up: the next one, down: the previous one
+  W górę następny, w dół poprzedni

@@ -906,6 +906,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
 
     // Sound (game/audio): the cars' engine banks from the VOL, the effect bank, the ported per-frame logic on the
     // simulation's bodies, the native mixer on the default device. Optional: --no-sound, --shot, or no device.
+    uint8_t musicVolume = config.pcSettings && config.pcSettings->haveCareerOptions ? config.pcSettings->options.musicVolume : uint8_t(0xF0); // 0x801C9993 (0xF0 = new game); the radio of the pause turns it
     std::unique_ptr<audio::MusicPlayer> musicPlayer; // declared first: the mixer (in raceAudio) pulls from it until destroyed
     std::unique_ptr<audio::RaceAudio> raceAudio;
     if (config.sound && config.shotPath.empty()) {
@@ -939,7 +940,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         try {
             musicPlayer = std::make_unique<audio::MusicPlayer>();
             musicPlayer->Open(config.discPath, LoadExeImage(disc));
-            musicPlayer->SetVolume(pc && pc->haveCareerOptions ? pc->options.musicVolume : uint8_t(0xF0)); // 0x801C9993 (0xF0 = new game)
+            musicPlayer->SetVolume(musicVolume);
             raceAudio->AttachMusic(musicPlayer.get());
             std::printf("music: MUSIC.DAT at LBA %u, %zu tracks\n", musicPlayer->MusicLba(), musicPlayer->TrackCount());
         } catch (const std::exception& e) {
@@ -1803,16 +1804,29 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const std::vector<int> rows = gaugeRows();
         trims.setup.gaugeSet = gauges && std::ranges::count(rows, int(kRowKind)) ? OverlayCarGauges().kind : -1;
         trims.setup.gaugeSize = gauges ? OverlayCarGauges().size : 0;
+        trims.setup.musicVolume = musicPlayer ? (musicVolume + 15) / kMusicSteps : -1;
+        const auto song = musicPlayer ? musicPlayer->Playing() : audio::MusicPlayer::Song{};
+        trims.setup.song = song.game ? "GT" + std::to_string(song.game) + "  " + std::to_string(song.number) + "/" + std::to_string(song.count) : std::string();
         trims.panel = NextOnPanel(trims.setup, trims.panel >= kTrimItems ? trims.panel : OnPanel(trims.setup, trims.item) ? trims.item : int(kTrimMap), 0); // from the first key when the last one is not there
     };
     const auto turnPanel = [&](int choose, int by) {
         trims.panel = NextOnPanel(trims.setup, trims.panel, choose);
         if (trims.panel < kTrimItems) trims.item = trims.panel, turnTrim(0, by);
+        else if (trims.panel == kPanelSong) {
+            if (by && musicPlayer && musicPlayer->Skip(by)) std::printf("radio: %s song\n", by > 0 ? "next" : "previous");
+        } else if (trims.panel == kPanelVolume) {
+            const int to = std::clamp(((musicVolume + 15) / 16 + by) * 16, 0, 255); // the steps of the OPTIONS page
+            if (by && musicPlayer && to != musicVolume) {
+                musicPlayer->SetVolume(musicVolume = uint8_t(to));
+                if (config.keepMusicVolume) config.keepMusicVolume(musicVolume);
+                std::printf("radio: volume %d\n", to);
+            }
+        }
         else if (by) turnGauges(trims.panel == kPanelGauges ? kRowKind : kRowSize, by), trims.gaugesTurned = true;
     };
     // In the pause too: the same settings, large, under the menu. Left or right hands the pad over to them.
     const auto pauseTrims = [&] {
-        return (trims.setup.Count() > 1 || gaugesAllowed()) && !replaying && !online && !race.HasExternalDynamics() && !race.Driven(localCar) && race.CarAt(localCar).body.finishFlag == 0 && !config.duel;
+        return (trims.setup.Count() > 1 || gaugesAllowed() || musicPlayer) && !replaying && !online && !race.HasExternalDynamics() && !race.Driven(localCar) && race.CarAt(localCar).body.finishFlag == 0 && !config.duel;
     };
     const auto stepPit = [&] { // after the step
         const sim::CarBody& b = race.CarAt(localCar).body;
@@ -2465,7 +2479,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 const auto pressed = [&](size_t i, uint16_t button, int key, int arrow) { // again while held
                     const bool down = window.KeyHeld(key) || window.KeyHeld(arrow) || (window.Pad().buttons & button);
                     trims.held[i] = down ? trims.held[i] + 1 : 0;
-                    return int(trims.held[i] == 1 || (i < 2 && trims.panel != kPanelGauges && trims.held[i] > 24 && trims.held[i] % 8 == 0));
+                    return int(trims.held[i] == 1 || (i < 2 && trims.panel != kPanelGauges && trims.panel != kPanelSong && trims.held[i] > 24 && trims.held[i] % 8 == 0));
                 };
                 const int by = pressed(0, input::ps1::kUp, keys::kPageUp, keys::kUp) - pressed(1, input::ps1::kDown, keys::kPageDown, keys::kDown);
                 const int choose = pressed(2, input::ps1::kRight, keys::kEnd, keys::kRight) - pressed(3, input::ps1::kLeft, keys::kHome, keys::kLeft);
@@ -2730,7 +2744,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if (pad.throttle) keyboardPad.buttons |= kPadThrottle;
         replayDriver.pad = keyboardPad;
         if (raceAudio) {
-            raceAudio->SetPaused(phase != Phase::kRacing || (replaying && replayOver()));
+            const bool radio = phase == Phase::kPaused && trims.paused; // it plays while the switches are out
+            raceAudio->SetPaused((phase != Phase::kRacing && !radio) || (replaying && replayOver()));
             raceAudio->SetDriving(phase == Phase::kRacing && !(replaying && replayOver()) && (!online || online->Active()));
         }
         if (online) {
