@@ -66,7 +66,7 @@ struct GaugeQuad { // corners top left, top right, bottom right, bottom left
 
 constexpr int kCoolantWarm = 106, kCoolantHot = 114; // the coolant figure turns orange, red
 
-constexpr int kGaugeAtlas = 1024, kGaugeAtlasH = kGaugeAtlas + 40 + 520; // texels; the names of the ECU's maps, then the faces of period_gauges.h
+constexpr int kGaugeAtlas = 1024, kGaugeAtlasH = kGaugeAtlas + 40 + 520 + 40; // texels; the names of the ECU's maps, then the faces of period_gauges.h, the names of the faults
 
 // The figure for `litres` per 100 km, "--" for none.
 std::string ConsumptionText(double litres, int unit);

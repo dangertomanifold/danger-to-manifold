@@ -112,7 +112,7 @@ constexpr Cell kEngine{920, kLabelRow, 104, 64}, kEngineWord{920, kLabelRow + 64
 enum Caption { kKmh, kMph, kBar, kAfr, kKnock };
 constexpr const char* kCaptions[] = {"km/h", "mph", "BAR", "AFR", "KNOCK"};
 constexpr const char* kFaults[] = {"COILS MISFIRE", "INJECTORS MAXED", "FUEL PUMP MAXED"};
-Cell FaultCell(int i) { return {kBig + 116, 180 + i * 48, 280, 40}; } // inside the lit ring
+Cell FaultCell(int i) { return {i * 284, kGaugeAtlasH - 40, 280, 40}; } // below everything: the S2000 keeps its lit band in the middle
 // The ECU's maps in the order of dyno::Mode: their names and colours.
 constexpr const char* kMapNames[] = {"ADVANCED", "NORMAL", "ECO", "AGGRESSIVE"};
 constexpr Rgb kMapColours[] = {{196, 128, 255}, {90, 170, 255}, {90, 220, 100}, {255, 70, 54}};

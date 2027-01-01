@@ -11573,7 +11573,7 @@ GRADE
 DAY
   DZIEŃ
 RACES / WINS
-  WYŚCIGI / WYGRANE
+  START / WYGR.
 CLEAN LAPS
   CZYSTE OKR.
 LEARNER
@@ -11584,14 +11584,32 @@ Next Test
   Następny test
 Try Again
   Jeszcze raz
-Classic Tests
-  Klasyczne testy
-The original sixty
-  Sześćdziesiąt oryginalnych
-Classic tests, # / #
-  Klasyczne testy, # / #
-The next grades are the classic tests
-  Dalsze klasy to klasyczne testy
+Five medals earn the licence and open the next one.
+  Pięć medali daje licencję i otwiera następną.
+It is dark and the walls come fast. Zero contact.
+  Ciemno, a ściany nadlatują. Zero kontaktu.
+A race car between houses. Zero contact.
+  Wyścigówka między domami. Zero kontaktu.
+It is dark and the walls are close. Zero contact.
+  Jest ciemno, a ściany blisko. Zero kontaktu.
+Tyres #%
+  Opony #%
+TYRES USED UP
+  PO OPONACH
+Every wheelspin eats the tyres. Use them up and it is over.
+  Każde mielenie kół zjada opony. Skończą się i po okrążeniu.
+Save the tyres
+  Oszczędzaj opony
+V8, RWD
+  V8, RWD
+Zero Contact
+  Zero kontaktu
+Five golds win a car.
+  Pięć złotych to auto w nagrodę.
+PRIZE CAR
+  AUTO W NAGRODĘ
+* is in your garage.
+  * czeka w garażu.
 All gold
   Same złota
 One lap, one rule. Break it and the lap is over.
@@ -11634,10 +11652,8 @@ Super Licence
   Superlicencja
 First Lap
   Pierwsze okrążenie
-Touch Nothing
-  Niczego nie dotykać
 Easy on the Tyres
-  Oszczędzaj opony
+  Gaz z wyczuciem
 B Exam
   Egzamin B
 Small FWD
@@ -11661,9 +11677,7 @@ All four wheels off the road and the lap is over.
 You change the gears. Nobody does it for you.
   Biegi zmieniasz Ty. Nikt za Ciebie.
 Touch a wall and the lap is over.
-  Dotknij ściany i po okrążeniu.
-Spin the wheels for too long and the lap is over.
-  Za długo miel kołami i po okrążeniu.
+  Jedno dotknięcie ściany i po okrążeniu.
 On the road, off the walls, gears by hand.
   Na torze, z dala od ścian, biegi z ręki.
 RULES
@@ -11687,7 +11701,7 @@ The map of the course is not there.
 against the gold lap
   do złotego okrążenia
 None finished
-  Żaden nieukończony
+  Żadnego nie ukończono
 NO MEDAL
   BEZ MEDALU
 GOLD
@@ -11718,10 +11732,6 @@ OFF THE TRACK
   POZA TOREM
 OFF THE TRACK TOO LONG
   ZA DŁUGO POZA TOREM
-WHEELSPIN
-  MIELENIE KÓŁ
-TOO MUCH WHEELSPIN
-  ZA DUŻO MIELENIA
 * is yours. Drive carefully.
   * jest Twoja. Jedź ostrożnie.
 Standard B is yours. Drive carefully.
@@ -15556,3 +15566,353 @@ dbilos Throttle Body Kit
   Zestaw przepustnic dbilos
 dbilos Turbo, # bar
   Turbo dbilos, # bar
+The scanner or the mechanic finds out why
+  Przyczynę znajdzie skaner albo mechanik
+IT PUSHES WIDE     Worn front tyres
+  WYJEŻDŻA PRZODEM     Zużyte przednie opony
+Turn in slower. The Workshop fits a new set
+  Wchodź wolniej w zakręt. Nowy komplet założy Warsztat
+IT PUSHES WIDE     Little grip at the front
+  WYJEŻDŻA PRZODEM     Słaba przyczepność przodu
+THE TAIL SLIDES     Worn rear tyres
+  TYŁ UCIEKA     Zużyte tylne opony
+Easy on the throttle. The Workshop fits a new set
+  Delikatnie z gazem. Nowy komplet założy Warsztat
+THE TAIL SLIDES     Little grip at the back
+  TYŁ UCIEKA     Słaba przyczepność tyłu
+IT SLIDES EARLY     Expired tyres
+  ŚLIZGA SIĘ WCZEŚNIE     Przeterminowane opony
+The rubber is hard. The Workshop fits a new set
+  Guma stwardniała. Nowy komplet założy Warsztat
+IT SLIDES EARLY     Little grip
+  ŚLIZGA SIĘ WCZEŚNIE     Słaba przyczepność
+LONG STOPS     Worn brake pads
+  DŁUGIE HAMOWANIE     Zużyte klocki
+Brake earlier. The Workshop fits new ones
+  Hamuj wcześniej. Nowe założy Warsztat
+LONG STOPS     The brakes are weak
+  DŁUGIE HAMOWANIE     Hamulce są słabe
+BRAKES JUDDER     Warped discs
+  HAMULCE BIJĄ     Zwichrowane tarcze
+Brake gently. The Workshop turns or replaces them
+  Hamuj łagodnie. Przetoczy je lub wymieni Warsztat
+BRAKES JUDDER     It shakes when it stops
+  HAMULCE BIJĄ     Auto trzęsie się przy hamowaniu
+ONE WHEEL SPINS     Worn differential
+  KRĘCI SIĘ JEDNO KOŁO     Zużyty dyferencjał
+Less throttle out of the bend. The Workshop mends it
+  Mniej gazu na wyjściu z zakrętu. Naprawi go Warsztat
+ONE WHEEL SPINS     The power goes up in smoke
+  KRĘCI SIĘ JEDNO KOŁO     Moc idzie w dym
+THE CAR HOPS     Worn dampers
+  AUTO PODSKAKUJE     Zużyte amortyzatory
+Keep off the kerbs. The Workshop fits new ones
+  Omijaj krawężniki. Nowe założy Warsztat
+THE CAR HOPS     It floats over the bumps
+  AUTO PODSKAKUJE     Buja się na nierównościach
+DOWN ON POWER     Leaking exhaust
+  BRAKUJE MOCY     Nieszczelny wydech
+It blows at the joints. The Workshop mends it
+  Przedmuchuje na złączach. Naprawi go Warsztat
+DOWN ON POWER     It blows somewhere below
+  BRAKUJE MOCY     Coś przedmuchuje pod spodem
+CHECK ENGINE     Boost leak, intercooler
+  CHECK ENGINE     Nieszczelny intercooler
+Some of the boost gets lost. The Workshop mends it
+  Część doładowania ucieka. Naprawi go Warsztat
+DOWN ON POWER     Air hisses under the bonnet
+  BRAKUJE MOCY     Pod maską syczy powietrze
+WEAK WHEN COLD     Dead glow plugs
+  SŁABY NA ZIMNO     Spalone świece żarowe
+It gets better as it warms up. The Workshop fits new ones
+  Rozgrzany pojedzie lepiej. Nowe założy Warsztat
+WEAK WHEN COLD     It runs rough
+  SŁABY NA ZIMNO     Silnik pracuje nierówno
+Worn bearings. Keep the revs down, then rebuild it
+  Zużyte panewki. Trzymaj niskie obroty, potem remont
+DOWN ON POWER     A backyard job
+  BRAKUJE MOCY     Garażowa robota
+Badly fitted. Put it right in Backyard Mods
+  Źle założone. Popraw to w Garażowych patentach
+DOWN ON POWER     Somebody has been at it
+  BRAKUJE MOCY     Ktoś tu grzebał
+WEAK BRAKES     A backyard job
+  SŁABE HAMULCE     Garażowa robota
+Brake earlier. Put it right in Backyard Mods
+  Hamuj wcześniej. Popraw to w Garażowych patentach
+WEAK BRAKES     Somebody has been at them
+  SŁABE HAMULCE     Ktoś tu grzebał
+ENGINE HOT     The coolant is over the limit
+  SILNIK SIĘ GRZEJE     Za gorący płyn chłodniczy
+Lift off for a while, or it wears the engine
+  Odpuść gaz na chwilę, bo zużywasz silnik
+EXHAUST TOO HOT     The manifold glows
+  ZA GORĄCY WYDECH     Kolektor się żarzy
+KNOCK     It has gone on for too long
+  STUKANIE     Trwa już za długo
+Lift off. Less ignition or boost on the dyno
+  Odpuść gaz. Na hamowni zmniejsz zapłon lub boost
+ENGINE HOT     Too long on a hard map
+  SILNIK SIĘ GRZEJE     Za długo na ostrej mapie
+Lift off or choose the Normal map, or it wears
+  Odpuść gaz albo włącz mapę Normal, bo go zużywasz
+Boost gets lost, so it smokes black. The Workshop mends it
+  Doładowanie ucieka i kopci na czarno. Naprawi go Warsztat
+IT GRINDS     Changing gear takes longer
+  ZGRZYTA     Biegi wchodzą wolniej
+CLUTCH SLIPS     The revs rise, the speed does not
+  SPRZĘGŁO SIĘ ŚLIZGA     Obroty rosną, prędkość nie
+VIBRATION     A backyard job
+  WIBRACJE     Garażowa robota
+Something is loose. Put it right in Backyard Mods
+  Coś jest luźne. Popraw to w Garażowych patentach
+VIBRATION     It shakes above 120 km/h
+  WIBRACJE     Trzęsie powyżej 120 km/h
+NO POWER AT HIGH REVS     It gasps for fuel
+  SŁABY NA WYSOKICH OBROTACH     Brakuje mu paliwa
+CHECK ENGINE     It misfires
+  CHECK ENGINE     Silnik przerywa
+CHECK ENGINE     Down on power
+  CHECK ENGINE     Brakuje mocy
+CHECK ENGINE     The boost comes and goes
+  CHECK ENGINE     Doładowanie faluje
+BOOST DROPS     It comes and goes
+  SPADA DOŁADOWANIE     Raz jest, raz go nie ma
+MISFIRE     It stutters
+  WYPADANIE ZAPŁONÓW     Silnik szarpie
+Front Pulls
+  Przód ciągnie
+Too fast in and it runs wide. Slow in, then pull.
+  Za szybko w zakręt i wyniesie. Wolniej, potem gaz.
+FWD
+  FWD
+RWD
+  RWD
+Rear Pushes
+  Tył pcha
+No spin
+  Bez obrotu
+The rear wants to lead. If the car turns round, it is over.
+  Tył chce prowadzić. Obrócisz auto i po okrążeniu.
+Engine Behind You
+  Silnik za plecami
+Mid engine
+  Silnik centralnie
+Lift in a bend and it turns round. Then the lap is over.
+  Puścisz gaz w zakręcie i Cię obróci. Po okrążeniu.
+All Four
+  Napęd na cztery
+Grip on every wheel. The walls do not care.
+  Ciągną wszystkie koła. Ścianom to obojętne.
+A Exam
+  Egzamin A
+No ABS
+  Bez ABS
+1980s RWD
+  RWD z lat 80.
+No locked wheels
+  Nie blokuj kół
+Brake too hard and a wheel locks. Hold it and it is over.
+  Za mocny hamulec blokuje koło. Trzymaj go i po okrążeniu.
+Part Worn
+  Na zużytych oponach
+Worn tyres
+  Zużyte opony
+The tyres are nearly done. Stay on the road with them.
+  Opony już się kończą. Utrzymaj się na nich na torze.
+Lights On
+  Włącz światła
+Coupe
+  Coupe
+Night, no contact
+  Noc, bez kontaktu
+Stuck in Third
+  Zacięta trójka
+3rd gear only
+  Tylko 3. bieg
+The lever stays in third. Keep the revs up in the bends.
+  Drążek stoi na trójce. Pilnuj obrotów w zakrętach.
+IC Exam
+  Egzamin IC
+Clean, no ABS
+  Czysto, bez ABS
+On the road, off the walls, no wheel locked.
+  Na torze, z dala od ścian, bez blokowania kół.
+Gravel Lap
+  Szutrowe okrążenie
+The bank is the edge of the road. Do not lean on it.
+  Skarpa to krawędź drogi. Nie opieraj się o nią.
+Tail Out
+  Bokiem
+It will slide. Let it, but touch nothing.
+  Będzie się ślizgać. Niech się ślizga, ale bez kontaktu.
+Drift Lap
+  Okrążenie bokiem
+RWD turbo
+  RWD turbo
+Score the points
+  Zbieraj punkty
+Long, fast slides score. A spin or the grass loses the slide.
+  Punktuje długi, szybki poślizg. Obrót lub trawa go kasuje.
+Running on Fumes
+  Na oparach
+Fuel for one lap
+  Paliwo na okrążenie
+Not enough for full throttle all the way. Lift early, roll in.
+  Na pełny gaz nie starczy. Puszczaj wcześniej i tocz się.
+IB Exam
+  Egzamin IB
+Rally car
+  Rajdówka
+Off the banks, gears by hand.
+  Z dala od skarp, biegi z ręki.
+4WD turbo
+  4WD turbo
+Launch control
+  Launch control
+Hold the throttle before the green light. Then let it go.
+  Trzymaj gaz przed zielonym. Potem ognia.
+Keep It Cool
+  Zimna głowa
+Big turbo
+  Duże turbo
+Do not overheat
+  Nie przegrzej
+Full power is heat. Change up early, lift where it is free.
+  Pełna moc grzeje. Wcześniej wyższy bieg i puszczaj gaz.
+Same Again
+  Powtórka
+2 laps within 0.5 s
+  2 okr. co do 0.5 s
+The second lap like the first. The first sector is free.
+  Drugie jak pierwsze. Pierwszy sektor się nie liczy.
+Traffic
+  Ruch uliczny
+Sports car
+  Auto sportowe
+Pass 5, no contact
+  Wyprzedź 5, bez kontaktu
+Five cars ahead, one lap. Pass them all, touch nobody.
+  Pięć aut, jedno okrążenie. Wyprzedź wszystkie, bez kontaktu.
+IA Exam
+  Egzamin IA
+Supercar
+  Superauto
+City Walls
+  Miejskie mury
+Race car
+  Wyścigówka
+Lost in the Maze
+  W labiryncie
+Flat Out
+  Gaz do dechy
+700 horsepower. On the road, off the walls.
+  700 koni. Na torze i z dala od ścian.
+Night Shift
+  Nocna zmiana
+Super Exam
+  Superegzamin
+Everything you have learnt. One lap.
+  Wszystko, czego Cię nauczono. Jedno okrążenie.
+Pass all five
+  Wyprzedź całą piątkę
+Night
+  Noc
+SPUN ROUND
+  OBRÓCIŁO CIĘ
+WHEELS LOCKED
+  KOŁA ZABLOKOWANE
+WHEEL LOCKED
+  KOŁO STOI
+OUT OF FUEL
+  BRAK PALIWA
+TANK EMPTY
+  BAK PUSTY
+NO LAUNCH
+  SPÓŹNIONY GAZ
+OVERHEATED
+  PRZEGRZANY
+LAPS TOO FAR APART
+  ZA DUŻA RÓŻNICA
+NOT ALL PASSED
+  NIE WSZYSCY WYPRZEDZENI
+The scenery is behind you now. So is the lap.
+  Widoki masz już za sobą. Okrążenie też.
+Feed the throttle in. Do not drop it.
+  Dodawaj gazu po trochu, nie naraz.
+Lift gently, or not at all.
+  Puszczaj gaz łagodnie albo wcale.
+A locked wheel does not steer.
+  Zablokowane koło nie skręca.
+Squeeze, then ease off as it slows.
+  Wciśnij, a potem popuszczaj, gdy zwalnia.
+Brake earlier and softer. It is a pedal, not a switch.
+  Hamuj wcześniej i lżej. To pedał, nie włącznik.
+The needle was right.
+  Wskazówka miała rację.
+Lift before the bend and let it roll.
+  Puść gaz przed zakrętem i niech się toczy.
+Change up early. Revs drink.
+  Wcześniej wyższy bieg. Obroty piją.
+Throttle down before the green light, not after.
+  Gaz przed zielonym, nie po nim.
+The lights are a countdown, not a surprise.
+  Światła to odliczanie, nie niespodzianka.
+That smell was the lesson.
+  Ten zapach to była lekcja.
+One gear higher, a few degrees cooler.
+  Bieg wyżej, parę stopni chłodniej.
+Lift early. The turbo needs a breath, too.
+  Puść wcześniej. Turbo też musi odetchnąć.
+Two different drivers, it seems.
+  Jakby jechały dwie różne osoby.
+The first lap sets the pace. Set one you can repeat.
+  Pierwsze wyznacza tempo. Wybierz takie do powtórzenia.
+You left one for later.
+  Ktoś Ci został na później.
+Brake later than they do. Not much later.
+  Hamuj później niż oni. Ale nie dużo później.
+One long slide beats three short ones.
+  Jeden długi poślizg bije trzy krótkie.
+Link the bends. The longer it slides, the more it counts.
+  Łącz zakręty. Im dłużej bokiem, tym więcej punktów.
+Lap #. Start there.
+  Okrążenie #. Od niego zacznij.
+Lap #. That is where the gold went.
+  Okrążenie #. Tam uciekło złoto.
+PASSED
+  ZDANE
+ALL GOLD
+  SAMO ZŁOTO
+The last one. There is nothing above it.
+  Ostatnia. Wyżej już nic nie ma.
+Now open: *
+  Otwarta: *
+LAP # / #
+  OKR. # / #
+Lap #
+  Okrążenie #
+LAPS
+  OKRĄŻENIA
+Passed
+  Minięci
+Against lap 1
+  Do 1. okrążenia
+Gearbox:  3rd only
+  Skrzynia:  tylko trójka
+# pts
+  # pkt
+All thirty laps. Nothing left to prove.
+  Całe trzydzieści. Nic już nie musisz udowadniać.
+{A}Continue
+  {A}Dalej
+*, two laps
+  *, dwa okrążenia
+*, one lap
+  *, jedno okrążenie
+*, two laps
+  *, dwa okrążenia
+Passing means going around.
+  Wyprzedzać to znaczy objechać.
+They were there first. Use the other side.
+  Oni byli tu pierwsi. Spróbuj drugą stroną.

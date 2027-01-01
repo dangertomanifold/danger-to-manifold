@@ -506,7 +506,7 @@ void MenuRuntime::LoadPage(uint32_t id, uint32_t argument) { // 0x8001D2CC
         }
         id = 0x80000002u; // no car
     }
-    if (id == 0x39F && fromMap && !started_ && actions_.OpenRacingLicence()) { // ours: over the map; its Classic Tests are the page itself
+    if (id == 0x39F && !started_ && actions_.OpenRacingLicence()) { // ours: over the page, whichever it is
         pageCountdown_ = 0;
         return;
     }

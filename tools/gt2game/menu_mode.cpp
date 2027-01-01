@@ -203,7 +203,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
         return true;
     };
     actions.onRacingLicence = [&] {
-        if (!race || std::getenv("GT2_OLD_LICENSES")) return false;
+        if (!race) return false;
         pendingRace = gt2game::kRacingLicenceRace, pendingPath = 3; // needs no car of the player's
         return true;
     };
@@ -447,7 +447,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
             // Back in the menus: the GT-mode entry returns to the page the race was started from (0x801EF5F8). The
             // race used the renderer's VRAM rows and vertex ranges: the page, the logo and the 3D car are loaded again.
             openMenuAudio(false); // before Start: it re-requests the page's track for the new output (0x8001D118)
-            runtime.Start(name == gt2game::kRacingLicenceRace && gt2game::TakeClassicTests() ? 0x39Fu : page);
+            runtime.Start(page);
             uploadedPage = 0xFFFFFFFFu;
             logoModel = 0;
             shownWheels = ShownWheels{};
