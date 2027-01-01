@@ -3,7 +3,7 @@ Podzielony ekran dla dwóch graczy, włączany z mapy
 Opony się nagrzewają i stygną, a to zmienia przyczepność
 Prawdziwe zegary wielu kolejnych modeli, z wyborem i rozmiarem w menu pauzy
 Rywale na trzech poziomach: łatwy, normalny i trudny
-Nowe działy Intake i Exhaust, zestaw rozrządu i pompa wody
+Nowe działy Dolot i Wydech, zestaw rozrządu i pompa wody
 ABS tylko w autach, które naprawdę go miały, oraz jako zestaw w sklepie
 Nowy asfalt i tarki, ślady opon i ogień z obu rur wydechu
 Chowane lampy aut z GT4 wysuwają się i chowają płynnie
