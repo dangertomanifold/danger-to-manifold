@@ -301,6 +301,7 @@ private:
     bool visible_ = true;
     std::vector<Quad> quads_;
     std::vector<Quad> gaugeQuads_;
+    int tyreX_ = 0x128, tyreY_ = 0x7C; // beside our own gauges
     uint32_t bannerVersion_ = 0, padTagVersion_ = 0;
     GaugeFace gaugeFace_{};
     bool haveGaugeAtlas_ = false, ownGauges_ = false;

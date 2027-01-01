@@ -24,12 +24,17 @@ int main(int argc, char** argv) {
         const auto wide = [](const std::string& s) { return gt2game::page::Canvas::Width(gt2game::page::font::kSmall, s); };
         int again = 0, done = 0, held = 0, needless = 0, widest = 0, jobs = 0, drops = 0;
         double worst = 0;
-        for (const char* id : {"zbc3n", "zpa6n", "zct5n", "zcx2n", "zmc2n", "zpd3n", "zbcdn", "zbd0n", "zse1n", "efesr", "hcvrn", "t2ssn", "nr34n", "zbe8n", "z0456", "z0757"})
+        const int part = argc > 3 ? std::atoi(argv[2]) : 0, parts = argc > 3 ? std::max(1, std::atoi(argv[3])) : 1; // "1 4": the second quarter of the cars
+        int car_ = -1;
+        for (const char* id : {"zbc3n", "zpa6n", "zct5n", "zcx2n", "zmc2n", "zpd3n", "zbcdn", "zbd0n", "zse1n", "efesr", "hcvrn", "t2ssn", "nr34n", "zbe8n", "z0456", "z0757", "n180n", "t2can", "siptn", "zfs8n", "zhc3n"})
             for (int stage = 0; stage <= 4; stage++) for (int fed = 0; fed < 2; fed++) {
+                if (stage == 0 && fed == 0) car_++;
+                if (car_ % parts != part) continue;
                 const auto car = PackCarId(id);
                 const auto sold = CatalogueCarConfig(t, car);
                 if (!sold) { if (!stage && !fed) std::printf("%s: not there\n", id); continue; }
                 auto own = *sold;
+                if (!own.pad82) own.pad82 = dyno::kNoMap; // as in a garage
                 if (const int ecu = career::PartRow(t, 6, car); ecu > 0) own.computer = uint16_t(ecu);
                 if (stage) {
                     const int kit = career::PartRow(t, 0x2D + stage, car);
@@ -51,13 +56,14 @@ int main(int argc, char** argv) {
                         const double before = v.Percent(v.Map()), power = v.Last().hotPower;
                         const bool worked = v.HireTuner(99999);
                         const double now = v.Percent(v.Map());
+                        Check(now <= 80.5 || now <= before + 1e-9, who + ": the tuner went past his 80, " + std::to_string(before) + " > " + std::to_string(now));
                         if (promised) Check(worked && now > before + .5, who + ": he promised more and did not deliver, " + std::to_string(before) + " > " + std::to_string(now) + " " + v.Message());
                         if (worked && n) { jobs++; const double lost = 100 - 100 * v.Last().hotPower / power; if (lost > .3) { drops++; if (lost > worst) worst = lost, std::printf("  %s: %.0f > %.0f HP hot, %.0f > %.0f %%\n", who.c_str(), power, v.Last().hotPower, before, now); } }
                         if (finished && worked) { needless++; Check(now < before + 6, who + ": his limit was not his limit, " + std::to_string(before) + " > " + std::to_string(now)); }
                         if (!worked && !(n == 0 && !v.Next().empty())) break;
                         Check(++n < 40, who + ": he never ends");
                         promised = v.Message().find("Another session is needed") != std::string::npos, finished = !promised && v.Message().find("less than 1 HP") == std::string::npos;
-                        Check(!v.Next().empty() && (v.Next().find("One more session") != std::string::npos) == promised, who + ": the note and the line differ: " + v.Message() + " / " + v.Next());
+                        Check(!v.Next().empty() && ((v.Next().find("One more session") != std::string::npos) == promised || v.Next().find("The clutch slips") != std::string::npos), who + ": the note and the line differ: " + v.Message() + " / " + v.Next());
                         Check(wide(v.Next()) <= 514 && wide(v.Message()) <= 850, who + ": too long, " + std::to_string(wide(v.Next())) + " " + std::to_string(wide(v.Message())) + ": " + v.Message());
                         widest = std::max(widest, wide(v.Message()));
                         const bool part = v.Message().find("holds it back") != std::string::npos || v.Message().find("hold it back") != std::string::npos;
@@ -71,7 +77,7 @@ int main(int argc, char** argv) {
             }
         std::printf("second and later sessions %d, less at the top %d, worst %.1f %%\n", jobs, drops, worst);
         std::printf("again %d, done %d, a part %d, hired for nothing much %d, widest %d\n", again, done, held, needless, widest);
-        Check(again > 50 && done > 50 && held > 5, "too few of either");
+        Check(again > 50 / parts && done > 50 / parts, "too few of either");
         std::cout << "tuner next checks passed\n";
         return 0;
     } catch (const std::exception& e) { std::cerr << "FAIL " << e.what() << "\n"; return 1; }

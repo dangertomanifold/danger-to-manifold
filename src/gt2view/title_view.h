@@ -38,7 +38,8 @@ private:
 
     SceneRenderer& renderer_;
     uint32_t rowBase_;
-    bool haveTitleLabels_ = false;
+    bool haveTitleLabels_ = false, polishLabels_ = false;
+    void PolishLabels(); // the rows of the title in the language in use
     // Ours: "Leave Game" (TitleMenu::kLeaveGame), put together from the lettering of "Load Game" and "Save Game".
     static constexpr int kLeaveLabel = 8, kLeaveWidth = 560, kLeaveHeight = 84;
     static constexpr uint32_t kLeaveTexels = SceneRenderer::kMovieTexelBase + 2048 * 2048 - kLeaveWidth * kLeaveHeight; // behind title_caption.h's

@@ -1,4 +1,5 @@
 #include "gt2formats/race_menu_assets.h"
+#include "gt2formats/translate.h"
 
 #include <cstring>
 #include <stdexcept>
@@ -135,6 +136,9 @@ RaceMenuAssets::LicenceInfo RaceMenuAssets::Licence(int licence, int test) const
     const int count = U16(licenceInfo, record + 2);
     if (count > 8) throw std::runtime_error("arcade/license_info_us: more than 8 lines");
     for (int i = 0; i < count; i++) info.lines.push_back(CString(licenceInfo, U16(licenceInfo, record + 4 + size_t(i) * 2)));
+    if (const std::string_view said = lang::TrAs("test:", info.title); lang::Current() != lang::Language::kEnglish && said.size() > 100) {
+        for (size_t width = 52; (info.lines = lang::Wrapped(said, width)).size() > 6 && width < 58; width += 2) {}
+    }
     return info;
 }
 

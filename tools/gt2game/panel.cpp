@@ -22,6 +22,8 @@
 #include "gt2formats/course_map.h"
 #include "gt2formats/exe_profile.h"
 #include "gt2formats/overlay_data.h"
+#include "gt2formats/translate.h"
+#include <utility>
 #include "gt2vfs/disc_image.h"
 #include "gt2vfs/gtfs.h"
 
@@ -154,18 +156,30 @@ int Panels::Text(int x, int y, const std::string& text, uint32_t colour) {
     }
     gt2::MenuTextWriter w(fonts_, prims_);
     int width = 0;
-    size_t at = 0;
-    while (at <= text.size()) {
-        const size_t colon = text.find(':', at);
-        const std::string part = text.substr(at, colon == std::string::npos ? std::string::npos : colon - at);
-        width += w.Draw(Printable(part), true, false, x + width, y, colour);
-        if (colon == std::string::npos) break;
-        const uint32_t dot = colour == 0x808080 ? 0xC0C0C0 : (colour & 0xFFFFFF);
+    const std::string_view said = gt2::lang::Tr(text);
+    const uint32_t dot = colour == 0x808080 ? 0xC0C0C0 : (colour & 0xFFFFFF);
+    std::string part;
+    const auto flush = [&] { width += w.Draw(Printable(std::exchange(part, "")), true, false, x + width, y, colour); };
+    for (size_t at = 0; at < said.size();) {
+        const auto [letter, mark] = gt2::lang::Take(said, at);
+        if (mark != gt2::lang::Mark::kNone) { // the disc's font has no Polish letters either: the plain one and its mark
+            flush(), part = letter;
+            const int left = x + width;
+            flush();
+            const int middle = (left + x + width) / 2, top = letter >= 'a' ? 10 : 6;
+            if (mark == gt2::lang::Mark::kAcute) Box(middle, top + y - 1, 2, 1, dot), Box(middle - 1, top + y, 2, 1, dot);
+            if (mark == gt2::lang::Mark::kDot) Box(middle - 1, top + y - 1, 2, 2, dot);
+            if (mark == gt2::lang::Mark::kTail) Box(middle + 1, y + 22, 1, 2, dot), Box(middle + 1, y + 24, 2, 1, dot);
+            if (mark == gt2::lang::Mark::kStroke) Box(middle - 1, y + 14, 3, 1, dot), Box(middle - 2, y + 15, 2, 1, dot);
+            continue;
+        }
+        if (letter != ':') { part += letter; continue; }
+        flush();
         Box(x + width + 2, y + 12, 2, 2, dot);
         Box(x + width + 2, y + 19, 2, 2, dot);
         width += kColonWidth;
-        at = colon + 1;
     }
+    flush();
     return width;
 }
 
@@ -254,9 +268,13 @@ int Panels::Width(const std::string& text) const {
     std::vector<gt2::MenuPrim> none;
     gt2::MenuTextWriter w(fonts_, none);
     int width = 0;
-    for (char c : text) width += c == ':' ? kColonWidth : 0;
-    std::string rest = text;
-    rest.erase(std::remove(rest.begin(), rest.end(), ':'), rest.end());
+    std::string rest;
+    const std::string_view said = gt2::lang::Tr(text);
+    for (size_t at = 0; at < said.size();) {
+        const char c = gt2::lang::Take(said, at).letter;
+        if (c == ':') width += kColonWidth;
+        else rest += c;
+    }
     return width + w.Width(Printable(rest), true, false);
 }
 

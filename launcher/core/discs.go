@@ -88,7 +88,7 @@ func cueTrack(path string) (string, error) {
 		return "", err
 	}
 	if len(b) > 1<<16 {
-		return "", no("This CUE file does not look right. Choose the BIN file next to it.")
+		return "", no("This CUE file is not valid. Choose the BIN file from the same folder.")
 	}
 	var bins []string
 	for _, l := range strings.Split(strings.TrimPrefix(string(b), "\ufeff"), "\n") {
@@ -117,14 +117,14 @@ func open(path string) (*image, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil, no("This file is not there any more. If it is on a USB drive, plug the drive in.")
+			return nil, no("File not found. If it is on a USB drive, connect the drive.")
 		}
-		return nil, no("Windows does not let the installer read this file. Close other programs that use it and try again.")
+		return nil, no("This file cannot be opened. Close other programs that use it and try again.")
 	}
 	s, err := f.Stat()
 	if err != nil || s.IsDir() {
 		f.Close()
-		return nil, no("This is a folder. Choose the disc image itself.")
+		return nil, no("This is a folder. Choose the disc image file.")
 	}
 	d := &image{f: f, size: s.Size(), sector: 2048}
 	head := make([]byte, 12)
@@ -148,9 +148,9 @@ func CheckDisc(slot int, path string) (string, error) {
 	ext := strings.ToLower(filepath.Ext(path))
 	if n := archives[ext]; n != "" {
 		if slot == 0 {
-			return "", no("This is a packed " + n + " file. Unpack it first, then choose the BIN or CUE inside.")
+			return "", no("This is a " + n + " archive. Extract it, then choose the BIN or CUE file.")
 		}
-		return "", no("This is a packed " + n + " file. Unpack it first, then choose the ISO inside.")
+		return "", no("This is a " + n + " archive. Extract it, then choose the ISO file.")
 	}
 	if ext == ".cue" {
 		p, err := cueTrack(path)
@@ -167,9 +167,9 @@ func CheckDisc(slot int, path string) (string, error) {
 	files, err := d.root()
 	if err != nil {
 		if d.size < 100<<20 {
-			return "", no("This file is too small to be a disc image. Choose the BIN or ISO itself.")
+			return "", no("This file is too small to be a disc image. Choose the BIN or ISO file.")
 		}
-		return "", no("This is not a disc image the installer can read. Make a new copy from your own disc.")
+		return "", no("This disc image cannot be read. Make a new copy from your own disc.")
 	}
 	id := ""
 	var exe entry
@@ -181,11 +181,11 @@ func CheckDisc(slot int, path string) (string, error) {
 	switch id {
 	case "SCUS-94488", "SCUS-94455", "SCES-12380", "SCES-02380", "SCPS-10116", "SCPS-10117":
 		if slot == 1 {
-			return "", no("This is Gran Turismo 2. Gran Turismo 4 goes here: the American disc, version 1.01.")
+			return "", no("This is Gran Turismo 2. Choose Gran Turismo 4, American version 1.01.")
 		}
 	case "SCUS-97328", "SCES-51719", "SCPS-17001", "SCUS-97436":
 		if slot == 0 {
-			return "", no("This is Gran Turismo 4. Gran Turismo 2 goes here: the American Simulation disc, version 1.2.")
+			return "", no("This is Gran Turismo 4. Choose the Gran Turismo 2 Simulation disc, American version 1.2.")
 		}
 	}
 	if slot == 0 {
@@ -197,7 +197,7 @@ func CheckDisc(slot int, path string) (string, error) {
 func checkGT2(d *image, id string, exe entry) error {
 	switch {
 	case id == "SCUS-94455":
-		return no("This is the Arcade disc. The mod needs the other disc from the same box, Simulation.")
+		return no("This is the Arcade disc. The mod needs the Simulation disc.")
 	case strings.HasPrefix(id, "SCES"):
 		return no("This is the European version. The mod needs the American Simulation disc, marked SCUS-94488, version 1.2.")
 	case strings.HasPrefix(id, "SCPS"):
@@ -205,17 +205,17 @@ func checkGT2(d *image, id string, exe entry) error {
 	case id != "SCUS-94488":
 		return no("This is a different game. The mod needs the American Gran Turismo 2 Simulation disc, version 1.2.")
 	case d.sector != 2352 || d.size%2352 != 0:
-		return no("This copy has no music and films in it. Copy the disc again as BIN and CUE, not as ISO.")
+		return no("This copy does not contain the music and videos. Copy the disc again as BIN and CUE, not as ISO.")
 	}
 	if exe.size > 16<<20 {
 		return no("This copy is damaged. Make a new one from your disc.")
 	}
 	b, err := d.read(exe.lba, exe.size)
 	if err != nil {
-		return no("This copy is cut short. Make a new one from your disc.")
+		return no("This copy is incomplete. Make a new one from your disc.")
 	}
 	if h := sha1.Sum(b); hex.EncodeToString(h[:]) != gt2Exe {
-		return no("Right disc, wrong version: this is not a clean 1.2. Earlier prints (1.0 and 1.1) and patched copies will not work.")
+		return no("Wrong version. The mod needs an unmodified version 1.2. Versions 1.0 and 1.1 and modified copies are not supported.")
 	}
 	return nil
 }
@@ -229,24 +229,24 @@ func checkGT4(d *image, id string, files []entry) error {
 	case id != "SCUS-97328" && id != "SCUS-97436":
 		return no("This is a different game. The mod needs the American Gran Turismo 4 disc, version 1.01.")
 	case d.sector != 2048:
-		return no("This copy has an unusual format. Copy the disc again as a plain ISO file.")
+		return no("This image format is not supported. Copy the disc again as a standard ISO file.")
 	}
 	for _, f := range files {
 		if f.name == "GT4.VOL" {
 			sum, err := gt4Table(d, f)
 			if err != nil {
-				return no("This copy is damaged or cut short. Make a new ISO from your disc.")
+				return no("This copy is damaged or incomplete. Make a new ISO from your disc.")
 			}
 			if sum != gt4Toc {
-				return no("Right game, wrong version: this is not a clean 1.01. The first print (1.00) and modded copies will not work.")
+				return no("Wrong version. The mod needs an unmodified version 1.01. Version 1.00 and modified copies are not supported.")
 			}
 			if last := f.lba*2048 + f.size; last > d.size {
-				return no("This copy is cut short. Make a new ISO from your disc.")
+				return no("This copy is incomplete. Make a new ISO from your disc.")
 			}
 			return nil
 		}
 	}
-	return no("This copy is damaged or cut short. Make a new ISO from your disc.")
+	return no("This copy is damaged or incomplete. Make a new ISO from your disc.")
 }
 
 // gt4Table is the same fingerprint the converter asks for later (scripts/gt4_iso.py), so a wrong disc is refused here

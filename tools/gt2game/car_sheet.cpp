@@ -25,6 +25,7 @@ constexpr int kSideX = 868, kSideW = 372, kDataY = 72, kDataH = 414;
 constexpr uint32_t kMine = Rgb(78, 156, 255);
 
 std::string Shorten(const font::Font& f, std::string s, int width) {
+    s = gt2::lang::Tr(s);
     if (Canvas::Width(f, s) <= width) return s;
     while (!s.empty() && Canvas::Width(f, s + "...") > width) {
         s.pop_back();
@@ -132,6 +133,7 @@ std::string_view StoryOf(uint32_t id, std::string_view name) {
 }
 
 std::vector<std::string> SheetStory(std::string_view story) {
+    story = gt2::lang::Tr(story);
     std::vector<std::string> lines;
     std::string line;
     for (size_t at = 0; at < story.size();) {

@@ -108,7 +108,8 @@ const CarInfoRecord& CarInfoDirectory::At(size_t index) const {
         auto presented=original;
         const auto id=UnpackCarId(original.carId);
         const auto own=OwnCarBodies().find(id);const bool ours=own!=OwnCarBodies().end() && !own->second.mesh.empty();
-        if(const auto entry=nativePaintEntries_.find(ImportedCarId(id));entry!=nativePaintEntries_.end()) {
+        const auto* corrected=CorrectedBody(id);const bool stock=corrected && (corrected->empty() || !nativePaintEntries_.contains(*corrected)); // keeps the disc's body, so its colours too
+        if(const auto entry=nativePaintEntries_.find(ImportedCarId(id));!stock && entry!=nativePaintEntries_.end()) {
             const auto mesh=ours?ModelSetAsset(own->second.root,own->second.mesh):ModelSetAsset(root,entry->second);
             const auto palette=json::ReadFile((mesh.parent_path()/"paints.json.gz").string());
             const auto& colors=palette.Require("colors");

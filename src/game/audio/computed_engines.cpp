@@ -48,6 +48,11 @@ void ComputedEngines::Set(size_t car, const ComputedEngineState& state) {
     if (car < voices_.size()) voices_[car].target = state;
 }
 
+void ComputedEngines::Shoot(size_t car, int kind, float volume) {
+    const std::lock_guard lock(states_);
+    if (car < voices_.size() && voices_[car].shots.size() < 8) voices_[car].shots.emplace_back(kind, volume);
+}
+
 void ComputedEngines::MixStream(float* output, size_t frames) {
     const std::lock_guard lock(mutex_);
     const QuickNumbers quick;
@@ -57,6 +62,8 @@ void ComputedEngines::MixStream(float* output, size_t frames) {
         {
             const std::lock_guard states(states_);
             target = v.target;
+            for (const auto& [kind, volume] : v.shots) v.engine->Shoot(kind, volume);
+            v.shots.clear();
         }
         for (size_t at = 0; at < frames; at += kBlock) MixBlock(v, target, output + at * 2, std::min(kBlock, frames - at));
     }
@@ -75,7 +82,7 @@ void ComputedEngines::MixBlock(Voice& v, const ComputedEngineState& target, floa
     if (std::max({leftFrom, rightFrom, v.now.left, v.now.right}) < kInaudible) return; // too far away: not computed at all
     v.started = true;
     std::array<float, kBlock> sound;
-    v.engine->pitch = v.now.pitch, v.engine->cockpit = v.cockpit, v.engine->lifted = target.lifted;
+    v.engine->pitch = v.now.pitch, v.engine->cockpit = v.cockpit, v.engine->lifted = target.lifted, v.engine->limited = target.limited, v.engine->hardCut = target.hardCut;
     v.engine->engineLevel = v.now.engine, v.engine->spoolLevel = v.now.spool, v.engine->blowOffLevel = v.now.blowOff, v.engine->valve = v.now.valve;
     v.engine->bigCam = v.now.bigCam;
     v.engine->Render(v.now.rpm, v.now.throttle, target.fuel, sound.data(), frames);

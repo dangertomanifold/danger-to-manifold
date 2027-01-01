@@ -101,8 +101,7 @@ struct GamePanel : NativeCanvas {
     void Draw(const std::string& title,const std::vector<std::string>& rows,int sel,const std::string& status,const std::string& footer) {
         const bool home=(title.starts_with("GT2 VR / MENU") || title.starts_with("GT2 / MENU")) && rows.size()==10;
         const bool discs=title=="GRAN TURISMO 2 / SELECT DISC";
-        const bool loading=title=="GRAN TURISMO 2" && sel<0;
-        Header(home?std::string("GAME MENU   /   v")+gt2::kVersion:discs?"SELECT DISC":loading?"LOADING":title.starts_with("GT2 VR / ")?title.substr(9):title.starts_with("GT2 / ")?title.substr(6):title);
+        Header(home?std::string("GAME MENU   /   v")+gt2::kVersion:discs?"SELECT DISC":title.starts_with("GT2 VR / ")?title.substr(9):title.starts_with("GT2 / ")?title.substr(6):title);
         if(home) {
             constexpr const char* labels[]={"Graphics","Options","HUD","Content","Controls","Cockpit","Race settings","Campaign"};
             for(int i=0;i<8;++i) {
@@ -129,9 +128,6 @@ struct GamePanel : NativeCanvas {
                 if(split!=std::string::npos)Label(150,y+67,rows[i].substr(split+3),18,i==sel?white:muted,550);
                 Stroke(721,y+40,730,y+49);Stroke(730,y+49,721,y+58);
             }
-        } else if(loading) {
-            Label(400,295,rows.front(),28,white,660,true);
-            Quad(290,339,220,3,0x4e9cff);
         } else {
             const size_t first=sel<0?0:size_t(sel)/10*10;
             for(size_t i=first;i<std::min(rows.size(),first+10);++i) {
@@ -160,6 +156,6 @@ struct GamePanel : NativeCanvas {
             Label(40,535,std::string(VrMode()?"Left stick":"D-pad")+(home?"   /   Navigate":"   /   Select disc"),17,muted);
             if(!VrMode() && page::controls==page::Controls::kSony) { Label(495,535,home?"Cross   Select       Circle   Back":"Cross   Start       Circle   Exit",17,white,255); return; }
             Hint(577,"A",home?"Select":"Start");Hint(685,"B",home?"Back":"Exit");
-        } else if(!loading)Label(40,548,footer,17,white,714);
+        } else Label(40,548,footer,17,white,714);
     }
 };

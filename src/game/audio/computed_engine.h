@@ -58,12 +58,16 @@ public:
     void Level();
     double pitch = 1;    // the doppler
     bool lifted = false; // the foot has just left the pedal
+    bool hardCut = false; // a tuner's limiter, which leaves the fuel on: the exhaust bangs
+    bool limited = false; // no fuel because of the rev limiter, not a fault
     float cockpit = 0;   // 0 outside .. 1 inside: more intake, a duller exhaust
     float engineLevel = 1, spoolLevel = 1, blowOffLevel = 1; // the volumes the player has set
     float bigCam = 0;    // a VTEC engine: 0 on the small cams .. 1 on the big ones
     float valve = 1;     // of the exhaust: 0 closed .. 1 open; the silencer behind it is ExhaustValve
     // rpm and throttle at the end of the block; fuel = false on the limiter.
     void Render(double rpm, double throttle, bool fuel, float* mono, size_t frames);
+    // Fuel that goes off in the exhaust by the ECU's will (exhaust_pops.h): kind 0 a crackle .. 2 a bang; volume 0..1.
+    void Shoot(int kind, float volume);
     std::vector<float> fire[2]; // pressure of fuel that goes off in the exhaust, by sample from now on: where the runners meet, and behind the silencer
     size_t fireAt = 0;
     float exhaust = 0, intake = 0, block = 0, turbo = 0; // the last sample's parts, for tuning
@@ -112,6 +116,8 @@ private:
     float Volume(double angle) const; // cm3
     float LevelNow() const;
     void Charge(double rpm, float throttle, bool fuel);
+    bool Spark(double rpm);
+    float Bangs();
     void Sample(double rpm, float throttle, bool fuel, float& out);
 
     Description d_;
@@ -122,6 +128,13 @@ private:
     std::array<float, 721> volume_{}, exhaustLift_{}, intakeLift_{};
     std::array<float, 721> exhaustSmall_{}, intakeSmall_{}; // of the small cams
     std::array<Mode, 9> modes_;
+    int limiting_ = 0, sparks_ = 0; // samples the rev limiter goes on for; firings until it changes its mind
+    bool dead_ = false;
+    struct Bang { float wait = 0, size = 0, age = 0, length = 1, crack = 0; bool pipe = false; };
+    std::array<Bang, 24> bangs_{}; // times in samples
+    size_t nextBang_ = 0;
+    float bangLow_ = 0, bangMid_ = 0, bangPipe_ = 0, bangWall_ = 0, levelNow_ = 1, hush_ = 1;
+    float crack_ = 0, crackRise_ = 0, crackRough_ = 0; // unburnt fuel going off in the pipe
     double phase_ = 0, rpm_ = 0, throttle_ = 0, wander_ = 0;
     float manifold_ = 0.4f, plenumWave_ = 0, tailZ_ = 0, tailU_ = 0, snorkelZ_ = 0, snorkelU_ = 0, warm_ = 0, cut_ = 0;
     float hiss_ = 0, hiss2_ = 0, hp_ = 0, hpIn_ = 0, air_ = 0, flap_ = 0, knock_ = 0, toneA_ = 0, toneB_ = 0, toneC_ = 0, toneK_ = 1, wall_ = 0;

@@ -99,6 +99,21 @@ int main() {
             keys.Update(kStart, false, false, true);
             Check(!keys.pause, "releasing View leaked a pause press");
         }
+        { // our pages: a held direction goes on by itself, the left stick is a direction
+            gt2game::PageDirections d;
+            int presses = 0;
+            for (int i = 0; i <= 60; i++) presses += d.Repeat(uint16_t(kDown | kCross)) == kDown;
+            Check(presses == 9, "a held direction does not go on after 20 fields, every 5"); // 20, 25 .. 60
+            Check(!d.Repeat(0) && !d.Repeat(kDown), "a direction let go still goes on");
+            for (int i = 0; i < 15; i++) Check(!d.Repeat(kDown), "a new push goes on too early");
+            Check(!d.Repeat(kUp) && d.fields == 0, "another direction does not start again");
+            d.Reset();
+            Check(!d.Stick(128, 255), "a stick pushed before the page opened moves it");
+            Check(!d.Stick(128, 130) && d.Stick(128, 255) == kDown && d.Stick(128, 0) == kUp, "the stick does not go up and down");
+            Check(d.Stick(140, 70) == kUp && !d.Stick(140, 100), "the stick lets go too early or too late");
+            Check(!d.Stick(128, 185) && d.Stick(0, 120) == kLeft && d.Stick(255, 128) == kRight, "the stick does not go left and right");
+            Check(d.Stick(230, 235) == kRight && d.Stick(150, 250) == kDown, "a stick held aslant flickers between directions");
+        }
         std::cout << "Menu shortcut checks passed\n";
         return 0;
     } catch (const std::exception& e) {

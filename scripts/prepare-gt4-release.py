@@ -549,7 +549,7 @@ def main():
         manifest = build_models(pack,stage/'vol',profiles,added,read(ROOT/'db/gt4-expansion-models.json')['cars'],
                                 model_tool,args.models,source,args.workers)
     print(f'Model conversion: {time.monotonic()-start:.1f}s', flush=True)
-    # Of these three, models that were finished before an interruption are not done again.
+    # Of these two, models that were finished before an interruption are not done again.
     script('build_gt4_materials.py',['--pack',pack,'--output',stage/'alignment','--tool',tools['gt4materialmetadata'],
                                   '--workers',args.workers],logs/'alignment.log')
     alignment = read(stage/'alignment/report.json')
@@ -557,9 +557,8 @@ def main():
         row['source'] = row['native']
         row['rawSha256'] = sha(Path(row['source']))
     write(stage/'alignment.json',alignment)
-    script('build_gt4_paints.py',['--pack',pack,'--output',stage/'paints','--vol',stage/'vol',
-                                '--tool',tools['gt4assettool'],'--workers',args.workers],logs/'paints.log')
-    native_args=['--pack',pack,'--paints',stage/'paints','--output',stage/'native',
+    # build_gt4_paints.py is not run: the native bodies below bring their own colours, and the game reads only those.
+    native_args=['--pack',pack,'--output',stage/'native',
         '--tool',tools['gt4nativemetadata'],'--alignment',stage/'alignment.json','--vol',stage/'vol',
         '--workers',args.workers]
     catalogs=[stage/'gt2-catalog'/mode for mode in ('simulation','arcade') if (stage/'gt2-catalog'/mode).is_dir()]

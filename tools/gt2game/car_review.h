@@ -175,6 +175,7 @@ inline uint32_t MarkColour(Mark m) { return m == kRemove ? page::kBad : m == kIm
 inline const char* MarkName(Mark m) { return m == kRemove ? "Remove" : m == kImprove ? "Improve" : m == kKeep ? "Keep" : ""; }
 
 inline std::string Fit(const page::font::Font& f, std::string s, int width) {
+    s = gt2::lang::Tr(s);
     if (page::Canvas::Width(f, s) <= width) return s;
     while (!s.empty() && page::Canvas::Width(f, s + "...") > width) {
         s.pop_back();

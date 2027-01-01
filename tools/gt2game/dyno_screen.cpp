@@ -101,7 +101,7 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
     DynoSmoke smoke;
     double load = 0; // the throttle as it sounds
     bool soundStep = false;
-    int hold = 0, holdDirection = 0, walk = 0;
+    int hold = 0, holdDirection = 0;
     visit.ShowTutorial(OverlayTutorial());
     visit.AskMode();
     const auto start = [&] { pull = 0; };
@@ -147,14 +147,9 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
         } else if (visit.Tutorial() && visit.Page() != DynoVisit::kChooser && visit.Page() != DynoVisit::kClassic && press('H', ps::kSelect)) {
             visit.GoOn(), dirty = true, leaveAsked = false;
         } else {
-            int dx = int(press(keys::kRight, ps::kRight)) - int(press(keys::kLeft, ps::kLeft));
-            int dy = int(press(keys::kDown, ps::kDown)) - int(press(keys::kUp, ps::kUp));
+            const int dx = int(press(keys::kRight, ps::kRight)) - int(press(keys::kLeft, ps::kLeft));
+            const int dy = int(press(keys::kDown, ps::kDown)) - int(press(keys::kUp, ps::kUp));
             const bool table = visit.Page() == DynoVisit::kTable;
-            if (table) { // a long way across a table: the d-pad repeats
-                const int hx = int(held(keys::kRight, ps::kRight)) - int(held(keys::kLeft, ps::kLeft)), hy = int(held(keys::kDown, ps::kDown)) - int(held(keys::kUp, ps::kUp));
-                walk = hx || hy ? walk + 1 : 0;
-                if (walk > 20 && walk % 5 == 0) dx = hx, dy = hy;
-            } else walk = 0;
             if (table && (dx || dy)) visit.MoveCell(dx, dy, held(keys::kReturn, ps::kCross)), dirty = true;
             else if (dx || dy) visit.Move(dx, dy), dirty = true, leaveAsked = false;
             if (table) {

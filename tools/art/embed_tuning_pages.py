@@ -30,6 +30,7 @@ struct Place { uint32_t page, target; bool exit; int16_t x0, y0, x1, y1; Box box
 inline constexpr Place kPlaces[] = {
 '''+rows+'''};
 // A department's photograph alone (0 muffler .. 7 others), for the parts' lists; 0xAABBGGRR, kept until another is asked for.
+inline constexpr int kIntercoolers = 8; // no department of the shop: the drawing behind the list of intercoolers
 const std::vector<uint32_t>& Photograph(int department, int width, int height);
 } // namespace gt2::tuning_page
 '''); print('bytes',total)

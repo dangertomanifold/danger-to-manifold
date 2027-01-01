@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <vector>
 
+#include "gt2formats/translate.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/city_map.h"
 #include "gt2formats/ui_colours.h"
@@ -22,7 +23,8 @@ bool SamePrim(const gt2::MenuPrim& a, const gt2::MenuPrim& b) {
            a.h == b.h && a.u == b.u && a.v == b.v && std::equal(a.tu, a.tu + 4, b.tu) && std::equal(a.tv, a.tv + 4, b.tv) &&
            a.tpage == b.tpage && a.clut == b.clut && std::equal(a.colour, a.colour + 4, b.colour) && a.semi == b.semi &&
            a.dither == b.dither && a.gouraud == b.gouraud && a.clipX0 == b.clipX0 && a.clipY0 == b.clipY0 &&
-           a.clipX1 == b.clipX1 && a.clipY1 == b.clipY1;
+           a.clipX1 == b.clipX1 && a.clipY1 == b.clipY1 &&
+           std::equal(a.fit, a.fit + 4, b.fit);
 }
 } // namespace
 
@@ -53,6 +55,7 @@ void MenuView::Emit(const gt2::MenuPrim& source) {
     switch (p.kind) {
     case gt2::MenuPrim::kSprite: {
         Quad q = rect(p.x[0], p.y[0], float(p.x[0] + p.w), float(p.y[0] + p.h), p.colour[0], false);
+        if (p.fit[2] > 0) q = rect(p.fit[0], p.fit[1], p.fit[0] + p.fit[2], p.fit[1] + p.fit[3], p.colour[0], false);
         const float us[4] = {float(p.u), float(p.u + p.w), float(p.u + p.w), float(p.u)}, vs[4] = {float(p.v), float(p.v), float(p.v + p.h), float(p.v + p.h)};
         std::copy(us, us + 4, q.u);
         std::copy(vs, vs + 4, q.v);
@@ -200,7 +203,7 @@ void MenuView::FrameScale(float windowAspect, bool squarePixels, float& scaleX, 
 void MenuView::Build(const gt2::MenuFrame& frame, float windowAspect, std::vector<DrawItem>& items, bool squarePixels,
                      const std::function<void(std::vector<DrawItem>&)>& layer3d) {
     quads_.clear();
-    const int background = frame.cityMap ? -10 - frame.cityMap : frame.clearBehind ? -1 : frame.backgroundId;
+    const int background = frame.cityMap ? -10 - frame.cityMap - 100000000 * int(gt2::lang::Current()) : frame.clearBehind ? -1 : frame.backgroundId;
     if (background != hdBackground_ || hdLicences_ != frame.licences || hdGeneration_ != gt2::hd::Generation() ||
         hdPictureRevision_ != renderer_.HdPictureRevision()) {
         InvalidateCache();

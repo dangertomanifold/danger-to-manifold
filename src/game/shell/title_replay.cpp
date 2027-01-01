@@ -7,6 +7,7 @@
 
 #include "game/shell/title_draw.h"
 #include "game/shell/title_screens.h"
+#include "gt2formats/translate.h"
 #include "gt2vfs/gtfs.h"
 
 namespace gt2::shell {
@@ -194,6 +195,18 @@ int32_t ReplayTheaterMenu::RowCallback(int command, const MenuListWidget& w, int
         if (!draw || !draw->ot) break;
         r.x = draw->x;
         r.y = draw->y;
+        if (lang::Current() != lang::Language::kEnglish && r.anim >= 0) { // ours: the disc has these words only as pictures
+            static constexpr const char* kTheater[] = {"Load Replay ...", "Rename & Delete ...", "Copy Replay ...", "Demonstration ..."};
+            static constexpr const char* kTransfer[] = {"Trade ...", "Mix Records ...", "Convert ..."};
+            const bool transfer = layout_.widget != kWidget;
+            const char* text = transfer ? (row < 3 ? kTransfer[row] : "") : kTheater[row];
+            const int level = std::min<int>(r.anim, 12), left = r.x - 128 + (12 - level) * 8;
+            const bool selected = row == widget_.selection;
+            AddText(*draw->ot, assets_.fonts[TitleAssets::kMediumFont], text, left + 10, r.y + 6, 2, MenuListLerp(selected ? 0xF0F0F0u : 0x787878u, 0, 12 - level, 12), 0);
+            AddOpaqueGradient(*draw->ot, left, r.y + 11, 256, 3, MenuListLerp(selected ? 0x2828E0u : 0x401818u, 0, 12 - level, 12), 0);
+            AddOpaqueGradient(*draw->ot, left, r.y - 14, 256, 25, MenuListLerp(selected ? 0x8C5A28u : 0x3C2814u, 0, 12 - level, 12), 0);
+            break;
+        }
         DrawTitleRow(r, *draw->ot, false); // 0x80016410(row, ot, 0)
         break;
     case kMenuListEnter: r.anim = 12; break;

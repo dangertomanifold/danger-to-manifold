@@ -28,7 +28,7 @@ constexpr uint32_t kUnqualifiedList = 0x80050B78u;  // 0x80018210: u32 pointers 
 constexpr uint32_t kNoName = 0x80050B9Cu;           // 0x800182A8: UTF-16 "No Name"
 constexpr uint32_t kRacingPrefix = 0x80050BB0u;     // 0x8001828C(1): UTF-16 prefix of racing-modified car names
 constexpr uint32_t kMedalSprites = 0x80050978u;     // + medal * 12 (licence tests, 0x8001B9AC)
-constexpr uint32_t kDriveSprites = 0x8005093Cu;     // + drive * 12 (type 0x97)
+// kDriveSprites (gt_menu_images.h) + drive * 12 (type 0x97)
 constexpr uint32_t kLicenceLevelSprites = 0x800509B4u; // + level * 12 (type 0xCC)
 constexpr uint32_t kBadgeSprite = 0x80050A50u;      // type 0 bit 18
 constexpr uint32_t kDriveNames = 0x80051260u;       // 5 pointers into the data-gt.txd block (0x801C30C0..)
@@ -470,7 +470,9 @@ void MenuRuntime::Start(uint32_t page) {
     if (usedList_) usedList_->Reset();
     const int saved = music_; // 0x801EF5FC: the track the menus were left with (-1 at the first entry)
     music_ = -1;
+    started_ = true; // ours: asked for by the program itself, not by a sign of the map
     LoadPage(page, 0);
+    started_ = false;
     if (saved >= 0 && saved != music_) { // 0x8001D118: requested again after the page load
         music_ = saved;
         actions_.Music(saved);
@@ -503,6 +505,10 @@ void MenuRuntime::LoadPage(uint32_t id, uint32_t argument) { // 0x8001D2CC
             return;
         }
         id = 0x80000002u; // no car
+    }
+    if (id == 0x39F && fromMap && !started_ && actions_.OpenRacingLicence()) { // ours: over the map; its Classic Tests are the page itself
+        pageCountdown_ = 0;
+        return;
     }
     if (id == MenuPages::kRimsPage) { // ours: the wheels, straight from the map
         if (loaded_ && actions_.OpenRims()) {
@@ -1314,7 +1320,7 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
     MenuTextWriter text(assets.fonts, out);
     const bool second = it.Has(kSecondFont);
     const uint16_t type = it.Type();
-    auto W = MenuTextWriter::Widen;
+    auto W = MenuTextWriter::Said;
     auto sprite = [&](uint32_t address) { out.push_back(MenuCentredSprite(ReadMenuTableSprite(o4, address), it.CenterX(), it.CenterY())); };
     auto left8 = [&](const std::string& t, uint32_t colour = kTextColour) { text.Left(W(t), true, second, it.x0, it.y1, colour); };      // 0x8001FC64
     auto right8 = [&](const std::string& t) { text.Right(W(t), true, second, it.x1, it.y1, kTextColour); };                            // 0x8001FCA0
@@ -1349,10 +1355,9 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
     case 0x47: { // 0x8001B818(carId, x0, y1, left, prefix = slot +0x98 bit 15, no grade)
         if (g.currentCar < 0) return true;
         const career::GarageCar& car = gt2::career::GarageCarAt(g, g.currentCar);
-        int x = it.x0;
-        if (car.powerFlags & 0x8000) x += text.Left(data_.racingPrefix, false, second, x, it.y1, kTextColour);
         const std::optional<CarCatalogueRow> cat = Catalogue(car.carId);
-        text.Left(cat ? data_.String(cat->modelName) : data_.noName, false, second, x, it.y1, kTextColour);
+        const std::u16string name = cat ? data_.String(cat->modelName) : data_.noName;
+        text.Fitted(car.powerFlags & 0x8000 ? data_.racingPrefix + name : name, second, it.x0, it.y1, textRight, kTextColour); // ours: never past the picture
         return true;
     }
     case 0x48: // power before the part (0x801C309C), "%dhp" (0x8001FFCC) right-aligned, colour 0x145A78
@@ -1428,17 +1433,22 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
         return true;
     }
     case 0x9A:
-        left8(car_.year < 1 ? Format(ReadAscii(o4, kFormatNone), car_.year) : Format(ReadAscii(o4, kFormatYear), car_.year));
+    {
+        const std::string year = car_.year < 1 ? Format(ReadAscii(o4, kFormatNone), car_.year) : Format(ReadAscii(o4, kFormatYear), car_.year);
+        const int after = it.x0 + std::max(19, text.Left(W(year), true, second, it.x0, it.y1, kTextColour) + 8);
+        int right = after;
         if (car_.km >= 0 && pageId_ == MenuPages::kGarageCarPage) { // ours, after the year: the clock, with a red dot when it was turned back
-            const int w = text.Left(W(Format("%d km", car_.km)), true, second, it.x0 + 19, it.y1, kTextColour);
+            const int w = text.Left(W(Format("%d km", car_.km)), true, second, after, it.y1, kTextColour);
+            right = after + w + 12;
             if (car_.turnedBack) {
                 MenuPrim dot;
-                dot.kind = MenuPrim::kTile, dot.x[0] = int16_t(it.x0 + 19 + w + 4), dot.y[0] = int16_t(it.y1 - 5), dot.w = dot.h = 3, dot.colour[0] = 0x1E30FF;
+                dot.kind = MenuPrim::kTile, dot.x[0] = int16_t(after + w + 4), dot.y[0] = int16_t(it.y1 - 5), dot.w = dot.h = 3, dot.colour[0] = 0x1E30FF;
                 out.push_back(dot);
             }
         }
-        if (car_.quarterMs > 0 && pageId_ == MenuPages::kGarageCarPage) text.Left(W(QuarterText()), true, second, it.x0 + 64, it.y1, kTextColour); // ours, in the row's free half
+        if (car_.quarterMs > 0 && pageId_ == MenuPages::kGarageCarPage) text.Left(W(QuarterText()), true, second, std::max(it.x0 + 64, right), it.y1, kTextColour); // ours, in the row's free half
         return true;
+    }
     case 0xB2: left8(Format(assets.String(kTxdMm), car_.length)); return true;
     case 0xB3: left8(Format(assets.String(kTxdMm), car_.width)); return true;
     case 0xB4: left8(Format(assets.String(kTxdMm), car_.height)); return true;

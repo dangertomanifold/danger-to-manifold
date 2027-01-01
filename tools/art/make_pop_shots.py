@@ -52,17 +52,24 @@ def finish(x, hard, fade, peak):
     return np.rint(x / np.abs(x).max() * 32767 * peak).astype(int)
 
 
-def crackle(seconds, rate, fall, level, second=0.0):
-    x = np.zeros(int(seconds * R))
-    t = .0005
-    while t < seconds:
-        loud = np.exp(-(t / (seconds * .62)) ** 2.2)
-        if second:
-            loud = max(loud * np.exp(-t / .07), .42 * np.exp(-((t - second) / .022) ** 2))
-        explosion(x, t, loud * (.35 + .65 * rng.random() ** 1.5), fall * (.6 + .8 * rng.random()))
-        t += rng.exponential(1 / rate)
-    x += .5 * ring(x, rng.uniform(210, 330), .006)
-    return finish(shape(x, level), 1.5, min(.025, seconds * .25), .61)
+def crackle(cracks, apart, front, sharp):  # a few cracks, no two alike; one even burst of noise would be a snare drum
+    x = np.zeros(int(.21 * R))
+    at = .0008
+    for k in range(cracks):
+        size = 1 if k == 0 else .2 + .65 * rng.random() ** 2
+        n = int(min(.03, .2 - at) * R)
+        t = np.arange(n) / R
+        fall = front * rng.uniform(.7, 1.6)
+        blast = rng.choice([-1, 1]) * (1 - t / fall) * np.exp(-t / fall) + sharp * rng.normal(size=n) * np.exp(-t * .42 / fall) * .4
+        x[int(at * R): int(at * R) + n] += size * blast * np.minimum(1, t / 3e-4)
+        at += .0025 + min(rng.exponential(apart), .045)
+        if at > .16:
+            break
+    x += .015 * ring(np.abs(x), rng.uniform(90, 130), .012) + .03 * ring(x, rng.uniform(210, 330), .006)
+    x = np.tanh(1.6 * x / np.abs(x).max())
+    n = int(.03 * R)
+    x[-n:] *= np.linspace(1, 0, n)
+    return np.rint(x / np.abs(x).max() * 32767 * .74).astype(int)
 
 
 def antilag(seconds, level, hz):
@@ -81,11 +88,7 @@ def antilag(seconds, level, hz):
 
 
 def main():
-    shots = [crackle(.092, 520, .0008, [-20, -11, -9, -6, -6, -9, -12, -13]),
-             crackle(.215, 420, .0011, [-17, -10, -7, -5, -7, -10, -13, -15], .118),
-             crackle(.094, 460, .0010, [-16, -11, -6, -7, -7, -8, -11, -15]),
-             crackle(.104, 380, .0010, [-12, -9, -7, -9, -9, -8, -10, -12]),
-             crackle(.110, 340, .0016, [-17, -9, -5, -7, -8, -11, -12, -16])]
+    shots = [crackle(3, .011, .0006, 2.6), crackle(5, .015, .0009, 2.2), crackle(4, .013, .0011, 1.9), crackle(5, .013, .0018, 1.4), crackle(6, .013, .0023, 1.2)]
     for seconds, hz in ((.24, 205), (.30, 190), (.33, 215), (.32, 180), (.30, 225), (.35, 200), (.25, 170)):
         tilt = rng.uniform(-1.5, 1.5)
         shots.append(antilag(seconds, [-17, -6, -5, -9 + tilt, -8, -12, -20 + tilt, -19 + tilt], hz))

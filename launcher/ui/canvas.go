@@ -2,6 +2,8 @@
 package ui
 
 import (
+	"dtm/lang"
+
 	"bytes"
 	"embed"
 	"image"
@@ -121,11 +123,13 @@ func (c *Canvas) face(f Face, size float64) font.Face {
 }
 
 func (c *Canvas) TextW(f Face, size float64, s string) float64 {
+	s = lang.T(s)
 	return float64(font.MeasureString(c.face(f, size), s)) / 64 / c.S
 }
 
 // Text draws one line. y is the baseline; align is -1 left, 0 middle, 1 right.
 func (c *Canvas) Text(f Face, size, x, y float64, align int, col C, s string) {
+	s = lang.T(s)
 	w := c.TextW(f, size, s)
 	x -= w * float64(align+1) / 2
 	d := font.Drawer{Dst: c.Img, Src: image.NewUniform(col), Face: c.face(f, size), Dot: fixed.Point26_6{X: fixed.Int26_6(x * c.S * 64), Y: fixed.Int26_6(y * c.S * 64)}}
@@ -133,6 +137,7 @@ func (c *Canvas) Text(f Face, size, x, y float64, align int, col C, s string) {
 }
 
 func (c *Canvas) Wrap(f Face, size, width float64, s string) []string {
+	s = lang.T(s)
 	var out []string
 	for _, para := range strings.Split(s, "\n") {
 		l := ""
@@ -160,6 +165,7 @@ func (c *Canvas) Para(f Face, size, x, y, width, lead float64, col C, s string) 
 
 // Fit cuts text in the middle, for long folder names.
 func (c *Canvas) Fit(f Face, size, width float64, s string) string {
+	s = lang.T(s)
 	if c.TextW(f, size, s) <= width {
 		return s
 	}

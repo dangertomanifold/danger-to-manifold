@@ -73,9 +73,10 @@ void EmitGlyphSprites(TextCtx& c, const std::vector<HudFontSprite>& sprites) {
 
 void DrawText(TextCtx& c, const std::string& s, int x, int y, int spacing) { // 0x8006ABA0
     int pen = x;
-    for (size_t i = 0; i < s.size(); i++) {
-        DrawGlyph(c, uint8_t(s[i]), pen, y);
-        pen += c.font->Advance(uint8_t(s[i]), i + 1 < s.size() ? uint8_t(s[i + 1]) : uint8_t(0)) + spacing;
+    const std::vector<uint32_t> codes = HudFont::Codes(s);
+    for (size_t i = 0; i < codes.size(); i++) {
+        DrawGlyph(c, codes[i], pen, y);
+        pen += c.font->Step(codes, i) + spacing;
     }
 }
 
@@ -110,14 +111,15 @@ void DrawTextScaled(TextCtx& c, const std::string& text, int x, int y, int width
 void DrawNumber(TextCtx& c, const std::string& s, int x, int y, int spacing, int digitShift, int digitExtra) { // 0x8006AE50
     int pen = x;
     const int cell = c.font->cell;
-    for (size_t i = 0; i < s.size(); i++) {
-        const uint8_t ch = uint8_t(s[i]);
-        if (uint32_t(ch) - 0x30u < 10u) {
+    const std::vector<uint32_t> codes = HudFont::Codes(s);
+    for (size_t i = 0; i < codes.size(); i++) {
+        const uint32_t ch = codes[i];
+        if (ch - 0x30u < 10u) {
             DrawGlyph(c, ch | HudFont::kCentre, pen + digitShift - (cell >> 1), y);
             pen += spacing + cell + digitExtra;
         } else {
             DrawGlyph(c, ch, pen, y);
-            pen += c.font->Advance(ch, i + 1 < s.size() ? uint8_t(s[i + 1]) : uint8_t(0)) + spacing;
+            pen += c.font->Step(codes, i) + spacing;
         }
     }
 }
@@ -264,10 +266,11 @@ void ArcText::Tick() { // 0x8001A1A8
 int ArcText::Width(TextCtx& c) const { // 0x8001A9D0
     c.font = font;
     int w = 0;
-    for (size_t i = 0; i < text.size(); i++) {
-        const uint8_t ch = uint8_t(text[i]);
-        if (uint32_t(ch) - 0x30u < 10u || ch == 0x20) w += c.font->cell;
-        else w += c.font->Advance(ch, i + 1 < text.size() ? uint8_t(text[i + 1]) : uint8_t(0));
+    const std::vector<uint32_t> codes = HudFont::Codes(text);
+    for (size_t i = 0; i < codes.size(); i++) {
+        const uint32_t ch = codes[i];
+        if (ch - 0x30u < 10u || ch == 0x20) w += c.font->cell;
+        else w += c.font->Step(codes, i);
         w += extra;
     }
     return w;
@@ -299,7 +302,9 @@ void ArcText::Draw(MenuOtSlot* ot, TextCtx& c) const { // 0x8001A204
         return;
     }
     const uint32_t semiBit = uint32_t((flags >> 4) & 2) << 24;
-    for (int k = 0; k < length && size_t(k) < text.size(); k++) {
+    const std::vector<uint32_t> codes = HudFont::Codes(text);
+    const int letters = length < int(text.size()) ? std::min(int(length), int(codes.size())) : int(codes.size());
+    for (int k = 0; k < letters; k++) {
         bool glow = ((flags >> 6) & 1) != 0;
         int s1, t2;
         if (anim >= settle) {
@@ -341,7 +346,7 @@ void ArcText::Draw(MenuOtSlot* ot, TextCtx& c) const { // 0x8001A204
         g = (g * int(alpha)) >> 8;
         b = (b * int(alpha)) >> 8;
         const uint32_t colour = uint32_t(r) | uint32_t(g) << 8 | uint32_t(b) << 16;
-        const int8_t ch = int8_t(text[size_t(k)]);
+        const uint32_t ch = codes[size_t(k)];
         int adv;
         if (ch == 0x20) {
             adv = cell + extra;
@@ -349,16 +354,16 @@ void ArcText::Draw(MenuOtSlot* ot, TextCtx& c) const { // 0x8001A204
             c.ot = ot + 1;
             c.colour = colour | semiBit;
             c.mode = flags & 3;
-            const uint8_t u = uint8_t(ch);
+            const uint32_t u = ch;
             if (flags & 0x10) {
                 DrawGlyph(c, u | HudFont::kCentre, px, py);
                 adv = cell;
-            } else if (uint32_t(u) - 0x30u < 10u) {
+            } else if (u - 0x30u < 10u) {
                 DrawGlyph(c, u | HudFont::kRightAlign, px + ((cell + extra) >> 1), py);
                 adv = cell;
             } else {
                 DrawGlyph(c, u, px, py);
-                adv = c.font->Advance(u, size_t(k) + 1 < text.size() ? uint8_t(text[size_t(k) + 1]) : uint8_t(0));
+                adv = c.font->Step(codes, size_t(k));
             }
             adv += extra;
             if (glow) {

@@ -42,6 +42,7 @@ std::string Lower(std::string s) {
     return s;
 }
 std::string Fit(const font::Font& f, std::string s, int width) {
+    s = gt2::lang::Tr(s);
     if (Canvas::Width(f, s) <= width) return s;
     while (!s.empty() && Canvas::Width(f, s + "...") > width) {
         s.pop_back();
@@ -50,6 +51,7 @@ std::string Fit(const font::Font& f, std::string s, int width) {
     return s + "...";
 }
 int Wrapped(Canvas& c, const font::Font& f, int x, int y, int width, std::string_view s, uint32_t colour, int bottom) { // returns the y below
+    s = gt2::lang::Tr(s);
     while (!s.empty() && y + f.height <= bottom) {
         size_t end = s.size();
         while (end != std::string_view::npos && end > 0 && Canvas::Width(f, s.substr(0, end)) > width) end = s.rfind(' ', end - 1);

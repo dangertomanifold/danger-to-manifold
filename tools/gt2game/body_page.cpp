@@ -28,6 +28,7 @@ uint32_t ChipColour(uint16_t c) { // 15 bits, red lowest
 }
 
 std::string Fit(const font::Font& f, std::string s, int width) {
+    s = gt2::lang::Tr(s);
     if (Canvas::Width(f, s) <= width) return s;
     while (!s.empty() && Canvas::Width(f, s + "...") > width) {
         s.pop_back();
@@ -388,7 +389,7 @@ void BodyShop::DrawStyling(Canvas& c) const {
     c.Text(medium, kLeft, y, option_ ? Part().options[size_t(option_ - 1)].name : (std::string(Part().name) + ": " + Part().stock).c_str(), kText), y += 44;
     if (option_) {
         std::string line; // the words of the part, wrapped
-        for (std::string_view left = Part().options[size_t(option_ - 1)].text; !left.empty();) {
+        for (std::string_view left = gt2::lang::Tr(Part().options[size_t(option_ - 1)].text); !left.empty();) {
             const size_t end = std::min(left.find(' '), left.size());
             const std::string longer = line.empty() ? std::string(left.substr(0, end)) : line + " " + std::string(left.substr(0, end));
             if (Canvas::Width(small, longer) > kWide) c.Text(small, kLeft, y, line, kText), y += 28, line = left.substr(0, end);

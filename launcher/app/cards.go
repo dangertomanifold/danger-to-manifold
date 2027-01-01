@@ -3,6 +3,8 @@ package app
 import (
 	"embed"
 	"encoding/json"
+
+	"dtm/lang"
 )
 
 type Card struct{ Title, Text, Pic string }
@@ -22,18 +24,27 @@ var words = []string{
 }
 
 // Shown early, so that everybody sees it.
-const Early = "This mod is a work in progress, so there will be bugs. Found one? Press Report a bug in the launcher."
+const Early = "This mod is a work in progress and may contain bugs. To report one, press Report a bug in the launcher."
 
 const last = "See you at the next car meet."
 
-//go:embed cards.json
+//go:embed cards.json cards-pl.json
 var cardFile embed.FS
 
-var Cards = build()
+// Cards are the English ones, polish has the same number in the same order.
+var Cards, polish = build("cards.json"), build("cards-pl.json")
 
-func build() []Card {
+// Deck is the set in the language of the player.
+func Deck() []Card {
+	if lang.Get() == "pl" {
+		return polish
+	}
+	return Cards
+}
+
+func build(file string) []Card {
 	var tips []Card
-	b, _ := cardFile.ReadFile("cards.json")
+	b, _ := cardFile.ReadFile(file)
 	if err := json.Unmarshal(b, &tips); err != nil {
 		panic(err)
 	}

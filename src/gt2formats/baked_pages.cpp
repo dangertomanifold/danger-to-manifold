@@ -1,6 +1,9 @@
 #include "gt2formats/baked_pages.h"
 #include "gt2formats/backyard_art.h"
+#include "gt2formats/disc_pages.h"
+#include "gt2formats/garage_signs_pl.h"
 #include "gt2formats/scan_sign.h"
+#include "gt2formats/translate.h"
 #include "gt2formats/ui_colours.h"
 #include "gt2vfs/gtfs.h"
 #include "gt2formats/gt_menu.h"
@@ -42,6 +45,15 @@ std::map<uint32_t, Page> Book::Parse(const std::string& text) {
             baked_page::Place p;
             if (!(words >> p.item >> p.type >> p.target)) throw std::runtime_error("menu pages: " + line);
             page->gone.push_back(p);
+        } else if (kind == "lay" && page) { // "lay <piece> [<x y of its middle>]"
+            Lay l;
+            if (!(words >> l.piece)) throw std::runtime_error("menu pages: " + line);
+            l.placed = bool(words >> l.x >> l.y);
+            page->lay.push_back(std::move(l));
+        } else if (kind == "text" && page) { // "text <x0 y0 x1 y1> <the flag's x0 y0 x1 y1> <how far around its letters>"
+            Text t;
+            if (!(words >> t.words.x0 >> t.words.y0 >> t.words.x1 >> t.words.y1 >> t.flag.x0 >> t.flag.y0 >> t.flag.x1 >> t.flag.y1 >> t.grow)) throw std::runtime_error("menu pages: " + line);
+            page->text = t;
         } else throw std::runtime_error("menu pages: " + line);
     }
     return pages;
@@ -52,7 +64,11 @@ std::shared_ptr<const Book> Book::Load(const GtfsVolume& vol) {
     static std::string keptText;
     const std::string dir = "carparam/pages/";
     const GtfsEntry* list = vol.Find(dir + "pages.txt");
-    if (!list || Old()) return nullptr;
+    if (Old()) return nullptr;
+    if (!list) {
+        static const std::shared_ptr<const Book> disc = [] { auto book = std::make_shared<Book>(); book->pages_ = Parse(disc_page::List()); return book; }();
+        return disc;
+    }
     const auto bytes = vol.Read(*list);
     std::string text(bytes.begin(), bytes.end()), salons;
     if (const GtfsEntry* newer = vol.Find(dir + "salons.txt")) { const auto b = vol.Read(*newer); salons.assign(b.begin(), b.end()); }
@@ -69,6 +85,7 @@ std::shared_ptr<const Book> Book::Load(const GtfsVolume& vol) {
             const GtfsEntry* file = vol.Find(dir + name);
             if (!file) { all = false; break; }
             book->files_[name] = vol.Read(*file);
+            if (const GtfsEntry* polish = vol.Find(dir + "pl-" + name)) book->files_["pl-" + name] = vol.Read(*polish); // the same picture with Polish words
         }
         it = all ? std::next(it) : book->pages_.erase(it);
     }
@@ -124,28 +141,43 @@ static std::span<const ui::Region> Regions(uint32_t id) {
     }
 }
 
-const city_map::Image& Book::Picture(uint32_t id) const {
+const city_map::Image& Book::Picture(uint32_t id, const std::function<Photo()>& photo) const {
     static city_map::Image image;
     static uint32_t shown = 0xFFFFFFFFu;
     static const Book* from = nullptr;
-    if (shown == id && from == this) return image;
-    shown = id, from = this, image = {};
+    static auto language = lang::Current();
+    static uint64_t sharp = 0; // the HD pictures may be switched on and off
+    if (shown == id && from == this && language == lang::Current() && sharp == hd::Generation()) return image;
+    sharp = hd::Generation(), shown = id, from = this, language = lang::Current(), image = {};
+    const auto file = [&](const std::string& name) -> const std::vector<uint8_t>& {
+        const auto polish = files_.find("pl-" + name);
+        return language == lang::Language::kPolish && polish != files_.end() ? polish->second : files_.at(name);
+    };
     const Page* page = Find(id);
     if (!page) return image;
+    if (language == lang::Language::kPolish && photo && !disc_page::Ours(page->picture)) { // the pack's Polish dealers have no sign of the used cars: put together here
+        static const std::map<uint32_t, Page> dealers = [] { auto all = Parse(disc_page::List()); std::erase_if(all, [](const auto& p) { return p.second.picture != "@photo"; }); return all; }();
+        if (const auto dealer = dealers.find(id); dealer != dealers.end()) page = &dealer->second;
+    }
     try {
-        const auto base = hd::DecodeRgba(files_.at(page->picture));
-        image.width = int(base.width), image.height = int(base.height), image.rgba = base.rgba;
-        const auto paint = [&] { ui::Paint(image.rgba, image.width, image.height, ui::Picture::kPhoto, image.width == 1920 ? Regions(id) : std::span<const ui::Region>()); };
+        const bool ours = disc_page::Ours(page->picture);
+        if (ours) image = disc_page::Compose(*page, photo ? photo() : Photo{}, language == lang::Language::kPolish);
+        else {
+            const auto base = hd::DecodeRgba(file(page->picture));
+            image.width = int(base.width), image.height = int(base.height), image.rgba = base.rgba;
+        }
+        const auto paint = [&] { if (!ours) ui::Paint(image.rgba, image.width, image.height, ui::Picture::kPhoto, image.width == 1920 ? Regions(id) : std::span<const ui::Region>()); };
         if (id == kGarageCar) paint(); // before the painted boards go on it
         if (id == kGarageCar && image.width == 1920 && image.height == 1080) {
-            const auto board = DecodePng(backyard_art::Find("sign"));
+            const bool polish = language == lang::Language::kPolish;
+            const auto board = DecodePng(polish ? std::span<const uint8_t>(garage_sign_pl::kBoard) : backyard_art::Find("sign"));
             const int x0 = 240 + kBoardX * 45 / 16, y0 = kBoardY * 9 / 4 - 1; // menu pixels are 1.875 x 1.5 of the page's 1280 x 720
             for (int y = 0; y < board.height; y++)
                 for (int x = 0; x < board.width; x++) {
                     const uint8_t* s = &board.rgba[(size_t(y) * size_t(board.width) + size_t(x)) * 4];
                     image.rgba[size_t(y0 + y) * 1920 + size_t(x0 + x)] = s[0] | s[1] << 8 | s[2] << 16;
                 }
-            const auto scan = DecodePng(scan_sign::kPng);
+            const auto scan = DecodePng(polish ? std::span<const uint8_t>(garage_sign_pl::kScan) : std::span<const uint8_t>(scan_sign::kPng));
             const int sx = 240 + kScanX * 45 / 16, sy = kScanY * 9 / 4;
             for (int y = 0; y < scan.height; y++)
                 for (int x = 0; x < scan.width; x++) {
@@ -157,7 +189,7 @@ const city_map::Image& Book::Picture(uint32_t id) const {
                 }
         }
         for (const auto& name : page->over) {
-            const auto top = DecodePng(files_.at(name));
+            const auto top = DecodePng(file(name));
             if (top.width != image.width || top.height > image.height) throw std::runtime_error("menu pages: size of " + name);
             for (size_t i = 0; i < top.rgba.size() / 4; i++) {
                 const uint8_t* s = &top.rgba[i * 4];

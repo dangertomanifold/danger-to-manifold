@@ -119,7 +119,7 @@ func (s *Setup) Run(ctx context.Context) error {
 	if s.M.Textures == nil {
 		s.parts[3].weight = 0
 	}
-	s.say("Downloading the mod", "Step 1 of 4")
+	s.say("Downloading files", "Step 1 of 4")
 	if err := s.In.Add(ctx, s.M, func(f float64) { s.set(0, f) }); err != nil {
 		return err
 	}
@@ -132,21 +132,28 @@ func (s *Setup) Run(ctx context.Context) error {
 	tex := make(chan error, 1)
 	go func() { tex <- s.In.Textures(ctx, s.M.Textures, s.Log, func(f float64) { s.set(3, f) }) }()
 
-	s.say("Reading your Gran Turismo 2 disc", "Step 2 of 4")
+	s.say("Reading the Gran Turismo 2 disc image", "Step 2 of 4")
 	if err := s.gt2(ctx); err != nil {
 		stop()
 		<-tex
 		return err
 	}
 	s.set(1, 1)
-	s.say("Preparing cars and tracks from your Gran Turismo 4 disc", "Step 3 of 4. This is the longest part, so go and make a tea.")
+	s.say("Converting cars and tracks from Gran Turismo 4", "Step 3 of 4. This step takes the longest.")
 	if err := s.gt4(ctx); err != nil {
 		stop()
 		<-tex
 		return err
 	}
 	s.set(2, 1)
-	s.say("Finishing touches", "Step 4 of 4. Almost there.")
+	s.say("Finishing installation", "Step 4 of 4.")
+	if err := s.In.After(ctx, s.Log, func(t string) { s.say(t, "Step 4 of 4.") }); err != nil {
+		if ctx.Err() != nil {
+			<-tex
+			return ctx.Err()
+		}
+		s.Log.Line("the step for the converted data is left for later: " + err.Error())
+	}
 	if err := <-tex; err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -157,7 +164,7 @@ func (s *Setup) Run(ctx context.Context) error {
 		return err
 	}
 	if !s.In.GT2Ready() || !s.In.GT4Ready() {
-		return errors.New("the discs were read, but some of the files are missing")
+		return errors.New("some files are missing after reading the disc images")
 	}
 	s.set(3, 1)
 	return s.In.Change(func(c *Conf) { c.Done["setup"] = true })
@@ -269,26 +276,25 @@ var (
 	reCount = regexp.MustCompile(`^(Converted|GT4 bundle:|GT4 install:) (\d+)/(\d+)`)
 	reCars  = regexp.MustCompile(`^Converting (\d+) models`)
 	stages  = []stage{
-		{"Downloading python", 0, .02, "Getting the converter", "", "", 0},
-		{"Python ready", .03, .1, "Copying the data from your Gran Turismo 4 disc", "", "", 0},
-		{"GT4 disc extraction", .1, .12, "Matching the car lists of both games", "", "", 0},
-		{"Converting ", .12, .42, "Converting the cars", "", "cars", 0},
-		{"build_gt4_materials.py", .42, .47, "Preparing glass and lights", "alignment/rows", "cars", 0},
-		{"build_gt4_paints.py", .47, .55, "Matching the paint colours", "paints/rows", "cars", 0},
-		{"build_gt4_native.py", .55, .8, "Finishing the car bodies and interiors", "native/rows", "cars", 0},
-		{"gt4specdbexport", .8, .81, "Adding engine sounds and music", "", "", 0},
-		{"build_gt4_showroom.py", .81, .82, "Fitting the wheels", "", "", 0},
-		{"Exporting GT4 circuits", .83, .93, "Building the tracks", "modelsets/gt4/gt4-tracks.preparing/tracks", "tracks", 81},
-		{"GT4 expansion prepared", .93, .96, "Packing everything together", "", "files", 0},
-		{"GT4 bundle verified", .97, .99, "Putting the cars and tracks into the game", "", "", 0},
-		{"GT4 files checked", .97, .99, "Putting the cars and tracks into the game", "", "files", 0},
+		{"Downloading python", 0, .02, "Downloading the converter", "", "", 0},
+		{"Python ready", .03, .1, "Copying data from the Gran Turismo 4 disc image", "", "", 0},
+		{"GT4 disc extraction", .1, .12, "Comparing the car lists of both games", "", "", 0},
+		{"Converting ", .12, .42, "Converting cars", "", "cars", 0},
+		{"build_gt4_materials.py", .42, .47, "Converting windows and lights", "alignment/rows", "cars", 0},
+		{"build_gt4_native.py", .47, .8, "Converting car bodies, colours and interiors", "native/rows", "cars", 0},
+		{"gt4specdbexport", .8, .81, "Converting engine sounds and music", "", "", 0},
+		{"build_gt4_showroom.py", .81, .82, "Converting wheels", "", "", 0},
+		{"Exporting GT4 circuits", .83, .93, "Converting tracks", "modelsets/gt4/gt4-tracks.preparing/tracks", "tracks", 81},
+		{"GT4 expansion prepared", .93, .96, "Checking the converted files", "", "files", 0},
+		{"GT4 bundle verified", .97, .99, "Copying cars and tracks to the game folder", "", "", 0},
+		{"GT4 files checked", .97, .99, "Copying cars and tracks to the game folder", "", "files", 0},
 		{"GT4 INSTALLATION COMPLETE", 1, 1, "", "", "", 0},
 	}
 )
 
 const (
-	longest = "Step 3 of 4, the longest one."
-	slower  = "Your antivirus checks every new file, so it can take a while."
+	third  = "Step 3 of 4."
+	slower = "This step takes the longest. Antivirus scanning can slow it down."
 )
 
 // follow turns what the converter says and writes into progress. Its folder is known only while it converts.
@@ -320,7 +326,7 @@ func (f *follow) line(l string) {
 		if strings.HasPrefix(l, q.text) || (strings.HasPrefix(l, "Running:") && strings.Contains(l, q.text)) {
 			f.at = i
 			if q.say != "" {
-				f.s.say(q.say, longest+" "+slower)
+				f.s.say(q.say, third+" "+slower)
 			}
 			f.s.set(2, q.from)
 			return
@@ -336,7 +342,7 @@ func (f *follow) count(a, b int) {
 	a = min(a, b)
 	if q.what != "" {
 		f.s.mu.Lock()
-		f.s.left = fmt.Sprintf("%s %d of %d %s done. %s", longest, a, b, q.what, slower)
+		f.s.left = fmt.Sprintf("%s %s: %d of %d. %s", third, strings.ToUpper(q.what[:1])+q.what[1:], a, b, slower)
 		f.s.mu.Unlock()
 	}
 	f.s.set(2, q.from+(q.to-q.from)*float64(a)/float64(b))
@@ -423,6 +429,28 @@ func (s *Setup) gt4(ctx context.Context) error {
 	return err
 }
 
+// clear deletes old conversions, which takes minutes, and shows how far it is.
+func (s *Setup) clear(ctx context.Context, old []string) {
+	if len(old) == 0 {
+		return
+	}
+	s.say("Deleting files from an unfinished conversion", third)
+	n := 0
+	var mu sync.Mutex
+	for _, p := range old {
+		clearOut(p, func() bool { return ctx.Err() == nil }, func(k int) {
+			mu.Lock()
+			n += k
+			t := fmt.Sprintf("%s Files deleted: %d.", third, n)
+			mu.Unlock()
+			s.mu.Lock()
+			s.left = t
+			s.mu.Unlock()
+			s.set(2, 0)
+		})
+	}
+}
+
 var errStale = errors.New("the interrupted conversion cannot be used")
 
 func (s *Setup) convert(ctx context.Context, resume bool) error {
@@ -454,11 +482,13 @@ func (s *Setup) convert(ctx context.Context, resume bool) error {
 		}
 		// What else an interrupted try left behind only takes up space.
 		if l, _ := filepath.Glob(filepath.Join(works, "g*")); len(l) > 0 {
+			var old []string
 			for _, p := range l {
 				if !strings.HasSuffix(p, "gt4-tools") && (out == "" || strings.TrimSuffix(p, ".preparing") != out) {
-					os.RemoveAll(p)
+					old = append(old, p)
 				}
 			}
+			s.clear(ctx, old)
 		}
 		if out == "" {
 			resume = false
@@ -505,15 +535,9 @@ func (s *Setup) convert(ctx context.Context, resume bool) error {
 		return fmt.Errorf("Gran Turismo 4 could not be prepared (%v). %s", err, why)
 	}
 	if !s.In.GT4Ready() {
-		return errors.New("Gran Turismo 4 was read, but its cars are missing")
+		return errors.New("the Gran Turismo 4 cars are missing after conversion")
 	}
-	if l, _ := filepath.Glob(works); len(l) > 0 {
-		for _, p := range l {
-			os.RemoveAll(p)
-		}
-	}
-	os.RemoveAll(s.In.Path("converter"))
-	return nil
+	return nil // Sweep deletes the work folders later, behind the launcher
 }
 
 // Textures downloads the HD pack, resuming a broken download, checks it and unpacks what a PC needs.
@@ -640,11 +664,11 @@ func resume(ctx context.Context, p *Pack, to string, progress func(int64)) error
 		return err
 	}
 	if n < p.Size {
-		return errors.New("the texture download stopped early")
+		return errors.New("the texture download was interrupted")
 	}
 	if hex.EncodeToString(h.Sum(nil)) != p.SHA256 {
 		f.Truncate(0)
-		return errors.New("the texture pack did not arrive in one piece")
+		return errors.New("the texture pack was not downloaded completely")
 	}
 	return nil
 }
@@ -657,20 +681,20 @@ func Explain(err error) string {
 	case errors.As(err, &r):
 		return r.Text
 	case errors.Is(err, ErrNoSpace), strings.Contains(t, "no space left"), strings.Contains(t, "not enough space"), strings.Contains(t, "disk is full"), strings.Contains(t, "winerror 112"):
-		return "Your drive ran out of space. Free some up, then press Try again."
+		return "The drive is full. Free up some space, then press Try again."
 	case strings.Contains(t, "gran turismo 2 could not"):
-		return "Your Gran Turismo 2 disc image could not be read to the end. Make a new copy from your disc, or choose another file."
+		return "The Gran Turismo 2 disc image could not be read completely. Make a new copy from your disc, or choose another file."
 	case strings.Contains(t, "gran turismo 4 could not"):
 		if strings.Contains(t, "download") || strings.Contains(t, "nuget") || strings.Contains(t, "urlopen") || strings.Contains(t, "connection") {
 			return "The converter for Gran Turismo 4 could not be downloaded. Check your internet connection, then press Try again."
 		}
-		return "The cars and tracks from Gran Turismo 4 could not be prepared. Press Try again. If it stops here twice, press Report a bug."
+		return "The Gran Turismo 4 cars and tracks could not be converted. Press Try again. If the error returns, press Report a bug."
 	case errors.Is(err, ErrOffline):
-		return "The download server does not answer. Check your internet connection, then press Try again."
+		return "The download server is not responding. Check your internet connection, then press Try again."
 	case errors.Is(err, os.ErrPermission), strings.Contains(t, "access is denied"), strings.Contains(t, "used by another process"):
-		return "Windows did not let the installer write a file. Close the game, check that your antivirus is not blocking Danger to Manifold, then press Try again."
+		return "The installer could not write a file. Close the game, check that your antivirus is not blocking Danger to Manifold, then press Try again."
 	}
-	return "Something went wrong: " + err.Error()
+	return "Error: " + err.Error()
 }
 
 var ErrNoSpace = errors.New("not enough free space")

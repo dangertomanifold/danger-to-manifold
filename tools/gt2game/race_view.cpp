@@ -5,6 +5,7 @@
 // The interactive race in the game window (see race_view.h). The frame loop is the former main.cpp race loop.
 #include "race_view.h"
 #include "drift_contest.h"
+#include "racing_licence.h"
 #include "drift_driver.h"
 #include "quarter_mile.h"
 #include "native_race.h"
@@ -234,7 +235,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
 #endif
     OnlineRace* online = config.online;
     // Licence tests and time trials (the ghosts and the medals) are the original's: their times stay comparable.
-    const bool streetAllowed = !config.duel && data.constants.gameMode != 3 && data.constants.gameMode != 6;
+    const bool streetAllowed = !config.duel && !config.licenceLap && data.constants.gameMode != 3 && data.constants.gameMode != 6;
     auto simulationMode = [&] {
         if (config.sessionReplay) return config.sessionReplay->physics.at(0).mode;
         if(online || config.replay || config.ghostReplay || config.duel)return sim::SimulationMode::Gt2;
@@ -321,6 +322,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         bool faded = false;
         unsigned felt = 0; // the worn parts that have been named
         bool missed = false; // the last gear did not go in
+        int slipping = 0;    // steps in a row the clutch has slipped
         bool misfire = false;
         std::string title, detail;
         int until = 0;        // the notice, a step
@@ -742,7 +744,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     const auto startLapDelta = [&] {
         std::string name = trackName + "_" + carId;
         for (char& c : name) if (!std::isalnum(uint8_t(c)) && c != '_') c = '-';
-        lapDelta.Start(data.extras.courseLength / 65536.0, lapStore.empty() || replaying || online || config.duel || config.contest ? std::filesystem::path() : lapStore / (name + ".txt"));
+        lapDelta.Start(data.extras.courseLength / 65536.0, lapStore.empty() || replaying || online || config.duel || config.contest || config.licenceLap ? std::filesystem::path() : lapStore / (name + ".txt"));
     };
     // What the player's engine does this moment by the ECU's tables: at this load, not flat out.
     const auto ownTables = [&](int mode) -> const dyno::Map& { // of the map the engine is on
@@ -1380,6 +1382,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         feel(chassis::kGearbox, race.Grinds(localCar), "GEARBOX WORN     It grinds into gear", "Every bad shift takes longer. The Workshop rebuilds it");
         if (const bool missed = race.MissedGear(localCar); missed != std::exchange(trouble.missed, missed) && missed)
             trouble.felt |= 1u << chassis::kGearbox, notice("NO GEAR     It did not go in", race.CarAt(localCar).body.transmissionMode == 1 ? "Shift again. The Workshop rebuilds the gearbox" : "The gearbox tries again. The Workshop rebuilds it");
+        // The engine makes more than the clutch holds: it runs ahead of the wheels and hangs in the revs, often short of the limiter.
+        trouble.slipping = race.CarAt(localCar).body.ecuFlags & sim::kClutchSlips ? trouble.slipping + 1 : 0;
+        feel(chassis::kMore, trouble.slipping >= 15, "CLUTCH SLIPS     Too much torque for it", wear::ClutchHold(trouble.raced) < .9 ? "It is worn. The Workshop changes it" : "The revs hang. Fit a stronger one in the tune shop");
         feel(chassis::kShaft, race.Shakes(localCar), "VIBRATION     Worn driveshaft", "It shakes above 120 km/h. The Workshop mends it");
         feel(chassis::kPump, race.Starves(localCar), "CHECK ENGINE     Weak fuel pump", "It runs out of fuel at high revs. Shift earlier");
         feel(chassis::kPlugs, !dieselCar && race.CutsOut(localCar), "CHECK ENGINE     Misfire, worn spark plugs", "The Workshop fits new ones, they are cheap");
@@ -2231,7 +2236,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         } else { // racing (keyboard keys alone: the pad drives through the logical pad below; Start = the pause)
             // Ours: over the line Start goes on like X, as 0x8002A700 reads both. The pause's Exit would throw the finished
             // race away: no place, no prize, no mark on the event list.
-            const bool raceDone = flow && !online && !replaying && !flow->mapDemo && !config.duel && !config.contest &&
+            const bool raceDone = flow && !online && !replaying && !flow->mapDemo && !config.duel && !config.contest && !config.licenceLap &&
                                   race.CarAt(localCar).body.finishFlag != 0;
             if (raceDone && window.PausePressed()) {
                 enterPressedForShell = 0x200;
@@ -2594,6 +2599,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 }
                 if (config.duel) config.duel->After(race);
                 if (config.contest) config.contest->After(race);
+                if (config.licenceLap) config.licenceLap->After(race);
                 if (replaying) // called in after that step
                     for (; nextCall < playbackDrive.calls.size() && playbackDrive.calls[nextCall] <= steps; nextCall++) race.CallToPits(localCar);
                 if (replaying)
@@ -2904,7 +2910,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             }
         }
         if (config.contest && config.contest->Over() && phase == Phase::kRacing) postRaceLeaves = true, result.exit = RaceExit::kFinished, result.steps = steps;
-        if (const auto& again = config.contest ? config.contestAgain : config.duelAgain; postRaceLeaves && again && result.exit == RaceExit::kFinished) { // ours: the slip, and the next run without loading again
+        if (config.licenceLap && config.licenceLap->Over() && phase == Phase::kRacing) postRaceLeaves = true, result.exit = RaceExit::kFinished, result.steps = steps;
+        if (const auto& again = config.contest ? config.contestAgain : config.licenceLap ? config.licenceAgain : config.duelAgain; postRaceLeaves && again && result.exit == RaceExit::kFinished) { // ours: the slip, and the next run without loading again
             if (raceAudio) raceAudio->SetPaused(true);
             keepFuel(); // the tank is asked about anew
             if (again() && fuelled()) {
@@ -3484,10 +3491,11 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             std::copy_n(carMvp,16,lens.mvp);
             items.push_back(lens);
         }
-        const bool lampHalo = pc::lampGlow && hiddenCar!=int(localCar);
+        // GT2's own bodies have no picture of a lit headlamp by day: the glow shows that the lights are on, whatever its setting.
+        const bool litLens = headlights && !assets.UsesGt4(carSlot) && !assets.NightCourse(), lampHalo = (pc::lampGlow || litLens) && hiddenCar!=int(localCar);
         if ((renderer.headlights.lamps[3] && (pc::lampVolume || lampHalo)) || lampHalo) {
-            auto vertices=renderer.headlights.lamps[3] ? LampGeometry(renderer.headlights,lampHalo,pc::lampVolume,pc::lampQuality) : std::vector<SceneVertex>{};
-            if (lampHalo) AppendTailGlow(vertices,assets.PlayerTail(carSlot),headlights,race.CarAt(localCar).body.brake > 0);
+            auto vertices=renderer.headlights.lamps[3] ? LampGeometry(renderer.headlights,lampHalo,pc::lampVolume,pc::lampQuality,litLens) : std::vector<SceneVertex>{};
+            if (lampHalo && pc::lampGlow) AppendTailGlow(vertices,assets.PlayerTail(carSlot),headlights,race.CarAt(localCar).body.brake > 0);
             constexpr uint32_t first = SceneRenderer::kLampVertexBase;
             static_assert(lensBase + 72 <= SceneAssets::kBackdropVertexBase);
             static_assert(first + kLampVertexBudget <= SceneRenderer::kImportedCourseVertexBase);
@@ -3744,7 +3752,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             }
             if (fuel.on) hf.litres = fuel.car.litres, hf.fuelLow = fuel.dry ? 2 : fuel.low;
             if (fuel.measured && fuel.metered) hf.consumption = fuel.shown, hf.consumption.unit = consumptionUnit, hf.consumption.needle = fuel.dry ? -1 : interp ? fuel.needleWas + (fuel.needle - fuel.needleWas) * at : fuel.needle;
-            if (const auto gap = lapDelta.Difference(); gap && !config.contest && !hf.finished && !raceOptions.license && body.finishFlag == 0) hf.timed = true, hf.delta = *gap;
+            if (const auto gap = lapDelta.Difference(); gap && !config.contest && !config.licenceLap && !hf.finished && !raceOptions.license && body.finishFlag == 0) hf.timed = true, hf.delta = *gap;
             if (config.duel && config.duel->SinceGreen() < 0) hf.startTimer = -1; // the tree instead of the digits
             // Ours: what the D-pad stands on, always in view, lit while it is used.
             if (trims.setup.Count() > 1 && OverlayDpadTunes() && !replaying && !online && !race.HasExternalDynamics() && !race.Driven(localCar) && body.finishFlag == 0 && !config.duel) {
@@ -3784,6 +3792,14 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     banner = quarter::DrawTree(duel);
                 }
                 hf.banner = &banner, hf.bannerVersion = bannerVersion, hf.bannerW = quarter::kTreeW, hf.bannerH = quarter::kTreeH, hf.bannerSide = true;
+            } else
+            if (config.licenceLap && !replaying) {
+                if (const std::string text = config.licenceLap->BoardKey(); text != bannerText) {
+                    bannerText = text, bannerVersion++;
+                    banner = config.licenceLap->Board();
+                }
+                hf.banner = &banner, hf.bannerVersion = bannerVersion, hf.bannerTop = true;
+                hf.visibility.lap = hf.visibility.records = hf.visibility.messages = false; // one lap, its time is on the board
             } else
             if (config.contest && !replaying) {
                 if (const std::string text = config.contest->BoardKey(); text != bannerText) {

@@ -124,8 +124,9 @@ std::vector<uint32_t> DrawDriverProfile(const gt2::career::bspec::Driver& driver
     Canvas c;
     const auto &small = font::kSmall, &medium = font::kMedium;
     const auto fit = [&](std::string s, int width) {
+        s = gt2::lang::Tr(s);
         if (Canvas::Width(small, s) <= width) return s;
-        while (!s.empty() && Canvas::Width(small, s + "...") > width) s.pop_back();
+        while (!s.empty() && (Canvas::Width(small, s + "...") > width || (uint8_t(s.back()) & 0x80))) s.pop_back();
         return s + "...";
     };
     const auto bar = [&](int x, int y, int w, double part) { c.Box(x, y, w, 6, kCell), c.Box(x, y, int(w * std::clamp(part, 0.0, 1.0)), 6, kMain); };

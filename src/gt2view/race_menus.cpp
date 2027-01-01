@@ -274,10 +274,11 @@ void TextObject::Tick() {
 
 int TextObject::Width(const HudFont& f) const {
     int w = 0;
-    for (size_t i = 0; i < text.size(); i++) {
-        const uint8_t c = uint8_t(text[i]);
+    const std::vector<uint32_t> codes = HudFont::Codes(text);
+    for (size_t i = 0; i < codes.size(); i++) {
+        const uint32_t c = codes[i];
         if ((c >= '0' && c <= '9') || c == ' ') w += f.cell;
-        else w += f.Advance(c, i + 1 < text.size() ? uint8_t(text[i + 1]) : uint8_t(0));
+        else w += f.Step(codes, i);
         w += extra;
     }
     return w;
@@ -311,7 +312,9 @@ void TextObject::Draw(MenuOt& ot, int slot, int x, int y, const HudFont& f, bool
     const int cell = f.cell;
     const uint32_t semiBit = (flags & 0x20) ? 0x2000000u : 0;
     const int mode = flags & 3;
-    for (int i = 0; i < length && i < int(text.size()); i++) {
+    const std::vector<uint32_t> codes = HudFont::Codes(text);
+    const int letters = length < int(text.size()) ? std::min(int(length), int(codes.size())) : int(codes.size());
+    for (int i = 0; i < letters; i++) {
         bool glow = ((flags >> 6) & 1) != 0;
         int v8, v4;
         if (anim < settle) {
@@ -346,8 +349,7 @@ void TextObject::Draw(MenuOt& ot, int slot, int x, int y, const HudFont& f, bool
         int rgb[3];
         for (int k = 0; k < 3; k++) rgb[k] = ((channel(c0, k) + ((channel(c1, k) - channel(c0, k)) * v10) / div) * int(alpha)) >> 8;
         const uint32_t colour = uint32_t(rgb[0]) | uint32_t(rgb[1]) << 8 | uint32_t(rgb[2]) << 16;
-        const uint8_t c = uint8_t(text[size_t(i)]);
-        const uint8_t next = size_t(i) + 1 < text.size() ? uint8_t(text[size_t(i) + 1]) : uint8_t(0);
+        const uint32_t c = codes[size_t(i)];
         int advance;
         if (c == ' ') {
             advance = cell + extra;
@@ -356,13 +358,13 @@ void TextObject::Draw(MenuOt& ot, int slot, int x, int y, const HudFont& f, bool
             int base = cell;
             if ((flags & 0x10) == 0) {
                 if (c >= '0' && c <= '9') {
-                    f.Glyph(uint32_t(c) | HudFont::kRightAlign, x + ((cell + extra) >> 1), y, glyphs);
+                    f.Glyph(c | HudFont::kRightAlign, x + ((cell + extra) >> 1), y, glyphs);
                 } else {
                     f.Glyph(c, x, y, glyphs);
-                    base = f.Advance(c, next);
+                    base = f.Step(codes, size_t(i));
                 }
             } else {
-                f.Glyph(uint32_t(c) | HudFont::kCentre, x, y, glyphs);
+                f.Glyph(c | HudFont::kCentre, x, y, glyphs);
             }
             AddSprites(ot[slot + 1], glyphs, colour | semiBit, mode);
             advance = base + extra;

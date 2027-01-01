@@ -31,6 +31,7 @@
 #include <shellapi.h>
 #endif
 #include "game_window.h"
+#include "loading.h"
 #include "page_canvas.h"
 #include "gt2view/movie_view.h"
 #include "game/shell/race_field.h"
@@ -252,6 +253,7 @@ void Save() {
         out << "vr_brake_reverse=" << int(controlBindings.brakeReverse) << "\nvr_steering_stick=" << controlBindings.steeringStick << '\n';
         for (size_t i=0;i<controlBindings.source.size();++i) out << "vr_binding_" << i << '=' << controlBindings.source[i] << '\n';
         for (const auto& setting : hudSettings) out << setting.key << '=' << int(hudVisibility.*setting.member) << '\n';
+        out << "hud_gauge_body=" << hudVisibility.gaugeSurround << "\nhud_gauge_size=" << hudVisibility.gaugeSize << '\n';
         out << "profiler=" << int(profiler) << "\n";
         out << "vr_foveation=" << foveation << "\n";
 #ifdef __ANDROID__
@@ -343,6 +345,11 @@ void LoadOverlaySettings(const std::string& basePath) {
     gt2::pc::expandedGarage = false;
     gt2::pc::turboSectionFix = gt2::pc::TurboSectionFix::kAuto;
     settingsPath = basePath + ".overlay";
+    {
+        auto saves = std::filesystem::path(basePath).parent_path(); // one language for both discs, beside their folders
+        if (saves.filename() == "arcade" || saves.filename() == "simulation") saves = saves.parent_path();
+        gt2::lang::Load((saves / "language.txt").string());
+    }
     std::istringstream in(gt2::shell::MigrateRaceViewPreferences(gt2::shell::ReadPreferences(settingsPath))+"\n"+
         gt2::shell::VrPreferences(gt2::shell::MigrateRaceViewPreferences(gt2::shell::ReadPreferences(gt2::shell::sharedVrSettingsPath))));
     auto graphics = CurrentGraphics();
@@ -386,6 +393,8 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "cockpit_clear_glass") cockpitSettings.clearGlass = value == "1";
         else if (key == "cockpit_side_mirrors") cockpitSettings.sideMirrors = value == "1";
         else if (key == "cockpit_mirror") cockpitSettings.mirror = value == "1";
+        else if (key == "hud_gauge_body") hudVisibility.gaugeSurround = std::clamp(std::atoi(value.c_str()), 0, 2);
+        else if (key == "hud_gauge_size") hudVisibility.gaugeSize = std::clamp(std::atoi(value.c_str()), 70, 150);
         else if (key == "cockpit_mirror_scale") cockpitSettings.mirrorScalePercent = std::clamp(std::atoi(value.c_str()), CockpitSettings::kMinMirrorScalePercent, CockpitSettings::kMaxMirrorScalePercent);
         else if (key == "vr_ps1_intro") playStationIntro = value != "0";
         else if (key == "units" && (value == "kmh" || value == "mph")) metricUnits = value == "kmh";
@@ -581,8 +590,18 @@ struct NativeCanvas {
         }
     }
     void Text(float x, float y, const std::string& value, uint32_t color = 0xe2e8f0, float scale = 1) {
-        for (unsigned char c : value) {
+        const std::string_view said = gt2::lang::Tr(value);
+        for (size_t at = 0; at < said.size();) {
+            const auto [letter, mark] = gt2::lang::Take(said, at);
+            const unsigned char c = uint8_t(letter);
             if (c >= 32 && c < 128) Quad(x, y, 16 * scale, 24 * scale, color, int(c) - 32);
+            // The font has no Polish letters: their marks are small boxes over the plain ones.
+            const float top = c >= 'a' && c != 'l' ? 5.f : 1.f;
+            const auto dot = [&](float dx, float dy, float w, float h) { Quad(x + dx * scale, y + dy * scale, w * scale, h * scale, color); };
+            if (mark == gt2::lang::Mark::kAcute) dot(6, top, 3, 1.5f), dot(5, top + 1.5f, 3, 1.5f);
+            if (mark == gt2::lang::Mark::kDot) dot(5, top + 1, 2, 2);
+            if (mark == gt2::lang::Mark::kTail) dot(7, 19, 2, 1.5f), dot(6, 20.5f, 2, 1.5f), dot(7, 22, 3, 1);
+            if (mark == gt2::lang::Mark::kStroke) dot(c == 'L' ? 1.f : 6.f, 10, 3, 1.5f), dot(c == 'L' ? 0.f : 3.f, 11.5f, 3, 1.5f);
             x += 12 * scale;
         }
     }
@@ -2210,7 +2229,7 @@ std::string SelectGameDisc(const std::string& root, const std::string& preferred
         if (!start.empty()) {
             std::printf("player: starting %s\n", start.c_str());
             if (!window.BeginFrame()) return {};
-            Panel(window, "GRAN TURISMO 2", {"Loading..."}, -1, "", "");
+            ShowMark(window);
             window.RetainBackendForNextWindow(); return start;
         }
     }
@@ -2222,8 +2241,7 @@ std::string SelectGameDisc(const std::string& root, const std::string& preferred
         if (window.Pressed(gt2::keys::kDown)) selected = (selected + 1) % int(modes.size());
         if (window.Pressed(gt2::keys::kReturn)) {
             std::printf("player: selected %s\n", modes[size_t(selected)].c_str());
-            const bool arcade = DescribeDiscSelection(modes[size_t(selected)]).saveMode == "arcade";
-            Panel(window,"GRAN TURISMO 2",{arcade?"Loading Arcade...":"Loading Simulation..."},-1,"","");
+            ShowMark(window);
             window.RetainBackendForNextWindow(); return modes[size_t(selected)];
         }
         Panel(window, "GRAN TURISMO 2 / SELECT DISC", rows, selected,

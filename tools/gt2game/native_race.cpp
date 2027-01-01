@@ -48,7 +48,7 @@ void AttachNativeRace(gt2::sim::RaceSim& race,const gt2::DiscImage& disc,const g
     if(gt2::gt4ModelSetEnabled && gt2::Gt4ModelSetInstalled()){
         const auto manifest=gt2::json::ReadFile((gt2::gt4ModelSetRoot/"manifest.json").string());
         const auto& entries=manifest.Require("cars");
-        for(const auto& id:data.carIds)if(const auto* entry=entries.Get(id.c_str())){
+        for(const auto& id:data.carIds)if(const auto* right=gt2::CorrectedBody(id);const auto* entry=entries.Get(right?right->c_str():id.c_str())){
             const auto model=models.find(entry->StringOr("gt4Model",""));
             if(model!=models.end())replacements.emplace(id,model->second);
         }

@@ -48,6 +48,7 @@ class SettingsScreen;
 class OnlineRace;
 namespace quarter { class Duel; }
 namespace drift { class Contest; }
+namespace licence { class Lap; }
 
 // The PC race camera views (`RaceViewConfig::cameraPosition` selects one at the race start, C cycles them): 0 cockpit,
 // 1 hood, 2 chase near, 3 chase far, 4 hidden car. Camera-object positions: the original's 0/1/2 plus the hood's 3 (PC
@@ -195,6 +196,8 @@ struct RaceViewConfig {
     std::function<bool()> duelAgain;         // ours: after its finish; true = once more, with everything still loaded
     drift::Contest* contest = nullptr;       // ours: a drift contest watches the player, always with the Street physics
     std::function<bool()> contestAgain;      // ours: after its time; true = once more, with everything still loaded
+    licence::Lap* licenceLap = nullptr;       // ours: a lap of the Racing Licence, judged; the licence tests' physics
+    std::function<bool()> licenceAgain;      // ours: after it, or once its rule was broken; as contestAgain
     const DriveLog* driveReplay = nullptr;   // with `replay` / `sessionReplay`: that race's switches
 };
 

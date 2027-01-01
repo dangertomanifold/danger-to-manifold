@@ -117,8 +117,12 @@ Pop ExhaustPops::Step(const PopInputs& in) {
     };
     // Bursts with breaks: an even beat sounds like a drum.
     auto gap = [&](int longest) { const int r = Random(10); return r < 6 ? 2 + Random(2) : r < 9 ? 4 + Random(longest) : 7 + Random(longest * 2); };
-    if (cut && (in.flags & sim::kEcuHardCut)) { // every cut lights the charge in the exhaust
-        play(pops == 2 ? 2 : 1, pops ? 95 : 70, 1);
+    const bool limiting = limited_ > 0;
+    limited_ = in.cutting && (in.flags & sim::kEcuHardCut) ? 12 : in.throttle < 0x900 ? 0 : std::max(limited_ - 1, 0);
+    if (limited_ == 12 && cut && !limiting) { // the first cut lights the charge in the exhaust
+        play(pops == 2 ? 2 : 1, pops ? 95 : 70, 3);
+    } else if (limited_ > 0) { // then now and then, short ones: a shot at every cut is a drum
+        if (wait_ == 0 && Random(100) < (pops ? 40 : 28)) play(Random(4) == 0 ? 1 : 0, pops ? 80 : 60, 2 + Random(5));
     } else if (in.surging) { // one sound at a time
     } else if (shift && (pops || in.flat) && in.throttle >= 0x900 && rpm > 4000) {
         play(pops == 2 ? 2 : 1, std::min(along(60, 90), 100), 3);

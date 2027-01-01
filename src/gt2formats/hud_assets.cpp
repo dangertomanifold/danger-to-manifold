@@ -1,6 +1,8 @@
 #include "gt2formats/exe_profile.h"
 #include "gt2formats/hud_assets.h"
 
+#include "gt2formats/translate.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -235,6 +237,73 @@ void HudFont::Glyph(uint32_t code, int x, int y, std::vector<HudFontSprite>& out
         d.clut = uint16_t(clutBase + ((a >> 27) & 3));
         out.push_back(d);
     }
+    if (code >> kMarkShift) Marked(code, g, y, out);
+}
+
+// The disc's fonts have the acute accent of the French and Spanish texts; the other marks are made of their full stop,
+// comma and dash.
+void HudFont::Marked(uint32_t code, const HudFontSprite& letter, int baseline, std::vector<HudFontSprite>& out) const {
+    const auto sprite = [&](uint32_t word) {
+        HudFontSprite d;
+        d.w = int((word >> 15) & 0x3E), d.h = int((word >> 21) & 0x3F), d.u = int(word & 0xFF), d.v = int((word >> 8) & 0xFF);
+        d.tpage = uint16_t(tpage + (word >> 29)), d.clut = uint16_t(clutBase + ((word >> 27) & 3));
+        return d;
+    };
+    const auto plain = [&](uint8_t c) { return sprite(Word(glyphTable_ + 0x818 + ((GlyphWord(c, 0) & 0x3FC0) >> 6) * 4)); };
+    const uint8_t c = uint8_t(code);
+    const bool capital = c < 'a';
+    const uint8_t model = capital ? 0xD3 : 0xF3; // the O with its accent: where the mark sits
+    const uint32_t m0 = GlyphWord(model, 0), m1 = GlyphWord(model, 1);
+    const int width = int(GlyphWord(c, 0) & 0x3F), shift = (width - int(m0 & 0x3F)) / 2;
+    HudFontSprite acute = sprite(Word(glyphTable_ + 0x7FC + ((m0 >> 14) & 7) * 4));
+    acute.x = letter.x + int((m1 >> 12) & 0x3F) + shift, acute.y = letter.y - int((m1 >> 18) & 0x1F);
+    switch (lang::Mark(code >> kMarkShift)) {
+    case lang::Mark::kAcute: out.push_back(acute); break;
+    case lang::Mark::kDot: {
+        HudFontSprite d = plain('.');
+        d.x = letter.x + (width + 2 - d.w + 1) / 2, d.y = acute.y + acute.h - d.h;
+        out.push_back(d);
+        break;
+    }
+    case lang::Mark::kTail: {
+        HudFontSprite d = plain(',');
+        d.x = letter.x + width + 2 - d.w, d.y = baseline - std::max(1, d.h / 5);
+        out.push_back(d);
+        break;
+    }
+    case lang::Mark::kStroke: { // the body of the dash, without its outline, in two halves: the right one higher
+        HudFontSprite d = plain('-');
+        d.u++, d.v++, d.w -= 2, d.h -= 2;
+        if (d.h > 3) d.h -= 2, d.v++; // half as thick on the tall fonts
+        const int half = d.w / 2, up = d.h > 1 ? 2 : 1;
+        d.x = letter.x + (cell > 9 ? 3 : 2) - half + (cell > 20 ? 1 : 0), d.y = letter.y + letter.h * (capital ? 9 : 8) / 16;
+        d.w = half;
+        out.push_back(d);
+        d.x += half, d.u += half, d.y -= up;
+        out.push_back(d);
+        break;
+    }
+    default: break;
+    }
+}
+
+std::vector<uint32_t> HudFont::Codes(const std::string& s) {
+    std::vector<uint32_t> codes;
+    const bool words = lang::Current() != lang::Language::kEnglish && std::any_of(s.begin(), s.end(), [](char c) { return uint8_t(c) >= 0xC3 || ((c | 32) >= 'a' && (c | 32) <= 'z'); });
+    if (!words) {
+        for (const char c : s) codes.push_back(uint8_t(c));
+        return codes;
+    }
+    const std::string_view text = lang::TrAs("hud:", s);
+    for (size_t at = 0; at < text.size();) {
+        const lang::Plain p = lang::Take(text, at);
+        codes.push_back(uint32_t(uint8_t(p.letter)) | uint32_t(p.mark) << kMarkShift);
+    }
+    return codes;
+}
+
+int HudFont::Step(const std::vector<uint32_t>& codes, size_t i) const {
+    return Advance(uint8_t(codes[i]), i + 1 < codes.size() ? uint8_t(codes[i + 1]) : uint8_t(0)) + (lang::Mark(codes[i] >> kMarkShift) == lang::Mark::kStroke ? 1 : 0);
 }
 
 int HudFont::Advance(uint8_t a, uint8_t b) const {
@@ -260,16 +329,18 @@ int HudFont::Advance(uint8_t a, uint8_t b) const {
 
 int HudFont::Text(const std::string& s, int x, int y, int spacing, std::vector<HudFontSprite>& out) const {
     int pen = x;
-    for (size_t i = 0; i < s.size(); i++) {
-        Glyph(uint8_t(s[i]), pen, y, out);
-        pen += Advance(uint8_t(s[i]), i + 1 < s.size() ? uint8_t(s[i + 1]) : uint8_t(0)) + spacing;
+    const std::vector<uint32_t> codes = Codes(s);
+    for (size_t i = 0; i < codes.size(); i++) {
+        Glyph(codes[i], pen, y, out);
+        pen += Step(codes, i) + spacing;
     }
     return pen - x - spacing;
 }
 
 int HudFont::TextWidth(const std::string& s, int spacing) const {
     int w = 0;
-    for (size_t i = 0; i < s.size(); i++) w += Advance(uint8_t(s[i]), i + 1 < s.size() ? uint8_t(s[i + 1]) : uint8_t(0)) + spacing;
+    const std::vector<uint32_t> codes = Codes(s);
+    for (size_t i = 0; i < codes.size(); i++) w += Step(codes, i) + spacing;
     return w - spacing;
 }
 
@@ -320,24 +391,24 @@ int HudFont::TimeRight(const std::string& s, int right, int y, int advance, int 
 
 int HudFont::NumberWidth(const std::string& s, int spacing, int digitExtra) const {
     int w = 0;
-    for (size_t i = 0; i < s.size(); i++) {
-        const uint8_t c = uint8_t(s[i]);
-        if (uint32_t(c) - 0x30u < 10u) w += spacing + cell + digitExtra;
-        else w += Advance(c, i + 1 < s.size() ? uint8_t(s[i + 1]) : uint8_t(0)) + spacing;
+    const std::vector<uint32_t> codes = Codes(s);
+    for (size_t i = 0; i < codes.size(); i++) {
+        if (codes[i] - 0x30u < 10u) w += spacing + cell + digitExtra;
+        else w += Step(codes, i) + spacing;
     }
     return w - spacing;
 }
 
 int HudFont::Number(const std::string& s, int x, int y, int spacing, int digitShift, int digitExtra, std::vector<HudFontSprite>& out) const {
     int pen = x;
-    for (size_t i = 0; i < s.size(); i++) {
-        const uint8_t c = uint8_t(s[i]);
-        if (uint32_t(c) - 0x30u < 10u) {
-            Glyph(c | kCentre, pen + digitShift - (cell >> 1), y, out);
+    const std::vector<uint32_t> codes = Codes(s);
+    for (size_t i = 0; i < codes.size(); i++) {
+        if (codes[i] - 0x30u < 10u) {
+            Glyph(codes[i] | kCentre, pen + digitShift - (cell >> 1), y, out);
             pen += spacing + cell + digitExtra;
         } else {
-            Glyph(c, pen, y, out);
-            pen += Advance(c, i + 1 < s.size() ? uint8_t(s[i + 1]) : uint8_t(0)) + spacing;
+            Glyph(codes[i], pen, y, out);
+            pen += Step(codes, i) + spacing;
         }
     }
     return pen - x - spacing;

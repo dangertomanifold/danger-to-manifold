@@ -1,3 +1,4 @@
+#include "game/career/racing_licence.h"
 #include "game/career/cheats.h"
 #include <algorithm>
 #include <cstring>
@@ -29,6 +30,7 @@ void ApplyCheat(CareerSave& candidate, const CareerData* data, Cheat action, siz
         }
     } else if (action == Cheat::GoldLicences) {
         for (auto& licence : candidate.state.licences) for (auto& test : licence) test.passed = 4;
+        racing_licence::AllGold(candidate.state);
     } else if (action == Cheat::MaxCredits) candidate.state.garage.money = kMoneyLimit;
     else {
         if (!data) throw std::runtime_error("Enter GT Mode first.");

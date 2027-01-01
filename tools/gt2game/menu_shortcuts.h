@@ -1,12 +1,40 @@
 #pragma once
 #include "platform/input/ps1_pad.h"
 #include "platform/os/keys.h"
+#include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdlib>
 
 namespace gt2game {
 // Menu-owned input remains consumed until the physical control is released.
 // Clearing only the pressed edge still lets the game's held/repeat reader see B.
+// Our own pages: a direction held on the d-pad, the left stick or the keyboard goes on by itself, after 20 fields every 5.
+struct PageDirections {
+    static constexpr uint16_t kAll = gt2::input::ps1::kUp | gt2::input::ps1::kDown | gt2::input::ps1::kLeft | gt2::input::ps1::kRight;
+    uint16_t stick = 0, held = 0;
+    int fields = 0;
+    bool wait = true; // a stick already pushed when the page opens counts from its next push
+    void Reset() { stick = held = 0, fields = 0, wait = true; }
+    // The left stick (0..255, 128 in the middle) as one direction: from half way out, until it is back near the middle.
+    uint16_t Stick(int x, int y) {
+        x -= 128, y -= 128;
+        const int most = std::max(std::abs(x), std::abs(y));
+        if (most < (stick || wait ? 44 : 64)) return wait = false, stick = 0;
+        if (wait) return 0;
+        const bool turned = stick & (gt2::input::ps1::kUp | gt2::input::ps1::kDown) ? std::abs(x) > std::abs(y) * 3 / 2 : std::abs(y) > std::abs(x) * 3 / 2;
+        const bool upright = stick ? bool(stick & (gt2::input::ps1::kUp | gt2::input::ps1::kDown)) != turned : std::abs(y) >= std::abs(x);
+        return stick = upright ? (y < 0 ? gt2::input::ps1::kUp : gt2::input::ps1::kDown) : (x < 0 ? gt2::input::ps1::kLeft : gt2::input::ps1::kRight);
+    }
+    // The directions held in this field; gives those to press once more.
+    uint16_t Repeat(uint16_t now) {
+        now &= kAll;
+        fields = now && now == held ? fields + 1 : 0;
+        held = now;
+        return fields >= 20 && fields % 5 == 0 ? now : uint16_t(0);
+    }
+};
+
 struct MenuInputRelease {
     std::array<uint16_t,2> buttons{};
     std::array<bool,2> leftTrigger{},rightTrigger{};

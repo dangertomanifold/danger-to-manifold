@@ -197,7 +197,7 @@ def validate_catalogue(names, read_bytes):
             for asset in doc(mesh_name).get(kind, []):
                 reference(base, asset['uri'])
         palette = doc(base + '/paints.json.gz')
-        if (palette.get('format'), palette.get('version')) != ('gt4-native-paints', 1) or not palette.get('colors'):
+        if (palette.get('format'), palette.get('version')) not in (('gt4-native-paints', 1), ('gt4-native-paints', 2)) or not palette.get('colors'):
             raise ValueError('Invalid native paint palette: ' + base)
         for color in palette['colors']:
             for image in color.get('images', {}).values():

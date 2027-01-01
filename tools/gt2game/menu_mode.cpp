@@ -18,6 +18,7 @@
 #include "setup_screen.h"
 #include "car_sheet_screen.h"
 #include "quarter_mile.h"
+#include "racing_licence.h"
 #include "adverts_screen.h"
 #include "game/career/adverts.h"
 #include "showroom_screen.h"
@@ -54,6 +55,7 @@
 #include "gt2formats/gt_menu.h"
 #include "gt2formats/gt_menu_images.h"
 #include "gt2formats/licence_pages.h"
+#include "dialog_page.h"
 #include "race_board.h"
 #include "gt2formats/overlay_data.h"
 #include "gt2formats/png_reader.h"
@@ -198,6 +200,11 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
     actions.onQuarterMile = [&] { // a race of its own, then this map again
         if (!race) return false;
         pendingRace = gt2game::kQuarterMileRace, pendingPath = 0;
+        return true;
+    };
+    actions.onRacingLicence = [&] {
+        if (!race || std::getenv("GT2_OLD_LICENSES")) return false;
+        pendingRace = gt2game::kRacingLicenceRace, pendingPath = 3; // needs no car of the player's
         return true;
     };
     bool wheelsRequested = false, rimsRequested = false;
@@ -365,6 +372,11 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
             }
         }
 
+        { // the bar at the foot goes on beside the 4:3 frame, up to a 16:9 picture's edge
+            float sx = 1, sy = 1;
+            gt2view::MenuView::FrameScale(renderer.AspectRatio(), options.squarePixels, sx, sy);
+            runtime.textRight = std::min(585, int(256 + 256 / sx) - (sx < 1 ? 12 : 6));
+        }
         runtime.Update(pad);
         if (save.state.garage.count != dynoMarked) {
             dynoMarked = save.state.garage.count;
@@ -435,7 +447,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
             // Back in the menus: the GT-mode entry returns to the page the race was started from (0x801EF5F8). The
             // race used the renderer's VRAM rows and vertex ranges: the page, the logo and the 3D car are loaded again.
             openMenuAudio(false); // before Start: it re-requests the page's track for the new output (0x8001D118)
-            runtime.Start(page);
+            runtime.Start(name == gt2game::kRacingLicenceRace && gt2game::TakeClassicTests() ? 0x39Fu : page);
             uploadedPage = 0xFFFFFFFFu;
             logoModel = 0;
             shownWheels = ShownWheels{};
@@ -718,8 +730,11 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
             view.UploadVram(vram);
             uploadedPage = runtime.PageId();
         }
-        const MenuRenderState renderState = runtime.RenderState(assets);
+        MenuRenderState renderState = runtime.RenderState(assets);
+        const city_map::Image* dialog = gt2game::dialog_page::Picture(runtime.Page());
+        renderState.ownPicture = dialog;
         MenuFrame frame = BuildMenuFrame(assets, runtime.Page(), renderState);
+        if (dialog) frame.board = dialog, frame.cityMap = gt2game::dialog_page::kNumber + int(runtime.PageId());
         if (runtime.Page().raceBoard) { // ours: the races to choose from
             bool gateOpen = true;
             for (const MenuItem& it : runtime.Page().items) if (it.Has(menu_item_flag::kLicenceGated)) gateOpen = licence_page::Held(renderState.licences, it.Byte4A() == 1 ? 0 : 1);

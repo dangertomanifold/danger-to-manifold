@@ -1,0 +1,890 @@
+# main menu
+Play
+Graj
+
+Game is running
+Gra jest uruchomiona
+
+Version {}
+Wersja {}
+
+Older versions
+Starsze wersje
+
+Save backups
+Kopie zapisów
+
+Graphics
+Grafika
+
+What’s new
+Co nowego
+
+Report a bug
+Zgłoś błąd
+
+About this mod
+O tym modzie
+
+{n} available
+Dostępne: {n}
+
+Update available
+Dostępna aktualizacja
+
+Updating
+Aktualizowanie
+
+Update
+Aktualizuj
+
+New in version {}
+Nowości w wersji {}
+
+{} download
+Do pobrania: {}
+
+Nothing to download
+Nic do pobrania
+
+Unofficial fan mod for Gran Turismo 2. Not affiliated with Sony or Polyphony Digital.
+Nieoficjalny, fanowski mod do Gran Turismo 2. Bez związku z Sony i Polyphony Digital.
+
+Built on gt-2-pc, MIT licence
+Oparte na gt-2-pc, licencja MIT
+
+You’re still playing Gran Turismo 2. Danger to Manifold just takes it further.
+To wciąż Gran Turismo 2. Danger to Manifold po prostu idzie o krok dalej.
+
+# discs
+Disc images
+Obrazy płyt
+
+Folder
+Folder
+
+Install
+Instaluj
+
+Choose your disc images
+Wybierz obrazy płyt
+
+The installer needs a disc image of each game, made from your own discs.
+Instalator potrzebuje obrazu płyty każdej z gier, zrobionego z Twoich płyt.
+
+Simulation disc, USA v1.2. Files: BIN and CUE
+Płyta Simulation, USA v1.2. Pliki: BIN i CUE
+
+USA v1.01. File: ISO
+USA v1.01. Plik: ISO
+
+Searching this PC…
+Wyszukiwanie na tym komputerze…
+
+Not found. Choose the file.
+Nie znaleziono. Wybierz plik.
+
+Disc image is correct
+Obraz płyty jest poprawny
+
+This disc image cannot be used
+Nie można użyć tego obrazu płyty
+
+Checking the disc image…
+Sprawdzanie obrazu płyty…
+
+Change
+Zmień
+
+Choose file
+Wybierz plik
+
+I own original physical copies of Gran Turismo 2 and Gran Turismo 4.
+Mam oryginalne płyty Gran Turismo 2 i Gran Turismo 4.
+
+No disc data is sent from this PC. Your disc images and saves are not changed.
+Dane z płyt nie są nigdzie wysyłane. Obrazy płyt i zapisy gry nie są zmieniane.
+
+Next
+Dalej
+
+Back
+Wstecz
+
+Missing: {}
+Brakuje: {}
+
+Confirm that you own the original copies
+Potwierdź, że masz oryginalne płyty
+
+Choose your Gran Turismo 2 Simulation disc image
+Wybierz obraz płyty Gran Turismo 2 Simulation
+
+Choose your Gran Turismo 4 disc image
+Wybierz obraz płyty Gran Turismo 4
+
+All files
+Wszystkie pliki
+
+# folder
+Choose install folder
+Wybierz folder instalacji
+
+You can keep the default folder or choose another one.
+Możesz zostawić domyślny folder albo wybrać inny.
+
+Install folder
+Folder instalacji
+
+Change folder
+Zmień folder
+
+Space needed
+Potrzebne miejsce
+
+Free on this drive
+Wolne na tym dysku
+
+To download
+Do pobrania
+
+0 MB
+0 MB
+
+about {}
+ok. {}
+
+Converting the Gran Turismo 4 cars and tracks takes the longest and can take over an hour.
+Najdłużej trwa konwersja aut i torów z Gran Turismo 4. Może zająć ponad godzinę.
+
+You can use your PC during installation. If it is interrupted, it continues from the same point.
+Podczas instalacji możesz korzystać z komputera. Przerwana instalacja jest wznawiana od tego samego miejsca.
+
+This is {}. Installation is usually much faster on an internal SSD.
+To {}. Instalacja na wewnętrznym dysku SSD jest zwykle dużo szybsza.
+
+a USB drive
+dysk USB
+
+a hard disk
+dysk twardy (HDD)
+
+Choose the install folder for Danger to Manifold
+Wybierz folder instalacji Danger to Manifold
+
+This path is too long. Choose a folder with a shorter path.
+Ta ścieżka jest za długa. Wybierz folder o krótszej ścieżce.
+
+Network folders are not supported. Choose a folder on this PC.
+Foldery sieciowe nie są obsługiwane. Wybierz folder na tym komputerze.
+
+This drive cannot be used. Choose another one.
+Nie można użyć tego dysku. Wybierz inny.
+
+Not enough free space. Free up {} or choose another drive.
+Za mało wolnego miejsca. Zwolnij {} albo wybierz inny dysk.
+
+No permission to write to this folder. Choose another one.
+Brak uprawnień do zapisu w tym folderze. Wybierz inny.
+
+# work in progress
+Work in progress
+Wersja w trakcie rozwoju
+
+This mod is still in development and may contain bugs.
+Mod jest nadal rozwijany i może zawierać błędy.
+
+Bugs are fixed in new versions. Your saves are backed up before every update.
+Błędy są poprawiane w nowych wersjach. Przed każdą aktualizacją tworzona jest kopia zapisów.
+
+If you find a bug, please report it.
+Jeśli znajdziesz błąd, zgłoś go.
+
+Press Report a bug in the launcher and describe what happened. The technical details are added to the report file automatically. Reports help to fix bugs in the next versions.
+Naciśnij Zgłoś błąd w launcherze i opisz, co się stało. Dane techniczne są dodawane do pliku raportu automatycznie. Zgłoszenia pomagają poprawiać błędy w kolejnych wersjach.
+
+This button is in the launcher menu
+Ten przycisk jest w menu launchera
+
+# installing
+Installing
+Instalacja
+
+Did you know?
+Czy wiesz, że…
+
+Deleting temporary files in the background: {n}. You can play now.
+Usuwanie plików tymczasowych w tle: {n}. Możesz już grać.
+
+Updating the Gran Turismo 4 car data. This is done once.
+Aktualizowanie danych aut z Gran Turismo 4. Odbywa się to tylko raz.
+
+The Gran Turismo 4 car data could not be updated. The launcher will try again at the next start.
+Nie udało się zaktualizować danych aut z Gran Turismo 4. Launcher ponowi próbę przy następnym uruchomieniu.
+
+Reading parts data from the GT4 disc
+Odczyt danych części z płyty GT4
+
+Adding tuning parts and prices
+Dodawanie części tuningowych i cen
+
+Adding wheels
+Dodawanie felg
+
+Adding part pictures
+Dodawanie zdjęć części
+
+Adding the colours of the GT4 cars
+Dodawanie kolorów aut z GT4
+
+Adding the colours of the GT4 cars: {} of {}
+Dodawanie kolorów aut z GT4: {} z {}
+
+Saving
+Zapisywanie
+
+Done
+Gotowe
+
+the Gran Turismo 4 disc image is missing
+brakuje obrazu płyty Gran Turismo 4
+
+The Gran Turismo 4 disc image was not found. Put it back in its folder and start the launcher again.
+Nie znaleziono obrazu płyty Gran Turismo 4. Umieść go z powrotem w jego folderze i uruchom launcher ponownie.
+
+Deleting files from an unfinished conversion
+Usuwanie plików niedokończonej konwersji
+
+{} Files deleted: {n}.
+{} Usunięte pliki: {n}.
+
+Elapsed time: {}
+Czas trwania: {}
+
+less than a minute
+mniej niż minuta
+
+{} min
+{} min
+
+{} h {} min
+{} h {} min
+
+Waiting: {}
+Oczekiwanie: {}
+
+No progress for {}
+Brak postępu od: {}
+
+The installation may have stopped. Close this window and start the installer again. It continues from the same point.
+Instalacja mogła się zatrzymać. Zamknij to okno i uruchom instalator ponownie, aby ją wznowić.
+
+Check for a message from Windows or your antivirus behind this window. If there is none, please wait.
+Sprawdź, czy za tym oknem nie ma komunikatu systemu Windows lub antywirusa. Jeśli go nie ma, poczekaj.
+
+Files created: {}
+Utworzone pliki: {}
+
+Files created: over {}
+Utworzone pliki: ponad {}
+
+Disk activity: {} MB/s
+Praca dysku: {} MB/s
+
+Preparing
+Przygotowywanie
+
+Downloading files
+Pobieranie plików
+
+Reading the Gran Turismo 2 disc image
+Odczyt obrazu płyty Gran Turismo 2
+
+Converting cars and tracks from Gran Turismo 4
+Konwersja aut i torów z Gran Turismo 4
+
+Finishing installation
+Kończenie instalacji
+
+Step {} of 4
+Krok {} z 4
+
+Step 3 of 4. This step takes the longest.
+Krok 3 z 4. Ten krok trwa najdłużej.
+
+Step 3 of 4.
+Krok 3 z 4.
+
+Step 4 of 4.
+Krok 4 z 4.
+
+Step 3 of 4. This step takes the longest. Antivirus scanning can slow it down.
+Krok 3 z 4. Ten krok trwa najdłużej. Skanowanie przez antywirus może go spowolnić.
+
+Step 3 of 4. Cars: {} of {}. This step takes the longest. Antivirus scanning can slow it down.
+Krok 3 z 4. Auta: {} z {}. Ten krok trwa najdłużej. Skanowanie przez antywirus może go spowolnić.
+
+Step 3 of 4. Tracks: {} of {}. This step takes the longest. Antivirus scanning can slow it down.
+Krok 3 z 4. Tory: {} z {}. Ten krok trwa najdłużej. Skanowanie przez antywirus może go spowolnić.
+
+Step 3 of 4. Files: {} of {}. This step takes the longest. Antivirus scanning can slow it down.
+Krok 3 z 4. Pliki: {} z {}. Ten krok trwa najdłużej. Skanowanie przez antywirus może go spowolnić.
+
+Downloading the converter
+Pobieranie konwertera
+
+Copying data from the Gran Turismo 4 disc image
+Kopiowanie danych z obrazu płyty Gran Turismo 4
+
+Comparing the car lists of both games
+Porównywanie list aut z obu gier
+
+Converting cars
+Konwersja aut
+
+Converting windows and lights
+Konwersja szyb i świateł
+
+Converting car bodies, colours and interiors
+Konwersja nadwozi, kolorów i wnętrz
+
+Converting engine sounds and music
+Konwersja dźwięków silników i muzyki
+
+Converting wheels
+Konwersja kół
+
+Converting tracks
+Konwersja torów
+
+Checking the converted files
+Sprawdzanie przekonwertowanych plików
+
+Copying cars and tracks to the game folder
+Kopiowanie aut i torów do folderu gry
+
+Installation is in progress. Close the window again to stop. It will continue from this point next time.
+Instalacja trwa. Zamknij okno ponownie, aby ją przerwać. Następnym razem zostanie wznowiona od tego miejsca.
+
+An operation is in progress. Close the window again to stop it.
+Operacja jest w toku. Zamknij okno ponownie, aby ją przerwać.
+
+# done and failed
+Installation complete
+Instalacja zakończona
+
+The game is installed. A Danger to Manifold shortcut was added to your desktop.
+Gra jest zainstalowana. Skrót Danger to Manifold jest na pulpicie.
+
+Updates are available in the launcher and do not change your saves. To report a bug, press Report a bug in the launcher.
+Aktualizacje są dostępne w launcherze i nie zmieniają zapisów gry. Aby zgłosić błąd, naciśnij Zgłoś błąd w launcherze.
+
+Open the launcher
+Otwórz launcher
+
+Installation failed
+Instalacja nie powiodła się
+
+Your disc images and saves were not changed. Completed steps will not be repeated.
+Obrazy płyt i zapisy gry nie zostały zmienione. Ukończone etapy nie będą powtarzane.
+
+Try again
+Spróbuj ponownie
+
+Open the log
+Otwórz dziennik
+
+Change disc images
+Zmień obrazy płyt
+
+# older versions
+Choose the version to start with Play. Your saves are backed up before every change.
+Wybierz wersję uruchamianą przyciskiem Graj. Przed każdą zmianą tworzona jest kopia zapisów.
+
+In use
+Używana
+
+Use this version
+Użyj tej wersji
+
+Download
+Pobierz
+
+Updates: Stable
+Aktualizacje: stabilne
+
+Updates: Beta
+Aktualizacje: beta
+
+Beta versions are released earlier and may contain more bugs.
+Wersje beta pojawiają się wcześniej i mogą zawierać więcej błędów.
+
+Play now starts version {}.
+Przycisk Graj uruchamia teraz wersję {}.
+
+Version {} is installed. Your saves were backed up.
+Wersja {} jest zainstalowana. Utworzono kopię zapisów.
+
+This version cannot be downloaded at the moment.
+Nie można teraz pobrać tej wersji.
+
+Wait until the update is finished.
+Poczekaj na zakończenie aktualizacji.
+
+The game files are missing. Run the installer again.
+Brakuje plików gry. Uruchom instalator ponownie.
+
+The game did not start. Check that your antivirus is not blocking it.
+Nie udało się uruchomić gry. Sprawdź, czy nie blokuje jej antywirus.
+
+The game closed unexpectedly. Press Report a bug to report it.
+Gra została nieoczekiwanie zamknięta. Aby to zgłosić, naciśnij Zgłoś błąd.
+
+# graphics
+Basic settings. More settings are available in the game under F10.
+Podstawowe ustawienia. Pozostałe są dostępne w grze pod klawiszem F10.
+
+Display mode
+Tryb wyświetlania
+
+Press Alt+Enter in the game to switch.
+W grze przełączysz go klawiszami Alt+Enter.
+
+Full screen
+Pełny ekran
+
+Windowed
+W oknie
+
+Resolution
+Rozdzielczość
+
+Choose a lower resolution if the game runs slowly.
+Wybierz niższą, jeśli gra działa wolno.
+
+720p, fastest
+720p, najszybciej
+
+Same as the screen
+Jak ekran
+
+4K, for fast graphics cards
+4K, dla wydajnych kart
+
+Anti-aliasing
+Wygładzanie krawędzi
+
+Smooths jagged edges. Lowers performance slightly.
+Wygładza poszarpane krawędzie. Nieco obniża wydajność.
+
+Off
+Wył.
+
+On
+Wł.
+
+View distance
+Zasięg rysowania
+
+How far the track is drawn.
+Z jakiej odległości widać elementy toru.
+
+Original
+Oryginalny
+
+Maximum
+Maksymalny
+
+Vertical sync
+Synchronizacja pionowa
+
+Prevents screen tearing. Turn it off to reduce input delay.
+Zapobiega rozrywaniu obrazu. Wyłącz, aby zmniejszyć opóźnienie sterowania.
+
+# saves
+A backup is made before every update. You can also make one manually.
+Kopia jest tworzona przed każdą aktualizacją. Możesz też utworzyć ją ręcznie.
+
+Back up now
+Utwórz kopię
+
+Open save folder
+Otwórz folder zapisów
+
+Restore
+Przywróć
+
+No backups yet.
+Brak kopii zapisów.
+
+Backup created.
+Utworzono kopię zapisów.
+
+Backup restored. Your previous saves were added to the list.
+Przywrócono kopię. Poprzednie zapisy zostały dodane do listy.
+
+No saves found.
+Brak zapisów gry.
+
+{}   Manual backup
+{}   Kopia ręczna
+
+{}   Made by you
+{}   Kopia ręczna
+
+{}   Before restore
+{}   Przed przywróceniem
+
+{}   Before version {}
+{}   Przed wersją {}
+
+Today, {}
+Dziś, {}
+
+Yesterday, {}
+Wczoraj, {}
+
+# report
+Describe the problem and attach the report file created by the launcher.
+Opisz problem i dołącz plik raportu utworzony przez launcher.
+
+1. Type of problem
+1. Rodzaj problemu
+
+The game closed unexpectedly
+Gra nieoczekiwanie się zamyka
+
+Graphics or sound
+Grafika lub dźwięk
+
+Car or race
+Auto lub wyścig
+
+Installer or launcher
+Instalator lub launcher
+
+Other
+Inny
+
+2. Send a report
+2. Wyślij zgłoszenie
+
+Write an e-mail
+Napisz e-mail
+
+Copy the address
+Kopiuj adres
+
+Use GitHub instead
+Zgłoś na GitHubie
+
+GitHub requires an account. Reports there are public.
+GitHub wymaga konta. Zgłoszenia są tam publiczne.
+
+Report on GitHub
+Zgłoś na GitHubie
+
+Requires a free GitHub account. Reports there are public.
+Wymaga darmowego konta GitHub. Zgłoszenia są tam publiczne.
+
+3. Attach the report file
+3. Dołącz plik raportu
+
+The folder opens automatically. Drag the file into your message.
+Folder otworzy się automatycznie. Przeciągnij plik do wiadomości.
+
+Contains: versions, Windows, graphics card, settings and logs.
+Zawiera: wersje, system Windows, kartę graficzną, ustawienia i dzienniki.
+
+Does not contain: your Windows user name, saves or disc data.
+Nie zawiera: nazwy użytkownika Windows, zapisów gry ani danych z płyt.
+
+View report
+Pokaż raport
+
+Open folder
+Otwórz folder
+
+Thank you for the report.
+Dziękujemy za zgłoszenie.
+
+Address copied.
+Skopiowano adres.
+
+The report file could not be saved. Check the free disk space.
+Nie udało się zapisać pliku raportu. Sprawdź ilość wolnego miejsca na dysku.
+
+Drag {} into your message.
+Przeciągnij {} do wiadomości.
+
+What happened, and what did you expect?\n\n\nHow can we repeat it? The car, the track and the race help a lot.\n\n\nPlease attach {}. Its folder is open on your screen.\n\nVersion: {}\nPC: {}\n
+Co się stało, a co miało się stać?\n\n\nJak to powtórzyć? Bardzo pomoże nazwa auta, toru i wyścigu.\n\n\nDołącz plik {}. Jego folder jest otwarty na ekranie.\n\nWersja: {}\nPC: {}\n
+
+# about and cards
+the address on our GitHub page
+adres na naszej stronie na GitHubie
+
+I’m not sharing a game. I’m sharing a vision.\nThis mod was made by a car enthusiast, for car enthusiasts.\nBut it’s dedicated to game developers.\nThis is what a car game could be.
+Nie dzielę się grą. Dzielę się wizją.\nTen mod powstał z miłości do aut, dla ludzi chorych na auta.\nDedykuję go jednak twórcom gier.\nTak mogłaby wyglądać gra o autach.
+
+This mod was made with respect for the people who own the originals. It’s free, unofficial, and you need your own copies of GT2 and GT4 to play.\nIf you own the rights to something here and want it changed or removed, write to [email]. I’ll sort it out quickly.\nOr, if you like what I made... just hand me the licence?
+Ten mod powstał z szacunkiem dla właścicieli oryginałów. Jest darmowy i nieoficjalny, a do gry potrzebne są własne płyty GT2 i GT4.\nJeśli masz prawa do czegoś, co tu jest, i chcesz to zmienić albo usunąć, napisz: [email]. Szybko się tym zajmę.\nA jeśli Ci się podoba... to może po prostu dasz mi licencję?
+
+Thank you to the people who made Gran Turismo 2. You raised a generation of car enthusiasts.
+Dziękuję twórcom Gran Turismo 2. Wychowaliście całe pokolenie ludzi chorych na auta.
+
+Thank you to the author of gt-2-pc. Without you, none of this would run.
+Dziękuję autorowi gt-2-pc. Bez tej roboty nic by tu nie odpaliło.
+
+Take any idea you like. Just make the game.
+Bierzcie każdy pomysł, który się Wam spodoba. Tylko zróbcie tę grę.
+
+We don’t need more cars. We need more reasons to love the ones we have.
+Nie potrzebujemy więcej aut. Potrzebujemy więcej powodów, żeby kochać te, które mamy.
+
+May your turbo spool early and your head gasket hold.
+Niech turbo wstaje wcześnie, a uszczelka pod głowicą trzyma.
+
+Drive it. Break it. Fix it. Love it.
+Jeździj. Psuj. Naprawiaj. Kochaj.
+
+This mod is a work in progress and may contain bugs. To report one, press Report a bug in the launcher.
+Mod jest w trakcie rozwoju i może zawierać błędy. Aby zgłosić błąd, naciśnij Zgłoś błąd w launcherze.
+
+See you at the next car meet.
+Do zobaczenia na następnym spocie.
+
+Danger to Manifold is built on gt-2-pc by dubrovskiy-yevhen-stakelogic, shared under the MIT licence. The HD textures are downloaded from the gt-2-pc releases.
+Danger to Manifold stoi na gt-2-pc, które napisał dubrovskiy-yevhen-stakelogic i udostępnia na licencji MIT. Tekstury HD pobierają się z wydań gt-2-pc.
+
+# what stopped it
+The drive is full. Free up some space, then press Try again.
+Brak miejsca na dysku. Zwolnij miejsce i naciśnij Spróbuj ponownie.
+
+The Gran Turismo 2 disc image could not be read completely. Make a new copy from your disc, or choose another file.
+Nie udało się odczytać całego obrazu płyty Gran Turismo 2. Zrób nową kopię z płyty albo wybierz inny plik.
+
+The converter for Gran Turismo 4 could not be downloaded. Check your internet connection, then press Try again.
+Nie udało się pobrać konwertera Gran Turismo 4. Sprawdź połączenie z internetem i naciśnij Spróbuj ponownie.
+
+The Gran Turismo 4 cars and tracks could not be converted. Press Try again. If the error returns, press Report a bug.
+Nie udało się przekonwertować aut i torów z Gran Turismo 4. Naciśnij Spróbuj ponownie. Jeśli błąd się powtórzy, naciśnij Zgłoś błąd.
+
+The download server is not responding. Check your internet connection, then press Try again.
+Serwer pobierania nie odpowiada. Sprawdź połączenie z internetem i naciśnij Spróbuj ponownie.
+
+The installer could not write a file. Close the game, check that your antivirus is not blocking Danger to Manifold, then press Try again.
+Instalator nie mógł zapisać pliku. Zamknij grę, sprawdź, czy antywirus nie blokuje Danger to Manifold, i naciśnij Spróbuj ponownie.
+
+Error: {}
+Błąd: {}
+
+some files are missing from the copy
+w kopii brakuje plików
+
+this backup is damaged
+ta kopia jest uszkodzona
+
+version {} is not on this PC
+wersji {} nie ma na tym komputerze
+
+this version needs a newer launcher, download the installer again
+ta wersja wymaga nowszego launchera, pobierz ponownie instalator
+
+the version list is damaged
+lista wersji jest uszkodzona
+
+the downloaded file has the wrong size
+pobrany plik ma nieprawidłowy rozmiar
+
+the texture pack was not downloaded completely
+paczka tekstur nie została pobrana w całości
+
+some files are missing after reading the disc images
+po odczycie obrazów płyt brakuje części plików
+
+{} is damaged
+{}: plik uszkodzony
+
+the Gran Turismo 4 cars are missing after conversion
+po konwersji brakuje aut z Gran Turismo 4
+
+unexpected file in the texture pack: {}
+nieznany plik w paczce tekstur: {}
+
+the texture download was interrupted
+pobieranie tekstur zostało przerwane
+
+the saves could not be backed up: {}
+nie udało się zrobić kopii zapisów: {}
+
+this backup is damaged: {}
+ta kopia jest uszkodzona: {}
+
+# discs that do not fit
+This CUE file is not valid. Choose the BIN file from the same folder.
+Ten plik CUE jest nieprawidłowy. Wybierz plik BIN z tego samego folderu.
+
+This CUE file does not point to one BIN file. Make the copy again as a single BIN and CUE.
+Ten plik CUE nie wskazuje jednego pliku BIN. Zrób kopię jeszcze raz, jako jeden BIN i CUE.
+
+The BIN file is missing. Keep the CUE and the BIN in the same folder, with their original names.
+Brakuje pliku BIN. Trzymaj CUE i BIN w jednym folderze, pod oryginalnymi nazwami.
+
+File not found. If it is on a USB drive, connect the drive.
+Nie znaleziono pliku. Jeśli jest na dysku USB, podłącz ten dysk.
+
+This file cannot be opened. Close other programs that use it and try again.
+Nie można otworzyć tego pliku. Zamknij programy, które go używają, i spróbuj ponownie.
+
+This is a folder. Choose the disc image file.
+To jest folder. Wybierz plik obrazu płyty.
+
+This is a {} archive. Extract it, then choose the BIN or CUE file.
+To archiwum {}. Rozpakuj je i wybierz plik BIN lub CUE.
+
+This is a {} archive. Extract it, then choose the ISO file.
+To archiwum {}. Rozpakuj je i wybierz plik ISO.
+
+This file is too small to be a disc image. Choose the BIN or ISO file.
+Ten plik jest za mały na obraz płyty. Wybierz plik BIN lub ISO.
+
+This disc image cannot be read. Make a new copy from your own disc.
+Nie można odczytać tego obrazu płyty. Zrób nową kopię ze swojej płyty.
+
+This is Gran Turismo 2. Choose Gran Turismo 4, American version 1.01.
+To jest Gran Turismo 2. Wybierz Gran Turismo 4, wersja amerykańska 1.01.
+
+This is Gran Turismo 4. Choose the Gran Turismo 2 Simulation disc, American version 1.2.
+To jest Gran Turismo 4. Wybierz płytę Gran Turismo 2 Simulation, wersja amerykańska 1.2.
+
+This is the Arcade disc. The mod needs the Simulation disc.
+To jest płyta Arcade. Wymagana jest płyta Simulation.
+
+This is the European version. The mod needs the American Simulation disc, marked SCUS-94488, version 1.2.
+To wersja europejska. Potrzebna jest amerykańska płyta Simulation z oznaczeniem SCUS-94488, wersja 1.2.
+
+This is the Japanese version. The mod needs the American Simulation disc, marked SCUS-94488, version 1.2.
+To wersja japońska. Potrzebna jest amerykańska płyta Simulation z oznaczeniem SCUS-94488, wersja 1.2.
+
+This is a different game. The mod needs the American Gran Turismo 2 Simulation disc, version 1.2.
+To inna gra. Potrzebna jest amerykańska płyta Gran Turismo 2 Simulation, wersja 1.2.
+
+This copy does not contain the music and videos. Copy the disc again as BIN and CUE, not as ISO.
+Ta kopia nie zawiera muzyki i filmów. Skopiuj płytę ponownie jako BIN i CUE, nie jako ISO.
+
+This copy is damaged. Make a new one from your disc.
+Ta kopia jest uszkodzona. Zrób nową ze swojej płyty.
+
+This copy is incomplete. Make a new one from your disc.
+Ta kopia jest niepełna. Zrób nową ze swojej płyty.
+
+Wrong version. The mod needs an unmodified version 1.2. Versions 1.0 and 1.1 and modified copies are not supported.
+Nieprawidłowa wersja. Wymagana jest niezmodyfikowana wersja 1.2. Wersje 1.0 i 1.1 oraz zmodyfikowane kopie nie są obsługiwane.
+
+This is the European version. The mod needs the American disc, marked SCUS-97328, version 1.01.
+To wersja europejska. Potrzebna jest płyta amerykańska z oznaczeniem SCUS-97328, wersja 1.01.
+
+This is the Asian version. The mod needs the American disc, marked SCUS-97328, version 1.01.
+To wersja azjatycka. Potrzebna jest płyta amerykańska z oznaczeniem SCUS-97328, wersja 1.01.
+
+This is a different game. The mod needs the American Gran Turismo 4 disc, version 1.01.
+To inna gra. Potrzebna jest amerykańska płyta Gran Turismo 4, wersja 1.01.
+
+This image format is not supported. Copy the disc again as a standard ISO file.
+Ten format obrazu nie jest obsługiwany. Skopiuj płytę ponownie jako zwykły plik ISO.
+
+This copy is damaged or incomplete. Make a new ISO from your disc.
+Ta kopia jest uszkodzona lub niepełna. Zrób nowy plik ISO ze swojej płyty.
+
+This copy is incomplete. Make a new ISO from your disc.
+Ta kopia jest niepełna. Zrób nowy plik ISO ze swojej płyty.
+
+Wrong version. The mod needs an unmodified version 1.01. Version 1.00 and modified copies are not supported.
+Nieprawidłowa wersja. Wymagana jest niezmodyfikowana wersja 1.01. Wersja 1.00 i zmodyfikowane kopie nie są obsługiwane.
+
+# removing
+Remove Danger to Manifold from this PC?\n\nYour saves and backups will be kept in\n{}
+Usunąć Danger to Manifold z tego komputera?\n\nZapisy gry i ich kopie pozostaną w folderze\n{}
+
+Some files are in use and were not deleted. Close the game and delete this folder manually:\n{}
+Niektóre pliki są w użyciu i nie zostały usunięte. Zamknij grę i usuń ręcznie folder:\n{}
+
+Danger to Manifold has been removed.
+Program Danger to Manifold został usunięty.
+
+The window could not be opened.
+Nie udało się otworzyć okna.
+
+# dates
+{n} January {n}
+{n} stycznia {n}
+
+{n} January
+{n} stycznia
+
+{n} February {n}
+{n} lutego {n}
+
+{n} February
+{n} lutego
+
+{n} March {n}
+{n} marca {n}
+
+{n} March
+{n} marca
+
+{n} April {n}
+{n} kwietnia {n}
+
+{n} April
+{n} kwietnia
+
+{n} May {n}
+{n} maja {n}
+
+{n} May
+{n} maja
+
+{n} June {n}
+{n} czerwca {n}
+
+{n} June
+{n} czerwca
+
+{n} July {n}
+{n} lipca {n}
+
+{n} July
+{n} lipca
+
+{n} August {n}
+{n} sierpnia {n}
+
+{n} August
+{n} sierpnia
+
+{n} September {n}
+{n} września {n}
+
+{n} September
+{n} września
+
+{n} October {n}
+{n} października {n}
+
+{n} October
+{n} października
+
+{n} November {n}
+{n} listopada {n}
+
+{n} November
+{n} listopada
+
+{n} December {n}
+{n} grudnia {n}
+
+{n} December
+{n} grudnia

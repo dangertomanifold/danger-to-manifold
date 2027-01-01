@@ -218,6 +218,7 @@ const std::map<int, MenuPages::PartText>& CommonTexts() {
 }
 
 int Wrapped(Canvas& c, const font::Font& f, int x, int y, int width, std::string_view s, uint32_t colour) { // returns the y below
+    s = gt2::lang::Tr(s);
     while (!s.empty()) {
         size_t end = s.size();
         while (end != std::string_view::npos && end > 0 && Canvas::Width(f, s.substr(0, end)) > width) end = s.rfind(' ', end - 1);
@@ -251,7 +252,8 @@ int DepartmentOf(int kind) { // whose photograph (tuning_pages.h)
     case career::kTuneMuffler: return 0;
     case career::kTuneBrakes: case career::kTuneBrakeController: return 1;
     case career::kTuneClutch: case career::kTuneFlywheel: case career::kTuneGearbox: case career::kTuneLsd: case career::kTunePropellerShaft: return 3;
-    case career::kTuneTurbo: case career::kTuneIntercooler: return 4;
+    case career::kTuneTurbo: return 4;
+    case career::kTuneIntercooler: return tuning_page::kIntercoolers;
     case career::kTuneSuspension: return 5;
     default: return 2;
     }

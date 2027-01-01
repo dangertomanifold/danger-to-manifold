@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <set>
 #include <tuple>
 #include <cmath>
@@ -57,6 +58,8 @@ int main(int argc,char** argv) {try {
     f<<"],\"states\":[";
     std::set<std::tuple<uint32_t,size_t,int,int,int,int,bool,std::array<float,16>>> geometry;
     std::set<std::pair<int,int>> images;
+    std::map<std::pair<int,int>,std::vector<uint32_t>> baseImages;
+    std::map<int,GsMemory> baseMemory;
     for(int state=0;state<6;++state) {
         if(state)f<<',';f<<'[';bool comma=false;int cb[0x30]{};cb[0]=state&1;cb[7]=state>>1;
         int set=-1,tex=-1,material=-1;
@@ -118,7 +121,9 @@ int main(int argc,char** argv) {try {
                 f<<"]}";
                 if(textured && images.emplace(set,tex).second) {
                     const auto& ts=ms.texsets[0].at(set);if(!ts)throw FormatError("missing car texture");
-                    const auto im=decodeTexture(buildGs(*ts),ts->variantTex0(tex,0));
+                    auto gs=baseMemory.find(set);if(gs==baseMemory.end())gs=baseMemory.emplace(set,buildGs(*ts)).first;
+                    const auto im=decodeTexture(gs->second,ts->variantTex0(tex,0));
+                    baseImages.emplace(std::pair(set,tex),im.rgba);
                     std::ofstream raw(out/(std::to_string(set)+"."+std::to_string(tex)+".rgba"),std::ios::binary);
                     raw.write(reinterpret_cast<const char*>(&im.w),4);raw.write(reinterpret_cast<const char*>(&im.h),4);
                     raw.write(reinterpret_cast<const char*>(im.rgba.data()),im.rgba.size()*4);
@@ -126,20 +131,26 @@ int main(int argc,char** argv) {try {
             }
         }f<<']';
     }f<<"],\"paintImages\":[";
+    // All in one file, "name@offset": a file for every texture of every colour keeps a virus scanner busy for longer
+    // than the work itself.
+    std::ofstream raw(out/"paints.rgba",std::ios::binary);size_t at=0;
     for(unsigned c=0;c<colours;++c) {
+        std::map<int,GsMemory> memory;
         if(c)f<<',';f<<'{' ;bool comma=false;
         auto image=bytes;if(pat)pat->apply(image,body,ms.size,int(c));
         const auto variant=parseModelSet(image,body,false);
         for(const auto& [set,tex]:images) {
             const auto& ts=variant.texsets[0].at(set);if(!ts)throw FormatError("missing paint texture");
-            const auto im=decodeTexture(buildGs(*ts),ts->variantTex0(tex,0));
+            auto gs=memory.find(set);if(gs==memory.end())gs=memory.emplace(set,buildGs(*ts)).first;
+            const auto im=decodeTexture(gs->second,ts->variantTex0(tex,0));
             const std::string name=std::to_string(set)+"."+std::to_string(tex);
-            const auto base=read(out/(name+".rgba"));
-            if(base.size()==8+im.rgba.size()*4 && !std::memcmp(base.data()+8,im.rgba.data(),im.rgba.size()*4))continue;
-            const std::string fn="paint-"+std::to_string(c)+"-"+name+".rgba";
-            std::ofstream raw(out/fn,std::ios::binary);raw.write(reinterpret_cast<const char*>(&im.w),4);raw.write(reinterpret_cast<const char*>(&im.h),4);
-            raw.write(reinterpret_cast<const char*>(im.rgba.data()),im.rgba.size()*4);
+            if(baseImages.at({set,tex})==im.rgba)continue;
+            const std::string fn="paints.rgba@"+std::to_string(at);
+            raw.write(reinterpret_cast<const char*>(&im.w),4);raw.write(reinterpret_cast<const char*>(&im.h),4);
+            raw.write(reinterpret_cast<const char*>(im.rgba.data()),im.rgba.size()*4);at+=8+im.rgba.size()*4;
             if(comma)f<<',';comma=true;f<<'"'<<name<<"\":\""<<fn<<'"';
         }f<<'}';
-    }f<<"]}\n";return 0;
+    }f<<"]}\n";
+    if(!raw.flush() || !f.flush())throw FormatError("disk full or not writable");
+    return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 2;}}

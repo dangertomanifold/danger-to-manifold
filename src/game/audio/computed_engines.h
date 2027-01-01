@@ -2,6 +2,7 @@
 // The computed engines (computed_engine.h) of a race's cars as one source of the mixer.
 #include <memory>
 #include <mutex>
+#include <utility>
 #include <vector>
 
 #include "game/audio/computed_engine.h"
@@ -19,6 +20,8 @@ struct ComputedEngineState { // once per step of the simulation
     float engine = 1, spool = 1, blowOff = 1; // the volumes the player has set
     float valve = 1; // of the exhaust: 0 closed .. 1 open
     float bigCam = 0; // a VTEC engine's
+    bool hardCut = false; // the tuner's limiter
+    bool limited = false; // it is the limiter that cuts, not a misfire
 };
 
 class ComputedEngines final : public StreamSource {
@@ -28,12 +31,14 @@ public:
     bool Has(size_t car) const { return car < voices_.size() && voices_[car].engine; }
     bool Empty() const { return voices_.empty(); }
     void Set(size_t car, const ComputedEngineState& state); // game thread
+    void Shoot(size_t car, int kind, float volume); // game thread
     void MixStream(float* output, size_t frames) override;  // device thread
 
 private:
     struct Voice {
         std::unique_ptr<computed::Engine> engine;
         ComputedEngineState target, now;
+        std::vector<std::pair<int, float>> shots; // asked for, not fired yet
         float cockpit = 0, limiter = 1;
         bool started = false;
     };

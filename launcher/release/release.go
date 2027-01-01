@@ -26,6 +26,7 @@ type Options struct {
 	Version  string
 	Date     string
 	Notes    []string
+	Polish   []string // the same notes in Polish, may be empty
 	Contact  string
 	Beta     bool
 	Textures *core.Pack
@@ -85,7 +86,7 @@ func Build(o Options) (*core.Manifest, error) {
 			m.History = m.History[:30]
 		}
 	}
-	m.History = append([]core.Note{{Version: o.Version, Tag: m.Tag, Date: o.Date, Notes: o.Notes, Beta: o.Beta}}, m.History...)
+	m.History = append([]core.Note{{Version: o.Version, Tag: m.Tag, Date: o.Date, Notes: o.Notes, Polish: o.Polish, Beta: o.Beta}}, m.History...)
 
 	if l, err := os.ReadDir(o.Out); err == nil && len(l) > 0 {
 		return nil, errors.New("the output folder is not empty")

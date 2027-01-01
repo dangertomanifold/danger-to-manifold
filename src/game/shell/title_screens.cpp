@@ -129,9 +129,10 @@ namespace {
 // title, the bar template's byte +0x22 = 1 for the labels); centred on x by the total width >> 1.
 int TextObjectWidth(const HudFont& font, const std::string& s, int extra) {
     int w = 0;
-    for (size_t i = 0; i < s.size(); i++) {
-        const uint8_t c = uint8_t(s[i]);
-        w += ((c >= '0' && c <= '9') || c == ' ') ? font.cell : font.Advance(c, i + 1 < s.size() ? uint8_t(s[i + 1]) : uint8_t(0));
+    const std::vector<uint32_t> codes = HudFont::Codes(s);
+    for (size_t i = 0; i < codes.size(); i++) {
+        const uint32_t c = codes[i];
+        w += ((c >= '0' && c <= '9') || c == ' ') ? font.cell : font.Step(codes, i);
         w += extra;
     }
     return w;
@@ -140,15 +141,16 @@ int TextObjectWidth(const HudFont& font, const std::string& s, int extra) {
 void AddTextObject(MenuOtSlot& ot, const HudFont& font, const std::string& s, int x, int y, int extra, uint32_t colour, int mode) {
     x -= TextObjectWidth(font, s, extra) >> 1;
     std::vector<HudFontSprite> glyphs;
-    for (size_t i = 0; i < s.size(); i++) {
-        const uint8_t c = uint8_t(s[i]);
+    const std::vector<uint32_t> codes = HudFont::Codes(s);
+    for (size_t i = 0; i < codes.size(); i++) {
+        const uint32_t c = codes[i];
         int advance = font.cell;
         if (c == ' ') {
         } else if (c >= '0' && c <= '9') {
-            font.Glyph(uint32_t(c) | HudFont::kRightAlign, x + ((font.cell + extra) >> 1), y, glyphs);
+            font.Glyph(c | HudFont::kRightAlign, x + ((font.cell + extra) >> 1), y, glyphs);
         } else {
             font.Glyph(c, x, y, glyphs);
-            advance = font.Advance(c, i + 1 < s.size() ? uint8_t(s[i + 1]) : uint8_t(0));
+            advance = font.Step(codes, i);
         }
         x += advance + extra;
     }

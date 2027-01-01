@@ -205,6 +205,9 @@ public:
     ~GameWindow();
     void RetainBackendForNextWindow();
     void EnableNativeMenu(bool on) { nativeMenuEnabled_ = on; }
+    // One of our pages is showing: the left stick gives the directions too, and a held direction is pressed again and again.
+    bool PageInput() const { return pageInput_; }
+    void EnablePageInput(bool on) { pageInput_ = on; }
     bool NativeMenuEnabled() const { return nativeMenuEnabled_; }
     // Modal views consume their entry/exit controls until physical release.
     void BlockMenuInputUntilRelease();
@@ -364,6 +367,8 @@ private:
     gt2::input::InputSystem input_;
     MenuShortcutState menuShortcuts_;
     MenuInputRelease menuRelease_;
+    PageDirections pageDirections_;
+    bool pageInput_ = false;
     std::unique_ptr<gt2::input::Device> vrInput_;
     gt2::input::Ps1PadFrame desktopPad_, vrPad_, rawVrPad_;
     MenuInputRelease vrMenuRelease_;

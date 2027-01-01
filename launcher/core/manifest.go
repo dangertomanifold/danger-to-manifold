@@ -46,7 +46,16 @@ type Note struct {
 	Tag     string   `json:"tag"`
 	Date    string   `json:"date"`
 	Notes   []string `json:"notes"`
+	Polish  []string `json:"notes_pl,omitempty"`
 	Beta    bool     `json:"beta,omitempty"`
+}
+
+// In returns the notes in a language, in English when there are no others.
+func (n Note) In(l string) []string {
+	if l == "pl" && len(n.Polish) > 0 {
+		return n.Polish
+	}
+	return n.Notes
 }
 
 // Pack is the HD texture pack, taken from its author's own release.
@@ -156,7 +165,7 @@ func fetch(ctx context.Context, url string, limit int64) ([]byte, error) {
 		return nil, fmt.Errorf("%w (%v)", ErrOffline, err)
 	}
 	if int64(len(b)) > limit {
-		return nil, errors.New("the download is larger than it should be")
+		return nil, errors.New("the downloaded file has the wrong size")
 	}
 	return b, nil
 }

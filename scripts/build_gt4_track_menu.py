@@ -1,5 +1,5 @@
 """Build native arcade catalog pages from owned GT4 pictures and imported road data."""
-import argparse,json,io,math
+import argparse,functools,json,io,math
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont,ImageOps
 import gt4_tex1,gt4_gpb
@@ -9,6 +9,7 @@ CITY={'akasaka','assisi','capri','hongkong','newyork','montecarlo','paris_rally'
 DIRT={'grandcanyon','icerace','nursnow','smtsouth','tahiti_maze','yosemite_dirt','yosemite_dirt_short'}
 CATS=['WORLD CIRCUITS','ORIGINAL CIRCUITS','CITY COURSES','DIRT & SNOW']
 def base(n):return n.removeprefix('r_').removesuffix('_wet').removesuffix('24')
+@functools.lru_cache(None)
 def font(n,bold=False):
  path=Path('C:/Windows/Fonts/'+('arialbd.ttf' if bold else 'arial.ttf'))
  return ImageFont.truetype(str(path) if path.exists() else ('DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf'),n)
@@ -17,7 +18,53 @@ def decode(raw):
  if c['wms']==2 and c['wmt']==2:im=im.crop((0,0,min(w,c['maxu']+1),min(h,c['maxv']+1)))
  return im
 
-def build_ui(pack,load_image,preview_dir=None,refresh_grids=False):
+def draw_pages(job):
+ """The five pages of one course: the same picture but for the grid and the mode."""
+ out,row,group,peers,index,image=job
+ im=Image.new('RGB',(1280,720),(22,27,31));dr=ImageDraw.Draw(im)
+ # GT4-like silver header, disciplined panels and amber focus.
+ for y in range(84):dr.line((0,y,1280,y),fill=(232-y//3,235-y//3,236-y//3))
+ dr.text((34,13),'GRAN TURISMO',font=font(20,True),fill='#323b42');dr.text((249,2),'4',font=font(65,True),fill='#293842');dr.text((326,20),'ARCADE / COURSE SELECTION',font=font(27,True),fill='#35424b');dr.text((1133,23),'GT4',font=font(33,True),fill='#9b661f')
+ for j,label in enumerate(CATS):
+  x=30+j*310;sel=j==row['category'];dr.rectangle((x,103,x+295,144),fill='#ad732c' if sel else '#333f47');dr.text((x+14,113),label,font=font(19,True),fill='white' if sel else '#b8c4cb')
+ # Left course list; preserve neighboring courses rather than repeating variants.
+ start=max(0,min(index-2,len(peers)-7))
+ for j,item in enumerate(peers[start:start+7]):
+  y=167+j*58;sel=item['group']==row['group'];dr.rectangle((30,y,331,y+51),fill='#9a682d' if sel else '#2d363d');dr.text((43,y+8),f'{start+j+1:02d}',font=font(13),fill='#e7c58d' if sel else '#8f9da6')
+  name=item['name'];f=font(17,sel)
+  while dr.textbbox((0,0),name,font=f)[2]>245:f=font(f.size-1,sel)
+  dr.text((73,y+15),name,font=f,fill='white' if sel else '#bac4ca')
+ dr.text((32,591),f'{index+1:02d} / {len(peers):02d} COURSES',font=font(16),fill='#a8b7c1')
+ pic=image
+ if pic:
+  hero=ImageOps.fit(pic.convert('RGB'),(578,324),method=Image.Resampling.LANCZOS);im.paste(hero,(355,166));dr=ImageDraw.Draw(im)
+ else:
+  dr.rectangle((355,166,933,490),fill='#34424b');dr.text((402,297),'CIRCUIT OVERVIEW',font=font(28,True),fill='#b9c7cf')
+ logo_path=out/(row['group']+'-logo.png')
+ if logo_path.exists():
+  logo=Image.open(logo_path).convert('RGBA');logo.thumbnail((180,64),Image.Resampling.LANCZOS);im.paste(logo,(739,181),logo)
+ dr.rectangle((355,444,933,490),fill='#202b32');title=font(25,True)
+ while dr.textbbox((0,0),row['name'],font=title)[2]>550:title=font(title.size-1,True)
+ dr.text((369,451),row['name'],font=title,fill='white')
+ # Route outline from the actual imported RNW4 data.
+ dr.rectangle((950,166,1250,490),fill='#182127');dr.text((972,184),'CIRCUIT MAP',font=font(16,True),fill='#9dacb7')
+ pts=row['points'];xs=[p[0] for p in pts];ys=[p[1] for p in pts];scale=min(244/(max(xs)-min(xs) or 1),230/(max(ys)-min(ys) or 1));cx=(max(xs)+min(xs))/2;cy=(max(ys)+min(ys))/2;xy=[(1100+(x-cx)*scale,350+(z-cy)*scale) for x,z in pts];dr.line(xy+[xy[0]],fill='#e0e7eb',width=3);x,y=xy[0];dr.ellipse((x-5,y-5,x+5,y+5),fill='#f6b54c')
+ for x,label,value in [(355,'TOTAL LENGTH',f"{row['length']/1000:.3f} km"),(660,'SURFACE',row['surface']),(974,'GRID','')]:
+  dr.text((x,510),label,font=font(14,True),fill='#9cabb5');dr.text((x,532),value,font=font(25,True),fill='#f3f4f5')
+ desc=('A snow course with limited grip and close barriers.' if row['surface']=='SNOW' else 'A loose-surface course. Balance traction and corner entry.' if row['category']==3 else 'A street circuit: precise braking and clean lines matter.' if row['category']==2 else 'An original Gran Turismo circuit with its own rhythm.' if row['category']==1 else 'A real-world venue recreated in Gran Turismo 4.')
+ dr.text((355,578),desc,font=font(17),fill='#b8c4cb')
+ x=355
+ for variant in group:
+  selected=variant['id']==row['id'];dr.rectangle((x,611,x+125,646),fill='#aa742e' if selected else '#38434b');dr.text((x+13,619),variant['variant'],font=font(16,True),fill='white');x+=138
+ dr.rectangle((950,611,1250,646),fill='#34434c')
+ dr.rectangle((0,670,1280,720),fill='#10181d');dr.text((30,685),'UP/DOWN  Course     LEFT/RIGHT  Variant     L1/R1  Category',font=font(16),fill='#b2c0c8');dr.text((757,685),'R2 Grid   SELECT Mode   X Race   O GT2',font=font(16,True),fill='#efc982')
+ for mode in ['race','race8','race12','race16','time']:
+  page=im.copy();dr=ImageDraw.Draw(page)
+  dr.text((974,532),str(1 if mode=='time' else 6 if mode=='race' else int(mode[4:]))+' CAR'+('' if mode=='time' else 'S'),font=font(25,True),fill='#f3f4f5')
+  dr.text((968,619),'SINGLE RACE' if mode.startswith('race') else 'TIME ATTACK',font=font(17,True),fill='#f0c581')
+  page.save(out/(row['id']+'-'+mode+'.png'))
+
+def build_ui(pack,load_image,preview_dir=None,refresh_grids=False,workers=1):
  raw_pack=load_image('projects/arcade/US/CourseRoot.gpb');embedded={}
  if raw_pack:
   embedded={e[0]:gt4_gpb.entry_data(raw_pack,e)[0] for e in gt4_gpb.parse(raw_pack)[1]}
@@ -51,48 +98,16 @@ def build_ui(pack,load_image,preview_dir=None,refresh_grids=False):
  # Persist original decoded pictures separately, useful to future live layouts.
  for b,im in images.items():
   if im and not refresh_grids:im.save(out/(b+'-preview.png'))
+ jobs=[]
  for row in rows:
   if refresh_grids and row["cars"]!=2:continue
   group=groups[row['group']];peers=[g[0] for g in groups.values() if g[0]['category']==row['category']];index=next(i for i,x in enumerate(peers) if x['group']==row['group'])
-  for mode in ['race','race8','race12','race16','time']:
-   im=Image.new('RGB',(1280,720),(22,27,31));dr=ImageDraw.Draw(im)
-   # GT4-like silver header, disciplined panels and amber focus.
-   for y in range(84):dr.line((0,y,1280,y),fill=(232-y//3,235-y//3,236-y//3))
-   dr.text((34,13),'GRAN TURISMO',font=font(20,True),fill='#323b42');dr.text((249,2),'4',font=font(65,True),fill='#293842');dr.text((326,20),'ARCADE / COURSE SELECTION',font=font(27,True),fill='#35424b');dr.text((1133,23),'GT4',font=font(33,True),fill='#9b661f')
-   for j,label in enumerate(CATS):
-    x=30+j*310;sel=j==row['category'];dr.rectangle((x,103,x+295,144),fill='#ad732c' if sel else '#333f47');dr.text((x+14,113),label,font=font(19,True),fill='white' if sel else '#b8c4cb')
-   # Left course list; preserve neighboring courses rather than repeating variants.
-   start=max(0,min(index-2,len(peers)-7))
-   for j,item in enumerate(peers[start:start+7]):
-    y=167+j*58;sel=item['group']==row['group'];dr.rectangle((30,y,331,y+51),fill='#9a682d' if sel else '#2d363d');dr.text((43,y+8),f'{start+j+1:02d}',font=font(13),fill='#e7c58d' if sel else '#8f9da6')
-    name=item['name'];f=font(17,sel)
-    while dr.textbbox((0,0),name,font=f)[2]>245:f=font(f.size-1,sel)
-    dr.text((73,y+15),name,font=f,fill='white' if sel else '#bac4ca')
-   dr.text((32,591),f'{index+1:02d} / {len(peers):02d} COURSES',font=font(16),fill='#a8b7c1')
-   pic=images[row['group']]
-   if pic:
-    hero=ImageOps.fit(pic.convert('RGB'),(578,324),method=Image.Resampling.LANCZOS);im.paste(hero,(355,166));dr=ImageDraw.Draw(im)
-   else:
-    dr.rectangle((355,166,933,490),fill='#34424b');dr.text((402,297),'CIRCUIT OVERVIEW',font=font(28,True),fill='#b9c7cf')
-   logo_path=out/(row['group']+'-logo.png')
-   if logo_path.exists():
-    logo=Image.open(logo_path).convert('RGBA');logo.thumbnail((180,64),Image.Resampling.LANCZOS);im.paste(logo,(739,181),logo)
-   dr.rectangle((355,444,933,490),fill='#202b32');title=font(25,True)
-   while dr.textbbox((0,0),row['name'],font=title)[2]>550:title=font(title.size-1,True)
-   dr.text((369,451),row['name'],font=title,fill='white')
-   # Route outline from the actual imported RNW4 data.
-   dr.rectangle((950,166,1250,490),fill='#182127');dr.text((972,184),'CIRCUIT MAP',font=font(16,True),fill='#9dacb7')
-   pts=row['points'];xs=[p[0] for p in pts];ys=[p[1] for p in pts];scale=min(244/(max(xs)-min(xs) or 1),230/(max(ys)-min(ys) or 1));cx=(max(xs)+min(xs))/2;cy=(max(ys)+min(ys))/2;xy=[(1100+(x-cx)*scale,350+(z-cy)*scale) for x,z in pts];dr.line(xy+[xy[0]],fill='#e0e7eb',width=3);x,y=xy[0];dr.ellipse((x-5,y-5,x+5,y+5),fill='#f6b54c')
-   for x,label,value in [(355,'TOTAL LENGTH',f"{row['length']/1000:.3f} km"),(660,'SURFACE',row['surface']),(974,'GRID',str(1 if mode=='time' else 6 if mode=='race' else int(mode[4:]))+' CAR'+('' if mode=='time' else 'S'))]:
-    dr.text((x,510),label,font=font(14,True),fill='#9cabb5');dr.text((x,532),value,font=font(25,True),fill='#f3f4f5')
-   desc=('A snow course with limited grip and close barriers.' if row['surface']=='SNOW' else 'A loose-surface course. Balance traction and corner entry.' if row['category']==3 else 'A street circuit: precise braking and clean lines matter.' if row['category']==2 else 'An original Gran Turismo circuit with its own rhythm.' if row['category']==1 else 'A real-world venue recreated in Gran Turismo 4.')
-   dr.text((355,578),desc,font=font(17),fill='#b8c4cb')
-   x=355
-   for variant in group:
-    selected=variant['id']==row['id'];dr.rectangle((x,611,x+125,646),fill='#aa742e' if selected else '#38434b');dr.text((x+13,619),variant['variant'],font=font(16,True),fill='white');x+=138
-   dr.rectangle((950,611,1250,646),fill='#34434c');dr.text((968,619),'SINGLE RACE' if mode.startswith('race') else 'TIME ATTACK',font=font(17,True),fill='#f0c581')
-   dr.rectangle((0,670,1280,720),fill='#10181d');dr.text((30,685),'UP/DOWN  Course     LEFT/RIGHT  Variant     L1/R1  Category',font=font(16),fill='#b2c0c8');dr.text((757,685),'R2 Grid   SELECT Mode   X Race   O GT2',font=font(16,True),fill='#efc982')
-   im.save(out/(row['id']+'-'+mode+'.png'))
+  jobs.append((out,row,group,[dict(group=x['group'],name=x['name']) for x in peers],index,images[row['group']]))
+ if workers>1 and len(jobs)>1:
+  from concurrent.futures import ProcessPoolExecutor
+  with ProcessPoolExecutor(min(workers,len(jobs))) as pool:list(pool.map(draw_pages,jobs))
+ else:
+  for job in jobs:draw_pages(job)
  if refresh_grids:return
  payload=dict(version=1,groups=[dict(id=b,category=g[0]['category'],name=g[0]['name'],variants=[{k:v for k,v in x.items() if k!='points'} for x in g]) for b,g in groups.items()])
  (out/'catalog.json').write_text(json.dumps(payload,indent=2));print('GT4 arcade UI:',len(groups),'courses,',len(rows),'variants',flush=True)

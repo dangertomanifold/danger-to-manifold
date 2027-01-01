@@ -46,7 +46,7 @@ def bundle(path, corrupt=False, escape=False, subset=False, missing_interior=Fal
         'modelsets/gt4/native-v16/wheels.json':encode(wheels),
         'modelsets/gt4/native-v16/'+mesh:gzip.compress(encode(dict(buffers=[dict(uri='body.bin.gz')],images=[]))),
         'modelsets/gt4/native-v16/fixture/body.bin.gz':gzip.compress(b'mesh fixture'),
-        'modelsets/gt4/native-v16/fixture/paints.json.gz':gzip.compress(encode(dict(format='gt4-native-paints',version=1,colors=[dict(images={})]))),
+        'modelsets/gt4/native-v16/fixture/paints.json.gz':gzip.compress(encode(dict(format='gt4-native-paints',version=2,colors=[dict(images={})]))),
         'arcade/expansions/gt4/assets/carparam/gt4_expansion.json':encode(dict(format='gt2-car-expansion',version=1,cars=expansion))}
     if missing_interior:
         files.pop('modelsets/gt4/native-v16/interiors.json')

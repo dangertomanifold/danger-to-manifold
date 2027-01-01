@@ -2,6 +2,8 @@
 package app
 
 import (
+	"dtm/lang"
+
 	"fmt"
 	"strings"
 	"time"
@@ -28,7 +30,7 @@ const (
 )
 
 // Topics are what a bug report can be about.
-var Topics = []string{"The game closed by itself", "Something looks or sounds wrong", "A car or a race is wrong", "Installer or launcher", "Something else"}
+var Topics = []string{"The game closed unexpectedly", "Graphics or sound", "Car or race", "Installer or launcher", "Other"}
 
 type Disc struct {
 	Name, Need string
@@ -84,9 +86,13 @@ type State struct {
 	Err      string
 	Busy     bool
 	Email    string
-	Beta     bool // which updates the player gets
-	Running  bool // the game is open
-	Topic    int  // picked on the report page
+	Beta     bool          // which updates the player gets
+	Running  bool          // the game is open
+	Sweeping bool          // leftovers of the installation are being deleted
+	Swept    int           // files so far
+	Doing    string        // what is being added to the converted data, once after an update
+	Since    time.Duration // for how long
+	Topic    int           // picked on the report page
 }
 
 const Tagline = "You’re still playing Gran Turismo 2. Danger to Manifold just takes it further."
@@ -165,6 +171,24 @@ func primary(c *Canvas, s *State, id, text string, x, y, w, h, size float64, on 
 	}
 	c.Grad(x, y, w, h, 10, a, b)
 	c.Text(Title, size, x+w/2, y+h/2+size*.35, 0, t, text)
+}
+
+// tongue is the choice of the language, the same on the first page of the installer and in the launcher.
+func tongue(c *Canvas, s *State, x, y, w, h, size float64) {
+	c.Box(x, y, 2*w+4, h, 9, C{30, 36, 50, 255})
+	for i, q := range [][2]string{{"en", "English"}, {"pl", "Polski"}} {
+		id, x := "lang:"+q[0], x+float64(i)*(w+4)
+		hit(c, id, x, y, w, h)
+		col := Soft
+		if lang.Get() == q[0] {
+			c.Grad(x, y, w, h, 9, C{104, 176, 255, 255}, C{46, 112, 214, 255})
+			col = White
+		} else if s.hot(id) {
+			col = White
+		}
+		focus(c, s, id, x, y, w, h, 9)
+		c.Text(Bold, size, x+w/2, y+h/2+size*.36, 0, col, q[1])
+	}
 }
 
 func plain(c *Canvas, s *State, id, text string, x, y, w, h float64) {
@@ -251,6 +275,7 @@ func (s *State) home(c *Canvas) {
 	scene(c, false)
 	c.Pic("logo.png", 52, 132, 520, 62)
 	c.Text(Bold, 17, 57, 220, -1, Soft, "Car Enthusiast Game")
+	tongue(c, s, 1010, 5, 84, 28, 13)
 
 	hit(c, "play", 52, 294, 356, 88)
 	focus(c, s, "play", 52, 294, 356, 88, 12)
@@ -258,7 +283,7 @@ func (s *State) home(c *Canvas) {
 	c.Poly(White, 80, 316, 112, 338, 80, 360)
 	c.Text(Title, 60, 130, 359, -1, White, "Play")
 	if s.Running {
-		c.Text(Bold, 16, 386, 344, 1, White, "Running…")
+		c.Text(Bold, 16, 386, 344, 1, White, "Game is running")
 	} else {
 		c.Text(Bold, 16, 386, 344, 1, White, "Version "+s.Version)
 	}
@@ -308,7 +333,19 @@ func (s *State) home(c *Canvas) {
 			c.Text(Regular, 16, 698, 602+float64(i)*24, -1, White, c.Fit(Regular, 16, 516, t))
 		}
 	}
+	if s.Doing != "" {
+		c.Text(Bold, 14.5, 57, 680, -1, White, s.Doing)
+		w := c.TextW(Bold, 14.5, s.Doing)
+		c.Text(Regular, 14.5, 57+w+12, 680, -1, Soft, fmt.Sprintf("%d:%02d", int(s.Since.Minutes()), int(s.Since.Seconds())%60))
+	} else if s.Sweeping {
+		c.Text(Regular, 14.5, 57, 680, -1, Soft, s.sweep())
+	}
 	footer(c)
+}
+
+// sweep says what goes on behind the launcher.
+func (s *State) sweep() string {
+	return fmt.Sprintf("Deleting temporary files in the background: %d. You can play now.", s.Swept)
 }
 
 func (s *State) older() string {
@@ -321,7 +358,7 @@ func (s *State) older() string {
 	if n == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%d kept", n)
+	return fmt.Sprintf("%d available", n)
 }
 
 func (s *State) gfx() string {
@@ -334,7 +371,7 @@ func (s *State) gfx() string {
 }
 
 func (s *State) steps(c *Canvas, n int) {
-	for i, t := range []string{"Your discs", "Folder", "Install", "Play"} {
+	for i, t := range []string{"Disc images", "Folder", "Install", "Play"} {
 		x := 700 + float64(i)*138
 		col, tx := C{58, 64, 78, 255}, Grey
 		if i < n {
@@ -358,9 +395,10 @@ func (s *State) steps(c *Canvas, n int) {
 
 func (s *State) discs(c *Canvas) {
 	scene(c, true)
-	header(c, s, "Get your discs ready", "")
+	header(c, s, "Choose your disc images", "")
 	s.steps(c, 0)
-	c.Text(Regular, 19, 40, 150, -1, Soft, "The game is built on your PC from your own discs. Choose a disc image of each game.")
+	tongue(c, s, 1012, 118, 112, 40, 16)
+	c.Text(Regular, 19, 40, 150, -1, Soft, "The installer needs a disc image of each game, made from your own discs.")
 	for i, d := range s.Discs {
 		x := 40 + float64(i)*610
 		panel(c, x, 178, 590, 246)
@@ -386,13 +424,13 @@ func (s *State) discs(c *Canvas) {
 		c.Text(Regular, 16, x+178, 248, -1, Soft, d.Need)
 		switch d.State {
 		case "ok":
-			c.Text(Bold, 17, x+178, 290, -1, Green, "Found and checked")
+			c.Text(Bold, 17, x+178, 290, -1, Green, "Disc image is correct")
 			c.Text(Regular, 14.5, x+178, 314, -1, Grey, c.Fit(Regular, 14.5, 390, d.Path))
 		case "bad":
-			c.Text(Bold, 17, x+178, 290, -1, C{255, 104, 104, 255}, "This one will not work")
+			c.Text(Bold, 17, x+178, 290, -1, C{255, 104, 104, 255}, "This disc image cannot be used")
 			c.Para(Regular, 15, x+178, 313, 390, 20, Soft, d.Note)
 		case "checking":
-			c.Text(Bold, 17, x+178, 290, -1, Blue, "Checking the disc…")
+			c.Text(Bold, 17, x+178, 290, -1, Blue, "Checking the disc image…")
 		default:
 			c.Text(Regular, 16, x+178, 290, -1, Soft, d.Note)
 		}
@@ -414,7 +452,7 @@ func (s *State) discs(c *Canvas) {
 		c.Edge(60, 463, 28, 28, 6, 2, Grey)
 	}
 	c.Text(Bold, 18, 106, 483, -1, White, "I own original physical copies of Gran Turismo 2 and Gran Turismo 4.")
-	c.Text(Regular, 15.5, 40, 548, -1, Soft, "Nothing from your discs leaves this PC. The discs and your saves are never changed.")
+	c.Text(Regular, 15.5, 40, 548, -1, Soft, "No disc data is sent from this PC. Your disc images and saves are not changed.")
 	ok := s.Owned && s.Discs[0].State == "ok" && s.Discs[1].State == "ok"
 	plain(c, s, "about", "About this mod", 40, 604, 180, 48)
 	c.Pic("logo.png", 250, 610, 293, 35)
@@ -428,19 +466,19 @@ func (s *State) discs(c *Canvas) {
 func (s *State) missing() string {
 	for _, d := range s.Discs {
 		if d.State != "ok" {
-			return "Still needed: " + d.Name
+			return "Missing: " + d.Name
 		}
 	}
-	return "Tick the box about your original copies"
+	return "Confirm that you own the original copies"
 }
 
 func (s *State) place(c *Canvas) {
 	scene(c, true)
-	header(c, s, "Where should it live?", "")
+	header(c, s, "Choose install folder", "")
 	s.steps(c, 1)
-	c.Text(Regular, 19, 40, 150, -1, Soft, "This folder is fine for most people. Pick another drive if you are short on space.")
+	c.Text(Regular, 19, 40, 150, -1, Soft, "You can keep the default folder or choose another one.")
 	panel(c, 40, 178, 1200, 104)
-	c.Text(Bold, 15, 64, 212, -1, Blue, "Install in")
+	c.Text(Bold, 15, 64, 212, -1, Blue, "Install folder")
 	c.Text(Bold, 23, 64, 250, -1, White, c.Fit(Bold, 23, 900, s.Folder))
 	plain(c, s, "folder", "Change folder", 1050, 206, 166, 48)
 	for i, q := range [][2]string{{"Space needed", s.NeedStr}, {"Free on this drive", s.Free}, {"To download", s.Down}} {
@@ -449,12 +487,12 @@ func (s *State) place(c *Canvas) {
 		c.Text(Bold, 15, x+24, 336, -1, Blue, q[0])
 		c.Text(Title, 38, x+24, 380, -1, White, q[1])
 	}
-	c.Text(Regular, 16, 40, 440, -1, Soft, "The longest part is preparing the cars and tracks from your Gran Turismo 4 disc.")
-	c.Text(Regular, 16, 40, 464, -1, Soft, "You can keep using your PC. If something interrupts it, the installer carries on from where it stopped.")
+	c.Text(Regular, 16, 40, 440, -1, Soft, "Converting the Gran Turismo 4 cars and tracks takes the longest and can take over an hour.")
+	c.Text(Regular, 16, 40, 464, -1, Soft, "You can use your PC during installation. If it is interrupted, it continues from the same point.")
 	if s.Err != "" {
 		c.Text(Bold, 17, 40, 520, -1, C{255, 104, 104, 255}, s.Err)
 	} else if s.Slow != "" {
-		c.Text(Bold, 17, 40, 520, -1, C{255, 190, 70, 255}, "This is "+s.Slow+". It works, but an SSD inside the PC is usually much faster.")
+		c.Text(Bold, 17, 40, 520, -1, C{255, 190, 70, 255}, "This is "+s.Slow+". Installation is usually much faster on an internal SSD.")
 	}
 	plain(c, s, "back", "Back", 40, 604, 120, 48)
 	c.Pic("logo.png", 250, 610, 293, 35)
@@ -468,28 +506,28 @@ func (s *State) notice(c *Canvas) {
 	s.steps(c, 1)
 	panel(c, 40, 140, 1200, 420)
 	c.Box(40, 162, 5, 376, 2, Blue)
-	y := c.Para(Title, 46, 84, 214, 1080, 54, White, "This mod is still being built, so there will be bugs.")
-	c.Para(Regular, 20, 84, y-4, 1080, 30, Soft, "Some are small, some are weird. New versions fix them, and your saves are backed up before every update.")
+	y := c.Para(Title, 46, 84, 214, 1080, 54, White, "This mod is still in development and may contain bugs.")
+	c.Para(Regular, 20, 84, y-4, 1080, 30, Soft, "Bugs are fixed in new versions. Your saves are backed up before every update.")
 	c.Lines(1, Line, 84, 326, 1196, 326)
-	c.Text(Title, 38, 84, 386, -1, White, "Found one? Please report it.")
-	c.Para(Regular, 20, 84, 424, 640, 30, Soft, "Press Report a bug in the launcher. It collects the technical details for you, so you only write what happened. Every report makes the next version better.")
+	c.Text(Title, 38, 84, 386, -1, White, "If you find a bug, please report it.")
+	c.Para(Regular, 20, 84, 424, 640, 30, Soft, "Press Report a bug in the launcher and describe what happened. The technical details are added to the report file automatically. Reports help to fix bugs in the next versions.")
 	// the row to look for, as it stands in the launcher
 	c.Box(800, 384, 356, 62, 10, A(Blue, 46))
 	c.Box(800, 394, 4, 42, 2, Blue)
 	icon(c, "report", 838, 415, White)
 	c.Text(Bold, 22, 868, 423, -1, White, "Report a bug")
-	c.Text(Regular, 15, 978, 474, 0, Grey, "You will find it in the launcher’s menu")
+	c.Text(Regular, 15, 978, 474, 0, Grey, "This button is in the launcher menu")
 	plain(c, s, "back", "Back", 40, 604, 120, 48)
 	c.Pic("logo.png", 250, 610, 293, 35)
-	primary(c, s, "go", "Got it, install", 980, 596, 260, 60, 34, true)
+	primary(c, s, "go", "Install", 980, 596, 260, 60, 34, true)
 	footer(c)
 }
 
 func (s *State) report(c *Canvas) {
 	header(c, s, "Report a bug", "")
-	c.Text(Regular, 18, 40, 132, -1, Soft, "The launcher collects the technical details. You only write what happened.")
+	c.Text(Regular, 18, 40, 132, -1, Soft, "Describe the problem and attach the report file created by the launcher.")
 	panel(c, 40, 156, 1200, 128)
-	c.Text(Bold, 17, 64, 190, -1, Blue, "1. What went wrong?")
+	c.Text(Bold, 17, 64, 190, -1, Blue, "1. Type of problem")
 	x := 64.0
 	for i, t := range Topics {
 		id := fmt.Sprintf("topic:%d", i)
@@ -505,31 +543,31 @@ func (s *State) report(c *Canvas) {
 		x += w + 12
 	}
 	panel(c, 40, 298, 1200, 132)
-	c.Text(Bold, 17, 64, 332, -1, Blue, "2. Write to us")
+	c.Text(Bold, 17, 64, 332, -1, Blue, "2. Send a report")
 	if s.Email != "" {
 		primary(c, s, "mail", "Write an e-mail", 64, 352, 240, 54, 30, true)
 		plain(c, s, "copymail", "Copy the address", 320, 355, 180, 48)
 		plain(c, s, "issue", "Use GitHub instead", 516, 355, 200, 48)
 		c.Text(Regular, 15, 740, 374, -1, Soft, c.Fit(Regular, 15, 476, s.Email))
-		c.Text(Regular, 15, 740, 396, -1, Grey, "GitHub needs an account there, and everybody can read it.")
+		c.Text(Regular, 15, 740, 396, -1, Grey, "GitHub requires an account. Reports there are public.")
 	} else {
 		primary(c, s, "issue", "Report on GitHub", 64, 352, 260, 54, 30, true)
-		c.Text(Regular, 15, 346, 385, -1, Grey, "Needs a free GitHub account. Everybody can read what you write there.")
+		c.Text(Regular, 15, 346, 385, -1, Grey, "Requires a free GitHub account. Reports there are public.")
 	}
 	panel(c, 40, 444, 1200, 132)
-	c.Text(Bold, 17, 64, 478, -1, Blue, "3. Add the report file")
-	c.Text(Regular, 16, 64, 508, -1, White, "Its folder opens by itself. Drag the file into your message.")
-	c.Text(Regular, 15, 64, 534, -1, Soft, "Inside: versions, Windows, graphics card, settings and logs.")
-	c.Text(Regular, 15, 64, 556, -1, Soft, "Not inside: your Windows name, your saves or anything from your discs.")
-	plain(c, s, "seereport", "See what is in it", 836, 486, 180, 48)
-	plain(c, s, "showreport", "Open its folder", 1032, 486, 180, 48)
+	c.Text(Bold, 17, 64, 478, -1, Blue, "3. Attach the report file")
+	c.Text(Regular, 16, 64, 508, -1, White, "The folder opens automatically. Drag the file into your message.")
+	c.Text(Regular, 15, 64, 534, -1, Soft, "Contains: versions, Windows, graphics card, settings and logs.")
+	c.Text(Regular, 15, 64, 556, -1, Soft, "Does not contain: your Windows user name, saves or disc data.")
+	plain(c, s, "seereport", "View report", 836, 486, 180, 48)
+	plain(c, s, "showreport", "Open folder", 1032, 486, 180, 48)
 }
 
 func (s *State) working(c *Canvas) {
 	// All that stays the same until the next card is drawn once: the processor belongs to the converter.
-	c.Keep(fmt.Sprint("working ", s.Card), func() {
+	c.Keep(fmt.Sprint("working ", s.Card, lang.Get()), func() {
 		scene(c, true)
-		header(c, s, "Building your game", "")
+		header(c, s, "Installing", "")
 		s.steps(c, 2)
 		s.card(c)
 		c.Box(40, 594, 1200, 12, 6, C{38, 44, 58, 255})
@@ -555,14 +593,14 @@ func (s *State) files(c *Canvas) {
 		c.Text(Regular, 13, 40, 680-float64(back)*15, -1, col, c.Fit(Regular, 13, 860, n))
 	}
 	if s.Made > 0 {
-		t := thousands(s.Made) + " files made"
+		t := "Files created: " + thousands(s.Made)
 		if s.Over {
-			t = "Over " + t
+			t = "Files created: over " + thousands(s.Made)
 		}
 		c.Text(Bold, 14, 1240, 652, 1, Soft, t)
 	}
 	if s.Rate >= .05 {
-		c.Text(Regular, 13, 1240, 672, 1, Grey, fmt.Sprintf("Moving %.1f MB of data a second", s.Rate))
+		c.Text(Regular, 13, 1240, 672, 1, Grey, fmt.Sprintf("Disk activity: %.1f MB/s", s.Rate))
 	}
 }
 
@@ -590,20 +628,20 @@ func minutes(d time.Duration) string {
 
 // pulse is the line under the bar: what is going on, and proof that it is.
 func (s *State) pulse(c *Canvas) {
-	left, word, col := s.Left, "Working", C{88, 214, 141, 255}
+	left, word, col := s.Left, "Elapsed time", C{88, 214, 141, 255}
 	at := Soft
 	switch {
 	case s.Quiet >= 10*time.Minute:
-		left, at = "It looks stuck. Close this window and start it again. It carries on from where it was.", White
-		word, col = "Nothing has moved for "+minutes(s.Quiet), Red
+		left, at = "The installation may have stopped. Close this window and start the installer again. It continues from the same point.", White
+		word, col = "No progress for "+minutes(s.Quiet), Red
 	case s.Quiet >= 2*time.Minute:
-		left, at = "Look behind this window for a message from Windows or your antivirus. If there is none, wait a little longer.", White
-		word, col = "Nothing has moved for "+minutes(s.Quiet), C{255, 190, 70, 255}
+		left, at = "Check for a message from Windows or your antivirus behind this window. If there is none, please wait.", White
+		word, col = "No progress for "+minutes(s.Quiet), C{255, 190, 70, 255}
 	case s.Quiet >= 10*time.Second:
 		word, col = "Waiting", Grey
 	}
 	if s.Quiet < 2*time.Minute {
-		word += ", " + minutes(s.Ran) + " so far"
+		word += ": " + minutes(s.Ran)
 	}
 	c.Text(Regular, 15, 40, 628, -1, at, left)
 	c.Text(Bold, 15, 1240, 628, 1, col, word)
@@ -620,13 +658,15 @@ func (s *State) pulse(c *Canvas) {
 func (s *State) card(c *Canvas) {
 	panel(c, 40, 112, 1200, 440)
 	c.Box(40, 134, 5, 396, 2, Blue)
-	k := Cards[s.Card%len(Cards)]
+	cards := Deck()
+	k := cards[s.Card%len(cards)]
+	k.Text = lang.T(k.Text)
 	// Dots for a short set, a plain bar for a long one.
-	n, at := float64(len(Cards)), float64(s.Card%len(Cards))
+	n, at := float64(len(cards)), float64(s.Card%len(cards))
 	if step := 16.0; n <= 60 {
-		for i := range Cards {
+		for i := range cards {
 			col := C{58, 64, 78, 255}
-			if i == s.Card%len(Cards) {
+			if i == s.Card%len(cards) {
 				col = Blue
 			}
 			c.Box(640-n*step/2+float64(i)*step, 530, 8, 8, 4, col)
@@ -638,12 +678,17 @@ func (s *State) card(c *Canvas) {
 	}
 	if k.Pic != "" {
 		c.Text(Bold, 17, 84, 166, -1, Blue, "Did you know?")
-		y := 220.0
-		for _, l := range c.Wrap(Title, 46, 450, k.Title) {
-			c.Text(Title, 46, 84, y, -1, White, l)
-			y += 50
+		// The largest letters that fit: the card is read from the sofa too.
+		title, body := 58.0, 25.0
+		for body > 19 && 226+float64(len(c.Wrap(Title, title, 470, k.Title)))*title*1.08+float64(len(c.Wrap(Regular, body, 470, k.Text)))*body*1.38 > 520 {
+			title, body = title-2, body-1
 		}
-		c.Para(Regular, 19, 84, y+6, 440, 28, Soft, k.Text)
+		y := 226.0
+		for _, l := range c.Wrap(Title, title, 470, k.Title) {
+			c.Text(Title, title, 84, y, -1, White, l)
+			y += title * 1.08
+		}
+		c.Para(Regular, body, 84, y+4, 470, body*1.38, Soft, k.Text)
 		c.Pic(k.Pic, 590, 128, 620, 388)
 		return
 	}
@@ -668,30 +713,33 @@ func (s *State) card(c *Canvas) {
 
 func (s *State) mail() string {
 	if s.Email == "" {
-		return "the address on our GitHub page"
+		return lang.T("the address on our GitHub page")
 	}
 	return s.Email
 }
 
 func (s *State) done(c *Canvas) {
 	scene(c, false)
-	header(c, s, "Ready to drive", "")
-	c.Para(Regular, 21, 40, 160, 440, 32, White, "Your game is built and checked. A shortcut called Danger to Manifold is on your desktop.")
-	c.Para(Regular, 17, 40, 300, 420, 26, Soft, "New versions show up in the launcher. Your saves stay where they are when you update. If you find a bug, press Report a bug there.")
+	header(c, s, "Installation complete", "")
+	c.Para(Regular, 21, 40, 160, 440, 32, White, "The game is installed. A Danger to Manifold shortcut was added to your desktop.")
+	c.Para(Regular, 17, 40, 300, 420, 26, Soft, "Updates are available in the launcher and do not change your saves. To report a bug, press Report a bug in the launcher.")
 	primary(c, s, "play", "Play", 40, 396, 300, 84, 54, true)
 	plain(c, s, "home", "Open the launcher", 40, 504, 200, 48)
+	if s.Sweeping {
+		c.Text(Regular, 15, 40, 596, -1, Soft, s.sweep())
+	}
 	footer(c)
 }
 
 func (s *State) failed(c *Canvas) {
 	scene(c, true)
-	header(c, s, "That didn’t work", "")
+	header(c, s, "Installation failed", "")
 	panel(c, 40, 140, 1200, 300)
 	c.Para(Bold, 23, 72, 196, 1130, 34, White, s.Err)
-	c.Para(Regular, 18, 72, 330, 1130, 28, Soft, "Nothing was lost. Your discs and saves are untouched, and the parts that are already done will be kept.")
+	c.Para(Regular, 18, 72, 330, 1130, 28, Soft, "Your disc images and saves were not changed. Completed steps will not be repeated.")
 	primary(c, s, "retry", "Try again", 1040, 596, 200, 60, 34, true)
 	plain(c, s, "log", "Open the log", 40, 604, 160, 48)
-	plain(c, s, "discs", "Change discs", 216, 604, 160, 48)
+	plain(c, s, "discs", "Change disc images", 216, 604, 160, 48)
 	plain(c, s, "report", "Report a bug", 392, 604, 160, 48)
 	footer(c)
 }
@@ -701,7 +749,7 @@ func (s *State) page(c *Canvas) {
 	switch s.Screen {
 	case Versions:
 		header(c, s, "Older versions", "")
-		c.Text(Regular, 18, 40, 132, -1, Soft, "Pick the version that Play starts. Your saves are backed up before every change.")
+		c.Text(Regular, 18, 40, 132, -1, Soft, "Choose the version to start with Play. Your saves are backed up before every change.")
 		y := 158.0
 		for i, r := range s.Releases {
 			if i > 5 {
@@ -719,7 +767,7 @@ func (s *State) page(c *Canvas) {
 			case s.Busy:
 				c.Text(Bold, 16, 1216, y+41, 1, Grey, fmt.Sprintf("%d%%", int(s.Progress*100)))
 			case r.Installed:
-				plain(c, s, "use:"+r.Version, "Use this one", 1066, y+12, 150, 42)
+				plain(c, s, "use:"+r.Version, "Use this version", 1066, y+12, 150, 42)
 			default:
 				plain(c, s, "get:"+r.Version, "Download", 1066, y+12, 150, 42)
 			}
@@ -744,7 +792,7 @@ func (s *State) page(c *Canvas) {
 		}
 	case Graphics:
 		header(c, s, "Graphics", "")
-		c.Text(Regular, 18, 40, 132, -1, Soft, "The settings that matter most. Everything else is in the game, under F10.")
+		c.Text(Regular, 18, 40, 132, -1, Soft, "Basic settings. More settings are available in the game under F10.")
 		for i, o := range s.Options {
 			y := 158 + float64(i)*78
 			panel(c, 40, y, 1200, 68)
@@ -770,7 +818,7 @@ func (s *State) page(c *Canvas) {
 		}
 	case Saves:
 		header(c, s, "Save backups", "")
-		c.Text(Regular, 18, 40, 132, -1, Soft, "A backup is made before every update. You can also make one whenever you like.")
+		c.Text(Regular, 18, 40, 132, -1, Soft, "A backup is made before every update. You can also make one manually.")
 		primary(c, s, "backup", "Back up now", 40, 154, 220, 54, 28, true)
 		plain(c, s, "savefolder", "Open save folder", 280, 157, 190, 48)
 		y := 230.0
@@ -790,7 +838,7 @@ func (s *State) page(c *Canvas) {
 		header(c, s, "About this mod", "")
 		panel(c, 40, 118, 1200, 456)
 		y := c.Para(Bold, 21, 72, 164, 1130, 32, White, Tagline)
-		y = c.Para(Regular, 18, 72, y+12, 1130, 28, Soft, strings.ReplaceAll(RightsText, "[email]", s.mail()))
+		y = c.Para(Regular, 18, 72, y+12, 1130, 28, Soft, strings.ReplaceAll(lang.T(RightsText), "[email]", s.mail()))
 		y = c.Para(Regular, 18, 72, y+12, 1130, 28, Soft, "Danger to Manifold is built on gt-2-pc by dubrovskiy-yevhen-stakelogic, shared under the MIT licence. The HD textures are downloaded from the gt-2-pc releases.")
 		c.Para(Regular, 18, 72, y+12, 1130, 28, Soft, Legal)
 	}
@@ -805,10 +853,10 @@ func (s *State) page(c *Canvas) {
 			t = "Updates: Beta"
 		}
 		plain(c, s, "channel", t, 1060, 604, 180, 48)
-		c.Text(Regular, 15, 1044, 633, 1, Grey, "Beta gets new things earlier, and more bugs.")
+		c.Text(Regular, 15, 1044, 633, 1, Grey, "Beta versions are released earlier and may contain more bugs.")
 	case Report:
 		if s.Toast == "" {
-			c.Text(Regular, 15, 180, 633, -1, Grey, "Thank you. Every report makes the next version better.")
+			c.Text(Regular, 15, 180, 633, -1, Grey, "Thank you for the report.")
 		}
 		c.Pic("logo.png", 947, 610, 293, 35)
 	case About:

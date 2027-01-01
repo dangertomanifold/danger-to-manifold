@@ -345,6 +345,13 @@ int main() {try {
         gt2::ModelSet badVersion(dir); Reject([&]{badVersion.Has("dvpgn");});
         std::ofstream(dir/"manifest.json")<<R"({"format":"gt2-model-set","version":1,"id":"gt4","cars":{"dvpgn":{},"../bad":{}}})";
         gt2::ModelSet atomic(dir); Reject([&]{atomic.Has("dvpgn");}); Check(!atomic.Has("dvpgn"));
+        { // the import's wrong pairs: the right car's body, or the disc's own
+            std::ofstream(dir/"manifest.json")<<R"({"format":"gt2-model-set","version":1,"id":"gt4","cars":{"hdeln":{"mesh":"sol.gltf"},"hdegn":{"mesh":"crx.gltf"},"hcrxn":{"mesh":"crx.gltf"},"nprin":{"mesh":"p10.gltf"},"npron":{"mesh":"p10.gltf"},"tsgtn":{"mesh":"a80.gltf"}}})";
+            gt2::ModelSet pairs(dir);
+            for(const auto* id:{"hdeln","hdegn","hcrxn","npron"})Check(pairs.Has(id));
+            for(const auto* id:{"nprin","tsgtn"})Check(!pairs.Has(id)); // no such body; the right one is not installed
+            Check(gt2::ImportedCarId("hdegn")=="hdeln" && gt2::ImportedCarId("hcrxn")=="hcrxn" && gt2::ImportedCarId("nprin")=="nprin");
+        }
         std::ofstream(dir/"manifest.json")<<R"({"format":"gt2-model-set","version":1,"id":"gt4","cars":{"dvpgn":{"mesh":"absent.gltf","cockpitMesh":"absent.gltf"}}})";
         gt2::ModelSet incomplete(dir); Check(incomplete.Has("dvpgn")); Check(!incomplete.Has("other")); Check(!incomplete.HasNativeInterior("dvpgn")); Check(!incomplete.HasNativeInterior("other"));
         Reject([&]{incomplete.Read("dvpgn");});

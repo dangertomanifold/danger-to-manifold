@@ -3,6 +3,7 @@ package ctl
 
 import (
 	"context"
+	"dtm/lang"
 	"errors"
 	"fmt"
 	"math"
@@ -20,6 +21,7 @@ import (
 )
 
 type Host interface {
+	Tongue() string                                   // the language of Windows, "pl" or "en"
 	PickFile(title, name, pattern, dir string) string // "" when cancelled
 	PickFolder(title, dir string) string
 	Open(path string)                                                           // in Explorer or the default program, also a web or mailto address
@@ -72,8 +74,8 @@ type Ctl struct {
 func New(h Host, self, remembered string) *Ctl {
 	c := &Ctl{Host: h, Self: self}
 	c.s.Discs = [2]app.Disc{
-		{Name: "Gran Turismo 2", Need: "Simulation disc, USA v1.2. Files: BIN and CUE", Note: "Looking for it on this PC…"},
-		{Name: "Gran Turismo 4", Need: "USA v1.01. File: ISO", Note: "Looking for it on this PC…"}}
+		{Name: "Gran Turismo 2", Need: "Simulation disc, USA v1.2. Files: BIN and CUE", Note: "Searching this PC…"},
+		{Name: "Gran Turismo 4", Need: "USA v1.01. File: ISO", Note: "Searching this PC…"}}
 	root := filepath.Dir(self)
 	if !core.IsInstall(root) {
 		root = remembered
@@ -81,6 +83,7 @@ func New(h Host, self, remembered string) *Ctl {
 	if root != "" && core.IsInstall(root) {
 		if in, err := core.Open(root); err == nil {
 			c.in = in
+			c.tongue()
 			if in.Conf().Done["setup"] {
 				c.home()
 				return c
@@ -308,13 +311,15 @@ func (c *Ctl) Click(id string) {
 		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover = to, "", "" })
 	case "disc0", "disc1":
 		c.pick(int(kind[4] - '0'))
+	case "lang":
+		c.language(arg)
 	case "own":
 		c.change(func(s *app.State) { s.Owned = !s.Owned })
 	case "next":
 		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover = app.Place, "", "" })
 		c.place()
 	case "folder":
-		if d := c.Host.PickFolder("Where should Danger to Manifold live?", c.s.Folder); d != "" {
+		if d := c.Host.PickFolder("Choose the install folder for Danger to Manifold", c.s.Folder); d != "" {
 			if !strings.EqualFold(filepath.Base(d), "Danger to Manifold") && !core.IsInstall(d) {
 				d = filepath.Join(d, "Danger to Manifold")
 			}
@@ -341,7 +346,7 @@ func (c *Ctl) Click(id string) {
 		to := c.s.Email
 		c.mu.Unlock()
 		c.Host.Copy(to)
-		c.say("The address is copied.")
+		c.say("Address copied.")
 	case "discs":
 		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover, s.Err = app.Discs, "", "", "" })
 	case "retry":
@@ -354,10 +359,13 @@ func (c *Ctl) Click(id string) {
 		c.home()
 	case "play":
 		if busy {
-			c.say("Wait until the update is done.")
+			c.say("Wait until the update is finished.")
 		} else if !running {
 			if scr == app.Done {
 				c.home()
+				if c.in.Unfinished() {
+					return
+				}
 			}
 			c.play()
 		}
@@ -388,11 +396,15 @@ func (c *Ctl) Click(id string) {
 			})
 		}
 	case "backup":
-		c.act(func() (string, error) { _, err := c.in.Backup("made by you"); return "Your saves are backed up.", err })
+		c.act(func() (string, error) { _, err := c.in.Backup("manual backup"); return "Backup created.", err })
 	case "restore":
 		if n, err := strconv.Atoi(arg); err == nil && n < len(c.copy) {
 			q := c.copy[n]
-			c.act(func() (string, error) { return "Restored. The saves you had are now in the list too.", c.in.Restore(q) })
+			c.act(func() (string, error) {
+				err := c.in.Restore(q)
+				lang.Save(c.in.Saves(), lang.Get()) // the choice of today, not the one in the backup
+				return "Backup restored. Your previous saves were added to the list.", err
+			})
 		}
 	case "savefolder":
 		os.MkdirAll(c.in.Saves(), 0o755)
@@ -408,7 +420,7 @@ func (c *Ctl) act(f func() (string, error)) {
 	go func() {
 		t, err := f()
 		if errors.Is(err, core.ErrNoSaves) {
-			t, err = "There are no saves yet.", nil
+			t, err = "No saves found.", nil
 		}
 		c.change(func(s *app.State) { s.Busy = false })
 		c.refresh()
@@ -430,9 +442,9 @@ func (c *Ctl) Close() {
 	c.mu.Unlock()
 	if (busy || scr == app.Working) && ask {
 		if scr == app.Working {
-			c.say("Still working. Close once more to stop. It carries on from here next time.")
+			c.say("Installation is in progress. Close the window again to stop. It will continue from this point next time.")
 		} else {
-			c.say("Still working. Close once more to stop.")
+			c.say("An operation is in progress. Close the window again to stop it.")
 		}
 		return
 	}
@@ -446,6 +458,11 @@ func (c *Ctl) Close() {
 
 func (c *Ctl) begin() {
 	c.setup = true
+	if c.in == nil {
+		lang.Set(c.Host.Tongue())
+	} else if _, ok := lang.Load(c.in.Saves()); !ok {
+		lang.Set(c.Host.Tongue())
+	}
 	c.s.Screen = app.Discs
 	need, _ := (&core.Install{Root: os.TempDir()}).Need(nil)
 	c.s.Folder = c.Host.Folder(need)
@@ -469,7 +486,7 @@ func (c *Ctl) begin() {
 		c.change(func(s *app.State) {
 			for i := range s.Discs {
 				if s.Discs[i].State == "" {
-					s.Discs[i].Note = "Not found by itself. Show the installer where it is."
+					s.Discs[i].Note = "Not found. Choose the file."
 				}
 			}
 		})
@@ -522,11 +539,32 @@ func (c *Ctl) pick(i int) {
 	}
 }
 
+// language changes everything at once and keeps the choice where the game looks for it, too.
+func (c *Ctl) language(l string) {
+	lang.Set(l)
+	if c.in != nil {
+		if err := lang.Save(c.in.Saves(), l); err != nil {
+			c.say(core.Explain(err))
+		}
+	}
+	c.refresh() // what is new in a version is kept in both languages
+	c.Host.Redraw()
+}
+
+// tongue reads the choice again: the game may have changed it.
+func (c *Ctl) tongue() {
+	if c.in != nil {
+		if l, ok := lang.Load(c.in.Saves()); ok {
+			lang.Set(l)
+		}
+	}
+}
+
 func size(n int64) string {
 	g := float64(n) / (1 << 30)
 	switch {
 	case n <= 0:
-		return "nothing"
+		return "0 MB"
 	case g >= 10:
 		return fmt.Sprintf("%.0f GB", math.Ceil(g))
 	case g >= 1:
@@ -545,13 +583,13 @@ func (c *Ctl) place() {
 	msg := ""
 	switch {
 	case len(root) > 90:
-		msg = "This path is too long for Windows. Pick a folder closer to the top of the drive."
+		msg = "This path is too long. Choose a folder with a shorter path."
 	case strings.HasPrefix(root, `\\`):
-		msg = "Pick a folder on this PC, not on the network."
+		msg = "Network folders are not supported. Choose a folder on this PC."
 	case free < 0:
-		msg = "This drive cannot be used. Pick another one."
+		msg = "This drive cannot be used. Choose another one."
 	case free < need:
-		msg = "Not enough space here. Free up " + size(need-free) + " or pick another drive."
+		msg = "Not enough free space. Free up " + size(need-free) + " or choose another drive."
 	}
 	c.change(func(s *app.State) {
 		s.NeedStr, s.Free, s.Down, s.Err, s.Slow = size(need), size(free), size(down), msg, slow
@@ -578,10 +616,13 @@ func (c *Ctl) install() {
 		err = CopySelf(c.Self, filepath.Join(root, core.LauncherFile))
 	}
 	if err != nil {
-		c.change(func(s *app.State) { s.Screen, s.Err = app.Place, "This folder cannot be written to. Pick another one." })
+		c.change(func(s *app.State) {
+			s.Screen, s.Err = app.Place, "No permission to write to this folder. Choose another one."
+		})
 		return
 	}
 	c.in = in
+	lang.Save(in.Saves(), lang.Get())
 	c.Host.Remember(root)
 	c.work()
 }
@@ -590,7 +631,7 @@ func (c *Ctl) work() {
 	ctx, stop := context.WithCancel(context.Background())
 	c.mu.Lock()
 	c.stop = stop
-	c.s.Screen, c.s.Progress, c.s.Step, c.s.Left, c.s.Card, c.s.Focus, c.s.Hover, c.s.Err = app.Working, 0, "Getting ready", "", 0, "", "", ""
+	c.s.Screen, c.s.Progress, c.s.Step, c.s.Left, c.s.Card, c.s.Focus, c.s.Hover, c.s.Err = app.Working, 0, "Preparing", "", 0, "", "", ""
 	c.s.Ran, c.s.Quiet, c.s.Pulse = 0, 0, nil
 	c.s.Files, c.s.Made, c.s.Over, c.s.Rate = nil, 0, false, 0
 	c.mu.Unlock()
@@ -654,6 +695,89 @@ func (c *Ctl) work() {
 		c.setup = false
 		c.change(func(s *app.State) { s.Screen, s.Version, s.Focus = app.Done, c.in.Conf().Version, "play" })
 		c.Host.Show(true)
+		c.sweep()
+	}()
+}
+
+// finish runs the step that this version has for the converted data. The game starts without it as well, so when it
+// fails, it is tried again at the next start.
+func (c *Ctl) finish(ctx context.Context) {
+	if !c.in.Unfinished() {
+		return
+	}
+	c.Host.Guard(true)
+	defer c.Host.Guard(false)
+	log := c.in.OpenLog()
+	defer log.Close()
+	c.change(func(s *app.State) {
+		s.Doing, s.Since = "Updating the Gran Turismo 4 car data. This is done once.", 0
+	})
+	begun, done := time.Now(), make(chan struct{})
+	go func() {
+		t := time.NewTicker(time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-t.C:
+				c.change(func(s *app.State) { s.Since = time.Since(begun) })
+			}
+		}
+	}()
+	err := c.in.After(ctx, log, func(t string) { c.change(func(s *app.State) { s.Doing = t }) })
+	close(done)
+	c.change(func(s *app.State) { s.Doing = "" })
+	if err != nil {
+		log.Line("the step for the converted data is left for later: " + err.Error())
+		if errors.Is(err, core.ErrNoGT4) {
+			c.say("The Gran Turismo 4 disc image was not found. Put it back in its folder and start the launcher again.")
+		} else if ctx.Err() == nil {
+			c.say("The Gran Turismo 4 car data could not be updated. The launcher will try again at the next start.")
+		}
+		return
+	}
+	c.sweep()
+}
+
+// sweep deletes the leftovers of the installation behind the launcher. It stands still while the game runs, so that
+// it takes nothing from it, and carries on at the next start when the launcher is closed.
+func (c *Ctl) sweep() {
+	c.mu.Lock()
+	on := c.s.Sweeping || !c.in.Leftovers()
+	if !on {
+		c.s.Sweeping = true
+	}
+	c.mu.Unlock()
+	if on {
+		return
+	}
+	go func() {
+		c.Host.Redraw()
+		var shown time.Time
+		c.in.Sweep(func() bool {
+			for {
+				c.mu.Lock()
+				run := c.s.Running
+				c.mu.Unlock()
+				if !run {
+					return true
+				}
+				time.Sleep(time.Second)
+			}
+		}, func(n int) {
+			c.mu.Lock()
+			c.s.Swept += n
+			draw := time.Since(shown) > time.Second/2
+			if draw {
+				shown = time.Now()
+			}
+			c.mu.Unlock()
+			if draw {
+				c.Host.Redraw()
+			}
+		})
+		c.change(func(s *app.State) { s.Sweeping = false })
 	}()
 }
 
@@ -804,7 +928,7 @@ func (c *Ctl) report(what string) {
 		c.Host.About(&r)
 		p, err := r.Write(c.in)
 		if err != nil {
-			c.say("The report file could not be written. Check that there is some free space.")
+			c.say("The report file could not be saved. Check the free disk space.")
 			return
 		}
 		switch what {
@@ -835,6 +959,19 @@ func (c *Ctl) home() {
 	c.renew()
 	c.refresh()
 	go c.look()
+	if c.in.Unfinished() { // it did not work out last time
+		ctx, stop := context.WithCancel(context.Background())
+		c.mu.Lock()
+		c.stop = stop
+		c.mu.Unlock()
+		c.act(func() (string, error) {
+			defer stop()
+			c.finish(ctx)
+			return "", nil
+		})
+	} else {
+		c.sweep()
+	}
 	go func() { // the HD textures, if they did not make it during the installation
 		for _, m := range c.in.Installed() {
 			if m.Version == c.in.Conf().Version {
@@ -871,11 +1008,11 @@ var options = []struct {
 	key, name, help, def string
 	values, labels       []string
 }{
-	{"window", "Window", "Alt and Enter switches it while you play.", "full", []string{"full", "window"}, []string{"Full screen", "In a window"}},
-	{"render_height", "Picture detail", "Lower it if the game feels slow.", "0", []string{"720", "1080", "0", "1440", "2160"}, []string{"720p, fastest", "1080p", "Same as your screen", "1440p", "4K, needs a strong card"}},
-	{"msaa", "Smooth edges", "Takes the steps off slanted lines. Costs some speed.", "1", []string{"1", "2", "4", "8"}, []string{"Off", "2x", "4x", "8x"}},
-	{"draw_distance", "View distance", "How far away the track is still drawn.", "original", []string{"original", "all"}, []string{"As on the disc", "Everything"}},
-	{"vsync", "No tearing", "Matches the game to your screen. Turn it off only if steering feels late.", "1", []string{"0", "1"}, []string{"Off", "On"}},
+	{"window", "Display mode", "Press Alt+Enter in the game to switch.", "full", []string{"full", "window"}, []string{"Full screen", "Windowed"}},
+	{"render_height", "Resolution", "Choose a lower resolution if the game runs slowly.", "0", []string{"720", "1080", "0", "1440", "2160"}, []string{"720p, fastest", "1080p", "Same as the screen", "1440p", "4K, for fast graphics cards"}},
+	{"msaa", "Anti-aliasing", "Smooths jagged edges. Lowers performance slightly.", "1", []string{"1", "2", "4", "8"}, []string{"Off", "2x", "4x", "8x"}},
+	{"draw_distance", "View distance", "How far the track is drawn.", "original", []string{"original", "all"}, []string{"Original", "Maximum"}},
+	{"vsync", "Vertical sync", "Prevents screen tearing. Turn it off to reduce input delay.", "1", []string{"0", "1"}, []string{"Off", "On"}},
 }
 
 func (c *Ctl) value(i int) string {
@@ -950,7 +1087,7 @@ func (c *Ctl) refresh() {
 	add := func(n core.Note) {
 		if !seen[n.Version] {
 			seen[n.Version] = true
-			rel = append(rel, app.Release{Version: n.Version, Date: n.Date, Notes: n.Notes, Installed: c.in.Has(n.Version)})
+			rel = append(rel, app.Release{Version: n.Version, Date: n.Date, Notes: n.In(lang.Get()), Installed: c.in.Has(n.Version)})
 		}
 	}
 	all := here
@@ -1032,8 +1169,9 @@ func (c *Ctl) update(m *core.Manifest) {
 		})
 		if err == nil {
 			c.renew()
+			c.finish(ctx)
 		}
-		return "Version " + m.Version + " is ready. Your saves were backed up.", err
+		return "Version " + m.Version + " is installed. Your saves were backed up.", err
 	})
 }
 
@@ -1049,7 +1187,7 @@ func (c *Ctl) get(v string) {
 	}
 	c.mu.Unlock()
 	if tag == "" {
-		c.say("This version cannot be downloaded right now.")
+		c.say("This version cannot be downloaded at the moment.")
 		return
 	}
 	c.change(func(s *app.State) { s.Busy, s.Progress = true, 0 })
@@ -1101,11 +1239,12 @@ func (c *Ctl) play() {
 			out.Close()
 		}
 		c.change(func(s *app.State) { s.Running = false })
+		c.tongue()
 		c.Host.Show(true)
 		c.refresh()
 		if err != nil { // the game ends with an error only when something broke
 			c.change(func(s *app.State) { s.Topic = 0 })
-			c.say("The game closed by itself. Press Report a bug, so that it gets fixed.")
+			c.say("The game closed unexpectedly. Press Report a bug to report it.")
 		}
 	}()
 }

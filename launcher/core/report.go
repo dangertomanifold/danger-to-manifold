@@ -1,6 +1,7 @@
 package core
 
 import (
+	"dtm/lang"
 	"fmt"
 	"io"
 	"net/url"
@@ -167,6 +168,7 @@ func (r Report) Mail(to string) string {
 	body := "What happened, and what did you expect?\n\n\nHow can we repeat it? The car, the track and the race help a lot.\n\n\n" +
 		"Please attach " + ReportFile + ". Its folder is open on your screen.\n\n" +
 		"Version: " + r.version() + "\nPC: " + r.pc() + "\n"
+	body = lang.T(body)
 	esc := func(s string) string {
 		return strings.ReplaceAll(url.QueryEscape(strings.ReplaceAll(s, "\n", "\r\n")), "+", "%20")
 	}

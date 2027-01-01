@@ -366,8 +366,9 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
         const auto part = [&](const char* name, double wear) {
             const double healthy = 100 * (1 - wear) + 1e-6;
             c.Text(small, x, kCarY + 4, name, kText);
-            c.Text(small, x + 62, kCarY + 4, Format("%d%%", int(healthy)), healthy >= kTunerNeeds ? kGood : healthy >= 60 ? kWarn : kBad);
-            x += 124;
+            const int wide = std::max(62, Canvas::Width(small, name) + 8);
+            c.Text(small, x + wide, kCarY + 4, Format("%d%%", int(healthy)), healthy >= kTunerNeeds ? kGood : healthy >= 60 ? kWarn : kBad);
+            x += wide + 62;
         };
         part("Engine", worn.engine);
         if (parts_.Turbo()) part("Turbo", worn.turbo);
@@ -567,7 +568,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
         const int nx = kRightX + 14, ny = kLowY + 14, nw = kRightW - 28, nh = kLowH - 28;
         c.Box(nx + 6, ny + 6, nw, nh, Rgb(6, 6, 8)), c.Box(nx, ny, nw, nh, Rgb(236, 231, 212)), c.Box(nx, ny, 8, nh, kMain);
         c.Text(medium, nx + 28, ny + 12, tired.empty() ? "The tuner says" : "The tuner says no", Rgb(150, 54, 12));
-        std::string_view rest = quote_;
+        std::string_view rest = gt2::lang::Tr(quote_);
         int y = ny + 62;
         while (!rest.empty()) {
             size_t end = rest.size();
