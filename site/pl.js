@@ -20,7 +20,7 @@ const PL = {
   "bodge": "Backyard Mods",
   "bodge2": "Tanie, garażowe przeróbki do starych aut. Niektóre mogą uszkodzić auto.",
   "slide": "Drift",
-  "slide2": "Tryb jazdy Street do wyboru, spawany dyfer i zawody driftowe.",
+  "slide2": "Nasza własna fizyka jazdy, spawany dyfer i zawody driftowe.",
   "mile": "Ćwierć mili",
   "mile2": "Przejazd w pojedynkę albo z rywalem. Gra zapisuje 100 najlepszych wyników.",
   "discs": "Potrzebne są własne płyty",

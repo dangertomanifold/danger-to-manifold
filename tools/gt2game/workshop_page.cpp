@@ -336,7 +336,7 @@ std::vector<uint32_t> WorkshopPage::Draw() const {
     }
     y += 10;
     const auto line = [&](std::string_view what, const std::string& value, uint32_t colour) { c.Text(small, kX, y, what, kDim), c.Text(small, kRight, y, value, colour, 2), y += 30; };
-    const auto powers = [&](int then) { return Format("%d > %d %s", DisplayPower(power_), DisplayPower(then), metricPower ? "PS" : "hp"); };
+    const auto powers = [&](int then) { return Format("%d > %d %s", DisplayPower(power_), DisplayPower(then), PowerWord()); };
     if (OfMore(it.kind)) {
         const auto s = chassis::SymptomsOf(chassis_, kit_);
         const int part = it.kind - chassis::kFirstMore;

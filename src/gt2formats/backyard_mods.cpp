@@ -1,4 +1,5 @@
 #include "gt2formats/backyard_mods.h"
+#include "gt2formats/engine_extras.h"
 
 #include <algorithm>
 #include <cmath>
@@ -43,12 +44,14 @@ bool Older(const CarParamTables& t, uint32_t carId, int before) { // 96: no diag
     return year >= 50 && year < before;
 }
 bool RearDriven(const CarParamTables& t, const CarConfig& c) { const int drive = t.RowAs<DrivetrainRow>(kTableDrivetrain, c.drivetrain).driveType; return drive != 1 && drive != 2; }
-bool AirCooled(uint32_t carId) { // no radiator, no switch
-    for (const char* id : {"zft6n", "zft2n", "zvk1n"}) if (PackCarId(id) == carId) return true;
-    return false;
-}
 bool Has(uint32_t mods, int mod) { return mods & Bit(mod); }
 } // namespace
+
+bool AirCooled(uint32_t carId) { // no radiator, no switch
+    for (const char* id : {"zft6n", "zft2n", "zvk1n", "z0786", "z0179", "iio5n", "z0027", "z0875", "z0876", "s236n", "z0936", "z0935", "z0131", "z0352", "z0127", "z1044",
+                           "bu41n", "bu42n", "bub2n", "buc1n", "buc9n", "bucrn", "buctn", "buthn", "z0581", "z0601", "z0777"}) if (PackCarId(id) == carId) return true;
+    return false;
+}
 
 bool Beater(const CarParamTables& t, uint32_t carId) {
     const auto at = FindCatalogueRow(t, carId);
@@ -100,10 +103,11 @@ uint32_t Active(const CarParamTables& t, const CarConfig& c, const dyno::Parts& 
     uint32_t out = Fitted(t, c);
     if (!out) return 0;
     const auto drop = [&](int mod, bool useless) { if (useless) out &= ~Bit(mod); };
-    const bool ecu = p.computer && !p.carburettor; // it sees through every trick
+    const bool ecu = !p.carburettor && (p.BoughtEcu() || (p.factoryEcu && c.pad82 != 0 && c.pad82 != dyno::kNoMap)); // it sees through every trick
     for (int m : {kResistor, kFuelScrew, kBox, kTee, kBoostScrew, kMap}) drop(m, ecu);
     drop(kTiming, c.pad82 != 0 && c.pad82 != dyno::kNoMap); // set on the dyno since
-    drop(kFake, p.Turbo()), drop(kLid, p.cams), drop(kAirbox, p.cams), drop(kSilencer, p.exhaust), drop(kCone, p.cams), drop(kCherry, p.exhaust), drop(kCat, p.exhaust);
+    const bool intake = p.cams || extras::Has(p, extras::kFilter); // a real one is in its place
+    drop(kFake, p.Turbo()), drop(kLid, intake), drop(kAirbox, intake), drop(kSilencer, p.exhaust), drop(kCone, intake), drop(kCherry, p.exhaust), drop(kCat, p.exhaust);
     if (const auto stock = CatalogueCarConfig(t, t.RowAs<EngineRow>(kTableEngine, c.engine).carId))
         drop(kSprings, c.suspension != stock->suspension), drop(kInterior, c.lightweight != stock->lightweight), drop(kDrilled, c.brakes != stock->brakes), drop(kWeld, c.lsd != stock->lsd);
     return out;

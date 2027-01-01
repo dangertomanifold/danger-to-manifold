@@ -12,6 +12,7 @@
 
 #include "game/sim/simulation_mode.h"
 #include "game/sim/street_physics.h"
+#include "gt2formats/replay_card.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/car_params.h"
 #include "gt2formats/drift_parts.h"
@@ -115,6 +116,15 @@ int main(int argc, char** argv) try {
     Check(mode == SimulationMode::Gt2 && sim::ParseSimulationMode(3) == SimulationMode::Street, "the menu goes round");
     for (const auto origin : {sim::VehicleOrigin::Gt2, sim::VehicleOrigin::Gt4}) Check(sim::BackendFor(SimulationMode::Street, origin) == sim::SimulationBackend::Gt2, "Street runs on the GT2 solver");
 
+    {
+        ReplayPayload p;
+        p.race[0xA] = 2;
+        p.players.push_back({std::vector<uint8_t>(0x1C0), std::vector<uint8_t>(0xFC), std::vector<uint8_t>(0x19)});
+        const auto old = UnpackReplayPayload(PackReplayPayload(p));
+        p.street = true;
+        const auto now = UnpackReplayPayload(PackReplayPayload(p));
+        Check(!old.street && now.street && now.cpuLevel == p.cpuLevel && now.tyreHeat == p.tyreHeat, "a saved replay remembers the Street physics, older ones play on GT2");
+    }
     DiscImage disc(argv[1]);
     GtfsVolume vol(disc);
     const auto tables = CarParamTables::Load(vol);

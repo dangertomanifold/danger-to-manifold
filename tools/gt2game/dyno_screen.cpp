@@ -1,3 +1,4 @@
+#include "gt2formats/units.h"
 #include "dyno_screen.h"
 
 #include <algorithm>
@@ -65,7 +66,7 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
             }
         const double was = last != all.rend() ? last->power : before.peakPower;
         char label[64];
-        std::snprintf(label, sizeof label, last != all.rend() ? "Grey: last visit, %.0f HP" : "Grey: factory, %.0f HP", was);
+        std::snprintf(label, sizeof label, last != all.rend() ? "Grey: last visit, %.0f %s" : "Grey: factory, %.0f %s", gt2::PowerShown(was), gt2::PowerWordUp());
         if (std::abs(was - visit.Last().peakPower) >= 1) visit.ShowBefore(std::move(before), label);
         record(history::Entry::kRun);
     }

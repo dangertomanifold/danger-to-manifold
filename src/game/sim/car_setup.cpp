@@ -1,3 +1,4 @@
+#include "game/sim/tyre_heat.h"
 #include "game/sim/car_setup.h"
 
 #include <algorithm>
@@ -1151,6 +1152,7 @@ void ResetTyreWear(CarBody& body, const TyreWearConstants& wear) { // 0x80032A1C
         w.wearRate = 0;
         w.damage = 0;
     }
+    heat::Start(body); // ours: a new set in the pits
 }
 
 // 0x80035948: target speed of a cornering section from its curvature, banking and the tyre grip.

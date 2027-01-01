@@ -4,6 +4,8 @@
 #include "game/sim/car_setup.h"
 #include "game/sim/drivetrain.h"
 #include "game/sim/race_sim.h"
+#include "gt2formats/engine_extra_art.h"
+#include "gt2formats/abs_parts.h"
 #include "gt2formats/vtec.h"
 #include "gt2formats/pit_work.h"
 #include "gt2export/png_writer.h"
@@ -55,11 +57,13 @@ int main(int argc,char** argv){try{
     for(const auto& m:missing)std::printf("no picture yet: %s\n",m.c_str());
     auto garage=std::make_unique<GarageBlock>();garage->money=1000000;
     {const std::array<uint8_t,7> fitted{};std::vector<uint8_t> scratch(0x400);Check(AppendGarageCar(*garage,car,0,*CatalogueCarConfig(d.tables,car),0,false,false,fitted.data(),d.tables,BuildScratch{scratch.data()}),"no car");}garage->currentCar=0;
-    const auto pictures=[&](const std::string& n){gt2game::PartPicture o;const auto raw=Bytes(dir+"/carparam/parts/"+n+".png");if(raw.empty())return o;const auto p=DecodePng(raw);o.width=p.width;o.height=p.height;o.px.resize(p.rgba.size()/4);std::memcpy(o.px.data(),p.rgba.data(),p.rgba.size());return o;};
+    const auto pictures=[&](const std::string& n){gt2game::PartPicture o;auto raw=Bytes(dir+"/carparam/parts/"+n+".png");if(const auto built=engine_extra_art::Find(n);!built.empty())raw.assign(built.begin(),built.end());if(raw.empty())return o;const auto p=DecodePng(raw);o.width=p.width;o.height=p.height;o.px.resize(p.rgba.size()/4);std::memcpy(o.px.data(),p.rgba.data(),p.rgba.size());return o;};
     const auto open=[&](int kind){return PartsShop(*garage,0,kind,d,names,"BMW 330Ci",pictures);};
     const auto save=[&](PartsShop& s,const std::string& n){const auto px=s.Draw();std::vector<uint8_t> b(px.size()*4);std::memcpy(b.data(),px.data(),b.size());WritePngRgba(std::string(argv[2])+"/"+n,1280,720,b);};
     const auto buy=[&](PartsShop& s){const int32_t money=garage->money;const auto p=s.Parts()[size_t(s.Selected())];Check(!s.Accept()&&garage->money==money&&!s.Refused(),"bought without asking: "+s.Message());Check(s.Accept(),"not bought: "+s.Message());Check(garage->money==money-p.price&&s.Parts()[size_t(s.Selected())].fitted,"price or fitting");};
     // Every part opens a shop that lists it, with all the stages of its kind.
+    const auto atIntake=[&](int k){if(k<0x1D||k>0x20)return false;const PartsShop s(*garage,0,0x78,d,names,"BMW 330Ci",{});return std::any_of(s.Parts().begin(),s.Parts().end(),[&](const auto& p){return p.kind==k;});}; // stands with the intake (engine_extras_checks.cpp)
+    std::erase_if(kinds,atIntake);
     for(int k:kinds){auto s=open(k);Check(!s.Parts().empty()&&s.Parts()[size_t(s.Selected())].kind==k,"not selected: "+std::to_string(k));size_t same=0;for(int o:kinds){const auto slick=[](int t){return t>=0x28&&t<=0x2B;};same+=k>=0x25&&k<=0x2D&&k!=0x26?o==k||(slick(o)&&slick(k)):o!=0x25&&PartTuneStage(o).kind==PartTuneStage(k).kind;}const auto f=PartTuneStage(k).kind;const bool tyres=f==kTuneTyresFront||f==kTuneTyresRear;same+=f==kTuneLsd||k==0x25||k==1; /* + a drift part or the hydraulic handbrake */ if(tyres)same+=2; /* + the two widths */ Check(s.Parts().size()==same&&same<=6,"stages of "+std::to_string(k));for(const auto& p:s.Parts())Check(p.price>0||p.kind==0x68||p.kind==0x69,"price");}
     {auto s=open(0x2E);Check(s.Parts().size()==4,"four turbo kits");save(s,"shop-turbo.png");Check(!s.Move(-1)&&s.Move(1)&&s.Move(1)&&s.Move(1)&&!s.Move(1),"moving");Check(!s.Accept()&&s.Refused(),"stage 4 on stock rods");save(s,"shop-turbo-refused.png");}
     {auto s=open(9);buy(s);}
@@ -74,7 +78,7 @@ int main(int argc,char** argv){try{
     {   // The Tuning Shop: every part of a car on one page, also of a car without its own part names.
         garage->money=1000000;garage->count=1;
         const auto all=[&](int slot,const std::string& n){return PartsShop(*garage,slot,PartsShop::kAll,d,names,n,pictures);};
-        const auto count=[&](const PartsShop& s,uint32_t id){std::set<int> on;for(const auto& g:s.Groups())for(const auto& p:g.parts){Check((p.price>0||p.kind==0x40||p.kind==0x68||p.kind==0x69)&&!p.text->name.empty()&&on.insert(p.kind).second,"part "+std::to_string(p.kind));Check(!Bytes(dir+"/carparam/parts/"+p.text->picture+".png").empty()||p.text->picture.starts_with("tyre")||!backyard_art::Find(p.text->picture).empty(),"no picture "+p.text->picture);}
+        const auto count=[&](const PartsShop& s,uint32_t id){std::set<int> on;for(const auto& g:s.Groups())for(const auto& p:g.parts){Check((p.price>0||p.kind==0x40||p.kind==0x68||p.kind==0x69)&&!p.text->name.empty()&&on.insert(p.kind).second,"part "+std::to_string(p.kind));Check(!Bytes(dir+"/carparam/parts/"+p.text->picture+".png").empty()||p.text->picture.starts_with("tyre")||!backyard_art::Find(p.text->picture).empty()||!engine_extra_art::Find(p.text->picture).empty(),"no picture "+p.text->picture);}
             for(int k=0;k<0x32;k++)Check(k==0x22||on.count(k)==size_t(PartRow(d.tables,k,id)>=0&&!(k==6&&DynoPartsOf(d.tables,*CatalogueCarConfig(d.tables,id)).openEcu)),"a part is missing: "+std::to_string(k));return on.size();};
         {   // The body kits: one purchase, two bodies, and back to the stock one with the same paint.
             auto s=all(0,"BMW 330Ci");while(s.Groups()[size_t(s.CurrentGroup())].name!="Body kits")s.MoveGroup(1);const auto& car0=GarageCarAt(*garage,0);const auto paint=car0.paint;const int32_t money=garage->money;
@@ -118,6 +122,17 @@ int main(int argc,char** argv){try{
             c.config=config;garage->money=money;}
         const auto fuelCar=[&](const char* n){ // a fresh car in the first place
             const auto id=PackCarId(n);const std::array<uint8_t,7> none{};std::vector<uint8_t> scratch(0x400);garage->count=0;garage->money=1000000;Check(AppendGarageCar(*garage,id,0,*CatalogueCarConfig(d.tables,id),0,false,false,none.data(),d.tables,BuildScratch{scratch.data()}),"no car");MarkGarageForDyno(*garage,d.tables);};
+        {   // The ABS kit: only for a car made without, bought once, on and off, and nothing else of the car changes.
+            const auto kept=std::make_unique<GarageBlock>(*garage);
+            const auto has=[&](PartsShop& s){for(const auto& p:s.Parts())if(p.kind==0x67)return true;return false;};
+            fuelCar("gb28n");{PartsShop s(*garage,0,1,d,names,"BMW 328i",pictures);Check(!has(s),"an ABS kit for a car with ABS");}
+            fuelCar("tlvon");auto& c=GarageCarAt(*garage,0);const auto config=c.config;const int32_t money=garage->money;
+            {PartsShop s(*garage,0,1,d,names,"Corolla Levin",pictures);Check(has(s)&&!gt2::abs::Has(d.tables,c.config),"no ABS kit with the brakes");while(s.Parts()[size_t(s.Selected())].kind!=0x67&&s.Move(1));const int32_t price=s.Parts()[size_t(s.Selected())].price;std::printf("ABS kit $%d\n",int(price));save(s,"shop-abs.png");fit(s);
+             Check(gt2::abs::KitFitted(c.config)&&gt2::abs::Has(d.tables,c.config)&&garage->money==money-price,"no ABS after buying it");save(s,"shop-abs-fitted.png");
+             auto same=c.config;same.tcsLevel=config.tcsLevel;Check(!std::memcmp(&same,&config,sizeof same),"the kit changed the car");
+             for(int k:{1,2,0}){PartsShop o(*garage,0,k,d,names,"Corolla Levin",pictures);if(!o.Parts().empty()&&!o.Parts()[0].fitted)fit(o);}Check(gt2::abs::KitFitted(c.config),"another part took the ABS off");
+             Check(s.Accept()&&!gt2::abs::KitFitted(c.config)&&gt2::abs::KitOwned(c.config)&&s.Accept()&&gt2::abs::KitFitted(c.config),"on and off");}
+            auto g=all(0,"Corolla Levin");to(g,"Brakes");save(g,"tuning-abs.png");*garage=*kept;}
         {   // Carburettors: the shop says that they pop.
             const auto kept=std::make_unique<GarageBlock>(*garage);
             for(size_t i=0;i<parts.Size();i++)if(const auto& p=parts.At(i);p.Require("car").AsString()=="zvg1n")names.SetPartText(PackCarId("zvg1n"),int(p.IntAt("kind")),{p.Require("name").AsString(),p.StringOr("text",""),p.StringOr("picture","")});
@@ -209,10 +224,10 @@ int main(int argc,char** argv){try{
         const auto to=[&](PartsShop& s,const std::string& g){for(size_t i=0;i<s.Groups().size();i++,s.MoveGroup(1))if(s.Groups()[size_t(s.CurrentGroup())].name==g)return true;return false;};
         for(const char* n:{"zbc3n","n234n","zvg1n","zhc3n","zpa6n","zbcdn","z0948"}){
             add(n);auto s=PartsShop(*garage,0,PartsShop::kAll,d,names,n,pictures);const auto& c=GarageCarAt(*garage,0).config;
-            for(const char* group:{"Electronics","Engine","Turbo","Intercooler","Intake and cams","Exhaust"}){
+            for(const char* group:{"Electronics","Engine","Turbo","Intercooler","Intake","Cams, NA tune","Exhaust"}){
                 if(!to(s,group))continue;
                 for(size_t i=0;i<s.Parts().size();i++){
-                    const auto p=s.Parts()[i];if(p.fitted||(std::string(group)=="Electronics"&&p.kind!=6))continue; /* of the electronics only the ECU makes power */ Check(p.gain.has_value(),"no gain worked out");const auto g=*p.gain;const auto now=figures(c);Check(g.now==now&&s.PowerNow()==now.ps,"the car as it is");
+                    const auto p=s.Parts()[i];if(p.fitted||(std::string(group)=="Electronics"&&p.kind!=6)||p.kind==0x7A||p.kind==0x7B)continue; /* of the electronics only the ECU makes power */ Check(p.gain.has_value(),"no gain worked out");const auto g=*p.gain;const auto now=figures(c);Check(g.now==now&&s.PowerNow()==now.ps,"the car as it is");
                     if(DynoPartsOf(d.tables,c).computer)Check(g.tunable&&!g.needsComputer&&g.nowTuned==best(c),"the car on a perfect map");
                     if(PartPurchaseCheck(*garage,0,p.kind,d.tables)!=1)continue;
                     while(s.Move(-1)){}for(size_t k=0;k<i;k++)s.Move(1);
@@ -232,11 +247,11 @@ int main(int argc,char** argv){try{
         to(s,"Exhaust");s.Move(2);save(s,"gain-330-exhaust.png");to(s,"Brakes");save(s,"gain-brakes.png");{auto one=open(0x1D);save(one,"gain-intake.png");}
         // A car on its own map loses it with a new part: less than now until it is mapped again.
         {auto& c=GarageCarAt(*garage,0).config;auto m=dyno::BestMap(DynoPartsOf(d.tables,c),0);m.parts=DynoPartsOf(d.tables,c).Key();c.pad82=dyno::Save(m);auto t=PartsShop(*garage,0,PartsShop::kAll,d,names,"BMW 330Ci",pictures);to(t,"Exhaust");const auto& g=*t.Parts()[2].gain;Check(g.now==g.nowTuned&&g.fitted.ps<g.now.ps&&g.tuned.ps>g.now.ps,"a mapped car");t.Move(2);save(t,"gain-330-mapped.png");}
-        add("zvg1n");auto golf=PartsShop(*garage,0,PartsShop::kAll,d,names,"VW Golf I GTI",pictures);to(golf,"Intake and cams");save(golf,"gain-golf.png");
+        add("zvg1n");auto golf=PartsShop(*garage,0,PartsShop::kAll,d,names,"VW Golf I GTI",pictures);to(golf,"Cams, NA tune");save(golf,"gain-golf.png");
         add("n234n");auto nissan=PartsShop(*garage,0,PartsShop::kAll,d,names,"Nissan Skyline GT-R",pictures);to(nissan,"Turbo");nissan.Move(2);save(nissan,"gain-disc.png");
         // The pages behind the tiles of the Tuning Shop show the same figures, for our cars and for those of the disc.
         for(const char* n:{"zbc3n","n234n","zvg1n","z0948"}){add(n);auto a=PartsShop(*garage,0,PartsShop::kAll,d,names,n,pictures);int same=0;
-            for(size_t i=0;i<a.Groups().size();i++,a.MoveGroup(1))for(const auto& p:a.Parts()){if(!p.gain)continue;const bool fuelPart=p.kind>=0x70&&p.kind<0x78;auto page=open(fuelPart?p.kind&~3:p.kind);if(fuelPart)page.Move((p.kind&3)-1);const auto& q=page.Parts()[size_t(page.Selected())];Check(q.kind==p.kind&&q.gain&&q.gain->now==p.gain->now&&q.gain->fitted==p.gain->fitted&&q.gain->nowTuned==p.gain->nowTuned&&q.gain->tuned==p.gain->tuned&&q.gain->needsComputer==p.gain->needsComputer,"a tile shows other figures: "+p.text->name);same++;}
+            for(size_t i=0;i<a.Groups().size();i++,a.MoveGroup(1))for(const auto& p:a.Parts()){if(!p.gain)continue;const bool fuelPart=p.kind>=0x70&&p.kind<0x78;const bool intake=atIntake(p.kind)||p.kind==0x79;auto page=open(intake?0x78:fuelPart?p.kind&~3:p.kind);if(fuelPart)page.Move((p.kind&3)-1);if(intake)while(page.Parts()[size_t(page.Selected())].kind!=p.kind&&page.Move(1)){}const auto& q=page.Parts()[size_t(page.Selected())];Check(q.kind==p.kind&&q.gain&&q.gain->now==p.gain->now&&q.gain->fitted==p.gain->fitted&&q.gain->nowTuned==p.gain->nowTuned&&q.gain->tuned==p.gain->tuned&&q.gain->needsComputer==p.gain->needsComputer,"a tile shows other figures: "+p.text->name);same++;}
             Check(same>=8,"engine parts without a gain");}
         add("zbc3n");{auto t=open(0x2F);save(t,"tile-turbo.png");auto& c=GarageCarAt(*garage,0).config;t.Accept();t.Accept();auto e=open(6);e.Accept();e.Accept();auto m=dyno::BestMap(DynoPartsOf(d.tables,c),0);m.parts=DynoPartsOf(d.tables,c).Key();c.pad82=dyno::Save(m);auto x=open(0x1C);save(x,"tile-exhaust.png");}
         *garage=*before;

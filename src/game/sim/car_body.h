@@ -112,6 +112,7 @@ constexpr int EcuAntilag(uint8_t flags) { return flags >> kEcuAntilagShift & 3; 
 constexpr int EcuSmoke(uint8_t flags) { return flags >> kEcuSmokeShift & 3; }
 constexpr uint8_t kEcuMark = 0xAD;           // CarParams::reserved15E[1] when [0] holds the flags
 constexpr uint8_t kClutchSlips = 0x80;       // set by the drive shafts while the closed clutch slips under the engine's torque
+constexpr uint8_t kNoAbsMark = 0xAB;         // CarParams::reserved15E[25] of a car without ABS (gt2formats/abs_parts.h)
 constexpr uint8_t kBoostMark = 0xB5;         // CarParams::reserved15E[7] when [5..6] hold the share of its boost a worn turbo makes (12 bits)
 constexpr uint8_t kPowerCapMark = 0xCA;      // CarParams::reserved15E[10] when [8..9] hold the power (PS) the ECU holds the engine down to
 constexpr uint8_t kTailMark = 0x7A;         // CarParams::reserved15E[14] on a tuned car: its torque goes on falling past the last sample of the curve
@@ -386,7 +387,13 @@ struct CarBody {
     // Ours: a worn gearbox threw the lever back (RaceSim::StepWorn): the gear that did not go in, 0 = none, and since then: how long, or whether the lever was let go.
     uint8_t missedGear;              // 0x7A9
     uint8_t missedSteps;             // 0x7AA
-    uint8_t reserved7AB[0xA60 - 0x7AB];
+    // Ours: the temperatures of the tyres (tyre_heat.h): the kind of rubber, 0 = none, and 1/128 degree C for each.
+    uint8_t tyreRubber;              // 0x7AB
+    uint16_t tyreHeat[4];            // 0x7AC
+    // Ours: a car without ABS whose wheels lock (drivetrain.cpp, ApplyBrakeAssist), and that its brake is a button just now.
+    uint8_t lockUps;                 // 0x7B4
+    uint8_t brakeButton;             // 0x7B5
+    uint8_t reserved7B6[0xA60 - 0x7B6];
     // ---- the shell's HUD request fields of the car record (car + 0xA8C..) ----
     int8_t hudInvalid;               // 0xA60  (car + 0xA8C) the displayed lap / split is flagged
     uint8_t hudMessageKind;          // 0xA61  (car + 0xA8D) 2 = reset request (0x800156B8)

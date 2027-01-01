@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 #include "gt2formats/exe_profile.h"
+#include "gt2formats/translate.h"
 #include "gt2vfs/disc_image.h"
 #include "gt2vfs/gtfs.h"
 
@@ -257,6 +258,8 @@ RaceOverlayAssets RaceOverlayAssets::Load(const DiscImage& disc, const GtfsVolum
 
 // ---------------------------------------------------------------- pause
 
+int PauseMenu::RowOf(int code) const { return code == kPhoto ? 1 : code == kGauges ? 1 + photo : 1 + photo + gauges; }
+
 int PauseMenu::Update(bool up, bool down, bool choose) {
     if (counter < 0) return -1;
     counter = int8_t(counter + 1);
@@ -270,7 +273,8 @@ int PauseMenu::Update(bool up, bool down, bool choose) {
         counter = 0;
     }
     if (!choose) return -1;
-    const int chosen = selection == 0 ? 0 : selection >= Rows() - 1 ? 1 : photo && selection == 1 ? kPhoto : kMenu;
+    int chosen = selection == 0 ? 0 : selection >= Rows() - 1 ? 1 : kMenu;
+    if (chosen == kMenu) chosen = photo && selection == RowOf(kPhoto) ? kPhoto : gauges && selection == RowOf(kGauges) ? kGauges : kMenu;
     selection = 0;
     counter = -1;
     return chosen;
@@ -284,11 +288,18 @@ std::vector<Gp0Prim> BuildPauseFrame(const RaceOverlayAssets& a, const PauseMenu
     // The selected button flashes from 0xF2F2F2 to 0x6EA0DC over 14 fields (channel = 0xF2 - (22, 82, 132) * t / 14).
     const int t = std::min<int>(menu.counter, 14);
     const uint32_t selected = uint32_t(0xF2 - 22 * t / 14) | uint32_t(0xF2 - 82 * t / 14) << 8 | uint32_t(0xF2 - 132 * t / 14) << 16 | 0x2000000u;
-    const std::string first = a.Text(0x801C6DE8u), last = a.Text(0x801C6DF2u); // ovl0 0x8002F5E0: "Continue", "Exit"
+    const std::string first{lang::TrAs("pause:", a.Text(0x801C6DE8u))}, last = a.Text(0x801C6DF2u); // ovl0 0x8002F5E0: "Continue", "Exit"
     const int rows = menu.Rows();
-    for (int i = 0; i < rows; i++) {
+    for (int i = 0; i < int(menu.page.size()); i++) { // above the gauges themselves, which show every change
+        const int x = 0xA0, y = 0x28 + 22 * i;
+        text.Centred(ot, menu.page[size_t(i)], x, y + 7, 0);
+        RoundedBar(ot, a, i == menu.selection ? selected : 0x02244290u, x, y, 176, 20);
+        RoundedBar(ot, a, 0x02181818u, x, y, 176, 20);
+        ot.Mode(0);
+    }
+    for (int i = 0; i < rows && menu.page.empty(); i++) {
         const int x = 0xA0, y = 0x6D + 22 * (i - (rows - 2)); // the original steps each row 4 to the right; further rows grow upwards
-        text.Centred(ot, i == 0 ? first : i == rows - 1 ? last : menu.photo && i == 1 ? "Photo mode" : "Game Menu", x, y + 7, 0);
+        text.Centred(ot, i == 0 ? first : i == rows - 1 ? last : menu.photo && i == menu.RowOf(PauseMenu::kPhoto) ? "Photo mode" : menu.gauges && i == menu.RowOf(PauseMenu::kGauges) ? "Gauges" : "Game Menu", x, y + 7, 0);
         RoundedBar(ot, a, i == menu.selection ? selected : 0x02244290u, x, y, 100, 20);
         RoundedBar(ot, a, 0x02181818u, x, y, 100, 20);
         ot.Mode(0);
@@ -363,6 +374,8 @@ std::vector<Gp0Prim> BuildRaceEndFrame(const RaceOverlayAssets& a, const RaceEnd
     // A row of the table (0x8002ACE0 results / 0x8002AF8C points): position digit, name, value, rounded bar. The 2 player Battle
     // (sub-mode 0) passes 0x8002ACE0's last argument 1: no row is highlighted as the player's.
     auto row = [&](int i, int t, const RaceEndRow& r, const std::string& value, bool timeValue, uint32_t barColour) {
+        // "Running" and "2Laps" stand in the figures of a time, which are not translated.
+        if (lang::Current() != lang::Language::kEnglish && std::any_of(value.begin(), value.end(), [](char c) { return (c | 32) >= 'a' && (c | 32) <= 'z'; })) timeValue = false;
         const int rank = i + 1;
         if (cars > 6) { if (i / 6 != resultPage) return; i %= 6; }
         t = std::min(t, 8);

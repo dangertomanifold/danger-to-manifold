@@ -12,6 +12,7 @@
 #include "gt2view/scene_renderer.h"
 #include "gt2view/hud_visibility.h"
 #include "gt2view/race_gauges.h"
+#include "gt2view/tyre_gauge.h"
 
 namespace gt2view {
 // ours: the race's words and figures in the blue of the mod's menus instead of the disc's orange. The player sets it once.
@@ -90,6 +91,8 @@ struct HudFrame {
     int fuelShort = 0;          // our gauges: 1 = the injectors, 2 = the fuel pump cannot keep up
     double topKmh = 0;          // our gauges: the car's estimated top speed, for the speedometer's scale
     int periodStyle = 0;        // our gauges: period::Style of the car, 0 = the E46's
+    bool automatic = false; // the gearbox shifts by itself
+    double hours = 10.15; // the time of day, for a cluster with a clock
     double tankShare = -1, odometer = -1; // our gauges: how full the tank is; km on the clock
     bool tampered = false;      // our gauges: the clock was turned back
     double afr = 14.7;
@@ -112,6 +115,8 @@ struct HudFrame {
     bool tyrePanel = false;
     std::array<int, 4> wheelDamage{};
     std::array<int, 4> wheelWearStage{};
+    std::optional<std::array<TyreState, 4>> tyres; // ours (tyre_gauge.h), in place of the original's panel
+    bool tyreFigures = true;                       // with the degrees
     // The shell's message block of the car record (0x8002D664 at (160, 96)): split difference, caption + time,
     // "Crash !" / "Out of Course"; each with a display timer (> 0 = shown, fading out over its last 30 frames).
     bool timeInvalid = false;   // car + 0xA8C
@@ -158,6 +163,7 @@ public:
     static constexpr uint32_t kSmokeTexelBase = kBannerTexelBase - uint32_t(SmokeCloud::kTextures) * SmokeCloud::kTexture * SmokeCloud::kTexture;
     static constexpr uint32_t kMapTexelBase = kSmokeTexelBase - uint32_t(kMapTexelsW) * kMapTexelsH;
     static constexpr uint32_t kTagTexelBase = kMapTexelBase - uint32_t(kPadTagW) * kPadTagH;
+    static constexpr uint32_t kTyreTexelBase = kTagTexelBase - uint32_t(kTyreAtlasW) * kTyreAtlasH;
     static constexpr uint32_t kGaugeFlags = kTextured | kExternalTexture | kReconstructedUi | kModelClampU | kModelClampV; // filtered, straight alpha
     static constexpr int kFrameWidth = 320, kFrameHeight = 240;
 
@@ -168,7 +174,7 @@ public:
     // Loads crsmap/<course>.tim (no map when the course has none).
     void UseCourse(const std::string& courseName);
     // The course's middle line (metres: x, z) for the map beside our own gauges; the original's keep the disc's picture.
-    void UseCourseLine(const std::vector<std::array<float, 2>>& line, bool ring);
+    void UseCourseLine(const std::vector<std::array<float, 2>>& line, bool ring, size_t mark);
     void UseCustomCourse(const std::vector<std::array<float,3>>& centreline);
 
     // Appends the HUD's draw items (drawn after the scene; they carry identity transforms and NDC positions).
@@ -245,6 +251,8 @@ private:
     void LapBlock(const HudFrame& f, int x, int y);        // 0x8002C76C
     void PadTag(const HudFrame& f);
     void OwnCourseMap(const HudFrame& f);
+    void OwnTyres(const HudFrame& f);
+    bool haveTyreAtlas_ = false;
     void PutGauge(const GaugeQuad& g, uint32_t page, int w, int h);
     void CourseMapPanel(const HudFrame& f, int x, int y);  // 0x80029064
     void Tachometer(const HudFrame& f, int x, int y);      // 0x8002C00C (face, ring)

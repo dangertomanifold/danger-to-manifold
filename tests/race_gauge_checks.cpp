@@ -87,6 +87,15 @@ int main(int argc, char** argv) try {
             const auto map = PaintCourseMap(line, ring);
             Require(map.px.size() == size_t(kMapTexelsW) * kMapTexelsH && map.w <= kMapTexelsW && map.h <= kMapTexelsH - 64, "the course's picture");
             for (const auto& p : line) Require(map.px[size_t(map.h / 2 + (p[1] - map.centreZ) * map.scale) * kMapTexelsW + size_t(map.w / 2 + (p[0] - map.centreX) * map.scale)] >> 24 > 240, "a car beside the road");
+            for (const size_t mark : {size_t(0), size_t(37), size_t(120), line.size() - 1}) { // the red line lies where it was told, and nowhere else
+                const auto marked = PaintCourseMap(line, ring, mark);
+                const auto red = [&](size_t i) {
+                    const uint32_t p = marked.px[size_t(marked.h / 2 + (line[i][1] - marked.centreZ) * marked.scale) * kMapTexelsW + size_t(marked.w / 2 + (line[i][0] - marked.centreX) * marked.scale)];
+                    return (p & 255) > 150 && (p >> 8 & 255) < 120;
+                };
+                Require(red(mark), "the line is not at its place");
+                for (size_t i = 0; i < line.size(); i++) if (std::hypot(line[i][0] - line[mark][0], line[i][1] - line[mark][1]) * marked.scale > 30) Require(!red(i), "a second line");
+            }
             for (const bool over : {false, true}) {
                 const auto quads = BuildCourseMap(map, {{line[0][0], line[0][1], true}, {line[90][0], line[90][1]}}, over);
                 Require(quads.size() == 6, "the map and two cars");
@@ -118,7 +127,8 @@ int main(int argc, char** argv) try {
             GaugeState s{speed * 25, 6800, speed % 9 - 1, speed, true, speed % 3 > 0, .5, 12.5, speed % 5 == 0, speed % 7 == 0, 60 + speed / 6, true, speed / 9. - 20};
             s.engineLamp = speed % 3, s.engineMap = speed / 16 % 5, s.fuelShort = speed % 3, s.misfire = speed % 2, s.litres = 9.9, s.fuelLow = speed % 3, s.consumption = {unit, speed - 1., speed * 1., 50};
             s.tankShare = speed / 400., s.odometer = speed * 2499.77, s.tampered = tampered;
-            const GaugeFace f = PeriodFaceOf(GaugeFaceOf(7300, 6800, gauges & 1 ? 0x1400 : 0, gauges & 2, false, gauges & 4, gauges & 4), style, unit != 2, 290, s.consumption);
+            GaugeFace f = PeriodFaceOf(GaugeFaceOf(7300, 6800, gauges & 1 ? 0x1400 : 0, gauges & 2, false, gauges & 4, gauges & 4), style, unit != 2, 290, s.consumption);
+            f.automatic = speed / 16 % 2 && HasSelector(style);
             const auto quads = BuildGauges(f, s, true, true);
             Require(quads.size() * 6 < 1200, "a frame's vertices");
             for (const auto& q : quads) for (size_t i = 0; i < 4; i++)

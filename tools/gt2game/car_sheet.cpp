@@ -180,13 +180,13 @@ std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
     Glass(c, kSideX, kDataY, kSideW, kDataH, .8);
     const int left = kSideX + kIn, right = kSideX + kSideW - kIn;
     int y = kDataY + 10;
-    const auto load = [](const CarFigures& k) { return Format("%.1f kg", double(k.mass) / std::max(1, DisplayPower(std::max(1, k.power)))); };
+    const auto load = [](const CarFigures& k) { return Format("%.1f ", LoadShown(k.mass, k.power)) + WeightWord(); };
     const auto rule = [&] { c.Box(left, y + 27, right - left, 1, Grey(46)); };
     const auto row = [&](const char* what, const std::string& value) {
         c.Text(small, left, y, what, kDim), c.Text(small, right, y, Shorten(small, value, right - left - Canvas::Width(small, what) - 12), kText, 2);
         rule(), y += 29;
     };
-    const std::string power = std::to_string(DisplayPower(a.power)) + " hp", torque = std::to_string(a.torque) + " Nm";
+    const std::string power = std::to_string(DisplayPower(a.power)) + " " + PowerWord(), torque = std::to_string(DisplayTorque(a.torque)) + " " + TorqueWord();
     std::string size = a.cc ? Thousands(a.cc) + " cc" : "-";
     if (a.rotors) size = std::to_string(a.cc) + " x " + std::to_string(a.rotors) + " cc";
     if (s.mine) {
@@ -197,10 +197,10 @@ std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
         };
         c.Text(small, middle, y, "Factory", Grey(150), 2), c.Text(small, right, y, "Yours", kMine, 2);
         c.Box(left, y + 27, right - left, 2, kMain), y += 32;
-        pair("Power", power, std::to_string(DisplayPower(b.power)) + " hp");
-        pair("Torque", torque, std::to_string(b.torque) + " Nm");
-        pair("Weight", Thousands(a.mass) + " kg", Thousands(b.mass) + " kg");
-        pair("Weight / hp", load(a), load(b));
+        pair("Power", power, std::to_string(DisplayPower(b.power)) + " " + PowerWord());
+        pair("Torque", torque, std::to_string(DisplayTorque(b.torque)) + " " + TorqueWord());
+        pair("Weight", WeightText(a.mass), WeightText(b.mass));
+        pair((std::string("Weight / ") + PowerWord()).c_str(), load(a), load(b));
         if (s.turnedBack) c.Round(right - Canvas::Width(small, Thousands(s.km) + " km") - 16, y + 9, 8, 8, 4, Rgb(255, 48, 30));
         row("Mileage", Thousands(s.km) + " km");
         row("Best 1/4 mile", s.quarterMs ? Format("%.3f s", s.quarterMs / 1000.0) : "not driven yet");
@@ -214,8 +214,8 @@ std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
         if (!a.air.empty()) row("Aspiration", a.air);
         row("Drive", kDrives[a.drive]);
         row("Gearbox", a.gears ? std::to_string(a.gears) + "-speed" : "Racing");
-        row("Weight", Thousands(a.mass) + " kg");
-        row("Weight / hp", load(a));
+        row("Weight", WeightText(a.mass));
+        row((std::string("Weight / ") + PowerWord()).c_str(), load(a));
     }
     y += 6;
     const uint32_t first = s.mine ? Grey(205) : kMain, second = s.mine ? kMine : kSteel;

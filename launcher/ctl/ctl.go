@@ -1018,8 +1018,8 @@ var options = []struct {
 }{
 	{"window", "Display mode", "Press Alt+Enter in the game to switch.", "full", []string{"full", "window"}, []string{"Full screen", "Windowed"}},
 	{"render_height", "Resolution", "Choose a lower resolution if the game runs slowly.", "0", []string{"720", "1080", "0", "1440", "2160"}, []string{"720p, fastest", "1080p", "Same as the screen", "1440p", "4K, for fast graphics cards"}},
-	{"msaa", "Anti-aliasing", "Smooths jagged edges. Lowers performance slightly.", "1", []string{"1", "2", "4", "8"}, []string{"Off", "2x", "4x", "8x"}},
-	{"draw_distance", "View distance", "How far the track is drawn.", "original", []string{"original", "all"}, []string{"Original", "Maximum"}},
+	{"msaa", "Anti-aliasing", "Smooths jagged edges. Lowers performance slightly.", "2", []string{"1", "2", "4", "8"}, []string{"Off", "2x", "4x", "8x"}},
+	{"draw_distance", "View distance", "How far the track is drawn.", "all", []string{"original", "all"}, []string{"Original", "Maximum"}},
 	{"vsync", "Vertical sync", "Prevents screen tearing. Turn it off to reduce input delay.", "1", []string{"0", "1"}, []string{"Off", "On"}},
 }
 

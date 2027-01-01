@@ -47,8 +47,8 @@ int main(int argc, char** argv) {
             };
             const auto go = [&](const MenuItem* from, int d) { return MenuNearestItem(page, from->CenterX(), from->CenterY(), d, from); };
             Check(page.DefaultItem() == sign(0x397), "the arrow does not start at the garage");
-            Check(go(sign(0x397), 5) == sign(0x396) && go(sign(0x396), 5) == sign(MenuPages::kAchievementsPage) && go(sign(MenuPages::kAchievementsPage), 5) == sign(0x387), "right does not go along the signs");
-            Check(go(sign(0x387), 4) == sign(MenuPages::kAchievementsPage) && go(sign(MenuPages::kAchievementsPage), 4) == sign(0x396) && go(sign(0x396), 4) == sign(0x397), "left does not go along the signs");
+            Check(go(sign(0x397), 5) == sign(MenuPages::kUnitsPage) && go(sign(MenuPages::kUnitsPage), 5) == sign(0x396) && go(sign(0x396), 5) == sign(MenuPages::kAchievementsPage) && go(sign(MenuPages::kAchievementsPage), 5) == sign(0x387), "right does not go along the signs");
+            Check(go(sign(0x387), 4) == sign(MenuPages::kAchievementsPage) && go(sign(MenuPages::kAchievementsPage), 4) == sign(0x396) && go(sign(0x396), 4) == sign(MenuPages::kUnitsPage) && go(sign(MenuPages::kUnitsPage), 4) == sign(0x397), "left does not go along the signs");
             Check(go(sign(0x397), 2)->y0 < 100 && go(sign(0x397), 3)->y0 > 400, "up or down from the garage");
         }
         { // the licence held changes the status page's picture, medals alone do not

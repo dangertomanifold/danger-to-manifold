@@ -110,6 +110,8 @@ struct GraphicsSettings {
     bool edgeSmoothing = false;             // presentation only; off in Vanilla()/LowSpec()
     bool bloom = true;                      // presentation only; off in Vanilla()/LowSpec()
     bool depthOfField = false;             // presentation only; opt-in; off in Vanilla()/LowSpec()
+    bool tyreMarks = true;                 // ours: sliding tyres leave rubber on the road (gt2view/tyre_marks.h); off in Vanilla()/LowSpec()
+    bool newAsphalt = true;                // ours: grain and the dark driven line on the disc courses' asphalt; off in Vanilla()/LowSpec()
     int smokeQuality = 1;                  // our tyre / exhaust smoke: 2 High (every scene pixel), 1 Medium (half resolution, a limit on
                                            // what the puffs cover), 0 Low (a quarter); a presentation setting too
     bool modernCarReflections = false; // opt-in cube reflections for original GT2 bodies
@@ -129,7 +131,21 @@ struct GraphicsSettings {
         g.edgeSmoothing = false;
         g.bloom = false;
         g.depthOfField = false;
+        g.newAsphalt = false;
+        g.tyreMarks = false;
         g.smokeQuality = 2;
+        return g;
+    }
+    // Ours: how a new installation starts, and what "Restore defaults" in the F10 menu goes back to. It has to run on
+    // integrated graphics, so what costs the most (MSAA 8x, far scenery, modern reflections) stays a choice.
+    static GraphicsSettings Usual() {
+        GraphicsSettings g;
+        g.smoothTextures = true;
+        g.msaa = 2;
+        g.edgeSmoothing = true;
+        g.distanceFade = true; // only once Draw Distance is a metre value
+        g.drawDistance = -1;
+        g.mirrorDrawDistance = -1;
         return g;
     }
     static GraphicsSettings Modern() {
@@ -162,6 +178,8 @@ struct GraphicsSettings {
         g.edgeSmoothing = false;
         g.bloom = false;
         g.depthOfField = false;
+        g.newAsphalt = false;
+        g.tyreMarks = false;
         g.smokeQuality = 0;
         return g;
     }

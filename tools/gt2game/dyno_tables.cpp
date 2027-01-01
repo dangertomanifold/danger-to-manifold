@@ -15,7 +15,7 @@ constexpr int kX = 40, kY = 69, kListW = 268, kH = 559, kWinX = 320, kWinW = 920
 constexpr int kColumns = dyno::kColumns;
 std::string CellValue(dyno::Table t, int v) {
     if (t == dyno::kSparkTable) return std::to_string(v);
-    if (t == dyno::kBoostTable) return Format("%.2f", v / 100.0);
+    if (t == dyno::kBoostTable) return Format(gt2::psi ? "%.1f" : "%.2f", gt2::BoostShown(v / 100.0));
     return Format("%.1f", v / 10.0);
 }
 int StepOf(dyno::Table t, bool diesel) { return t == dyno::kSparkTable || (t == dyno::kMixtureTable && !diesel) ? 1 : 5; }
@@ -24,7 +24,7 @@ const char* Unit(dyno::Table t, bool diesel) {
     switch (t) {
     case dyno::kSparkTable: return "° before TDC";
     case dyno::kMixtureTable: return diesel ? "most fuel, mg per stroke" : "air to fuel";
-    case dyno::kBoostTable: return "bar";
+    case dyno::kBoostTable: return gt2::BoostWord();
     default: return "mg per stroke";
     }
 }
@@ -274,7 +274,7 @@ void DynoVisit::AutoAfr() { // every cell to the mixture that pulls best there w
     next.cells[dyno::kMixtureTable] = cells;
     dyno::SetTables(map_, parts_, std::move(next));
     Pull();
-    message_ = Format("Auto AFR: %.0f HP > %.0f HP. %s", before, run_.peakPower, parts_.diesel ? "Now see if the torque limiter is in the way." : "Boost and ignition are yours.");
+    message_ = Format("Auto AFR: %.0f %s > %.0f %s. %s", gt2::PowerShown(before), gt2::PowerWordUp(), gt2::PowerShown(run_.peakPower), gt2::PowerWordUp(), parts_.diesel ? "Now see if the torque limiter is in the way." : "Boost and ignition are yours.");
 }
 
 void DynoVisit::TellCells() { // which limit is in the way, and whether the engine comes here at all
@@ -457,7 +457,7 @@ void DynoVisit::DrawChooser(Canvas& c, int money) const {
             if (!card->ready) c.Round(x + 26, y + 6, 138, 36, 9, kBack);
             c.Text(kM, x + 95, y + 5, card->name, card->ready ? kBack : colour, 1);
             c.Text(kS, x + 182, y - 2, card->use, kText);
-            c.Text(kS, x + 182, y + 26, card->state + (card->ready && card->power > 0 ? Format(", %.0f HP", card->power) : std::string()), card->ready ? colour : kDim);
+            c.Text(kS, x + 182, y + 26, card->state + (card->ready && card->power > 0 ? Format(", %.0f %s", gt2::PowerShown(card->power), gt2::PowerWordUp()) : std::string()), card->ready ? colour : kDim);
             y += 80;
         }
         if (!i) continue;
@@ -520,7 +520,7 @@ void DynoVisit::DrawPower(Canvas& c, int x, int y, int w, int h, const DynoFrame
     Panel(c, x, y, w, h);
     const bool pulling = frame.reveal < 1;
     double top = 100;
-    for (const auto* curve : {&run_.cold, &previous_.cold}) for (const auto& p : *curve) top = std::max({top, p.power, p.torqueNm});
+    for (const auto* curve : {&run_.cold, &previous_.cold}) for (const auto& p : *curve) top = std::max({top, gt2::PowerShown(p.power), gt2::TorqueShown(p.torqueNm)});
     top = std::ceil(top * 1.05 / 100) * 100;
     const int gx = x + 56, gy = y + 16, gw = w - 220, gh = h - 48;
     const double first = 1500, last = run_.cold.empty() ? 7000 : run_.cold.back().rpm + 100;
@@ -531,16 +531,16 @@ void DynoVisit::DrawPower(Canvas& c, int x, int y, int w, int h, const DynoFrame
     const auto plot = [&](const DynoRun& run, double end, uint32_t nm, uint32_t hp, double width) {
         for (size_t i = 1; i < run.cold.size() && run.cold[i].rpm <= std::min(end, last); i++) {
             const auto &a = run.cold[i - 1], &b = run.cold[i];
-            c.Line(X(a.rpm), Y(a.torqueNm), X(b.rpm), Y(b.torqueNm), nm, width), c.Line(X(a.rpm), Y(a.power), X(b.rpm), Y(b.power), hp, width);
+            c.Line(X(a.rpm), Y(gt2::TorqueShown(a.torqueNm)), X(b.rpm), Y(gt2::TorqueShown(b.torqueNm)), nm, width), c.Line(X(a.rpm), Y(gt2::PowerShown(a.power)), X(b.rpm), Y(gt2::PowerShown(b.power)), hp, width);
         }
     };
     if (hasPrevious_) plot(previous_, last, Grey(84), Grey(118), 2);
     plot(run_, pulling ? frame.rpm : last, kSteel, kMain, 3);
     const Held held = Holding();
     const DynoLive now = Live(frame.rpm);
-    if (held.on) c.Arc(X(std::min(held.rpm, last)), Y(held.torqueNm), 0, 6, -181, 181, kSteel), c.Arc(X(std::min(held.rpm, last)), Y(held.power), 0, 6, -181, 181, kMain);
+    if (held.on) c.Arc(X(std::min(held.rpm, last)), Y(gt2::TorqueShown(held.torqueNm)), 0, 6, -181, 181, kSteel), c.Arc(X(std::min(held.rpm, last)), Y(gt2::PowerShown(held.power)), 0, 6, -181, 181, kMain);
     const double hp = held.on ? held.power : pulling ? now.power : run_.peakPower, nm = held.on ? held.torqueNm : pulling ? now.torqueNm : run_.peakTorque;
-    c.Text(kM, x + w - 16, y + 10, Format("%.0f HP", hp), kMain, 2), c.Text(kM, x + w - 16, y + 50, Format("%.0f Nm", nm), kSteel, 2);
+    c.Text(kM, x + w - 16, y + 10, Format("%.0f %s", gt2::PowerShown(hp), gt2::PowerWordUp()), kMain, 2), c.Text(kM, x + w - 16, y + 50, Format("%.0f %s", gt2::TorqueShown(nm), gt2::TorqueWord()), kSteel, 2);
     c.Text(kS, x + w - 16, y + 100, held.on ? Format("%.0f rpm", held.rpm) : pulling ? Format("%d rpm", int(frame.rpm / 10) * 10) : PotentialText(), kText, 2);
 }
 
@@ -558,8 +558,8 @@ void DynoVisit::DrawReadings(Canvas& c, int x, int y, int w, int h, const DynoFr
         if (!sum.frames) { c.Text(kS, x + 16, y + 40, "The engine never ran here.", kDim); return; }
         const double seconds = sum.Seconds();
         line(0, "Time on the throttle", seconds < 60 ? Format("%.1f s", seconds) : Format("%d min %02d s", int(seconds) / 60, int(seconds) % 60), kText);
-        line(1, one ? parts_.diesel ? "AFR" : "AFR and worst knock" : parts_.diesel ? "Hottest exhaust" : "Worst knock", one ? parts_.diesel ? Format("%.1f", sum.Afr()) : sum.knock > 0 ? Format("%.1f   %.1f°", sum.Afr(), sum.knock) : Format("%.1f   none", sum.Afr()) : parts_.diesel ? Format("%.0f °C", sum.egt) : sum.knock > 0 ? Format("%.1f°", sum.knock) : "none", !parts_.diesel && sum.knock > 0 ? kBad : kText);
-        if (one || !parts_.diesel) line(2, "Hottest exhaust", Format("%.0f °C", sum.egt), sum.egt > 980 ? kBad : sum.egt > dyno::kWarmExhaust ? kWarn : kGood);
+        line(1, one ? parts_.diesel ? "AFR" : "AFR and worst knock" : parts_.diesel ? "Hottest exhaust" : "Worst knock", one ? parts_.diesel ? Format("%.1f", sum.Afr()) : sum.knock > 0 ? Format("%.1f   %.1f°", sum.Afr(), sum.knock) : Format("%.1f   none", sum.Afr()) : parts_.diesel ? Format("%.0f %s", gt2::HeatShown(sum.egt), gt2::HeatWord()) : sum.knock > 0 ? Format("%.1f°", sum.knock) : "none", !parts_.diesel && sum.knock > 0 ? kBad : kText);
+        if (one || !parts_.diesel) line(2, "Hottest exhaust", Format("%.0f %s", gt2::HeatShown(sum.egt), gt2::HeatWord()), sum.egt > 980 ? kBad : sum.egt > dyno::kWarmExhaust ? kWarn : kGood);
         return;
     }
     dyno::Reading z;
@@ -589,8 +589,8 @@ void DynoVisit::DrawReadings(Canvas& c, int x, int y, int w, int h, const DynoFr
     cell(1, "AFR", Format("%.1f", z.afr), afr);
     if (parts_.diesel) cell(2, "Smoke", z.afr < 15.4 ? "black" : z.afr < dyno::kRichDiesel ? "grey" : "none", afr);
     else cell(2, "Knock", z.knock <= dyno::kKnockShown ? "none" : Format("%.1f°", z.knock), z.knock <= dyno::kKnockShown ? kGood : z.knock < 2.5 ? kWarn : kBad);
-    cell(3, "EGT", Format("%.0f °C", z.exhaustTemp), z.exhaustTemp > 980 ? kBad : z.exhaustTemp > dyno::kWarmExhaust ? kWarn : kGood);
-    cell(4, "Boost", parts_.Turbo() ? Format("%.2f bar", z.boost) : "no turbo", kText);
+    cell(3, "EGT", Format("%.0f %s", gt2::HeatShown(z.exhaustTemp), gt2::HeatWord()), z.exhaustTemp > 980 ? kBad : z.exhaustTemp > dyno::kWarmExhaust ? kWarn : kGood);
+    cell(4, "Boost", parts_.Turbo() ? Format(gt2::psi ? "%.1f %s" : "%.2f %s", gt2::BoostShown(z.boost), gt2::BoostWord()) : "no turbo", kText);
     cell(5, "Injectors", Format("%.0f%%", std::min(1.0, z.injectorDuty) * 100), z.injectorDuty > 1 ? kBad : z.injectorDuty > dyno::kBusyInjectors ? kWarn : kGood);
 }
 

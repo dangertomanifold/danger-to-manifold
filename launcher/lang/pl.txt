@@ -154,8 +154,8 @@ Do pobrania
 about {}
 ok. {}
 
-Converting the Gran Turismo 4 cars and tracks takes the longest and can take over an hour.
-Najdłużej trwa konwersja aut i torów z Gran Turismo 4. Może zająć ponad godzinę.
+Converting the Gran Turismo 4 cars and tracks takes the longest: about 20 minutes on a fast PC, up to 1.5 hours on a slow one.
+Najdłużej trwa konwersja aut i torów z Gran Turismo 4: ok. 20 minut na szybkim PC, do 1,5 godziny na wolnym.
 
 You can use your PC during installation. If it is interrupted, it continues from the same point.
 Podczas instalacji możesz korzystać z komputera. Przerwana instalacja jest wznawiana od tego samego miejsca.
@@ -658,20 +658,23 @@ Danger to Manifold is built on gt-2-pc by dubrovskiy-yevhen-stakelogic, shared u
 Danger to Manifold stoi na gt-2-pc, które napisał dubrovskiy-yevhen-stakelogic i udostępnia na licencji MIT. Tekstury HD pobierają się z wydań gt-2-pc.
 
 # what stopped it
+No internet connection. The installer will try again
+Brak połączenia z internetem. Instalator spróbuje ponownie
+
 The drive is full. Free up some space, then press Try again.
 Brak miejsca na dysku. Zwolnij miejsce i naciśnij Spróbuj ponownie.
 
 The Gran Turismo 2 disc image could not be read completely. Make a new copy from your disc, or choose another file.
 Nie udało się odczytać całego obrazu płyty Gran Turismo 2. Zrób nową kopię z płyty albo wybierz inny plik.
 
-The converter for Gran Turismo 4 could not be downloaded. Check your internet connection, then press Try again.
-Nie udało się pobrać konwertera Gran Turismo 4. Sprawdź połączenie z internetem i naciśnij Spróbuj ponownie.
+The converter for Gran Turismo 4 could not be downloaded. Check your internet connection. If you use a VPN, check that it is connected, then press Try again.
+Nie udało się pobrać konwertera Gran Turismo 4. Sprawdź połączenie z internetem. Jeśli używasz VPN, sprawdź, czy jest połączony, i naciśnij Spróbuj ponownie.
 
 The Gran Turismo 4 cars and tracks could not be converted. Press Try again. If the error returns, press Report a bug.
 Nie udało się przekonwertować aut i torów z Gran Turismo 4. Naciśnij Spróbuj ponownie. Jeśli błąd się powtórzy, naciśnij Zgłoś błąd.
 
-The download server is not responding. Check your internet connection, then press Try again.
-Serwer pobierania nie odpowiada. Sprawdź połączenie z internetem i naciśnij Spróbuj ponownie.
+The download server is not responding. Check your internet connection. If you use a VPN, check that it is connected, then press Try again.
+Serwer pobierania nie odpowiada. Sprawdź połączenie z internetem. Jeśli używasz VPN, sprawdź, czy jest połączony, i naciśnij Spróbuj ponownie.
 
 The installer could not write a file. Close the game, check that your antivirus is not blocking Danger to Manifold, then press Try again.
 Instalator nie mógł zapisać pliku. Zamknij grę, sprawdź, czy antywirus nie blokuje Danger to Manifold, i naciśnij Spróbuj ponownie.

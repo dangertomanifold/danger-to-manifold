@@ -71,6 +71,9 @@ struct AiPersona {
     uint32_t seed = 0;             // the race seed of the persona's scatter
     uint32_t car = 0;              // the car index of the persona's scatter
     uint8_t archetype = 0;
+    uint8_t level = 1;             // cpu_variation.h CpuLevel: how it races the cars around it
+    int16_t caution = 0;           // braking distance on top before the approached corner, of the distance needed (0x1000 = twice as long)
+    int16_t lift = 0;              // of the throttle, what it never uses
     const AiCraft* craft = nullptr; // what to do about the cars around, for this step only; null = the original's line changes
 };
 

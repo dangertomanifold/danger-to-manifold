@@ -60,7 +60,7 @@ template <size_t N> const char* Said(const char* const (&list)[N], uint32_t numb
 constexpr size_t kLongest = 120; // three lines of the page
 
 std::string Words(Dice& d, const Advert& a, bool turbo, bool honest) {
-    const auto say = [&](std::string& s, const std::string& more) { if (s.size() + more.size() < kLongest) s += (s.empty() ? "" : " ") + more; };
+    const auto say = [&](std::string& s, const std::string& more) { if (s.size() + more.size() < (a.mapped > 0 ? kLongest * 5 / 6 : kLongest)) s += (s.empty() ? "" : " ") + more; };
     const uint32_t n = a.number;
     const bool tired = std::max({a.wear.engine, a.wear.clutch, turbo ? a.wear.turbo : 0.0}) > .5 || a.erased || a.realKm > a.km;
     std::string s;
@@ -76,11 +76,15 @@ std::string Words(Dice& d, const Advert& a, bool turbo, bool honest) {
     else if (a.parts.empty()) s = a.year && a.year < 1980 ? Said(words::kClassic, n, 0) : Said(words::kStock, n, 0);
     else if (turbo && std::any_of(a.parts.begin(), a.parts.end(), [](int k) { return k >= 0x2E; })) s = Said(words::kTurbo, n, 0);
     else s = Said(words::kTuned, n, 0);
+    if (a.mapped > 0) { // he always says so: instead of the start, or after it where there is room
+        const std::string map = d.Roll() < .2 ? Said(words::kMapAny, n, 3) : a.mapped >= .6 || !honest ? Said(words::kMapGood, n, 3) : Said(words::kMapWeak, n, 3);
+        if (d.Roll() < .5 || s.size() + map.size() >= kLongest * 2 / 3) s = map;
+        else say(s, map);
+    }
     if (tired && honest)
         say(s, a.wear.coils >= 1 ? "Misfires, needs a coil." : a.wear.injectors >= 1 ? "Runs rough, somebody said injector." : a.wear.engine >= std::max(a.wear.clutch, a.wear.turbo) ? "Burns a little oil, so the price is low." : a.wear.clutch >= a.wear.turbo ? "Needs a clutch soon." : "The turbo whistles louder than it should.");
     else if (honest && a.wear.coils >= 1) say(s, "Misfires, needs a coil.");
     else if (tired) say(s, Said(words::kLies, n, 2));
-    if (a.mapped > 0) say(s, "Mapped by the last owner.");
     if (d.Roll() < .7) say(s, d.Roll() < .22 ? Said(words::kWorldEnds, n, 1) : Said(words::kEnds, n, 1));
     return s;
 }
@@ -290,7 +294,7 @@ bool Head(Advert& a, const AdvertCar& c, Dice& d, const CareerData& data) {
         if (home.Roll() < .5) a.price = int(std::lround(a.price * home.Between(1.05, 1.25) / 50) * 50); // he put work into it
     }
     a.asked = a.price = std::max(a.spares ? 150 : 500, a.price);
-    a.mapped = !a.modded && !a.spares && !a.parts.empty() && d.Roll() < .7 ? d.Between(.25, 1) : 0;
+    a.mapped = !a.modded && !a.spares && !a.parts.empty() && d.Roll() < .2 ? d.Between(.25, 1) : 0; // most of them never saw a dyno
     a.modded |= !a.parts.empty();
     if (const auto said = talks.find(a.number); said != talks.end()) a.price = said->second.price, a.firm = said->second.state == 'f';
     return true;
@@ -381,7 +385,7 @@ Warranty WarrantyOf(const GarageCar& car, const CareerData& data) {
     w.left = int(std::ceil(kWarrantyKm - driven));
     if (const auto config = CatalogueCarConfig(data.tables, car.carId)) {
         const auto stock = DynoPartsOf(data.tables, *config), now = DynoPartsOf(data.tables, car.config);
-        w.lost = now.backyard ? "backyard mods" : now.turboStage != stock.turboStage ? "another turbo" : now.computer && !stock.computer ? "a tuned ECU" : now.cams != stock.cams || now.ports != stock.ports || now.forged != stock.forged ? "a tuned engine" : nullptr;
+        w.lost = now.backyard ? "backyard mods" : now.turboStage != stock.turboStage ? "another turbo" : (now.computer && !stock.computer) || (stock.factoryEcu && (!now.factoryEcu || dyno::Find(car.config.pad82))) ? "a tuned ECU" : now.cams != stock.cams || now.ports != stock.ports || now.forged != stock.forged ? "a tuned engine" : nullptr;
     }
     return w;
 }
@@ -394,7 +398,7 @@ bool Complete(Advert& a, const CareerData& data) {
     std::erase_if(a.parts, [&](int k) { return !bench.Fit(k); });
     const auto fitted = DynoPartsOf(data.tables, bench.Car().config);
     if (!fitted.Turbo()) a.wear.turbo = 0;
-    if (a.parts.empty() || !fitted.computer || fitted.carburettor) a.mapped = 0;
+    if (a.parts.empty() || !fitted.computer || fitted.Mechanical()) a.mapped = 0;
     Dice d(Seed(a.number, 31));
     a.words = Words(d, a, fitted.Turbo(), a.honest);
     if (a.tinkered)

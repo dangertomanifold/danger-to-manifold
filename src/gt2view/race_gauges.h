@@ -23,6 +23,9 @@ struct GaugeFace { // what the painted faces depend on
     int economyUnit = 0;               // of the consumption's scale: Consumption::unit
     bool digitalBoost = false, digitalMixture = false; // the Tuning Shop's gauges: figures in a ring of LEDs instead of a dial
     int period = 0; // period::Style: the gauges of the car's decade in the place of the E46's (`e46` is set as well)
+    bool automatic = false; // the gearbox shifts: a cluster with a place for it shows P R N D
+    bool psi = false; // the boost gauge: -15 to 30 or 45 psi instead of -1 to 2 or 3 bar
+    bool fahrenheit = false; // the sign behind a cluster's oil temperature
     int surround = 1; // of one model's cluster: 0 = the dials alone, 1 = half of the road through what is round them, 2 = all of it solid
     bool operator==(const GaugeFace&) const = default;
 };
@@ -52,6 +55,7 @@ struct GaugeState { // one frame
     Consumption consumption;
     int engineMap = 0;    // the ECU's map the engine is on, dyno::Mode + 1; 0 = not shown
     int fuelShort = 0;    // the engine runs lean: 1 = INJECTORS MAXED, 2 = FUEL PUMP MAXED
+    double hours = 10.15; // the time of day, for the cheap hatchback's clock
     double tankShare = -1; // how full the tank is, below 0 = not known
     double odometer = -1;  // km on the clock, below 0 = not known
     bool tampered = false; // it was turned back once
@@ -66,7 +70,7 @@ struct GaugeQuad { // corners top left, top right, bottom right, bottom left
 
 constexpr int kCoolantWarm = 106, kCoolantHot = 114; // the coolant figure turns orange, red
 
-constexpr int kGaugeAtlas = 1024, kGaugeAtlasH = kGaugeAtlas + 40 + 520 + 40; // texels; the names of the ECU's maps, then the faces of period_gauges.h, the names of the faults
+constexpr int kGaugeAtlas = 1024, kGaugeAtlasH = kGaugeAtlas + 40 + 520 + 40; // texels; the names of the ECU's maps, the faces of period_gauges.h, the names of the faults
 
 // The figure for `litres` per 100 km, "--" for none.
 std::string ConsumptionText(double litres, int unit);
@@ -87,7 +91,7 @@ struct CourseMapPicture {
     double w = 0, h = 0;                   // the part in use, texels
 };
 struct MapDot { double x = 0, z = 0; bool player = false; }; // metres
-CourseMapPicture PaintCourseMap(const std::vector<std::array<float, 2>>& line, bool ring); // metres: x, z
+CourseMapPicture PaintCourseMap(const std::vector<std::array<float, 2>>& line, bool ring, size_t mark = 0); // metres: x, z; `mark`: the point with the red line
 std::vector<GaugeQuad> BuildCourseMap(const CourseMapPicture& map, const std::vector<MapDot>& dots, bool overGauges, bool overTag = false); // their u, v: of the picture
 // The D-pad's sign (HudFrame::padTag) beside the left gauges, or in their corner.
 constexpr int kPadTagW = 512, kPadTagH = 64;

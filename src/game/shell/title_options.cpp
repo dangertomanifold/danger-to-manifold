@@ -136,6 +136,8 @@ bool GraphicsSettings::Parse(const std::string& key, const std::string& value) {
     else if (key == "edge_smoothing") edgeSmoothing = v != 0;
     else if (key == "bloom") bloom = v != 0;
     else if (key == "depth_of_field") depthOfField = v != 0;
+    else if (key == "new_asphalt") newAsphalt = v != 0;
+    else if (key == "tyre_marks") tyreMarks = v != 0;
     else if (key == "smoke_quality") smokeQuality = value == "high" ? 2 : value == "low" ? 0 : 1;
     else return false;
     return true;
@@ -171,6 +173,8 @@ std::string GraphicsSettings::Serialize() const {
     o << "edge_smoothing=" << int(edgeSmoothing) << "\n";
     o << "bloom=" << int(bloom) << "\n";
     o << "depth_of_field=" << int(depthOfField) << "\n";
+    o << "new_asphalt=" << int(newAsphalt) << "\n";
+    o << "tyre_marks=" << int(tyreMarks) << "\n";
     o << "smoke_quality=" << (smokeQuality >= 2 ? "high" : smokeQuality == 1 ? "medium" : "low") << "\n";
     return o.str();
 }
@@ -217,7 +221,7 @@ PcSettings PcSettings::Load(const std::string& path) {
         if (key == "units") s.metric = line.substr(eq + 1) == "kmh";
         else if (key == "power_units_mode") {
             const std::string unit = line.substr(eq + 1);
-            s.powerUnits = unit == "ps" ? gt2::PowerUnits::kPs : unit == "hp" ? gt2::PowerUnits::kHp : gt2::PowerUnits::kAuto;
+            s.powerUnits = unit == "ps" ? gt2::PowerUnits::kPs : unit == "kw" ? gt2::PowerUnits::kKw : unit == "hp" ? gt2::PowerUnits::kHp : gt2::PowerUnits::kAuto;
         } else if (key == "power_units" && line.substr(eq + 1) == "ps") {
             s.powerUnits = gt2::PowerUnits::kPs; // the old key's hp was its default: Auto now follows the disc
         }
@@ -251,7 +255,7 @@ void PcSettings::Save(const std::string& path) const {
     std::ostringstream o;
     o << "# gt2game settings (written by the title's options; the career save keeps the original options too)\n";
     o << "units=" << (metric ? "kmh" : "mph") << "\n";
-    o << "power_units_mode=" << (powerUnits == gt2::PowerUnits::kPs ? "ps" : powerUnits == gt2::PowerUnits::kHp ? "hp" : "auto") << "\n";
+    o << "power_units_mode=" << (powerUnits == gt2::PowerUnits::kPs ? "ps" : powerUnits == gt2::PowerUnits::kKw ? "kw" : powerUnits == gt2::PowerUnits::kHp ? "hp" : "auto") << "\n";
     o << "music_volume=" << int(options.musicVolume) << "\n";
     o << "sfx_volume=" << int(options.sfxVolume) << "\n";
     o << "course_map=" << int(options.courseMap) << "\n";

@@ -98,6 +98,23 @@ licence::Centre CentreOf(const career::CareerState& s, int selected) {
     return c;
 }
 
+// The gold lap, raced again from its pads in front of the replay's cameras. False: the window was closed.
+bool WatchGold(const DiscImage& disc, const GtfsVolume& vol, MenuRaceContext& ctx, const rl::Test& t, const rl::GoldLap& gold, const std::string& car, RaceData rd) {
+    RaceOptions race = ctx.race;
+    race.laps = 99, race.countdown = true, race.aiPlayer = false, race.manual = (t.rules & (rl::kManual | rl::kThird)) != 0;
+    rd.transmissions.assign(1, uint8_t(race.manual));
+    licence::Lap lap(t, rd.extras.courseLength, rd.course.dirtCourse);
+    SessionReplay pads{{gold.pads.begin(), gold.pads.end()}, {{0, lap.Street() ? sim::SimulationMode::Street : sim::SimulationMode::Gt2}}};
+    RaceViewConfig view = ctx.view;
+    view.hudMode = 2, view.replayEndLeaves = true, view.replayOut.clear(), view.replay = nullptr, view.driveReplay = nullptr;
+    view.bspec.reset(), view.pitCar = nullptr, view.fuel.reset(), view.contest = nullptr, view.duel = nullptr;
+    view.sessionReplay = &pads, view.sessionHold = gold.hold, view.sessionName = car, view.licenceLap = &lap;
+    ShowLoading(*ctx.window, std::string(t.name) + ", " + t.course);
+    const RaceViewResult r = RunRaceView(*ctx.window, ctx.panels, disc, vol, rd, licence::CarsOf(t), race, view, nullptr);
+    std::printf("racing licence: the gold lap of %s-%d, %s, %d ms of %d\n", rl::GradeOf(t.grade).mark, t.number + 1, lap.judge.Now() == rl::Judge::State::kDone ? "finished" : "left", lap.judge.Time(), gold.ms);
+    return r.exit != RaceExit::kClosed && !ctx.window->Closed();
+}
+
 enum class Then { kBack, kNext };
 Then RunTest(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& s, const career::CareerData& data, MenuRaceContext& ctx, const rl::Test& t) {
     GameWindow& window = *ctx.window;
@@ -122,10 +139,15 @@ Then RunTest(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& 
     bool at_once = false; // once more from the page after a won licence
     while (!window.Closed()) {
         page.mark = rl::MarkOf(s, t.grade, t.number);
-        const Asked asked = std::exchange(at_once, false) ? Asked::kAccept : Show(window, "Racing Licence", [&] { return licence::Draw(page); }, [&](int x, int) { return x ? page.selected = Around(page.selected, x, 3), true : false; });
-        if (asked == Asked::kBack || page.selected == 2) return Then::kBack;
+        const Asked asked = std::exchange(at_once, false) ? Asked::kAccept : Show(window, "Racing Licence", [&] { return licence::Draw(page); }, [&](int x, int) { return x ? page.selected = Around(page.selected, x, page.Buttons()), true : false; });
+        if (asked == Asked::kBack || page.selected == page.Buttons() - 1) return Then::kBack;
         if (page.selected == 1) {
             if (!forced) page.manual = !page.manual, s.garage.byte401A = page.manual;
+            continue;
+        }
+        if (page.selected == 2) {
+            if (!WatchGold(disc, vol, ctx, t, *rl::GoldLapOf(t), page.car, rd)) return Then::kBack;
+            page.selected = 0; // now yours
             continue;
         }
         RaceOptions race = ctx.race;

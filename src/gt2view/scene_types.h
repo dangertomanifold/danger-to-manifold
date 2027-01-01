@@ -235,6 +235,11 @@ struct SceneFadeUniform {
 };
 static_assert(sizeof(SceneFadeUniform) == 176);
 constexpr uint32_t kOptionSmoothTextures = 1, kOptionAffine = 2, kOptionMipmaps = 8;
+constexpr uint32_t kOptionAsphalt = 1u << 21; // shaders/asphalt.glsl
+constexpr float kAsphaltMark = 1000;            // SceneVertex::coverage of asphalt: this + metres from the driven line
+constexpr float kKerbMark = 2000; // of a red and white kerb: this + KerbStripes::At
+constexpr float kTyreMark = 400;  // SceneVertex::coverage of a tyre mark (tyre_marks.h)
+
 // Mirror cars keep the stock reflection's light but only part of its hue (scene.frag).
 constexpr uint32_t kOptionMirrorStockReflection = 32;
 // Bits 6..7 carry the mirror winding/material mode without exceeding 128-byte push constants.
@@ -270,6 +275,7 @@ struct RenderOptions {
     bool edgeSmoothing = false;  // turns them on per user settings
     bool bloom = false;
     bool depthOfField = false;
+    bool newAsphalt = false;     // grain and the driven line on asphalt (shaders/asphalt.glsl)
     uint32_t smokeDivisor = 0;   // our smoke in its own single-sample target of 1/N of the scene's size (1, 2, 4); 0 = like
                                  // any other translucent polygon, every puff blended into every sample of the scene
     bool vsync = true;           // FIFO presentation; false = MAILBOX (or IMMEDIATE when the surface has no MAILBOX)
@@ -315,7 +321,9 @@ public:
     static constexpr uint32_t kDriverGlassVertices = 8192, kDriverVertexStride = kDriverGlassVertices + 8192;
     // Ours: the Styling parts (styling_shapes.h), one place per car.
     static constexpr uint32_t kStylingVertexBase = kDriverVertexBase + kRaceCarSlots * kDriverVertexStride, kStylingVertexStride = 16384;
-    static constexpr uint32_t kMaxVertices = kStylingVertexBase + kRaceCarSlots * kStylingVertexStride;
+    // Ours: the tyre marks (tyre_marks.h), 18 vertices a piece.
+    static constexpr uint32_t kTyreMarkVertexBase = kStylingVertexBase + kRaceCarSlots * kStylingVertexStride, kTyreMarkPieces = 4096;
+    static constexpr uint32_t kMaxVertices = kTyreMarkVertexBase + kTyreMarkPieces * 18;
     static constexpr uint32_t kNativeFontRow = 2048, kNativeFontRows = 144;
     static constexpr uint32_t kMenuReflectionRow = kNativeFontRow + kNativeFontRows;
     static constexpr uint32_t kVramWidth = 1024, kVramRows = kMenuReflectionRow + 512;

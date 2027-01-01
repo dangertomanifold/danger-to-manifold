@@ -179,10 +179,14 @@ public:
     static constexpr uint32_t kDynoPage = 0x1FFDB, kRimsPage = 0x1FFDA; // the map's doors of the dyno and, apart from the Body Shop's, of the wheels
     static constexpr uint32_t kSavePage = 0x1FFD9, kLoadPage = 0x1FFD8; // the map's doors of the memory card
     static constexpr uint32_t kAchievementsPage = 0x1FFD4; // a sign of ours on My Home
+    static constexpr uint32_t kUnitsPage = 0x1FFD3; // ... another: the units
+    static constexpr uint32_t kTwoPlayersPage = 0x1FFD2; // the map's door of the split-screen race
     static constexpr uint32_t kGameMenuPage = 0x1FFD5; // ... and of the program's own menu (F10)
     static constexpr uint32_t kServicePage = 0x1FFE8; // its service (gt2formats/car_wear.h)
     static constexpr uint32_t kGaugesPage = 0x1FFDF; // its electronics: the ECU, the gauges (gt2formats/gauge_parts.h), the boost controller, the driving aids
     static constexpr uint32_t kFuelPage = 0x1FFDE, kIgnitionPage = 0x1FFDD; // its fuel and ignition parts (gt2formats/fuel_parts.h)
+    static constexpr uint32_t kIntakePage = 0x1FFD1, kTimingPage = 0x1FFD0, kWaterPumpPage = 0x1FFCF; // its intake, and the engine's timing kit and water pump (gt2formats/engine_extras.h)
+    static constexpr bool ExtraPage(uint32_t id) { return id <= kIntakePage && id >= kWaterPumpPage; }
     static constexpr uint32_t kSetupPage = 0x1FFDC; // the settings of the garage car shown on kGarageCarPage
     static constexpr uint32_t kBackyardPage = 0x1FFD7; // its backyard mods (backyard_mods.h)
     static constexpr uint32_t kScannerPage = 0x1FFD6; // the scanner plugged into it

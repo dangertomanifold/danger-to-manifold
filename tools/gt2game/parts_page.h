@@ -72,6 +72,7 @@ private:
     std::vector<uint32_t> DrawAll();
     void Fit(int kind);
     double TyreWear() const;
+    bool SellsExtra(int kind) const;
     static std::string OnTheCar(const Part& p);
     std::string NameOf(int kind) const;
     bool NeedsFuel(int kind) const;

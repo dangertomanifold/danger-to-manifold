@@ -427,6 +427,7 @@ int32_t AdvanceLine(const AiContext& context, CarBody& body, int32_t& situation,
                 const RaceSection& section = list.sections[sectionIndex < uint32_t(count) ? sectionIndex : uint32_t(count - 1)];
                 int32_t need = BrakingDistance(context, body, section, speed, target);
                 if (body.neighbourClass != 0) need = Add(need, MulLo(body.neighbourClass, 0x14000) >> 12);
+                if (persona->caution != 0) need = Add(need, Mul12Floor(need, persona->caution));
                 const int32_t remaining = ApproxLength(Sub(section.x, body.position[0]), Sub(section.y, body.position[1]));
                 if (need < remaining) {
                     if (tuning.brakeMarginFactor > 0x1000) {
@@ -493,6 +494,7 @@ int32_t AdvanceLine(const AiContext& context, CarBody& body, int32_t& situation,
     }
     if (!tail) situation = 2;
     if (body.aiLine != 3) scale = MulLo(scale, tuning.throttleScale) >> 12;
+    if (personaActive) scale = MulLo(scale, 0x1000 - persona->lift) >> 12;
     return scale;
 }
 

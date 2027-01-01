@@ -405,7 +405,7 @@ void ArcSpecBox::Init(const ArcadeMenuAssets& a) { // 0x80018930
 void ArcSpecBox::Fill(const ArcadeMenuAssets& a, const std::array<int16_t, 5>& f, TextCtx& c) { // 0x80018A3C
     text[0].text = a.data.LegacyText(kWeight);
     text[0].Open(-1);
-    text[1].text = Format("%dkg", {D(f[4])});
+    text[1].text = Format(pounds ? "%dlb" : "%dkg", {D(DisplayWeight(f[4]))});
     text[1].Open(-1);
     text[2].text = a.data.LegacyText(kMaxPower);
     text[2].Open(-1);

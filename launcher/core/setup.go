@@ -426,6 +426,17 @@ func (s *Setup) gt4(ctx context.Context) error {
 	if err != nil && ctx.Err() == nil && errors.Is(err, errStale) {
 		err = s.convert(ctx, false)
 	}
+	for _, d := range Waits {
+		if ctx.Err() != nil || !errors.Is(err, errNoNet) {
+			break
+		}
+		s.say("No internet connection. The installer will try again", third)
+		if err := pause(ctx, d); err != nil {
+			return err
+		}
+		s.say("Converting cars and tracks from Gran Turismo 4", "Step 3 of 4. This step takes the longest.")
+		err = s.convert(ctx, true)
+	}
 	return err
 }
 
@@ -497,7 +508,7 @@ func (s *Setup) convert(ctx context.Context, resume bool) error {
 		args = append(args, "-Iso", disc, "-Simulation", s.In.Path("data", "simulation"),
 			"-Output", out)
 	}
-	why, stale := "", false
+	why, stale, net := "", false, false
 	f := &follow{s: s, at: -1}
 	if out != "" {
 		f.dir = out + ".preparing"
@@ -521,6 +532,9 @@ func (s *Setup) convert(ctx context.Context, resume bool) error {
 		if resume && strings.Contains(l, "choose a new directory") {
 			stale = true
 		}
+		if offline(l) {
+			net = true
+		}
 		if strings.Contains(l, "failed") || strings.Contains(l, "Error") || strings.Contains(l, "error") {
 			why = l
 		}
@@ -531,6 +545,9 @@ func (s *Setup) convert(ctx context.Context, resume bool) error {
 		}
 		if stale {
 			return errStale
+		}
+		if net {
+			return fmt.Errorf("%w (%v). %s", errNoNet, err, why)
 		}
 		return fmt.Errorf("Gran Turismo 4 could not be prepared (%v). %s", err, why)
 	}
@@ -682,15 +699,14 @@ func Explain(err error) string {
 		return r.Text
 	case errors.Is(err, ErrNoSpace), strings.Contains(t, "no space left"), strings.Contains(t, "not enough space"), strings.Contains(t, "disk is full"), strings.Contains(t, "winerror 112"):
 		return "The drive is full. Free up some space, then press Try again."
+	case errors.Is(err, errNoNet):
+		return "The converter for Gran Turismo 4 could not be downloaded. Check your internet connection. If you use a VPN, check that it is connected, then press Try again."
 	case strings.Contains(t, "gran turismo 2 could not"):
 		return "The Gran Turismo 2 disc image could not be read completely. Make a new copy from your disc, or choose another file."
 	case strings.Contains(t, "gran turismo 4 could not"):
-		if strings.Contains(t, "download") || strings.Contains(t, "nuget") || strings.Contains(t, "urlopen") || strings.Contains(t, "connection") {
-			return "The converter for Gran Turismo 4 could not be downloaded. Check your internet connection, then press Try again."
-		}
 		return "The Gran Turismo 4 cars and tracks could not be converted. Press Try again. If the error returns, press Report a bug."
 	case errors.Is(err, ErrOffline):
-		return "The download server is not responding. Check your internet connection, then press Try again."
+		return "The download server is not responding. Check your internet connection. If you use a VPN, check that it is connected, then press Try again."
 	case errors.Is(err, os.ErrPermission), strings.Contains(t, "access is denied"), strings.Contains(t, "used by another process"):
 		return "The installer could not write a file. Close the game, check that your antivirus is not blocking Danger to Manifold, then press Try again."
 	}

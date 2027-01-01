@@ -81,7 +81,7 @@ bool ParseGraphicsFlag(int argc, char** argv, int& i, const gt2::shell::Graphics
                                            {"--texture-mapping", "texture_mapping"}, {"--draw-distance", "draw_distance"},
                                            {"--mirror-draw-distance", "mirror_draw_distance"},
                                            {"--distance-fade", "distance_fade"}, {"--edge-smoothing", "edge_smoothing"},
-                                           {"--bloom", "bloom"}, {"--depth-of-field", "depth_of_field"}, {"--smoke-quality", "smoke_quality"}};
+                                           {"--bloom", "bloom"}, {"--depth-of-field", "depth_of_field"}, {"--smoke-quality", "smoke_quality"}, {"--new-asphalt", "new_asphalt"}, {"--tyre-marks", "tyre_marks"}};
     for (const auto& k : kKeys)
         if (a == k[0]) {
             pin();
@@ -155,6 +155,7 @@ gt2view::RenderOptions RenderOptionsOf(const gt2::shell::GraphicsSettings& s) {
     o.edgeSmoothing = s.edgeSmoothing;
     o.bloom = s.bloom && !vrPresentation;
     o.depthOfField = s.depthOfField;
+    o.newAsphalt = s.newAsphalt;
     o.smokeDivisor = s.smokeQuality >= 2 ? 1 : s.smokeQuality == 1 ? 2 : 4;
     gt2::modernCarReflections=s.modernCarReflections;
     gt2::carReflections=s.carReflections; gt2::restoredCars = s.restoredCars;

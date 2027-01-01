@@ -40,15 +40,15 @@ Engine EngineOf(uint32_t carId) {
         add({4500, 4800}, {"n234n", "nt33n", "n2s4n", "n284n", "z0726"});                                                       // RB25DET
         name = "VVT";
         add({6200, 5900}, {"t2lvn", "t2trn", "tlevn", "ttrnn", "z0112", "z0113"});                                              // 4A-GE 20V
-        name = "TS";
-        add({5000, 4700}, {"ia45n", "ia55n", "ia56n", "ia66n", "iag6n", "iaspn", "z0022"});                                     // Alfa Twin Spark 16V
+        name = "Variator"; // Twin Spark is the two plugs of every cylinder; this is the "variatore di fase" on the intake cam of the 16V
+        add({5000, 4700}, {"ia45n", "ia55n", "ia56n", "ia66n", "iag6n", "iaspn", "z0022"});                                     // Alfa 2.0 Twin Spark 16V
 
         kind = Kind::kSmooth, name = "VANOS";
         add({}, {"gb0cn", "gb28n", "gbc3n", "gbc8n", "z0281", "z0653", "z0654", "z0655", "z0674", "z0812", "z0865",
-                 "zbc3n", "zbc3r", "zbc3s", "zbc5n", "zbc5r", "zbd0n", "zbd3n", "zbd5n", "zbd6n", "zbd8n", "zbh5n", "zbj5n", "zbm3n", "zbm5n"});
+                 "zbc3n", "zbc3r", "zbc3s", "zbc5n", "zbc5r", "zbd0n", "zbd3n", "zbd5n", "zbd8n", "zbh5n", "zbj5n", "zbm3n", "zbm5n"});
         name = "VVT-i";
         add({}, {"t291n", "z1049", "t292n", "t2isn", "z0464", "z0466", "z0035", "t2msn", "t2mtn", "z1047", "z1048", "t2vzn", "z0741", "z0197", "z0232", "z0966",
-                 "tspnn", "tsprn", "t2srn", "t2ssn", "z0082", "z0534", "tchsn", "tchvn", "t2x3n", "tsoan", "z1035", "t2a3n", "t2s3n", "z1032", "z1033", "t2o3n", "t2lgn", "t2lsn", "z0469"});
+                 "tsprn", "t2srn", "t2ssn", "z0082", "z0534", "tchsn", "tchvn", "t2x3n", "tsoan", "z1035", "t2a3n", "t2s3n", "z1032", "z1033", "t2o3n", "t2lgn", "t2lsn", "z0469"});
         name = "VTC";
         add({}, {"z0185", "z0278", "z1053", "z0868", "z0881", "z0980", "z0458", "z0855", "z0527", "z0715"});                      // the VQ of the Z33 and the V35
         name = "AVCS";

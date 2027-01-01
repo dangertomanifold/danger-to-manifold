@@ -747,6 +747,7 @@ void Painted(Image& p, ui::Picture kind, std::span<const ui::Region> regions = {
 #include "gt2formats/licence_pages.inc"
 #include "gt2formats/home_pages.inc"
 #include "gt2formats/polish_pictures.inc"
+#include "gt2formats/two_players_sign.inc"
 // True when the language is another one than at the last call with the same `seen`: the picture kept there has to be made again.
 bool Turned(int& seen) {
     const int now = int(lang::Current());
@@ -770,6 +771,18 @@ uint32_t Over(uint32_t below, int r, int g, int b, double a) {
     const int w = int(std::clamp(a, 0.0, 1.0) * 256);
     const auto mix = [&](int shift, int v) { return uint32_t((int(below >> shift & 255) * (256 - w) + v * w) >> 8) << shift; };
     return mix(0, r) | mix(8, g) | mix(16, b) | 0xFF000000u;
+}
+// The sign of the split-screen race, over either map: a picture of its own, so that it can go again (kTwoPlayers).
+void TwoPlayersSign(Image& map) {
+    if (!TwoPlayers()) return;
+    const auto& s = kTwoPlayersSigns[lang::Current() == lang::Language::kPolish];
+    const PngImage p = DecodePng({reinterpret_cast<const uint8_t*>(s.words), s.bytes});
+    for (int y = 0; y < p.height; y++)
+        for (int x = 0; x < p.width; x++) {
+            const uint8_t* q = &p.rgba[(size_t(y) * size_t(p.width) + size_t(x)) * 4];
+            uint32_t& d = map.rgba[size_t(s.y + y) * size_t(map.width) + size_t(s.x + x)];
+            if (q[3]) d = Over(d, q[0], q[1], q[2], q[3] / 255.0);
+        }
 }
 // Puts the "$" over the "Cr" of our pictures' coins, `r` in radius. Their colour runs from the top to the bottom.
 void Dollar(Image& p, int cx, int cy, double r) {
@@ -887,8 +900,12 @@ const Image& Picture(int number) {
     static int spoken = -1;
     if (Turned(spoken)) shown = 0;
     if (number = number == 2 ? 2 : 1; number != shown)
-        map = number == 2 ? Decode(kMapDistrictsPng, kMapDistrictsBytes, kWidth, kHeight) : Decode(kMapPng, kMapBytes, kWidth, kHeight), Painted(map, ui::Picture::kMap, kMark), shown = number;
+        map = number == 2 ? Decode(kMapDistrictsPng, kMapDistrictsBytes, kWidth, kHeight) : Decode(kMapPng, kMapBytes, kWidth, kHeight), TwoPlayersSign(map), Painted(map, ui::Picture::kMap, kMark), shown = number;
     return map;
+}
+bool TwoPlayers() {
+    static const bool off = [] { const char* v = std::getenv("GT2_NO_SPLIT"); return v && *v && *v != '0'; }();
+    return kTwoPlayers && !off;
 }
 bool Old(bool cities) {
     static const std::string old = [] { const char* v = std::getenv("GT2_OLD_MAPS"); return std::string(v ? v : ""); }();

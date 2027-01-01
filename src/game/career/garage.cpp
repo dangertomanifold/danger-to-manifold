@@ -12,6 +12,7 @@
 
 #include "game/sim/car_body.h"
 #include "game/sim/fixed.h"
+#include "gt2formats/abs_parts.h"
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/car_prices.h"
@@ -298,6 +299,7 @@ int FittedPartPrice(const CarParamTables& t, uint32_t carId, const dyno::Parts& 
 
 void ApplyPartRowSettings(const GuestImage& exe, size_t table, std::span<const uint8_t> row, CarConfig& config) { // 0x80076240
     uint32_t map = 0;
+    const uint8_t kit = config.tcsLevel; // ours: the ABS kit stays (gt2formats/abs_parts.h)
     switch (table) {
     case 1: map = 0x800928CCu; break;
     case 5: map = 0x800928D8u; break;
@@ -327,6 +329,7 @@ void ApplyPartRowSettings(const GuestImage& exe, size_t table, std::span<const u
         if (src + n > row.size() || dst + n > sizeof(CarConfig)) throw std::out_of_range("mapping table: copy outside the row / configuration");
         std::memmove(Bytes(config) + dst, row.data() + src, n);
     }
+    config.tcsLevel = abs::WithLevel(kit, config.tcsLevel);
 }
 
 // ---------------------------------------------------------------- tune sheet

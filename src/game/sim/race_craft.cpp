@@ -21,6 +21,14 @@ struct Manner {
 };
 constexpr Manner kManners[5] = {{.8, 2.0, 1.0, .004, true}, {.5, .8, 1.3, .015, true}, {.6, 1.2, 1.2, .010, false}, {1.0, 3.0, .9, 0, false}, {1.1, 4.0, .8, 0, false}};
 
+// Easy opponents wait and leave the door open; hard ones do not wait, and all of them defend.
+Manner MannerOf(const AiPersona& persona) {
+    Manner m = kManners[persona.archetype % 5];
+    if (persona.level == kCpuEasy) m.patience *= 2, m.attack *= .8, m.dive = 0, m.covers = false, m.room += .3;
+    else if (persona.level == kCpuHard) m.patience *= .5, m.attack = std::max(m.attack, 1.2), m.dive = std::max(m.dive, .008), m.covers = true;
+    return m;
+}
+
 bool PointOf(const AiCourseData& course, int32_t line, int32_t hint, int32_t distance, double& x, double& y) {
     const RaceSectionList& list = course.lines[line];
     if (list.sections == nullptr || list.count <= 0) return false;
@@ -110,7 +118,7 @@ void RaceCraft::Update(const AiContext& context, std::span<const CarBody* const>
             continue;
         }
         const AiPersona& persona = *personas[i];
-        const Manner& manner = kManners[persona.archetype % 5];
+        const Manner manner = MannerOf(persona);
         const int32_t hint = body.aiLine == kRacingLine ? int32_t(body.aiSection) : 0;
         const double v = std::max(me.speed, 0.0);
         Range road = RoadAt(course, hint, body.courseDistance);

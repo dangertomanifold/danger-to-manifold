@@ -49,7 +49,7 @@ bool EventsPage::Accept() {
         const int power = car.powerFlags & 0x3FFF;
         switch (career::SpecialCheck(*e, carName_(car.carId), power)) {
         case career::SpecialEntry::kWrongCar: lines_ = {std::string("Only for: ") + e->entry + "."}; break;
-        case career::SpecialEntry::kTooStrong: overLimit_ = e->maxPower, lines_ = {Format("Your car has %d hp, the limit is %d hp.", DisplayPower(power), DisplayPower(e->maxPower))}; break;
+        case career::SpecialEntry::kTooStrong: overLimit_ = e->maxPower, lines_ = {Format("Your car has %d %s, the limit is %d %s.", DisplayPower(power), PowerWord(), DisplayPower(e->maxPower), PowerWord())}; break;
         case career::SpecialEntry::kOk: bad_ = false;
         }
     }
@@ -90,7 +90,7 @@ std::vector<uint32_t> EventsPage::Draw() const {
         const auto fact = [&](const char* what, const std::string& value) { c.Text(small, kSideX, y, what, kDim), c.Text(small, kSideX + 100, y, value, kText), y += 29; };
         fact("Course", e->course);
         fact("Laps", std::to_string(e->laps));
-        fact("Cars", std::string(e->entry) + (e->maxPower ? Format(", up to %d hp", DisplayPower(e->maxPower)) : ""));
+        fact("Cars", std::string(e->entry) + (e->maxPower ? Format(", up to %d %s", DisplayPower(e->maxPower), PowerWord()) : ""));
         fact("Prizes", Thousands(career::SpecialPrize(*e, 1)) + ", " + Thousands(career::SpecialPrize(*e, 2)) + ", " + Thousands(career::SpecialPrize(*e, 3)));
         if (e->endurance) y = Wrapped(c, small, kSideX, y + 4, kSideW - 14, "A long one: tyres wear out. In the pit lane the crew takes over, {S} picks tyres, oil or a full repair. A B-Spec driver decides by himself.", kSteel) + 4;
         y += 6;
@@ -106,7 +106,7 @@ std::vector<uint32_t> EventsPage::Draw() const {
         y = Wrapped(c, medium, kSideX, y, kSideW - 14, "Drift contest", kText) + 4;
         y = Wrapped(c, small, kSideX, y, kSideW - 14, "A minute and a half alone on a course you choose. Slides earn points for their angle and speed.", Grey(200)) + 12;
         for (const char* rule : {"The longer you hold a slide, the more its points are multiplied, up to x5.", "Change direction within a second and the slide goes on.",
-                                 "A spin, a wall or the grass takes the points of the running slide away.", "Always with the Street physics, without TCS and ASM."})
+                                 "A spin, a wall or the grass takes the points of the running slide away.", "Always with the Danger to Manifold physics, without TCS and ASM."})
             y = Wrapped(c, small, kSideX, y, kSideW - 14, rule, Grey(200)) + 8;
         y = Wrapped(c, small, kSideX, y + 6, kSideW - 14, "Best with a rear-driven car. The Tuning Shop has a Welded Differential and a Steering Angle Kit.", kSteel);
     } else {

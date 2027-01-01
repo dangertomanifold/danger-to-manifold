@@ -1,4 +1,5 @@
 #include "gt2view/race_gauges.h"
+#include "gt2formats/units.h"
 
 #include <algorithm>
 #include <cmath>
@@ -112,7 +113,7 @@ constexpr Cell kEngine{920, kLabelRow, 104, 64}, kEngineWord{920, kLabelRow + 64
 enum Caption { kKmh, kMph, kBar, kAfr, kKnock };
 constexpr const char* kCaptions[] = {"km/h", "mph", "BAR", "AFR", "KNOCK"};
 constexpr const char* kFaults[] = {"COILS MISFIRE", "INJECTORS MAXED", "FUEL PUMP MAXED"};
-Cell FaultCell(int i) { return {i * 284, kGaugeAtlasH - 40, 280, 40}; } // below everything: the S2000 keeps its lit band in the middle
+Cell FaultCell(int i) { return {i * 284, kGaugeAtlasH - 40, 280, 40}; } // by themselves: a lit band of period_gauges.h may cover all of the ring's place
 // The ECU's maps in the order of dyno::Mode: their names and colours.
 constexpr const char* kMapNames[] = {"ADVANCED", "NORMAL", "ECO", "AGGRESSIVE"};
 constexpr Rgb kMapColours[] = {{196, 128, 255}, {90, 170, 255}, {90, 220, 100}, {255, 70, 54}};
@@ -431,15 +432,20 @@ GaugeFace E46FaceOf(GaugeFace f, bool metric, double topKmh, const Consumption& 
 GaugeFace PeriodFaceOf(GaugeFace f, int style, bool metric, double topKmh, const Consumption& c) {
     f = E46FaceOf(f, metric, topKmh, c);
     f.speedTop = period::SpeedTop(style, metric, (metric ? topKmh : topKmh / 1.609344) * 1.05); // no figures here: the scale goes as far as the car
-    f.period = style;
+    f.period = style, f.fahrenheit = gt2::fahrenheit;
     return f;
 }
+
+namespace {
+double BoostUnit(const GaugeFace& f) { return f.psi ? 15 : 1; } // a big step of the boost gauge
+double BoostEnd(const GaugeFace& f) { return f.boostTop * BoostUnit(f); }
+} // namespace
 
 GaugeFace GaugeFaceOf(int revLimitRpm, int shiftRpm, int boostCap, bool mixture, bool diesel, bool digitalBoost, bool digitalMixture) {
     GaugeFace f;
     f.thousands = std::clamp((revLimitRpm + 1299) / 1000, 4, 20);
     f.redRpm = std::max(shiftRpm, revLimitRpm - 500) / 100 * 100;
-    f.boostTop = boostCap <= 0 ? 0 : boostCap > 0x2000 ? 3 : 2;
+    f.boostTop = boostCap <= 0 ? 0 : boostCap > 0x2000 ? 3 : 2, f.psi = gt2::psi && f.boostTop;
     f.mixture = mixture, f.diesel = mixture && diesel, f.digitalBoost = digitalBoost && f.boostTop, f.digitalMixture = digitalMixture && mixture;
     return f;
 }
@@ -449,8 +455,8 @@ std::vector<uint32_t> PaintGaugeAtlas(const GaugeFace& f) {
     if (f.period) period::Paint(f, p.px, kGaugeAtlas), PaintWords(p);
     else if (f.e46) PaintE46(p, f);
     else PaintRevCounter(p, f);
-    if (f.digitalBoost) PaintDigital(p, 0, -1, f.boostTop, [&](double v) { return BoostLed(v, f.boostTop); });
-    else if (f.boostTop) PaintSmall(p, 0, -1, f.boostTop, 1, .25, {{0, double(f.boostTop), kBlue}});
+    if (f.digitalBoost) PaintDigital(p, 0, -BoostUnit(f), BoostEnd(f), [&](double v) { return BoostLed(v, BoostEnd(f)); });
+    else if (f.boostTop) PaintSmall(p, 0, -BoostUnit(f), BoostEnd(f), BoostUnit(f), f.psi ? 5 : .25, {{0, BoostEnd(f), kBlue}});
     if (f.digitalBoost || f.digitalMixture) {
         if (f.digitalMixture) PaintDigital(p, 1, f.diesel ? 14 : 10, f.diesel ? 24 : 16, [&](double v) { return MixtureLed(v, f.diesel); });
         for (int y = 0; y < kLed.h; y++) // a lit LED: the lens and its halo
@@ -483,7 +489,7 @@ std::vector<uint32_t> PaintGaugeAtlas(const GaugeFace& f) {
     for (const auto& [cell, word] : {std::pair{kEngineWord, "ENGINE"}, std::pair{kCheckWord, "CHECK"}, std::pair{kStopWord, "STOP"}}) PaintText(p, font::kLabel, cell.x + cell.w / 2.0, cell.y + cell.h / 2.0, word, {255, 255, 255});
     for (int i = 0; i < 5; i++) {
         const Cell cell = CaptionCell(i);
-        PaintText(p, font::kLabel, cell.x + cell.w / 2.0, cell.y + cell.h / 2.0, kCaptions[i], {255, 255, 255});
+        PaintText(p, font::kLabel, cell.x + cell.w / 2.0, cell.y + cell.h / 2.0, i == kBar && f.psi ? "PSI" : kCaptions[i], {255, 255, 255});
     }
     auto glyph = [&](const font::Font& f2, char code, const Cell& cell) {
         const auto* g = Find(f2, code);
@@ -533,8 +539,9 @@ std::vector<GaugeQuad> BuildGauges(const GaugeFace& f, const GaugeState& s, bool
             const Rgb colour = s.coolant >= kCoolantHot ? kRed : s.coolant >= kCoolantWarm ? kOrange : Rgb{135, 137, 142};
             const double y = kRevY + 41.2;
             b.Centred(kRevX - 6.6, y - .1, 8.6, kThermometer, colour);
-            b.Figures(kRevX + 1.2, y, 13, std::to_string(s.coolant), colour);
-            b.Centred(kRevX + (s.coolant > 99 ? 6.8 : 5.4), y - 1.5, 13, kDegree, colour);
+            const int shown = gt2::DisplayHeat(s.coolant);
+            b.Figures(kRevX + 1.2, y, 13, std::to_string(shown), colour);
+            b.Centred(kRevX + (shown > 99 ? 6.8 : 5.4), y - 1.5, 13, kDegree, colour);
         }
     }
     double sideX = kSideX, boostY = kBoostY, mixtureY = f.boostTop ? kMixtureY : kBoostY;
@@ -571,14 +578,15 @@ std::vector<GaugeQuad> BuildGauges(const GaugeFace& f, const GaugeState& s, bool
     };
     const auto hang = [&](int place) { if (f.e46) sideX = kHangX[place]; }; // side by side in the other corner
     if (f.e46) boostY = mixtureY = kLeftY;
+    const double blown = std::clamp(f.psi ? s.boost * 14.5037738 : s.boost, -BoostUnit(f), BoostEnd(f));
     const size_t right = b.quads.size();
     if (turbo && (f.digitalBoost || f.digitalMixture)) {
         const Cell bar = CaptionCell(kBar), afr = CaptionCell(s.knock ? kKnock : kAfr);
         const double low = f.diesel ? 14 : 10, high = f.diesel ? 24 : 16;
-        if (hang(0); f.digitalBoost) digital(0, boostY, std::clamp(s.boost, -1.0, double(f.boostTop)), -1, f.boostTop, 0, false, kBoostTitle, &bar, false, [&](double v) { return BoostLed(v, f.boostTop); });
+        if (hang(0); f.digitalBoost) digital(0, boostY, blown, -BoostUnit(f), BoostEnd(f), 0, false, kBoostTitle, &bar, false, [&](double v) { return BoostLed(v, BoostEnd(f)); });
         if (hang(f.boostTop ? 1 : 0); f.digitalMixture) digital(1, mixtureY, std::clamp(s.afr, low, high), low, high, low, s.afr > high, afr, nullptr, s.knock, [&](double v) { return MixtureLed(v, f.diesel); });
     }
-    if (hang(0); turbo && f.boostTop && !f.digitalBoost) small(0, boostY, std::clamp(s.boost, -1.0, double(f.boostTop)), -1, f.boostTop, "%.1f", kBar, false);
+    if (hang(0); turbo && f.boostTop && !f.digitalBoost) small(0, boostY, blown, -BoostUnit(f), BoostEnd(f), f.psi ? "%.0f" : "%.1f", kBar, false);
     if (hang(f.boostTop ? 1 : 0); turbo && f.mixture && !f.digitalMixture) small(1, mixtureY, s.afr, f.diesel ? 14 : 10, f.diesel ? 24 : 16, "%.1f", s.knock ? kKnock : kAfr, s.knock);
     if (f.e46) for (size_t i = right; i < b.quads.size(); i++) b.quads[i].left = true;
     const period::Place plates = f.period ? period::Plates(f) : period::Place{f.e46 ? kSpeedX : kSideX, f.e46 ? kTachX : kRevX, f.e46 ? kDialY - kDialR - 10 : kRevY - kRevR - 12, f.e46 ? kDialY - kDialR - 10 : kRevY - kRevR - 12};
@@ -661,7 +669,7 @@ constexpr double kRoad = 1.05 * kMapScale, kEdge = 2.3 * kMapScale; // from the 
 constexpr Cell MapDotCell(int i) { return {i * 64, kMapTexelsH - 64, 64, 64}; } // 0 = a disc, 1 = a soft shadow
 } // namespace
 
-CourseMapPicture PaintCourseMap(const std::vector<std::array<float, 2>>& line, bool ring) {
+CourseMapPicture PaintCourseMap(const std::vector<std::array<float, 2>>& line, bool ring, size_t mark) {
     CourseMapPicture m;
     if (line.size() < 3) return m;
     auto low = line[0], high = line[0];
@@ -683,8 +691,10 @@ CourseMapPicture PaintCourseMap(const std::vector<std::array<float, 2>>& line, b
                 d = std::min(d, float(std::hypot(px - t * dx, py - t * dy)));
             }
     }
-    const auto a = at(0), b = at(1);
-    const double long_ = std::max(std::hypot(b[0] - a[0], b[1] - a[1]), 1e-6), ux = (b[0] - a[0]) / long_, uy = (b[1] - a[1]) / long_;
+    mark = std::min(mark, line.size() - 1);
+    const size_t last = line.size() - 1;
+    const auto a = at(mark), before = at(mark ? mark - 1 : ring ? last : 0), b = at(mark < last ? mark + 1 : ring ? 0 : last);
+    const double long_ = std::max(std::hypot(b[0] - before[0], b[1] - before[1]), 1e-6), ux = (b[0] - before[0]) / long_, uy = (b[1] - before[1]) / long_;
     const auto put = [&](int x, int y, double road, double alpha, Rgb c) { // `road`: how much of `c` over the dark edge
         uint32_t out = uint32_t(std::lround(std::clamp(alpha, 0.0, 1.0) * 255)) << 24;
         for (size_t i = 0; i < 3; i++) out |= uint32_t(std::lround(kFace[i] + (c[i] - kFace[i]) * std::clamp(road, 0.0, 1.0))) << (8 * i);
@@ -694,7 +704,7 @@ CourseMapPicture PaintCourseMap(const std::vector<std::array<float, 2>>& line, b
         for (int x = 0; x < int(m.w); x++) {
             const double d = near[size_t(y) * kMapTexelsW + size_t(x)];
             const double px = x + .5 - a[0], py = y + .5 - a[1], along = std::abs(px * ux + py * uy), across = std::abs(py * ux - px * uy);
-            const double line_ = std::clamp(.55 * kMapScale - along + .5, 0.0, 1.0) * std::clamp(2.6 * kMapScale - across + .5, 0.0, 1.0); // the start
+            const double line_ = std::clamp(.55 * kMapScale - along + .5, 0.0, 1.0) * std::clamp(2.6 * kMapScale - across + .5, 0.0, 1.0); // the start, or the finish
             const double road = std::clamp(kRoad - d + .5, 0.0, 1.0), edge = .68 * std::clamp((kEdge - d) / 5, 0.0, 1.0);
             if (line_ > 0) put(x, y, 1, std::max({line_, road, edge}), kNeedleRed);
             else if (edge > 0) put(x, y, road, std::max(road, edge), {240, 242, 245});

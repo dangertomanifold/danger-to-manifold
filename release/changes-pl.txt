@@ -1,11 +1,16 @@
-Pierwsze publiczne wydanie
-Tuning Shop, lakiernia i sklep z kołami z częściami wzorowanymi na prawdziwych
-Hamownia z prostym i zaawansowanym ekranem: mapy doładowania, zapłonu i paliwa
-Części się zużywają i psują. Warsztat, skaner usterek i Garażowe Patenty
-Używane auta z ukrytymi usterkami, jazda próbna i targowanie
-Dźwięki silników liczone na żywo, razem ze strzałami z wydechu
-Zegary i przełączniki w menu pauzy z każdej dekady oraz prawdziwe zegary 18 modeli
-Racing Licence: 30 nowych testów na licencje
-Jazda uliczna, konkurs driftu, ćwierć mili, osiągnięcia i tryb foto
-Auta i tory z GT4, przeniesione z Twojej własnej płyty
-Cała gra po polsku i po angielsku
+Nasza własna fizyka jazdy jest teraz domyślna. Do GT2 wrócisz w F10, w dziale Wyścig
+Podzielony ekran dla dwóch graczy, włączany z mapy
+Opony się nagrzewają i stygną, a to zmienia przyczepność
+Prawdziwe zegary wielu kolejnych modeli, z wyborem i rozmiarem w menu pauzy
+Rywale na trzech poziomach: łatwy, normalny i trudny
+Nowe działy Intake i Exhaust, zestaw rozrządu i pompa wody
+ABS tylko w autach, które naprawdę go miały, oraz jako zestaw w sklepie
+Nowy asfalt i tarki, ślady opon i ogień z obu rur wydechu
+Chowane lampy aut z GT4 wysuwają się i chowają płynnie
+Więcej części do Alfy 147 i 156
+Każde ustawienie w F10 mówi teraz, co robi
+Strona Jednostki w Moim domu: kW, lb-ft, psi i inne
+Pięć testów na licencję ma złoty przejazd do obejrzenia
+Głębia ostrości nie rozmywa już całego obrazu
+Instalator ponawia próbę po utracie połączenia i mówi, co jest nie tak
+Nowi gracze zaczynają z lepszymi ustawieniami. Jeśli już grasz, Twoje zostają, raz zmienia się tylko fizyka

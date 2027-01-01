@@ -88,7 +88,7 @@ int main(int argc, char** argv) {
             const MenuPage map = pages.Page(0);
             Check(map.cityMap && !map.CarWashSign(), "the map is not our picture");
             const auto leads = [&](uint16_t type, uint32_t target) { return std::count_if(map.items.begin(), map.items.end(), [&](const auto& i) { return i.Type() == type && i.Target() == target; }) == 1; };
-            Check(map.items.size() == 20 + pages.Districts().size() && leads(0, MenuPages::kServicePage) && !leads(0xAD, 0x32A) && leads(0, MenuPages::kDynoPage) && leads(0xAE, MenuPages::kWheelShopPage) && leads(0xAE, MenuPages::kRimsPage) && leads(0, MenuPages::kSavePage) && leads(0, MenuPages::kLoadPage), "the dyno and the shops, no wash");
+            Check(map.items.size() == 21 + pages.Districts().size() && leads(0, MenuPages::kServicePage) && !leads(0xAD, 0x32A) && leads(0, MenuPages::kDynoPage) && leads(0xAE, MenuPages::kWheelShopPage) && leads(0xAE, MenuPages::kRimsPage) && leads(0, MenuPages::kTwoPlayersPage) && leads(0, MenuPages::kSavePage) && leads(0, MenuPages::kLoadPage), "the dyno and the shops, no wash");
             for (const auto& d : pages.Districts()) Check(leads(0, d.city) && leads(0, MenuPages::kDistrictPage + uint32_t(&d - pages.Districts().data())), "a city or its second district is not on the map");
             std::vector<const MenuItem*> signs_;
             for (const auto& it : map.items) if (MenuItemSelectable(it) || it.Type() == 0xAE) signs_.push_back(&it);
@@ -171,7 +171,7 @@ int main(int argc, char** argv) {
                 if (&other != &it && !other.Type() && other.Target() >= 0x10000)
                     Check(it.x1 <= other.x0 || other.x1 <= it.x0 || it.y1 <= other.y0 || other.y1 <= it.y0, "two buttons on one place");
         }
-        Check(buttons.size() == 10 && buttons.contains(MenuPages::kGaugesPage) && buttons.contains(MenuPages::kServicePage), "nine departments and service");
+        Check(buttons.size() == 11 && buttons.contains(MenuPages::kIntakePage) && buttons.contains(MenuPages::kGaugesPage) && buttons.contains(MenuPages::kServicePage), "ten departments and service");
         int most = 0;
         for (const uint32_t to : buttons) { // every one of them from the first place of the arrow
             runtime.Start(MenuPages::kTuningPage), wait(30);
@@ -181,7 +181,7 @@ int main(int argc, char** argv) {
         walk(MenuPages::kServicePage), press(menu::pad::kCross);
         Check(opened == (0x50 | menu::MenuActions::kTuningShop) && runtime.PageId() == MenuPages::kTuningPage, "the service");
         runtime.Start(MenuPages::kTuningEngine), wait(30);
-        for (const auto& [page, kind] : {std::pair{MenuPages::kFuelPage, menu::MenuActions::kFuel}, std::pair{MenuPages::kIgnitionPage, menu::MenuActions::kIgnition}}) {
+        for (const auto& [page, kind] : {std::pair{MenuPages::kFuelPage, menu::MenuActions::kFuel}, std::pair{MenuPages::kIgnitionPage, menu::MenuActions::kIgnition}, std::pair{MenuPages::kTimingPage, menu::MenuActions::kTiming}, std::pair{MenuPages::kWaterPumpPage, menu::MenuActions::kWaterPump}}) {
             walk(page), press(menu::pad::kCross);
             Check(opened == (kind | menu::MenuActions::kTuningShop) && runtime.PageId() == MenuPages::kTuningEngine, "fuel or ignition does not open");
         }
@@ -202,7 +202,7 @@ int main(int argc, char** argv) {
             const int gauges = opened;
             std::set<int> gains;
             for (const uint32_t department : buttons) {
-                if (department == MenuPages::kServicePage || department == MenuPages::kGaugesPage) continue;
+                if (department == MenuPages::kServicePage || department == MenuPages::kGaugesPage || MenuPages::ExtraPage(department)) continue;
                 runtime.Start(MenuPages::kTuningPage), wait(30);
                 walk(department), press(menu::pad::kCross), wait(30);
                 Check(runtime.PageId() == department, "a department does not open");
@@ -228,7 +228,7 @@ int main(int argc, char** argv) {
         }
         // The driving aids and the ECU moved to the electronics: no other department leads to them.
         for (const uint32_t department : buttons) {
-            if (department == MenuPages::kServicePage || department == MenuPages::kGaugesPage) continue;
+            if (department == MenuPages::kServicePage || department == MenuPages::kGaugesPage || MenuPages::ExtraPage(department)) continue;
             for (const auto& it : pages.Page(department).items) {
                 if (it.Type() || !it.Target() || it.Target() >= 0x10000) continue;
                 const int kind = PartKindOfPage(pages.Page(it.Target()));

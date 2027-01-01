@@ -50,6 +50,12 @@ const Grade& GradeOf(int grade);
 std::span<const Test> Tests();
 const Test* TestOf(int grade, int number); // null: not ready yet
 
+// A lap that earns the gold, to watch before one's own: the pads of it (gt2formats/replay.h ReplayStream), driven in the test's own car by tests/gold_lap.cpp.
+// It is raced again from them, so whatever changes how that car drives asks for new ones; tests/racing_licence_checks.cpp drives them all.
+struct GoldLap { int grade, number, ms, hold; std::span<const uint8_t> pads; }; // hold: the fields before the green light it was driven with
+std::span<const GoldLap> GoldLaps();
+const GoldLap* GoldLapOf(const Test& t); // null: none yet
+
 struct Mark { int medal = 0; bool clean = false; int best = 0; }; // medal 0 none, 1 bronze, 2 silver, 3 gold; best: ms or points, 0 = no lap yet
 Mark MarkOf(const CareerState& s, int grade, int number);
 struct Kept { int medal = 0; bool better = false, quicker = false, won = false; }; // better: than the medal before; won: it completed the grade

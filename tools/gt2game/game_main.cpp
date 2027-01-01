@@ -95,6 +95,7 @@
 #include "race_common.h"
 #include "native_race.h"
 #include "events_screen.h"
+#include "two_players.h"
 #include "gt4_track_menu.h"
 #include "race_view.h"
 #include "split_race.h"
@@ -514,6 +515,11 @@ int GameMain(int argc, char** argv) {
                 drive.race.manual = save.state.garage.byte401A != 0;
                 return RunTestDrive(*window, disc, vol, drive, save.state, *testDriveCar);
             }
+            if (eventName == kTwoPlayersRace) { // ours: a race with a friend, each in a car of the garage
+                if (!window) return false;
+                RunTwoPlayers(*window, panels, disc, vol, ctx.race, ctx.view, save.state);
+                return true;
+            }
             if (eventName == kGt4CircuitsRace) { // ours: a GT4 course with the current car
                 const auto& garage = save.state.garage;
                 if (!window || garage.currentCar < 0) return false;
@@ -723,6 +729,7 @@ int GameMain(int argc, char** argv) {
         }
         ApplyIntroHold(disc, data, raceOptions); // as the race load does (0x800299D8): the intro raises the start hold
         if (selfTest) return SelfTest(data, carCount) ? 1 : 0;
+        if (replayCheckSeconds > 0) data.street = RequestedSimulationMode() == sim::SimulationMode::Street;
         if (replayCheckSeconds > 0) return ReplayCheck(disc, vol, data, carCount, raceOptions, replayCheckSeconds, replayOut, replayCheckAnalog) ? 1 : 0;
         if (!framesComparePath.empty() && ghostRecord) return FramesCompareGhostRecord(data, raceOptions, framesComparePath, framesMax) ? 1 : 0;
         if (!framesComparePath.empty() && captureRace && data.constants.gameMode == 6) // Time Trial / Rally: + the ghost's state

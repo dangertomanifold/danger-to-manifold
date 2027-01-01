@@ -6,6 +6,8 @@
 #include "dyno_history.h"
 #include "quarter_mile.h"
 #include "racing_licence.h"
+#include "gt2formats/engine_extras.h"
+#include "gt2formats/abs_parts.h"
 #include "gt2formats/backyard_events.h"
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/units.h"
@@ -319,7 +321,7 @@ std::vector<std::string> WearCar(career::CareerState& state, career::GarageCar& 
         lines.push_back(std::string(known ? "" : "NEW FAULT: ") + f.name + ". " + f.cure);
     }
     const bool fresh = drive.freshTyresKm >= 0;
-    chassis::Wear rolled = chassis::After(start->chassis, start->kit, km, fresh ? std::max(0.0, km - drive.freshTyresKm) : km, fresh);
+    chassis::Wear rolled = chassis::After(start->chassis, start->kit, km, fresh ? std::max(0.0, km - drive.freshTyresKm) : km, fresh, drive.tyreStress);
     if (crackedDiscs) rolled.discs = 0;
     career::history::KeepChassis(car, rolled, state.record.days);
     std::printf("wear: tyres %.0f%% front, %.0f%% rear, pads %.0f%%, discs %.0f%% used\n", rolled.front * 100, rolled.rear * 100, rolled.pads * 100, rolled.discs * 100);
@@ -378,9 +380,12 @@ void BuildEventRace(const DiscImage& disc, const GtfsVolume& vol, const career::
     // `--frames-compare` of that capture's race in mode 2: 1630 frames, 0 differ). The PC "CPU Handicap" option gates the catch-up.
     out.catchUpEnabled = AiCatchUpEnabled(); // recorded into the race's replay
     out.constants.catchUp = sim::CatchUpFromSettings(p.settings, out.catchUpEnabled);
-    out.cpuVariationEnabled = gt2::shell::CpuVariationForMode(out.constants.gameMode, CpuVariationEnabled());
+    out.cpuVariationEnabled = gt2::shell::CpuVariationForMode(out.constants.gameMode, true);
     out.constants.cpuVariation.enabled = out.cpuVariationEnabled;
+    out.constants.cpuVariation.level = uint8_t(cpuLevel);
     out.constants.yellowFlags = gt2::shell::CpuVariationForMode(out.constants.gameMode, yellowFlags);
+    out.constants.tyreHeat = gt2::shell::CpuVariationForMode(out.constants.gameMode, tyreHeat);
+    out.constants.lockUps = gt2::shell::CpuVariationForMode(out.constants.gameMode, true);
     for (const career::GridCar& car : p.grid) AddCarRecord(vol, data.tables, car.carId, car.config, PaintIndexOf(data, car.carId, car.paint), out);
     if (p.dirt && p.grid.size() == 2 && p.ghostStream.empty()) {
         out.gridSlots = {0, 1};
@@ -1155,7 +1160,7 @@ bool RunMachineTest(const DiscImage& disc, const GtfsVolume& vol, career::Career
         rd.configs[0] = config; // ours: the gauges, the smoke and the rims read it
         rd.params[0] = BuildCarParams(vol, data.tables, config);
         rd.bodies[0] = CarBodyOf(vol, data.tables, config);
-        rd.sound[0].soundId = config.engineWord;
+        rd.sound[0].soundId = extras::SoundIdOf(data.tables, config);
         rd.sound[0].exhaustByte = backyard::ExhaustSound(config);
         rd.sound[0].turbo = (config.flags & 2) != 0;
         std::memcpy(m.raceBlock.data() + 0x5C + 8, &config, sizeof(config));
@@ -1262,7 +1267,7 @@ std::vector<QuarterRival> QuarterRivals(const GtfsVolume& vol, const career::Car
         sim::CarParams record{};
         uint8_t scratch[0x200]{};
         BuildMenuRecord(data.tables, config, record);
-        r.line.power = DisplayPower(CarPowerFigures(record, scratch)), r.line.kg = record.weightKg;
+        r.line.power = HistoryPower(CarPowerFigures(record, scratch)), r.line.kg = record.weightKg;
     };
     RaceData alone = AloneOf(rd);
     const auto measure = [&](QuarterRival& r) {
@@ -1415,7 +1420,7 @@ void RunQuarterMile(const DiscImage& disc, const GtfsVolume& vol, career::Career
 
     quarter::Slip slip;
     slip.car = data.cars.Find(car.modelId) ? data.cars.Find(car.modelId)->name : UnpackCarId(car.modelId);
-    slip.power = DisplayPower(car.powerFlags & 0x3FFF);
+    slip.power = HistoryPower(car.powerFlags & 0x3FFF);
     slip.trouble = TroubleOf(data.tables, car.config);
     {
         CarConfig config = car.config;
@@ -1538,7 +1543,7 @@ void DriveLog::Keep(CarConfig& config) const {
     if (trims.empty()) return;
     const dyno::Trim& last = trims.back().trim;
     if (last.tcs >= 0) fuel::SwitchTcs(config, last.tcs != 0);
-    if (last.tcs > 0) config.tcsLevel = uint8_t(last.tcs);
+    if (last.tcs > 0) config.tcsLevel = abs::WithLevel(config.tcsLevel, last.tcs);
     if (last.pops >= 0) {
         fuel::SetPops(config, last.pops);
         if (const auto map = dyno::Find(config.pad82); map && last.overrun && dyno::Overrun(*map) != last.overrun) // the word has room for two settings only: the map takes the degrees
@@ -2148,7 +2153,7 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
             rd.configs[0] = config; // ours: the gauges, the smoke and the rims read it
             rd.params[0] = BuildCarParams(vol, data.tables, config);
             rd.bodies[0] = CarBodyOf(vol, data.tables, config); // a racing modification changes the body model
-            rd.sound[0].soundId = config.engineWord;
+            rd.sound[0].soundId = extras::SoundIdOf(data.tables, config);
             rd.sound[0].exhaustByte = backyard::ExhaustSound(config);
             rd.sound[0].turbo = (config.flags & 2) != 0;
             if (flow.eventCard) flow.eventCard->field[0].power = powerOf(0), flow.eventCard->mass = rd.params[0].weightKg;

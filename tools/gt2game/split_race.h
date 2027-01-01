@@ -50,6 +50,7 @@ struct SplitRaceConfig {
     // A two-player replay (ReplayFile::stream / stream2): the race again from its start with both streams played back.
     const gt2::ReplayFile* replay = nullptr;
     bool replayEndLeaves = true;          // the stream's end (0x800A8D68) ends the view (the arcade loop's replay, the theater)
+    bool street = false;                  // ours, for a race of the garage's cars (two_players.h): the Street physics when it is on
     bool startLeaves = false;             // a replay from the title (argument 1, 0x800A9500): Start / Esc leave at once (no pause menu)
 };
 

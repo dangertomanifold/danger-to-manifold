@@ -243,12 +243,12 @@ double OriginalMultiplier(const Parts& p, const Map& m, double rpm, double heat)
     const double x = std::clamp((rpm * 100 / p.revScale100 - 2500) / 1000, 0.0, double(kZones - 1)), best = 1 / StockShare(x, p);
     // Better fuelling and ignition raise what a perfect map gives by `more`, weak coils lower it; the factory or base map keeps the power it had.
     const double more = p.fuel || p.plugs || p.WeakSpark() ? At(BestOf(p, m.seed).torque, x) / At(BestOf(p.StockFuel(), m.seed).torque, x) : 1, top = best * more;
-    const double start = Read(p, p.computer ? BaseMap(p, m.seed) : FactoryMap(p, m.seed), rpm, 1).multiplier / top;
-    const double wanted = (1 + (p.computer ? .6 : .4) * (p.partsGain - 1)) / p.partsGain / top;
+    const double start = Read(p, p.BoughtEcu() ? BaseMap(p, m.seed) : FactoryMap(p, m.seed), rpm, 1).multiplier / top;
+    const double wanted = (1 + (p.BoughtEcu() ? .6 : .4) * (p.partsGain - 1)) / p.partsGain / top;
     const double soot = p.diesel ? kSmokePower[size_t(std::clamp(m.smoke, 0, 2))] : 1; // not bent with the rest
     // Where the base map is nearly perfect already no bend can meet both: with a steep one, or none from one speed to the next, the curve had a hole there.
-    const double most = p.computer ? 2.0 : 4.0;
-    const double bend = wanted < .995 && !p.Stock() && (p.computer || start < .995) ? std::clamp(std::log(wanted) / std::min(std::log(start), -.001), .1, most) : 1;
+    const double most = p.BoughtEcu() ? 2.0 : 4.0;
+    const double bend = wanted < .995 && !p.Stock() && (p.BoughtEcu() || start < .995) ? std::clamp(std::log(wanted) / std::min(std::log(start), -.001), .1, most) : 1;
     return soot * top * std::pow(std::max(.01, Read(p, WithoutSmoke(m), rpm, heat).multiplier / top), bend);
 }
 
@@ -311,6 +311,11 @@ bool Injected(uint32_t carId) { // Golf I GTI twice (K-Jetronic; ours loses it t
 bool FuelComputer(uint32_t carId) { // the 106 1.5 D, the C15, the 306 with the XUD9, the C 250, the Xantia and the Chaser have a pump and nothing else
     static const std::set<uint32_t> pumps{PackCarId("zpa6n"), PackCarId("zct5n"), PackCarId("zpd3n"), PackCarId("zmc2n"), PackCarId("zcx2n"), PackCarId("ztc2n")};
     return !Carburettor(carId) && !pumps.contains(carId);
+}
+
+bool FactoryTunable(uint32_t carId) { // Alfa Romeo 147 and 156: Bosch Motronic, the EDC15 of the JTD
+    static const std::set<uint32_t> cars{PackCarId("z0022"), PackCarId("z0087"), PackCarId("ia56n"), PackCarId("z0805"), PackCarId("ia54n"), PackCarId("zia6n"), PackCarId("zia4n")};
+    return cars.contains(carId);
 }
 
 bool HighRevs(uint32_t carId) { return carId == PackCarId("zhc3n"); }
@@ -841,7 +846,7 @@ std::optional<Map> Find(uint16_t id) {
 
 // A stock engine of an original car keeps its factory map, that is the original's power, until it is tuned; so does ours without an ECU
 // or with one that came mapped for its engine.
-Map Fresh(const Parts& p, uint32_t seed) { return p.computer && !((p.original || p.carburettor || p.openEcu) && p.Stock()) ? BaseMap(p, seed) : FactoryMap(p, seed); }
+Map Fresh(const Parts& p, uint32_t seed) { return p.BoughtEcu() && !((p.original || p.carburettor || p.openEcu) && p.Stock()) ? BaseMap(p, seed) : FactoryMap(p, seed); }
 
 // From the file of a version before v204.
 static bool NoAggressive(const Map& m) { return m.sets && m.sets->at[kAggressive].percent != 100; }

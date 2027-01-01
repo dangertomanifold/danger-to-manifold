@@ -107,6 +107,8 @@ GripPad::GripPad(const DiscImage& disc, const GtfsVolume& vol, const CarParamTab
     LoadRaceTrack(disc, vol, "test_in2", options, *data_);
     data_->track.facetedBanks = false; // the pad is one flat spot of the course
     data_->constants.wear = {}; // fresh tyres
+    data_->constants.tyreHeat = false; // at their best
+    data_->constants.lockUps = false; // the best stop, not the longest
 }
 GripPad::~GripPad() = default;
 

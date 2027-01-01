@@ -2750,6 +2750,7 @@ void VkSceneRenderer::RecordItems(const std::vector<DrawItem>& items, size_t fir
         const bool sceneLike = i < sceneItems || item.space == kSpaceMenuCar || importedModel;
         params.options = sceneLike ? sceneOptions : 0u;
         if(item.headlightReceiver && !recordMirror_ && !recordCourseGlare_ && !recordNativeEnvironment_) params.options |= 0x80000000u;
+        if (sceneLike && options_.newAsphalt && !recordMirror_ && !item.mirrorView && !recordNativeEnvironment_ && !recordCourseGlare_) params.options |= kOptionAsphalt;
         if(modelCoverage)params.options|=256u;
         if(item.cabinDepth)params.options|=1048576u; // the stronger clearcoat is for the outside (native_model_vertex.glsl)
         // The stock reflection pass reads the game's blue chrome env map. In the

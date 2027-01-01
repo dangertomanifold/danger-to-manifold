@@ -8,6 +8,7 @@
 #include <string>
 
 #include "game/sim/fixed.h"
+#include "game/sim/tyre_heat.h"
 #include "game/sim/street_physics.h"
 #include "game/sim/trig.h"
 
@@ -587,6 +588,11 @@ void RaceSim::Setup(const Track& track, const CourseExtras& extras, const SimCon
         if (mode6 && slot.entryKind == kEntryPlayer1) GhostSetupPlayer(*ghost_, demo);   // 0x80013244
         if (mode6 && slot.entryKind == kEntryGhost) GhostSetupGhostCar(*ghost_);         // 0x80012CD4, kind 2
         StartCar(cars_[car].body, in);
+        if (constants_.tyreHeat && int8_t(cars_[car].body.controlClass) == 0) { // ours; the original's body keeps zeros here
+            const int percent = params_[car].tyreGripPercent[1];
+            cars_[car].body.tyreRubber = heat::RubberOf(percent ? percent : 100), heat::Start(cars_[car].body);
+        }
+        if (constants_.lockUps && int8_t(cars_[car].body.controlClass) == 0) cars_[car].body.lockUps = params_[car].reserved15E[25] == kNoAbsMark; // ours, the same
         // 0x8003EF40 inside the car start of the ghost (contact type 2): a ghost with a lap waits at the reference's start.
         // The original's car start ends there; the rest of StartCar writes only body + 0x45C .. + 0x798, which the restore
         // clears and rebuilds, so running it first leaves the same body.
@@ -1081,6 +1087,7 @@ void RaceSim::ConfigureNetworkDrivers(uint8_t humanMask) {
     networkDrivers_ = true;
     constants_.catchUp = {};
     constants_.yellowFlags = false;
+    constants_.tyreHeat = constants_.lockUps = false;
     constants_.cpuVariation = {}; // lockstep must not depend on a per-peer PC option
     constants_.viewMode = 0;
     for (size_t i = 0; i < cars_.size(); ++i) {

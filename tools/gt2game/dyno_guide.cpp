@@ -53,7 +53,7 @@ std::vector<DynoVisit::GuideStep> DynoVisit::Guide() const {
 
     steps.push_back({"Pull and read", {"Every step starts and ends with a pull. Change one thing, pull, compare with the grey curve.", "If power went up and nothing is red, keep it. If not, put it back.",
                                        diesel ? "Look at the smoke first, then the exhaust temperature, then the power." : "Look at the knock first, then the AFR, then the exhaust temperature. Power comes last."},
-                     Phrase(pulled_.mode == dyno::kEco ? "%.0f HP at %d rpm, %.0f Nm at %d rpm. This is Eco: change Normal, it follows." : pulled_.sets && pulled_.mode == dyno::kAggressive ? "%.0f HP at %d rpm, %.0f Nm at %d rpm. This is Aggressive: strong, but it cooks the engine. A clean Advanced map does not." : pulled_.hold ? "%.0f HP at %d rpm, %.0f Nm at %d rpm. Simple stops at 90%%, Advanced has the rest." : "%.0f HP at %d rpm, %.0f Nm at %d rpm.", run_.peakPower, run_.powerRpm, run_.peakTorque, run_.torqueRpm), kDone, -1, 0});
+                     Phrase(pulled_.mode == dyno::kEco ? "%.0f %s at %d rpm, %.0f Nm at %d rpm. This is Eco: change Normal, it follows." : pulled_.sets && pulled_.mode == dyno::kAggressive ? "%.0f %s at %d rpm, %.0f Nm at %d rpm. This is Aggressive: strong, but it cooks the engine. A clean Advanced map does not." : pulled_.hold ? "%.0f %s at %d rpm, %.0f Nm at %d rpm. Simple stops at 90%%, Advanced has the rest." : "%.0f %s at %d rpm, %.0f Nm at %d rpm.", gt2::PowerShown(run_.peakPower), gt2::PowerWordUp(), run_.powerRpm, run_.peakTorque, run_.torqueRpm), kDone, -1, 0});
 
     GuideStep fuel;
     if (diesel) {
@@ -89,8 +89,8 @@ std::vector<DynoVisit::GuideStep> DynoVisit::Guide() const {
         if (misfire > 1e-6) boost.now = "The spark is blown out. Fit stronger coils from Ignition, or lower the boost.", boost.state = kTrouble;
         else if (z[hot].exhaustTemp > 980) boost.zone = int(hot), boost.now = Phrase("Exhaust %.0f °C at %d rpm: too hot. Lower the boost there.", z[hot].exhaustTemp, rpm(hot)), boost.state = kTrouble;
         else if (parts_.clutchNm > 0 && run_.peakTorque > parts_.clutchNm) boost.now = Phrase("The clutch only holds %.0f Nm. Fit a stronger one, or lower the boost.", parts_.clutchNm), boost.state = kTrouble, boost.part = true;
-        else if (most < limit - .15 && run_.percent < 97) boost.now = Phrase("%.2f bar at most, the kit can take %.1f. There is room if the rest stays green.", most, limit), boost.state = kTodo;
-        else boost.now = Phrase("%.2f bar at most, the kit can take %.1f. Good.", most, limit);
+        else if (most < limit - .15 && run_.percent < 97) boost.now = Phrase("%.2f bar at most, the kit can take %.1f bar. There is room if the rest stays green.", most, limit), boost.state = kTodo;
+        else boost.now = Phrase("%.2f bar at most, the kit can take %.1f bar. Good.", most, limit);
     }
 
     GuideStep timing;

@@ -15,6 +15,8 @@
 // The keyboard is not part of this: gt2game merges it (game_window.h, race_view.cpp).
 
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -36,6 +38,7 @@ public:
     virtual bool HasTriggers() const { return false; }
     virtual std::string Name() const = 0;
     virtual bool Scripted() const { return false; }
+    virtual bool Sony() const { return false; } // a PlayStation pad: its own symbols belong on the screen
     virtual void SetActive(bool) {}
 };
 
@@ -52,6 +55,33 @@ public:
         InputSystem& input_;
         bool previous_;
     };
+
+    // Ours: two players who each keep a controller (tools/gt2game/two_players.h). With the seats on, ports 1 and 2 are the seats'
+    // devices whatever else is touched; a seat whose device is gone stays empty until somebody sits down again.
+    struct Seat {
+        bool taken = false, keyboard = false;
+        int device = -1; // follows the device when another one goes
+        bool Lost() const { return taken && !keyboard && device < 0; }
+    };
+    void SetSeats(bool on) { StopFeedback(), seated_ = on, seats_ = {}; }
+    bool Seated() const { return seated_; }
+    const Seat& SeatOf(size_t player) const { return seats_[player]; }
+    void Sit(size_t player, const Seat& seat) { StopFeedback(), seats_[player] = seat; }
+    int DeviceCount() const { return int(devices_.size()); }
+    bool DeviceTaken(int device) const { return seats_[0].device == device || seats_[1].device == device; }
+    bool DeviceHasMotors(int device) const { return devices_[size_t(device)]->HasMotors(); }
+    bool DeviceIsSony(int device) const { return device >= 0 && device < DeviceCount() && devices_[size_t(device)]->Sony(); }
+    std::string DeviceName(int device) const { return devices_[size_t(device)]->Name(); }
+    // The buttons that went down on it in this field.
+    uint16_t DevicePressed(int device) const {
+        const size_t i = size_t(device);
+        return i < before_.size() ? uint16_t(frames_[i].buttons & ~before_[i]) : uint16_t(0);
+    }
+    bool Port2HasMotors() const { return port2Device_ >= 0 && devices_[size_t(port2Device_)]->HasMotors(); }
+    void SetActuators2(const Actuators& a) { // port 2's motors, with the seats only
+        actuators2_ = a, actuators2Set_ = true;
+        ApplyMotors2();
+    }
 
     InputSystem();
     ~InputSystem();
@@ -113,6 +143,32 @@ private:
     std::vector<Ps1PadFrame> frames_;
     std::vector<int> lastActivity_;    // -1 new, -2 no activity yet, else the field of the last activity
     std::vector<Ps1PadFrame> rest_;    // each device's first frame
+    std::vector<uint16_t> before_;     // each device's buttons of the field before
+    bool seated_ = false;
+    std::array<Seat, 2> seats_{};
+    Actuators actuators2_;
+    bool actuators2Set_ = false;
+    void KeepButtons() {
+        before_.resize(devices_.size());
+        for (size_t i = 0; i < before_.size(); i++) before_[i] = frames_[i].buttons;
+    }
+    void DeviceGone(size_t i) {
+        if (i < before_.size()) before_.erase(before_.begin() + std::ptrdiff_t(i));
+        for (Seat& s : seats_)
+            if (s.device == int(i)) s.device = -1;
+            else if (s.device > int(i)) s.device--;
+    }
+    void ApplyMotors2() {
+        if (!seated_ || port2Device_ < 0) return;
+        Device& d = *devices_[size_t(port2Device_)];
+        const bool on = focused_ || d.Scripted();
+        d.SetMotors(on ? actuators2_.smallMotor : 0, on ? actuators2_.largeMotor : 0, rumbleScale_);
+    }
+    void FieldMotors2() { // silent unless the race set them during the previous field
+        if (!actuators2Set_) actuators2_ = Actuators{};
+        actuators2Set_ = false;
+        ApplyMotors2();
+    }
     bool battle_ = false;
     bool sony_ = false, other_ = false;
     bool Pinned(int index) const {

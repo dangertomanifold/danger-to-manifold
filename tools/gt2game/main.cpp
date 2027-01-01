@@ -133,7 +133,7 @@ int main(int argc, char** argv) {
         if (DescribeDiscSelection(preferred).saveMode == "arcade" && std::filesystem::exists(root / "simulation" / "disc.raw2352"))
             preferred = "simulation"; // ours: SelectGameDisc starts it by itself
         gt2::shell::InitializeSharedVrSettings(saves,
-            "units=kmh\nframe_rate=display\ndraw_distance=all\nmirror_draw_distance=all\ntexture_filter=smooth\n", "");
+            "units=kmh\nlamp_glow=1\nlamp_volume=1\nrace_view=3\nrace_view_version=2\n" + gt2::shell::GraphicsSettings::Usual().Serialize(), ""); // only without a file of it: nobody's choices change
         const RecommendedMemory memory = ApplyRecommendedMemory((saves / "settings.txt").string()); // before the overlay
         if (memory.memoryTooLow) {
             std::fprintf(stderr, "GT2 cannot start: not enough video memory (%s).\n", memory.reason.c_str());

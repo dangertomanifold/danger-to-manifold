@@ -489,7 +489,7 @@ func (s *State) place(c *Canvas) {
 		c.Text(Bold, 15, x+24, 336, -1, Blue, q[0])
 		c.Text(Title, 38, x+24, 380, -1, White, q[1])
 	}
-	c.Text(Regular, 16, 40, 440, -1, Soft, "Converting the Gran Turismo 4 cars and tracks takes the longest and can take over an hour.")
+	c.Text(Regular, 16, 40, 440, -1, Soft, "Converting the Gran Turismo 4 cars and tracks takes the longest: about 20 minutes on a fast PC, up to 1.5 hours on a slow one.")
 	c.Text(Regular, 16, 40, 464, -1, Soft, "You can use your PC during installation. If it is interrupted, it continues from the same point.")
 	if s.Err != "" {
 		c.Text(Bold, 17, 40, 520, -1, C{255, 104, 104, 255}, s.Err)

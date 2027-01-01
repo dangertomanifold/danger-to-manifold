@@ -7,6 +7,7 @@
 #include "gt2formats/town_maps.h"
 #include "gt2formats/tuning_pages.h"
 #include "gt2formats/gt_menu.h"
+#include "gt2formats/dyno_tune.h"
 #include "gt2formats/used_sign.h"
 
 #include <cstdio>
@@ -426,6 +427,7 @@ static void PlaceOnCityMap(MenuPage& page, const std::vector<MenuPages::District
     if (city_map::Old(false) || items.size() != size_t(disc) || !page.CarWashSign()) return;
     for (const auto& p : places) {
         if (p.ours) {
+            if (p.target == MenuPages::kTwoPlayersPage && !city_map::TwoPlayers()) continue;
             if (p.target >= MenuPages::kDistrictPage && p.target < MenuPages::kDealerPage && p.target - MenuPages::kDistrictPage >= districts.size()) return;
             MenuItem sign;
             sign.flags = menu_item_flag::kAction | p.type;
@@ -472,6 +474,14 @@ static void PlaceOnTuningPage(MenuPage& page) {
         if (p == std::end(tuning_page::kPlaces) || !placed.insert(p).second) return; // another disc: the plain page stays
         it.x0 = p->x0, it.y0 = p->y0, it.x1 = p->x1, it.y1 = p->y1;
     }
+    for (const auto& p : tuning_page::kPlaces) // the signs that only our picture has
+        if (p.page == page.id && MenuPages::ExtraPage(p.target) && placed.insert(&p).second) {
+            MenuItem sign;
+            sign.flags = menu_item_flag::kAction;
+            std::memcpy(sign.data.data(), &p.target, sizeof p.target);
+            sign.x0 = p.x0, sign.y0 = p.y0, sign.x1 = p.x1, sign.y1 = p.y1;
+            items.push_back(std::move(sign));
+        }
     if (placed.size() != size_t(std::count_if(std::begin(tuning_page::kPlaces), std::end(tuning_page::kPlaces), [&](const auto& p) { return p.page == page.id; }))) return;
     page.items = std::move(items);
     page.tunePicture = tuning_page::kFirstPicture + (page.id == MenuPages::kTuningPage ? 0 : 1 + int(page.id - MenuPages::kTuningDepartment));
@@ -509,11 +519,12 @@ static void PlaceOnHomePage(MenuPage& page) {
     if (at == std::end(hp::kPages) || hp::Old()) return;
     std::vector<MenuItem> items = page.items;
     if (page.id == hp::kHome) {
-        const uint32_t target = MenuPages::kAchievementsPage;
-        MenuItem sign;
-        sign.flags = menu_item_flag::kAction, sign.y0 = 213, sign.y1 = 407; // among the signs
-        std::memcpy(sign.data.data(), &target, sizeof target);
-        items.push_back(std::move(sign));
+        for (const uint32_t target : {MenuPages::kUnitsPage, MenuPages::kAchievementsPage}) {
+            MenuItem sign;
+            sign.flags = menu_item_flag::kAction, sign.y0 = 213, sign.y1 = 407; // among the signs
+            std::memcpy(sign.data.data(), &target, sizeof target);
+            items.push_back(std::move(sign));
+        }
         for (const uint16_t type : {hp::kCars, hp::kComplete}) {
             MenuItem number;
             number.flags = type;
@@ -657,7 +668,17 @@ int PartKindOfPage(const MenuPage& page) {
 
 const MenuPages::PartText* MenuPages::PartTextOf(uint32_t car, int kind) const {
     const auto found = partTexts_.find({car, kind});
-    return found == partTexts_.end() ? nullptr : &found->second;
+    const PartText* own = found == partTexts_.end() ? nullptr : &found->second;
+    // No ECU on this engine, whatever the tables call the part: a name for what it is there. The adverts, the shop, the history and CHANGE PARTS ask here.
+    if (kind == 6 && dyno::Carburettor(car) && (!own || own->name.find("ECU") != std::string::npos)) {
+        static const PartText advance{"Recurved Distributor", "No ECU here. New weights and springs: the advance comes in sooner.", "ignition-box"};
+        return &advance;
+    }
+    if (kind == 6 && dyno::Diesel(car) && !dyno::FuelComputer(car)) {
+        static const PartText bench{"Pump Bench Calibration", "No ECU on this engine. The injection pump is set up on a test bench: more power. Its screws stay yours to turn on the dyno.", "fuel-injectors"};
+        return &bench;
+    }
+    return own;
 }
 
 void MenuPages::LoadShowroom(std::span<const uint8_t> catalogue) {

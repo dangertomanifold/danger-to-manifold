@@ -1,3 +1,4 @@
+#include "gt2formats/units.h"
 #include <algorithm>
 
 #include "drift_contest.h"
@@ -29,7 +30,7 @@ std::vector<uint32_t> DrawCard(const Card& card) {
     const auto line = [&](const char* what, const std::string& value) { c.Text(small, kLeft + 30, y, what, kDim), c.Text(small, kLeft + kW - 30, y, value, kText, 2), y += 35; };
     std::string car = card.car;
     while (!car.empty() && Canvas::Width(small, car) > 330) car.pop_back();
-    line("Car", car + Format(", %d HP", card.power));
+    line("Car", car + Format(", %d %s", gt2::FromHistoryPower(card.power), gt2::PowerWordUp()));
     line("Best slide", Thousands(r.best) + " points");
     line("Largest angle", Format("%.0f degrees", r.angle));
     line("Longest slide", Format("%.1f s", r.longest));
@@ -80,7 +81,7 @@ std::vector<uint32_t> DrawBoard(const Card& card, int first) {
         while (!car.empty() && Canvas::Width(small, car) > 480) car.pop_back();
         const int ty = y + 6;
         c.Text(small, kPlace, ty, std::to_string(i + 1), now ? kBack : i < 3 ? kMain : kDim, 2);
-        c.Text(small, kCar, ty, car, ink), c.Text(small, kPower, ty, Format("%d HP", p.power), dim, 2);
+        c.Text(small, kCar, ty, car, ink), c.Text(small, kPower, ty, Format("%d %s", gt2::FromHistoryPower(p.power), gt2::PowerWordUp()), dim, 2);
         c.Text(small, kAngle, ty, Format("%.0f", p.angle), dim, 2), c.Text(small, kBest, ty, Thousands(p.best), dim, 2);
         c.Text(small, kDay, ty, Format("%u", p.day), dim, 2), c.Text(small, kPoints, ty, Thousands(p.points), ink, 2);
     }

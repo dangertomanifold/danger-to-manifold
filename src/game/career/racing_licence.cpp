@@ -51,6 +51,7 @@ constexpr Test kTest[] = {
     T(5, 3, "Night Shift", "highway", "Special Stage Route 5", "a-a7r", "Race car", kNight | kNoContact, "Night, no contact", "It is dark and the walls come fast. Zero contact."),
     T(5, 4, "Super Exam", "circuit", "Grand Valley Speedway", "t2g8r", "Race car", kStayOn | kNoContact | kManual, "Clean + manual", "Everything you have learnt. One lap."),
 };
+#include "racing_licence_laps.inc"
 constexpr RuleName kRuleNames[] = {
     {kStayOn, "Stay on track", Judge::Why::kOff}, {kTraffic, "Pass all five", Judge::Why::kBehind}, {kNoContact, "No contact", Judge::Why::kContact},
     {kNoSpin, "Save the tyres", Judge::Why::kSpin}, {kNoTurn, "No spin", Judge::Why::kTurned}, {kNoAbs, "No locked wheels", Judge::Why::kLocked},
@@ -80,6 +81,11 @@ bool All(const CareerState& s, int grade, int medal) {
 const char* const kRivalCars[kRivals] = {"hcvrn", "fp36n", "nq14n", "amivn", "ia45n"};
 std::span<const RuleName> RuleNames() { return kRuleNames; }
 const Grade& GradeOf(int grade) { return kGrade[std::clamp(grade, 0, kGrades - 1)]; }
+std::span<const GoldLap> GoldLaps() { return kGoldLaps; }
+const GoldLap* GoldLapOf(const Test& t) {
+    for (const GoldLap& lap : kGoldLaps) if (lap.grade == t.grade && lap.number == t.number) return &lap;
+    return nullptr;
+}
 std::span<const Test> Tests() { return kTest; }
 const Test* TestOf(int grade, int number) {
     for (const Test& t : kTest) if (t.grade == grade && t.number == number) return &t;

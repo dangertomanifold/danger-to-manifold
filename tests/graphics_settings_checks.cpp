@@ -57,6 +57,12 @@ int main() {
             Check(smoke.Parse("smoke_quality", name) && smoke.smokeQuality == quality, "smoke_quality parses");
             Check(smoke.Serialize().find(std::string("smoke_quality=") + name + "\n") != std::string::npos, "serialize emits smoke_quality");
         }
+        GraphicsSettings road;
+        Check(road.newAsphalt && !GraphicsSettings::Vanilla().newAsphalt && !GraphicsSettings::LowSpec().newAsphalt, "new asphalt of the presets");
+        Check(road.Parse("new_asphalt", "0") && !road.newAsphalt && road.Serialize().find("new_asphalt=0\n") != std::string::npos, "new_asphalt round trip");
+        Check(road.tyreMarks && !GraphicsSettings::Vanilla().tyreMarks && !GraphicsSettings::LowSpec().tyreMarks, "tyre marks of the presets");
+        Check(road.Parse("tyre_marks", "0") && !road.tyreMarks && road.Serialize().find("tyre_marks=0\n") != std::string::npos, "tyre_marks round trip");
+        Check(gt2::shell::SharedVrKey("new_asphalt"), "new_asphalt survives the VR settings mirror");
         Check(GraphicsSettings{}.smokeQuality == 1 && GraphicsSettings::Vanilla().smokeQuality == 2 && GraphicsSettings::LowSpec().smokeQuality == 0, "smoke quality of the presets");
         Check(gt2::shell::SharedVrKey("smoke_quality"), "smoke_quality survives the VR settings mirror");
         // The PC SETTINGS page keeps no effect rows (they live in the port menu); the preset row stays last

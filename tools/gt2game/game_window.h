@@ -328,6 +328,11 @@ public:
     const gt2::input::Ps1PadFrame& Pad2() const { return pad2_; }
     bool Pad2Pressed(uint16_t ps1Buttons) const { return (pad2Pressed_ & ps1Buttons) != 0; }
 
+    // Ours, with the input's seats on: a player's own controller or the keyboard as a pad's buttons (W A S D and the arrows, Enter A,
+    // Esc X, Tab Y; the left stick counts as the D-pad). The race reads the driving from Pad() / Pad2() / the keys instead.
+    bool SeatPressed(size_t player, uint16_t ps1Buttons) const { return (seatPressed_[player] & ps1Buttons) != 0; }
+    bool SeatHeld(size_t player, uint16_t ps1Buttons) const { return (seatHeld_[player] & ps1Buttons) != 0; }
+
     // Global screenshots: --shot-at <field> <png> (taken by EndFrame in whatever screen is showing).
     void AddShot(int field, const std::string& path) { shots_.emplace_back(field, path); }
     int LastShotField() const;
@@ -376,6 +381,9 @@ private:
     uint16_t padPrevious_ = 0, padPressed_ = 0;
     gt2::input::Ps1PadFrame pad2_;
     uint16_t pad2Previous_ = 0, pad2Pressed_ = 0;
+    uint16_t seatHeld_[2] = {}, seatPressed_[2] = {};
+    int seatWho_[2] = {-2, -2}; // whose buttons those are
+    void PollSeats();
 };
 
 } // namespace gt2game

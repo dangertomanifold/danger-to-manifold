@@ -1,6 +1,7 @@
 // The showroom page: argv[1] = the pack's assets folder, argv[2] = a folder for the pictures.
 #include "page_canvas.h"
 #include "../tools/gt2game/showroom_page.h"
+#include "game/career/advert_words.h"
 #include "../tools/gt2game/adverts_page.h"
 #include "../tools/gt2game/parts_page.h"
 #include "game/career/cheats.h"
@@ -187,6 +188,17 @@ int main(int argc, char** argv) {
         }
         for (const char* id : {"zsu1n", "zbc3n"}) Check(!WithdrawnCar(PackCarId(id)), std::string(id) + " stays");
         for (const auto& g : GridGuests(d, kLanguageUsa, [](const std::string&) { return true; })) Check(!WithdrawnCar(g.carId), "a rival");
+        int oldOnes = 0; // an engine without an ECU has no part called one
+        for (const auto& c : cars) {
+            const auto stock = gt2::DynoPartsOf(d.tables, *CatalogueCarConfig(d.tables, c.id));
+            const auto* text = pages.PartTextOf(c.id, 6);
+            if (stock.Mechanical()) oldOnes++, Check(text && text->name.find("ECU") == std::string::npos, "an ECU in " + c.name);
+            else Check(!text || (text->name.find("Distributor") == std::string::npos && text->name.find("Pump Bench") == std::string::npos), "no ECU in " + c.name);
+        }
+        for (const char* id : {"us51n", "z0731", "z0652", "zpa6n"}) std::cout << id << ": " << pages.PartTextOf(PackCarId(id), 6)->name << "\n";
+        std::cout << oldOnes << " cars for the adverts have no ECU\n";
+        Check(oldOnes > 80, "where are the old cars");
+        std::set<std::string> maps;
         int listed = 0, mods = 0, mapped = 0, ourAds = 0, dead = 0, liars = 0, clocks = 0, erased = 0, gems = 0;
         std::map<uint32_t, std::string> before;
         for (uint32_t day = 0; day < 12; day++) {
@@ -205,11 +217,17 @@ int main(int argc, char** argv) {
                 Check(numbers.insert(a.number).second, "a number twice");
                 Check(a.price >= (a.spares ? 150 : 500) && a.price < 200000 && a.km >= 3000 && a.power > 10 && !a.words.empty() && a.words.size() < 170, "advert " + a.name + ": " + a.words);
                 Check(gt2::wear::NoStart(gt2::wear::Of(a.car.config)) == a.spares, "starts? " + a.name);
+                Check(!a.words.ends_with("\"") && a.words.find("\".") == std::string::npos, "the quotes of " + a.words);
                 Check(a.erased ? !a.honest : true, "an honest man clears no codes");
                 Check(!ScanOf(a, d).empty() && ScanOf(a, d).size() <= 2, "the scanner");
                 now[a.number] = a.words + std::to_string(a.price);
                 if (const auto was = before.find(a.number); was != before.end()) Check(was->second == now[a.number] && a.since > 0, "an advert changes");
                 else fresh++, Check(!day || a.since == 0, "a new advert");
+                const auto tells = [&](const auto& list) { return std::ranges::any_of(list, [&](const char* w) { return a.words.find(w) != std::string::npos; }); };
+                namespace words = gt2::career::words;
+                Check((a.mapped > 0) == (tells(words::kMapGood) || tells(words::kMapWeak) || tells(words::kMapAny)), "the map and the words of " + a.name + ": " + a.words);
+                Check(a.mapped <= 0 || gt2::DynoPartsOf(d.tables, a.car.config).computer, "a map without an ECU");
+                if (a.mapped > 0) std::cout << "map " << a.mapped << (a.honest ? " honest: " : " liar: ") << a.words << "\n", maps.insert(a.words.substr(0, 60));
                 said[a.words.substr(0, a.words.find('.'))]++;
                 listed++, mods += !a.parts.empty(), mapped += a.mapped > 0, dead += a.spares, liars += !a.honest, clocks += a.realKm > a.km, erased += a.erased;
                 gems += a.wear.engine < .12;
@@ -234,6 +252,7 @@ int main(int argc, char** argv) {
             before = now;
         }
         std::cout << cars.size() << " cars for the adverts; " << listed << " adverts, " << mods << " tuned, " << mapped << " mapped, " << ourAds << " own, " << dead << " dead, " << liars << " liars, " << erased << " erased codes, " << clocks << " clocks turned back, " << gems << " good engines\n";
+        Check(mapped * 100 > listed * 3 && mapped * 100 < listed * 12 && maps.size() * 2 > size_t(mapped) / 2, "maps of the last owners: too many or too alike");
         Check(dead * 20 > listed && dead * 6 < listed && clocks * 60 > listed, "too few or too many traps");
         { // the test car with a dying turbo
             garage->count = 0, garage->currentCar = -1, garage->money = 777;

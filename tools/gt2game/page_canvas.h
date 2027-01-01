@@ -1,5 +1,6 @@
 #pragma once
 // The drawing board of our own full-screen pages (the dyno, the parts shop): 1280 x 720, their colours and their text.
+#include "gt2formats/units.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

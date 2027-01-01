@@ -29,6 +29,9 @@ constexpr Archetype kArchetypes[5] = {
     {0x0FCF, 0x0333, 0x00A0}, // novice: brakes early, opens the line
 };
 
+// The levels, chosen by whole races of six AI cars (gt2game --headless with cpu_level in the settings).
+constexpr int32_t kEasyPace = 0x100, kEasyError = 0x180, kEasyCaution = 0x200, kEasyLift = 0x100, kHardCaution = -0x100;
+
 } // namespace
 
 uint32_t CpuVariationRng(uint32_t seed, uint32_t car, uint32_t key, CpuVariationPurpose purpose, uint32_t section) {
@@ -83,9 +86,25 @@ int32_t CpuVariationBrakeBias(const AiPersona& persona, uint32_t lap, uint32_t s
     return bias;
 }
 
+void ApplyCpuLevel(AiPersona& persona, uint8_t level) {
+    persona.level = level;
+    if (level == kCpuEasy) {
+        persona.pace = Clamp16(persona.pace - kEasyPace, 0x0C00, 0x1080);
+        persona.consistency = 0x333;
+        persona.error = Clamp16(persona.error + kEasyError, 0, 0x4CC);
+        persona.caution = int16_t(kEasyCaution);
+        persona.lift = int16_t(kEasyLift);
+    } else if (level == kCpuHard) { // the corner speed is the car's limit already: more of it is slower
+        persona.pace = 0x1000;
+        persona.consistency = 0x1000;
+        persona.error = 0;
+        persona.caution = int16_t(kHardCaution);
+    }
+}
+
 void BuildCpuVariationField(const CpuVariationTuning& tuning, int carCount, std::vector<AiPersona>& field) {
     field.assign(size_t(carCount > 0 ? carCount : 0), AiPersona{});
-    for (size_t car = 0; car < field.size(); ++car) field[car] = CpuVariationPersona(tuning.seed, uint32_t(car));
+    for (size_t car = 0; car < field.size(); ++car) field[car] = CpuVariationPersona(tuning.seed, uint32_t(car)), ApplyCpuLevel(field[car], tuning.level);
 }
 
 namespace {
@@ -125,7 +144,7 @@ void CopyCompoundParams(CarParams& dst, const CarParams& src, int axle) {
 } // namespace
 
 void ApplyCpuTyreGift(const CpuVariationTuning& tuning, std::vector<CarParams>& params) {
-    if (!tuning.enabled || params.size() < 2) return;
+    if (!tuning.enabled || tuning.level == kCpuEasy || params.size() < 2) return;
     const CarParams& player = params[0];
     std::vector<size_t> worse;
     for (size_t car = 1; car < params.size(); ++car)
@@ -138,7 +157,7 @@ void ApplyCpuTyreGift(const CpuVariationTuning& tuning, std::vector<CarParams>& 
         const uint32_t rankB = CpuVariationRng(tuning.seed, uint32_t(b), 0, CpuVariationPurpose::kTyre, 0);
         return rankA != rankB ? rankA < rankB : a < b;
     });
-    const size_t count = (worse.size() + 1) / 2;
+    const size_t count = tuning.level == kCpuHard ? worse.size() : (worse.size() + 1) / 2;
     for (size_t i = 0; i < count; ++i) {
         CopyCompoundParams(params[worse[i]], player, 0);
         CopyCompoundParams(params[worse[i]], player, 1);

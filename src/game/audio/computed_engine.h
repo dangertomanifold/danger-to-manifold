@@ -23,7 +23,15 @@ struct Valve { // how the boost leaves when the throttle shuts
     float sharp = 0.55f, air = 0.35f, sing = 0, thud = 0;      // the smaller `sharp`, the narrower its note
     float gulps = 0, after = 0, bounce = 0, wild = 0, dull = 0, owl = 0; // gulps a second: stu-tu-tu; after = the part let out before them; bounce = each comes back once; wild = how unlike each other they are; dull = Hz, what the pipework lets out; owl = a diesel's, which has no valve: the air rustles back through the wheel and flutters `gulps` times a second while its whistle sinks
 };
+// A rev limiter: seconds without a spark and with it, each and up to so much more; the bangs that follow, none of them at size 0.
+struct Limiter {
+    double dead, deadMore, lit, litMore;
+    float size = 0, length = 0, sharp = 0, more = 0;
+    float hushDead = 1, hushLit = 1; // the engine beneath
+};
+
 struct Description {
+    bool rbCut = false; // the limiter bangs without a tuner's computer
     int cylinders = 6;
     double bore = 84, stroke = 89.6, compression = 10.2;       // mm
     std::vector<double> firing;                                // each cylinder's firing point, degrees 0..720
@@ -116,6 +124,7 @@ private:
     float Volume(double angle) const; // cm3
     float LevelNow() const;
     void Charge(double rpm, float throttle, bool fuel);
+    Limiter limiter_{};
     bool Spark(double rpm);
     float Bangs();
     void Sample(double rpm, float throttle, bool fuel, float& out);

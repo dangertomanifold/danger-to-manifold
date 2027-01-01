@@ -5,9 +5,11 @@
 #include "game/career/achievements.h"
 #include "game/career/car_history.h"
 #include "game/career/tuning.h"
+#include "gt2formats/abs_parts.h"
 #include "gt2formats/vtec.h"
 #include "gt2formats/car_wear.h"
 #include "gt2formats/fuel_parts.h"
+#include "gt2formats/engine_extras.h"
 #include "gt2formats/drift_parts.h"
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/gauge_parts.h"
@@ -35,7 +37,7 @@ const char* TitleOf(int tuneKind) {
     case career::kTuneLightweight: return "WEIGHT REDUCTION";
     case career::kTuneLsd: return "DIFFERENTIAL";
     case career::kTuneMuffler: return "EXHAUST";
-    case career::kTuneNaTune: return "INTAKE AND CAMS";
+    case career::kTuneNaTune: return "CAMS AND NA TUNE";
     case career::kTunePortPolish: return "CYLINDER HEAD";
     case career::kTunePropellerShaft: return "DRIVESHAFT";
     case career::kTuneSuspension: return "SUSPENSION";
@@ -62,10 +64,10 @@ std::pair<std::string, bool> GainText(const PartsShop::Part& p) {
         return std::string(text);
     };
     const auto &g = *p.gain;
-    const int hp = DisplayPower(g.fitted.ps) - DisplayPower(g.now.ps), nm = g.fitted.nm - g.now.nm;
-    const int hpTuned = g.tunable ? DisplayPower(g.tuned.ps) - DisplayPower(g.nowTuned.ps) : hp, nmTuned = g.tunable ? g.tuned.nm - g.nowTuned.nm : nm;
+    const int hp = DisplayPower(g.fitted.ps) - DisplayPower(g.now.ps), nm = DisplayTorque(g.fitted.nm) - DisplayTorque(g.now.nm);
+    const int hpTuned = g.tunable ? DisplayPower(g.tuned.ps) - DisplayPower(g.nowTuned.ps) : hp, nmTuned = g.tunable ? DisplayTorque(g.tuned.nm) - DisplayTorque(g.nowTuned.nm) : nm;
     if (!hp && !nm && !hpTuned && !nmTuned) return {};
-    return {range(hp, hpTuned, metricPower ? "PS" : "hp") + ", " + range(nm, nmTuned, "Nm"), std::max(hp, hpTuned) > 0 || std::max(nm, nmTuned) > 0};
+    return {range(hp, hpTuned, PowerWord()) + ", " + range(nm, nmTuned, TorqueWord()), std::max(hp, hpTuned) > 0 || std::max(nm, nmTuned) > 0};
 }
 
 bool NeedsDyno(int tuneKind) { // parts whose full gain comes with a map
@@ -90,14 +92,40 @@ constexpr int kController = 0x62; // the boost controller (gt2formats/fuel_parts
 constexpr int kScrew = 0x63; // the manual one, for a turbo without an ECU (gt2formats/backyard_mods.h: ScrewFitted)
 bool SellsScrew(const dyno::Parts& p) { return p.Turbo() && (p.carburettor || p.pump); }
 constexpr int kWeldedDiff = 0x64, kSteeringKit = 0x65; // no parts of the disc (gt2formats/drift_parts.h), for rear-driven cars
+constexpr int kExtra = 0x78; // + extras::Part: the cone filter, the throttle body, the timing kit, the water pump (gt2formats/engine_extras.h)
+bool IsExtra(int kind) { return kind >= kExtra && kind < kExtra + extras::kParts; }
+int ExtraOf(int kind) { return kind - kExtra; }
+bool IsIntake(int kind) { return kind == kExtra + extras::kFilter || kind == kExtra + extras::kThrottle; }
+int ExtraPrice(int kind, uint32_t carPrice) { static constexpr int kPrice[] = {180, 420, 650, 280}; return prices::ForCar(kPrice[ExtraOf(kind)], carPrice); }
+const MenuPages::PartText& ExtraText(int kind, const dyno::Parts& p, std::string_view carName) {
+    static const MenuPages::PartText kCone = {"Cone Filter, Cold Air Intake", "A cone filter that breathes cold air from behind the front bumper. A few horsepower, most of them at high revs.", "conefilter"};
+    static const MenuPages::PartText kConeTuned = {"Cone Filter, Cold Air Intake", "A cone filter that breathes cold air from behind the front bumper. A small gain: the tuned engine on this car breathes well already.", "conefilter"};
+    static const MenuPages::PartText kBody = {"Big Bore Throttle Body", "More air with the throttle wide open. A small gain at high revs, and a hair less below 2500 rpm. Best together with sharp cams.", "throttlebody"};
+    static const MenuPages::PartText kBelt = {"Kevlar Timing Belt Kit", "A reinforced belt with a new tensioner and idlers. No more power, but the engine wears slower, most of all at high revs.", "timingkit"};
+    static const MenuPages::PartText kChain = {"Double-Row Timing Chain Kit", "A stronger chain with new guides and a tensioner. No more power, but the engine wears slower, most of all at high revs.", "timingchain"};
+    static const MenuPages::PartText kEither = {"Performance Timing Kit", "A stronger timing drive with a new tensioner. No more power, but the engine wears slower, most of all at high revs.", "timingkit"};
+    static const MenuPages::PartText kWater = {"Uprated Water Pump", "Moves more coolant. The engine stays cooler when you keep your foot down, and it wears a little slower. No more power.", "waterpump"};
+    static const MenuPages::PartText kWaterTurbo = {"Uprated Water Pump", "Moves more coolant. A turbo makes a lot of heat: the engine stays cooler when you keep your foot down, and both wear slower. No more power.", "waterpump"};
+    switch (ExtraOf(kind)) {
+    case extras::kFilter: return p.cams ? kConeTuned : kCone;
+    case extras::kThrottle: return kBody;
+    case extras::kTiming: { const auto drive = extras::DriveOf(carName); return drive == extras::Drive::kBelt ? kBelt : drive == extras::Drive::kChain ? kChain : kEither; }
+    default: return p.Turbo() ? kWaterTurbo : kWater;
+    }
+}
+// Parts of the NA tunes and of the cylinder head that are only an intake: they stand with the intake. With cams in the same box they stay with the engine.
+bool HasWord(const std::string& s, std::initializer_list<const char*> words) { for (const char* w : words) if (s.find(w) != std::string::npos) return true; return false; }
+bool OnlyIntake(int kind, const MenuPages::PartText& t) { return ((kind >= 0x1D && kind <= 0x1F) || kind == 0x20) && HasWord(t.name, {"Throttle", "Airbox", "Intake", "Filter", "Induction", "Cold Air"}) && !HasWord(t.name, {"Cam", "Ported", "Compression", "Injector"}) && !HasWord(t.text, {"cams"}); }
 constexpr int kHydro = 0x66; // the hydraulic handbrake, for every car (drift_parts.h)
+constexpr int kAbs = 0x67; // the anti-lock brakes, for a car made without them (gt2formats/abs_parts.h)
+bool SellsAbs(const career::GarageCar& car) { return !abs::Factory(car.carId) && !abs::InController(car.carId); }
 bool IsDrift(int kind) { return kind == kWeldedDiff || kind == kSteeringKit; }
 bool SellsDrift(const career::GarageCar& car) { const int drive = car.weightDrive >> 13; return drive != 1 && drive != 2; } // neither front nor four-wheel drive
 // The gauges and the drift parts: two bits of the same byte each, and they come off again.
 bool IsDifferential(int kind) { return kind >= 0x15 && kind <= 0x18; } // a welded one takes its place
-bool IsFlagPart(int kind) { return IsGauge(kind) || IsDrift(kind) || kind == kController || kind == kScrew || kind == kHydro; }
+bool IsFlagPart(int kind) { return IsExtra(kind) || IsGauge(kind) || IsDrift(kind) || kind == kController || kind == kScrew || kind == kHydro || kind == kAbs; }
 uint8_t FlagBit(int kind) { return IsGauge(kind) ? GaugeBit(kind) : kind == kWeldedDiff ? drift::kWelded : drift::kAngleKit; }
-int FlagPrice(int kind, uint32_t carPrice) { return kind == kController ? 450 : kind == kScrew ? 75 : kind == kHydro ? 200 : IsGauge(kind) ? GaugePrice(kind) : prices::ForCar(kind == kWeldedDiff ? 250 : 1900, carPrice); }
+int FlagPrice(int kind, uint32_t carPrice) { return IsExtra(kind) ? ExtraPrice(kind, carPrice) : kind == kController ? 450 : kind == kScrew ? 75 : kind == kHydro ? 200 : kind == kAbs ? prices::ForCar(900, carPrice) : IsGauge(kind) ? GaugePrice(kind) : prices::ForCar(kind == kWeldedDiff ? 250 : 1900, carPrice); }
 
 constexpr int kRoadTyres = 0x6A; // the ones the car came on (gt2formats/chassis_wear.h): no part of the disc, always there
 bool IsTyre(int kind) { return kind == kRoadTyres || (kind >= 0x27 && kind <= 0x2D); }
@@ -144,9 +172,9 @@ const MenuPages::PartText& FuelText(int kind, const dyno::Parts& p) {
 struct GroupKinds { const char* name; std::vector<int> kinds; };
 const std::vector<GroupKinds>& AllGroups() {
     static const std::vector<GroupKinds> groups = {
-        {"Engine", {7, 8, 9, 0x20}}, {"Turbo", {0x2E, 0x2F, 0x30, 0x31}}, {"Intercooler", {0x10, 0x11}}, {"Intake and cams", {0x1D, 0x1E, 0x1F}},
+        {"Intake", {kExtra + extras::kFilter, kExtra + extras::kThrottle, 0x1D, 0x1E, 0x1F, 0x20}}, {"Engine", {7, 8, 9, 0x20, kExtra + extras::kTiming, kExtra + extras::kPump}}, {"Turbo", {0x2E, 0x2F, 0x30, 0x31}}, {"Intercooler", {0x10, 0x11}}, {"Cams, NA tune", {0x1D, 0x1E, 0x1F}},
         {"Exhaust", {0x1A, 0x1B, 0x1C}}, {"Fuel", {kFuelPart + 1, kFuelPart + 2}}, {"Ignition", {kIgnitionPart + 1, kIgnitionPart + 2}}, {"Electronics", {6, kScrew, kController, kBoostGauge, kMixtureGauge, 0x26, 0, 0x19}}, {"Clutch, flywheel", {3, 4, 5, 10, 11, 12}}, {"Gearbox", {13, 14, 15, 0x21}},
-        {"Differential", {0x15, 0x16, 0x17, 0x18, kWeldedDiff}}, {"Suspension", {0x23, 0x24, 0x25, kSteeringKit}}, {"Brakes", {1, 2, kHydro}},
+        {"Differential", {0x15, 0x16, 0x17, 0x18, kWeldedDiff}}, {"Suspension", {0x23, 0x24, 0x25, kSteeringKit}}, {"Brakes", {1, 2, kAbs, kHydro}},
         {"Tyres", {kRoadTyres, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D}}, {"Tyre width", {kFrontWidth, kRearWidth}}, {"Weight", {0x12, 0x13, 0x14}},
         {"Body kits", {kKit, kKit + 1, kKit + 2, kKit + 3, kKit + 4}}};
     return groups;
@@ -181,10 +209,10 @@ const std::map<int, MenuPages::PartText>& CommonTexts() {
         {0x17, {"1.5-Way Differential", "Locks less off the throttle.", "diff"}},
         {0x18, {"Full Custom Differential", "Preload and both ramps can be set.", "diff"}},
         {0x19, {"Active Yaw Control", "Moves torque between the rear wheels in corners.", "diff"}},
-        {0x1A, {"Sports Muffler", "More sound, a little power.", "silencer"}},
-        {0x1B, {"Semi-Racing Exhaust", "Better flow from the headers back.", "headers"}},
-        {0x1C, {"Racing Exhaust", "Headers to tailpipe. The most flow.", "exhaust"}},
-        {0x1D, {"NA Tune, Stage 1", "Freer intake and a mild cam. A little less at low revs.", "manifold"}},
+        {0x1A, {"Sports Exhaust", "A freer back box. More sound, a little power.", "silencer"}},
+        {0x1B, {"Headers, Semi-Racing Exhaust", "A tubular manifold in place of the cast one, and a wider pipe behind it.", "headers"}},
+        {0x1C, {"Long Headers, Racing Exhaust", "Headers to tailpipe. The most flow.", "exhaust"}},
+        {0x1D, {"NA Tune, Stage 1", "Mild cams and a tuned head. A little less at low revs.", "cams"}},
         {0x1E, {"NA Tune, Stage 2", "Sharper cams. More at the top, less at low revs.", "cams"}},
         {0x1F, {"NA Tune, Stage 3", "Throttle bodies and race cams. All at the top, weak at low revs.", "itb"}},
         {0x20, {"Ported Cylinder Head", "Better flow at high revs.", "head"}},
@@ -208,6 +236,7 @@ const std::map<int, MenuPages::PartText>& CommonTexts() {
         {kWeldedDiff, {"Welded Differential", "Both rear wheels always turn together. Easy to slide, stubborn in slow corners. Replaces the differential on the car.", "diff"}},
         {kSteeringKit, {"Steering Angle Kit", "New knuckles and arms, 60 degrees of lock. Catches slides that end in a spin on the stock steering.", "steering-kit"}},
         {kHydro, {"Milwood Hydraulic Handbrake", "A tall lever with a cylinder of its own on the rear brakes. One pull locks the rear wheels and throws the tail out.", "hydro-handbrake"}},
+        {kAbs, {"Tevez ABS Kit", "This car left the factory without ABS: hold the brake pedal to the floor and the wheels lock. With this kit they keep turning.", "abs"}},
         {kScrew, {"Manual Boost Controller", "No ECU on this engine: the spring of the wastegate holds the boost. This valve in its hose lets you set the boost on the dyno.", "manual-boost-controller"}},
         {kController, {"Greedy Profet Boost Controller", "No longer sold. On an engine without an ECU it sets the boost on the dyno. With an ECU the map does that, and the D-pad picks the map.", "boost-controller"}},
         {kFrontWidth, {"Front Tyre Width", "Wider holds more and turns in better. It is heavier and drags more.", "tyre-sport"}},
@@ -243,7 +272,7 @@ void Paint(Canvas& c, const PartPicture& p, int x0, int y0, int w, int h) {
 // ---- the look of the list: the department's photograph, glass panels on it
 int DepartmentOf(int kind) { // whose photograph (tuning_pages.h)
     if (IsKit(kind) || kind == 0 || kind == 0x22 || kind == 0x19 || kind == 0x26 || (kind >= 0x12 && kind <= 0x14)) return 7;
-    if (kind == kHydro) return 1;
+    if (kind == kHydro || kind == kAbs) return 1;
     if (IsDrift(kind)) return kind == kWeldedDiff ? 3 : 5;
     if (IsWidth(kind) || kind == kRoadTyres) return 6;
     if (IsGauge(kind) || kind >= kFuelPart) return 2;
@@ -329,11 +358,14 @@ PartsShop::PartsShop(career::GarageBlock& garage, int slot, int kind, const care
         for (const auto& g : AllGroups()) {
             Group group{g.name, {}};
             for (int k : g.kinds) {
-                if (IsFuel(k) ? !SellsFuel(k, DynoPartsOf(data_.tables, career::GarageCarAt(garage_, slot_).config))
+                const bool intake = std::string_view(g.name) == "Intake";
+                if (const auto* text = !IsExtra(k) && k >= 0x1D && k <= 0x20 ? TextOf(k) : nullptr; text && OnlyIntake(k, *text) != intake) continue;
+                if (IsExtra(k) ? !SellsExtra(k) : IsFuel(k) ? !SellsFuel(k, DynoPartsOf(data_.tables, career::GarageCarAt(garage_, slot_).config))
                     : k == kScrew ? !SellsScrew(DynoPartsOf(data_.tables, career::GarageCarAt(garage_, slot_).config))
                     : k == kController ? !fuel::ControllerOwned(career::GarageCarAt(garage_, slot_).config) // not sold any more, see dyno::Mode
                     : IsGauge(k) ? k != kMixtureGauge && !DynoPartsOf(data_.tables, career::GarageCarAt(garage_, slot_).config).Turbo()
                     : IsDrift(k) ? !SellsDrift(career::GarageCarAt(garage_, slot_))
+                    : k == kAbs ? !SellsAbs(career::GarageCarAt(garage_, slot_))
                     : IsWidth(k) || k == kHydro ? false
                     : k == kRoadTyres ? career::PartRow(data_.tables, 0x27, car) < 0
                     : IsKit(k) ? !names_.PartTextOf(car, k) || (k > kKit && career::RacingModifyStageRow(data_.tables, car, uint8_t(k - kKit)) < 0) : career::PartRow(data_.tables, k, car) < 0) continue;
@@ -345,6 +377,22 @@ PartsShop::PartsShop(career::GarageBlock& garage, int slot, int kind, const care
             if (!group.parts.empty()) groups_.push_back(std::move(group));
         }
         if (!groups_.empty()) parts_ = groups_[0].parts;
+        Refresh();
+        return;
+    }
+    if (IsExtra(kind)) {
+        title_ = kind == kExtra ? "Intake" : kind == kExtra + extras::kTiming ? "Timing kit" : "Water pump";
+        none_ = kind == kExtra + extras::kTiming ? "A rotary engine has no camshafts and no timing drive." : "This engine is cooled by air. There is no water to pump.";
+        const auto add = [&](int k) {
+            Part p;
+            p.kind = k, p.text = TextOf(k);
+            parts_.push_back(p);
+        };
+        for (int k : {kExtra + extras::kFilter, kExtra + extras::kThrottle, kExtra + extras::kTiming, kExtra + extras::kPump})
+            if (SellsExtra(k) && (kind == kExtra ? IsIntake(k) : k == kind)) add(k);
+        if (kind == kExtra)
+            for (int k = 0x1D; k <= 0x20; k++)
+                if (const auto* text = TextOf(k); text && career::PartRow(data_.tables, k, car) >= 0 && OnlyIntake(k, *text)) add(k);
         Refresh();
         return;
     }
@@ -395,6 +443,7 @@ PartsShop::PartsShop(career::GarageBlock& garage, int slot, int kind, const care
         if (shelf(k) != shelf(kind) || (!shelf(k) && career::PartTuneStage(k).kind != family) || career::PartRow(data_.tables, k, car) < 0 || ownEcu(k)) continue;
         const auto* text = TextOf(k);
         if (!text) continue;
+        if (OnlyIntake(k, *text)) { none_ = "The intake parts for this car are in Intake."; continue; }
         if (k == kind) selected_ = int(parts_.size());
         Part p;
         p.kind = k, p.text = text;
@@ -411,6 +460,11 @@ PartsShop::PartsShop(career::GarageBlock& garage, int slot, int kind, const care
             p.kind = k, p.text = TextOf(k), p.size = tyres::Steps(career::GarageCarAt(garage_, slot_).config, AxleOf(k));
             parts_.push_back(p);
         }
+    if (family == career::kTuneBrakes && SellsAbs(career::GarageCarAt(garage_, slot_))) {
+        Part p;
+        p.kind = kAbs, p.text = TextOf(kAbs);
+        parts_.push_back(p);
+    }
     if (const int own = family == career::kTuneLsd && !shelf(kind) ? kWeldedDiff : kind == 0x25 ? kSteeringKit : family == career::kTuneBrakes ? kHydro : 0;
         own && (own == kHydro || SellsDrift(career::GarageCarAt(garage_, slot_)))) {
         Part p;
@@ -420,18 +474,31 @@ PartsShop::PartsShop(career::GarageBlock& garage, int slot, int kind, const care
     Refresh();
 }
 
+bool PartsShop::SellsExtra(int kind) const {
+    const auto& car = career::GarageCarAt(garage_, slot_);
+    if (extras::Owned(car.config, ExtraOf(kind))) return true; // who has bought it keeps it
+    const auto parts = DynoPartsOf(data_.tables, car.config);
+    if (!extras::Sells(car.carId, carName_, parts, ExtraOf(kind))) return false;
+    if (kind == kExtra + extras::kFilter) // a filter of the car's own is on the shelf already
+        for (int k = 0x1D; k <= 0x1F; k++)
+            if (const auto* text = TextOf(k); text && career::PartRow(data_.tables, k, car.carId) >= 0 && OnlyIntake(k, *text) && HasWord(text->name, {"Airbox", "Filter", "Induction", "Cold Air"})) return false;
+    if (kind == kExtra + extras::kThrottle) { // one per cylinder on the car already
+        if (parts.ownThrottles) return false;
+        for (int k = 0x1D; k <= 0x1F; k++)
+            if (const auto* text = parts.cams && career::PartTuneStage(k).stage == sheet_->stage[career::kTuneNaTune] ? TextOf(k) : nullptr; text && HasWord(text->name, {"Throttle"})) return false;
+    }
+    return true;
+}
+
 double PartsShop::TyreWear() const {
     const auto now = career::history::ChassisOf(career::GarageCarAt(garage_, slot_));
     return now.old ? 1 : std::max(now.front, now.rear);
 }
 
 const MenuPages::PartText* PartsShop::TextOf(int kind) const {
-    if (kind == 6 && DynoPartsOf(data_.tables, career::GarageCarAt(garage_, slot_).config).pump) { // no ECU on this engine: what the part of the tables is there
-        static const MenuPages::PartText bench{"Pump Bench Calibration", "No ECU on this engine. The injection pump is set up on a test bench: more power. Its screws stay yours to turn on the dyno.", "fuel-injectors"};
-        return &bench;
-    }
     if (const auto* own = names_.PartTextOf(career::GarageCarAt(garage_, slot_).carId, kind)) return own; // for fuel parts: the sizes for this very engine
     if (IsFuel(kind)) return &FuelText(kind, DynoPartsOf(data_.tables, career::GarageCarAt(garage_, slot_).config));
+    if (IsExtra(kind)) return &ExtraText(kind, DynoPartsOf(data_.tables, career::GarageCarAt(garage_, slot_).config), carName_);
     const auto found = CommonTexts().find(kind);
     return found == CommonTexts().end() ? nullptr : &found->second;
 }
@@ -469,6 +536,10 @@ void PartsShop::Gains() {
             p.gain = career::GainOf(career::GarageCarAt(garage_, slot_), sheet_->config, after, false, data_);
             continue;
         }
+        if (IsIntake(p.kind) && !p.fitted) {
+            p.gain = career::GainOf(career::GarageCarAt(garage_, slot_), sheet_->config, *With(p), false, data_);
+            continue;
+        }
         if (IsFlagPart(p.kind) || IsKit(p.kind) || IsWidth(p.kind) || p.fitted || !IsEnginePart(p.kind)) continue;
         p.gain = career::PartGainOf(career::GarageCarAt(garage_, slot_), *sheet_, p.kind, data_);
         if (p.dryPower = 0; NeedsFuel(p.kind)) p.dryPower = p.gain->tuned.ps, p.gain = career::GainOf(career::GarageCarAt(garage_, slot_), sheet_->config, *With(p), false, data_);
@@ -487,7 +558,9 @@ void PartsShop::Refresh(std::vector<Part>& parts) {
             p.price = FlagPrice(p.kind, uint32_t(career::ClassPrice(data_.tables, car.carId)));
             if (p.kind == kScrew) p.owned = career::PartOwned(car, 0x37) || backyard::ScrewFitted(car.config), p.fitted = backyard::ScrewFitted(car.config);
             else if (p.kind == kController) p.owned = fuel::ControllerOwned(car.config), p.fitted = fuel::ControllerFitted(car.config);
+            else if (IsExtra(p.kind)) p.owned = extras::Owned(car.config, ExtraOf(p.kind)), p.fitted = extras::Fitted(car.config, ExtraOf(p.kind));
             else if (p.kind == kHydro) p.owned = drift::HydroOwned(car.config), p.fitted = drift::HydroFitted(car.config);
+            else if (p.kind == kAbs) p.owned = abs::KitOwned(car.config), p.fitted = abs::KitFitted(car.config);
             else p.owned = gauges::Owned(car.config.byte7B, FlagBit(p.kind)), p.fitted = gauges::Fitted(car.config.byte7B, FlagBit(p.kind));
             continue;
         }
@@ -545,11 +618,12 @@ std::string PartsShop::SizeText(int axle, int steps) const {
 
 std::optional<CarConfig> PartsShop::With(const Part& part) const {
     const auto& car = career::GarageCarAt(garage_, slot_);
-    if (part.kind == kController || part.kind == kScrew || part.kind == kHydro) return {};
+    if (part.kind == kController || part.kind == kScrew || part.kind == kHydro || part.kind == kAbs) return {};
     CarConfig after = car.config;
     if (part.fitted) return after;
     if (IsWidth(part.kind)) tyres::Fit(after, AxleOf(part.kind), part.size);
     else if (IsFuel(part.kind)) fuel::Fit(after, FuelGroup(part.kind), FuelStage(part.kind));
+    else if (IsExtra(part.kind)) extras::Fit(after, ExtraOf(part.kind), true);
     else if (IsFlagPart(part.kind)) after.byte7B = gauges::With(after.byte7B, FlagBit(part.kind), true);
     else { // the way FitPart goes, on a sheet of its own
         auto sheet = std::make_unique<career::TuneSheet>(*sheet_);
@@ -571,7 +645,7 @@ bool PartsShop::GripTuned(const Part& part) const {
 }
 
 bool PartsShop::GripOf(const Part& part, GripFigures& now, GripFigures& after) const {
-    if (!grip_ || IsGauge(part.kind)) return false;
+    if (!grip_ || IsGauge(part.kind) || (IsExtra(part.kind) && !IsIntake(part.kind))) return false;
     const auto with = With(part);
     if (!with) return false;
     const auto& car = career::GarageCarAt(garage_, slot_);
@@ -595,7 +669,8 @@ bool PartsShop::NeedsFuel(int kind) const {
 std::string PartsShop::Described(const Part& part) const {
     const auto& car = career::GarageCarAt(garage_, slot_);
     const bool carburettors = part.kind >= 0x1D && part.kind <= 0x1F && dyno::Carburettor(car.carId) && !(dyno::Injected(car.carId) && !dyno::Tunable(car.carId));
-    return part.text->text + (carburettors ? " Pops when you lift." : ""); // game/audio/exhaust_pops.h
+    const bool moved = part.kind >= 0x1D && part.kind <= 0x1F && OnlyIntake(part.kind, *part.text);
+    return part.text->text + (moved ? " Takes the place of the NA tune on the car." : "") + (carburettors ? " Pops when you lift." : ""); // game/audio/exhaust_pops.h
 }
 
 std::string PartsShop::FuelHint(const Part& part) const {
@@ -610,7 +685,7 @@ void PartsShop::Fit(int kind) {
     auto& car = career::GarageCarAt(garage_, slot_);
     career::LoadCarSheet(*sheet_, car, data_.tables);
     if (kind == kRoadTyres) career::RemovePart(garage_, slot_, 0x27, data_, career::BuildScratch{scratch.data()});
-    else if (IsFuel(kind) || IsWidth(kind)) career::StoreCarSheet(car, *sheet_, data_.tables, career::BuildScratch{scratch.data()});
+    else if (IsFuel(kind) || IsWidth(kind) || IsExtra(kind)) career::StoreCarSheet(car, *sheet_, data_.tables, career::BuildScratch{scratch.data()});
     else career::FitPart(garage_, slot_, IsKit(kind) ? 0x22 : kind, car.paint, *sheet_, int16_t(IsKit(kind) ? kind - kKit : 0), data_, career::BuildScratch{scratch.data()});
     Refresh();
 }
@@ -670,11 +745,14 @@ bool PartsShop::Accept() {
         if (!part.owned) garage_.money -= part.price;
         if (part.kind == kScrew) career::SetPartBit(car.partsOwned, 0x37), backyard::FitScrew(car.config, !part.fitted);
         else if (part.kind == kController) fuel::FitController(car.config, !part.fitted);
+        else if (IsExtra(part.kind)) extras::Fit(car.config, ExtraOf(part.kind), !part.fitted);
         else if (part.kind == kHydro) drift::FitHydro(car.config, !part.fitted);
+        else if (part.kind == kAbs) abs::FitKit(car.config, !part.fitted);
         else car.config.byte7B = gauges::With(car.config.byte7B, FlagBit(part.kind), !part.fitted);
         asked_ = false;
-        Refresh();
-        message_ = part.kind == kScrew ? part.fitted ? "Off the car. The spring holds the boost again." : "Fitted. Set the boost on the dyno, 0.1 bar at a time." : !part.fitted ? "Fitted." : IsGauge(part.kind) ? "Off the car. The stock gauge is back." : part.kind == kController ? "Off the car. The map sets the boost." : part.kind == kHydro ? "Off the car. The stock handbrake is back." : "Off the car. It stays in your garage.";
+        if (IsExtra(part.kind)) Fit(part.kind); // the figures of the garage follow
+        else Refresh();
+        message_ = IsExtra(part.kind) && part.fitted ? "Off the car. The stock part is back." : part.kind == kScrew ? part.fitted ? "Off the car. The spring holds the boost again." : "Fitted. Set the boost on the dyno, 0.1 bar at a time." : part.kind == kAbs ? part.fitted ? "Off the car. The wheels can lock again." : "Fitted. Brake as hard as you like, the wheels keep turning." : !part.fitted ? "Fitted." : IsGauge(part.kind) ? "Off the car. The stock gauge is back." : part.kind == kController ? "Off the car. The map sets the boost." : part.kind == kHydro ? "Off the car. The stock handbrake is back." : "Off the car. It stays in your garage.";
         return true;
     }
     if (IsFuel(part.kind)) { // also comes off again
@@ -755,7 +833,7 @@ bool PartsShop::Accept() {
 
 // Under the description: the engine now, or what it makes with the part, as fitted and on a perfect map.
 void PartsShop::DrawFigures(Canvas& c, const Part& part, int x, int y0, int width) const {
-    if (IsFlagPart(part.kind) || IsWidth(part.kind)) return;
+    if ((IsFlagPart(part.kind) && !IsIntake(part.kind)) || IsWidth(part.kind)) return;
     const auto &small = font::kSmall, &medium = font::kMedium;
     const auto arrow = [&](int at, int middle, int length, int head) {
         c.Line(at, middle, at + length, middle, kMain, head / 3.0);
@@ -772,23 +850,23 @@ void PartsShop::DrawFigures(Canvas& c, const Part& part, int x, int y0, int widt
         };
         const auto line = [&](int y, const char* label, const career::PartGain::Figures& from, const career::PartGain::Figures& to) {
             c.Text(small, x, y, label, kDim);
-            pair(x + width - 335, y, DisplayPower(from.ps), DisplayPower(to.ps), metricPower ? "PS" : "hp");
-            pair(x + width - 160, y, from.nm, to.nm, "Nm");
+            pair(x + width - 335, y, DisplayPower(from.ps), DisplayPower(to.ps), PowerWord());
+            pair(x + width - 160, y, DisplayTorque(from.nm), DisplayTorque(to.nm), TorqueWord());
         };
         // What sharp cams take from the bottom, and what a turbo gives back there: a third line.
-        const int family = IsFuel(part.kind) ? -1 : int(career::PartTuneStage(part.kind).kind), step = family == career::kTuneNaTune || family == career::kTuneTurbo ? 24 : 26;
+        const int family = IsFuel(part.kind) || IsExtra(part.kind) ? -1 : int(career::PartTuneStage(part.kind).kind), step = family < 0 ? 26 : family == career::kTuneNaTune || family == career::kTuneTurbo ? 24 : 26;
         if (step == 24) y0 -= 10;
         line(g.tunable ? y0 : y0 + 12, "Just fitted", g.now, g.fitted);
         if (g.tunable) line(y0 + step, g.needsComputer ? "With ECU, tuned" : "Fully tuned", g.nowTuned, g.tuned);
         if (step == 24) {
             const int y = g.tunable ? y0 + 2 * step : y0 + 12 + step;
             c.Text(small, x, y, "Low revs, " + std::to_string(career::PartGain::kLowRpm) + " rpm", kDim);
-            pair(x + width - 160, y, (g.tunable ? g.nowTuned : g.now).lowNm, (g.tunable ? g.tuned : g.fitted).lowNm, "Nm");
+            pair(x + width - 160, y, DisplayTorque((g.tunable ? g.nowTuned : g.now).lowNm), DisplayTorque((g.tunable ? g.tuned : g.fitted).lowNm), TorqueWord());
         }
         return;
     }
     const std::string now = PowerText(powerNow_);
-    c.Text(medium, x, y0 + 6, now + "   " + std::to_string(torqueNow_) + " Nm", kText);
+    c.Text(medium, x, y0 + 6, now + "   " + std::to_string(DisplayTorque(torqueNow_)) + " " + TorqueWord(), kText);
 }
 
 // The car on the test pad: as it is, and with the part. Green is better.

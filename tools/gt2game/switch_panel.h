@@ -10,14 +10,14 @@
 namespace gt2game {
 
 // The settings as they lie on the panel: along the buttons, then the lower row.
-inline constexpr std::array<int, kTrimItems> kPanelOrder{kTrimMap, kTrimValve, kTrimLights, kTrimColour, kTrimScanner, kTrimPops, kTrimAntilag, kTrimTcs};
+inline constexpr std::array<int, kPanelItems> kPanelOrder{kTrimMap, kTrimValve, kTrimLights, kPanelGauges, kTrimColour, kTrimScanner, kTrimPops, kTrimAntilag, kPanelSize, kTrimTcs};
 
 struct SwitchState {
     int decade = 4;                    // SwitchDecade
-    std::array<bool, kTrimItems> has{};
+    std::array<bool, kPanelItems> has{};
     int item = kTrimLights;            // the chosen one
     int map = 1, antilag = 0;          // eco, normal, aggressive, advanced; off, light, rally
-    double overrun = 0, tcs = 0;       // 0..1 of the knob's way
+    double overrun = 0, tcs = 0, size = 0; // 0..1 of the knob's or slider's way
     bool diesel = false, valve = false, lights = false, clearing = false;
     int colour = 0;
     std::string says;                  // the line under the panel
@@ -46,7 +46,7 @@ private:
     SwitchState state_;
     int sheet_ = -1;
     std::vector<float> sprites_; // premultiplied, 4 a pixel
-    double overrun_ = 0, tcs_ = 0, antilag_ = 0, shown_ = 0;
+    double overrun_ = 0, tcs_ = 0, antilag_ = 0, size_ = 0, shown_ = 0;
     std::vector<uint32_t> picture_;
 };
 

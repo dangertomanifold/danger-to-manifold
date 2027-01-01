@@ -1,4 +1,5 @@
 #include "gt2formats/backyard_mods.h"
+#include "gt2formats/engine_extras.h"
 #include "gt2formats/car_json.h"
 
 #include <algorithm>
@@ -521,7 +522,7 @@ CarJson MakeCarJson(const std::string& carId, const CarConfig& config, const sim
     c.params = params;
     c.paramsMask.SetAll(std::size(kParamsFields), true);
     c.hasSound = true;
-    c.engineSoundId = config.engineWord;
+    c.engineSoundId = config.engineWord & extras::kOurs ? 0 : config.engineWord; // a stock car; ours never comes here
     c.exhaustByte = backyard::ExhaustSound(config);
     c.turbo = (config.flags & 2) != 0;
     return c;

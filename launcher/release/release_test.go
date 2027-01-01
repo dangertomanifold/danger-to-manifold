@@ -35,7 +35,7 @@ for a; do case $a in --data-root=*) d=${a#*=};; esac; done
 echo "progress 0.05 Copying"; mkdir -p "$d/simulation" "$d/saves/simulation"; echo x >"$d/simulation/disc.raw2352"; echo {} >"$d/simulation/disc.json"
 echo "progress 1 Ready"`
 const fakePS = `#!/bin/sh
-[ -n "$FAIL" ] && { echo "GT4 import failed: Cannot download python"; exit 1; }
+[ -n "$FAIL" ] && { echo "Preparation failed: <urlopen error [Errno 11001] getaddrinfo failed>"; echo "GT4 import failed (exit code 1). Keep the output and log; do not delete them."; exit 1; }
 while [ $# -gt 0 ]; do [ "$1" = -Runtime ] && r=$2; shift; done
 echo "Converting 2 models"; echo "Converted 1/2: a"; echo "Converted 2/2: b"
 mkdir -p "$r/simulation/expansions/gt4" "$r/modelsets/gt4"; echo 1 >"$r/simulation/expansions/gt4/catalogue.version"`
@@ -255,6 +255,7 @@ func TestSetupResumes(t *testing.T) {
 	// Converted before, only the last step was missed.
 	put(t, filepath.Join(in.Program("1.0"), "work/g1/gt4-models.tar"), nil)
 	t.Setenv("FAIL", "1")
+	core.Waits = []time.Duration{time.Millisecond, time.Millisecond}
 	if err := run(); err == nil || !strings.Contains(core.Explain(err), "internet") {
 		t.Fatal(err)
 	}

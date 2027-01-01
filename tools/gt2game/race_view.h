@@ -114,6 +114,7 @@ struct DriveLog {
         std::optional<gt2::sim::RaceSim::Chassis> chassis; // worn tyres and brakes
     };
     std::vector<Fault> faults;
+    double tyreStress = 1;   // how much faster hot tyres wore, on the average (game/sim/tyre_heat.h)
     double freshTyresKm = -1; // where the crew last changed the player's tyres
     gt2::wear::RoadEnd road; // the player's car at the end
     int dry = -1;           // the step after which the tank was empty
@@ -152,6 +153,8 @@ struct RaceViewConfig {
     // (standalone race) P starts the replay: the race again from its start with the recorded stream, the replay cameras
     // (0x800109FC; C = camera mode 0x800, O = onboard view 0x400, I = Replay Info 0x200) and the replay HUD.
     const SessionReplay* sessionReplay = nullptr;
+    std::string sessionName;                 // ours: of its car, for the replay's corner
+    int sessionHold = 0;                     // ours: the start hold it was driven with, whatever the intro's music asks for; 0 = the race's
     const gt2::ReplayFile* replay = nullptr; // --replay: play this replay instead of racing
     std::string replayOut;                   // --replay-out: write the race's replay here (.gmr layout) when it ends
     bool replayEndLeaves = false;            // the replay theater: the race ends when the stream ran out (0x80015DCC: 0x800A8D68 != 0)

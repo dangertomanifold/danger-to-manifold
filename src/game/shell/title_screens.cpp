@@ -28,6 +28,7 @@ MenuPrim Tile(int x, int y, int w, int h, uint32_t colour) {
 uint32_t Grey(uint32_t v) { return v | v << 8 | v << 16; }
 
 // ---- the PC SETTINGS page (ours): its rows as choice lists over PcSettings (speed units, graphics).
+constexpr int kWordsY = 464; // ours: the line that explains the selected option
 constexpr int kPcCaps[] = {0, 30, 60, 120, 144, 165, 240};
 constexpr int kPcOutputs[] = {720, 900, 1080, 0}; // output height; 0 = the display
 constexpr int kPcMsaa[] = {1, 2, 4, 8};
@@ -75,7 +76,7 @@ PcRow PcRowOf(const PcSettings& pc, int row) {
         r = {"Mirror Distance", {"Original", "500 m", "1000 m", "2000 m", "All"}, 0};
         r.index = IndexOf(kPcDistances, g.mirrorDrawDistance, r.values, "%d m");
         break;
-    case 11: r = {"Power Units", {"Auto", "hp", "PS"}, int(pc.powerUnits)}; break;
+    case 11: r = {"Power Units", {"Auto", "hp", "PS", "kW"}, int(pc.powerUnits)}; break;
     default: {
         const bool lowSpec = g == GraphicsSettings::LowSpec();
         const bool vanilla = g == GraphicsSettings::Vanilla(), modern = g == GraphicsSettings::Modern();
@@ -234,6 +235,36 @@ void AddGradientQuad(MenuOtSlot& ot, int x, int y, int w, int h, uint32_t c0, ui
 }
 
 // ---------------------------------------------------------------- options
+
+// ours: what the selected option does with the value it has, a line at the foot of the page.
+static const char* OptionWords(uint8_t id, int v) {
+    const auto pick = [v](std::initializer_list<const char*> words) { return words.begin()[std::clamp(v, 0, int(words.size()) - 1)]; };
+    switch (id) {
+    case kArcadeDamage: return pick({"A crash does not change how the car drives.", "A hard crash makes the car pull to a side."});
+    case kArcadeLaps: return "How many laps an Arcade race has.";
+    case kBattleTyreDamage: return pick({"The tyres do not wear down.", "The tyres wear down slowly.", "The tyres wear down fast."});
+    case kBattleDamage: return pick({"A crash does not change how the cars drive.", "A hard crash makes a car pull to a side."});
+    case kBattleLaps: return "How many laps two players race.";
+    case kBattleHandicap: return "That player starts further back.";
+    case kBattleBoost: return pick({"Nobody gets help.", "The car behind gets a little help.", "The car behind gets a lot of help."});
+    case kReplayInfo: return pick({"A replay without texts.", "A replay with some texts.", "A replay with more texts."});
+    case kCameraPosition: return pick({"A race starts with the view from the car.", "A race starts with the view close behind the car.", "A race starts with the view further behind the car."});
+    case kChaseView: return "Two ways the camera follows the car in corners.";
+    case kCourseMap: return pick({"No track map while you drive.", "A small track map while you drive."});
+    case kViewAngle: return pick({"Less at the sides, everything looks closer.", "The usual view.", "You see more at the sides, and it feels faster."});
+    case kMusicVolume: return "How loud the music is.";
+    case kSfxVolume: return "How loud engines, tyres and other sounds are.";
+    case kVibration: return pick({"The pad does not shake.", "The pad shakes on kerbs and in crashes."});
+    }
+    return "";
+}
+static const char* PcWords(int row) {
+    static constexpr const char* kWords[kPcRowCount] = {"The unit of speed, everywhere.", "30 frames a second, or as many as your screen shows.", "A limit keeps the computer cool and quiet.",
+        "On: no tearing. Off: the game reacts sooner.", "How many pixels the game draws. Fewer is faster.", "Smoother edges. 8x is for strong graphics cards.", "Square pixels as in 1999, or smooth surfaces.",
+        "Affine: textures bend as on the first PlayStation.", "Max: full shapes far away. Original is faster.", "How much of the track you see ahead.", "How much of the track the mirrors show.",
+        "The unit of power. Auto follows the disc.", "One choice for all graphics. Low spec is the fastest."};
+    return row >= 0 && row < kPcRowCount ? kWords[row] : "";
+}
 
 OptionsScreen::OptionsScreen(const TitleAssets& assets, career::CareerState& state, PcSettings* pc) : assets_(assets), state_(state), pc_(pc) {
     const GuestImage& o = assets.ovl1;
@@ -498,6 +529,15 @@ void OptionsScreen::DrawRow(MenuOtSlot& ot, const OptionRow& row, int x, int y, 
 }
 
 void OptionsScreen::DrawPage(MenuOtSlot& ot, int page, int x, int y, int alpha) const {
+    const char* words = "";
+    if (page < 2) {
+        const auto& rows = rows_[size_t(page)];
+        if (const int row = lists_[size_t(page)].selection; row >= 0 && row < int(rows.size())) {
+            const int value = OptionValue(state_, rows[size_t(row)].id);
+            words = OptionWords(rows[size_t(row)].id, value);
+        }
+    } else if (page == 5 && pc_) words = PcWords(pcRow_);
+    if (*words) AddText(ot, assets_.fonts[TitleAssets::kSmallFont], words, x, kWordsY, 1, MenuListLerp(colours_[0], colours_[2], alpha, 0x80), 1, TextAlign::kCentre);
     const HudFont& header = assets_.fonts[TitleAssets::kHeaderFont];
     const HudFont& medium = assets_.fonts[TitleAssets::kMediumFont];
     const uint32_t titleColour = MenuListLerp(colours_[0], colours_[5], alpha, editing_ ? 0x200 : 0x80);

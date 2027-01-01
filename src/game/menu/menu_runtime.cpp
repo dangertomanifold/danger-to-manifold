@@ -533,9 +533,25 @@ void MenuRuntime::LoadPage(uint32_t id, uint32_t argument) { // 0x8001D2CC
         }
         id = kWorldMap;
     }
+    if (id == MenuPages::kUnitsPage) { // ours: over My Home
+        if (loaded_) {
+            if (!actions_.OpenUnits()) actions_.Sound(kSoundBuzzer);
+            pageCountdown_ = 0;
+            return;
+        }
+        id = kWorldMap;
+    }
     if (id == MenuPages::kGameMenuPage) { // ours: the program's own menu, over the map
         if (loaded_) {
             if (!actions_.OpenGameMenu()) actions_.Sound(kSoundBuzzer);
+            pageCountdown_ = 0;
+            return;
+        }
+        id = kWorldMap;
+    }
+    if (id == MenuPages::kTwoPlayersPage) { // ours: a race with a friend, over the map
+        if (loaded_) {
+            if (!actions_.OpenTwoPlayers()) actions_.Sound(kSoundBuzzer);
             pageCountdown_ = 0;
             return;
         }
@@ -586,8 +602,8 @@ void MenuRuntime::LoadPage(uint32_t id, uint32_t argument) { // 0x8001D2CC
         actions_.OpenBackyard(car_.shown ? car_.garageIndex : -1);
         return;
     }
-    if (id == MenuPages::kServicePage || id == MenuPages::kGaugesPage || id == MenuPages::kFuelPage || id == MenuPages::kIgnitionPage) { // ours: oil, clutch, turbo and engine of the current car; its gauges, fuel and ignition
-        const int kind = id == MenuPages::kServicePage ? MenuActions::kService : id == MenuPages::kGaugesPage ? MenuActions::kGauges : id == MenuPages::kFuelPage ? MenuActions::kFuel : MenuActions::kIgnition;
+    if (id == MenuPages::kServicePage || id == MenuPages::kGaugesPage || id == MenuPages::kFuelPage || id == MenuPages::kIgnitionPage || MenuPages::ExtraPage(id)) { // ours: oil, clutch, turbo and engine of the current car; its gauges, fuel and ignition
+        const int kind = id == MenuPages::kIntakePage ? MenuActions::kIntake : id == MenuPages::kTimingPage ? MenuActions::kTiming : id == MenuPages::kWaterPumpPage ? MenuActions::kWaterPump : id == MenuPages::kServicePage ? MenuActions::kService : id == MenuPages::kGaugesPage ? MenuActions::kGauges : id == MenuPages::kFuelPage ? MenuActions::kFuel : MenuActions::kIgnition;
         if (loaded_ && actions_.OpenParts(kind | MenuActions::kTuningShop)) {
             pageCountdown_ = 0;
             return;
@@ -1368,7 +1384,7 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
         else text.Right(W(Format(DisplayPowerText(global(kGlobalHp)), DisplayPower(transaction_.powerAfter))), false, second, it.x1, it.y1, kPowerColour);
         return true;
     case 0x4A: left8(Format(DisplayPowerText(global(kGlobalHp)), DisplayPower(car_.power))); return true;
-    case 0x4C: left8(Format("%dkg", car_.weight)); return true; // the original: pounds
+    case 0x4C: left8(Format(pounds ? "%dlb" : "%dkg", DisplayWeight(car_.weight))); return true; // the original: pounds
     case 0x4E: {
         const Transaction& t = transaction_;
         if (t.state == Transaction::kBuyCar) rightWide(MenuThousands(uint32_t(t.price)));
@@ -1452,7 +1468,7 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
     case 0xB2: left8(Format(assets.String(kTxdMm), car_.length)); return true;
     case 0xB3: left8(Format(assets.String(kTxdMm), car_.width)); return true;
     case 0xB4: left8(Format(assets.String(kTxdMm), car_.height)); return true;
-    case 0xB5: left8(Format("%dkg", car_.weight)); return true; // the original: pounds
+    case 0xB5: left8(Format(pounds ? "%dlb" : "%dkg", DisplayWeight(car_.weight))); return true; // the original: pounds
     case 0xB6:
         if (car_.displacement < 1) left8(Format(ReadAscii(o4, kFormatNone), car_.displacement));
         else if (((car_.displacement & 0xE000) >> 13) == 0) left8(Format(assets.String(kTxdCc), car_.displacement));

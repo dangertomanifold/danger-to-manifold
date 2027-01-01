@@ -1,6 +1,7 @@
 // Depth of field (RenderOptions::depthOfField): the half-resolution dof.frag pass computes the circle of
-// confusion from the scene depth against the followed car's distance and blurs outside the focus band; the
-// composite mixes that blurred colour over the sharp FXAA/CAS result. Offscreen pixel checks pin the option-off
+// confusion from the scene depth against the followed car's distance and blurs far behind it; the
+// composite mixes that blurred colour over the sharp FXAA/CAS result. Only the distance goes soft: the road ahead and
+// everything nearer than the car stay sharp. Offscreen pixel checks pin the option-off
 // path (exact black outside the quads), the focused distance staying pixel-identical, a far quad losing luma
 // to the blur, the foreground gate keeping a near surface from bleeding, the GraphicsSettings mapping, and the
 // sampler2DMS variant when the device supports 4x.
@@ -80,7 +81,7 @@ int main() {
         renderer.clearColor[1] = 0;
         renderer.clearColor[2] = 0; // the depth of field scenes' black background
 
-        // The scene: a near 8x8 quad at 5 m (pixels 20..27 x 28..35) and a far 8x8 quad at 60 m
+        // The scene: a near 8x8 quad at 5 m (pixels 20..27 x 28..35) and a far 8x8 quad at 4 km
         // (pixels 40..47 x 28..35), both luma 0.85. The renderer's near plane is 0.1, so the reversed-Z
         // clip z that decodes to `metres` is 0.1 / metres.
         const float bright[3] = {0.85f, 0.85f, 0.85f};
@@ -100,7 +101,7 @@ int main() {
             std::copy(m.begin(), m.end(), items[0].mvp);
         }
         {
-            const auto m = MvpRectDepth(0.125f, 0.125f, 0.25f, 0, 0.1f / 60.0f);
+            const auto m = MvpRectDepth(0.125f, 0.125f, 0.25f, 0, 0.1f / 4000.0f);
             std::copy(m.begin(), m.end(), items[1].mvp);
         }
 
@@ -150,7 +151,7 @@ int main() {
 
         // The far quad at the near quad's focus: its centre luma drops when it gathers the black around it.
         const auto farFocused = render(true, 5.0f, 1);
-        Check(Luma(At(farFocused, 40, 32)) < 0.6f * Luma(At(off, 40, 32)),
+        Check(Luma(At(farFocused, 40, 32)) < 0.9f * Luma(At(off, 40, 32)),
               "an out-of-focus far quad loses peak luma to the blur");
         // The gate is proven at 4 px from the in-focus near quad: a gate failure would spread its 0.85 luma
         // across the blur radius (6 half-res px); the half-res edge transition is confined to the first pixel.
@@ -160,10 +161,26 @@ int main() {
               "the foreground gate keeps the blurred background dark next to a nearer surface");
 
         // The far quad at its own focus is pixel-identical to the off path inside it (same 1 px edge transition).
-        const auto farAtFocus = render(true, 60.0f, 1);
+        const auto farAtFocus = render(true, 4000.0f, 1);
         for (int y = 29; y <= 34; ++y)
             for (int x = 37; x <= 42; ++x)
                 Check(Same(At(off, x, y), At(farAtFocus, x, y)), "the far quad interior is pixel-identical at its own focus");
+
+        // A racing view has to keep the road readable: with the car at 7 m, the quad is moved to 2 m (nearer than the
+        // car), 20 m and 40 m (the road ahead) and stays pixel-identical; at 300 m it has gone soft.
+        const auto place = [&](float metres) {
+            const auto m = MvpRectDepth(0.125f, 0.125f, 0.25f, 0, 0.1f / metres);
+            std::copy(m.begin(), m.end(), items[1].mvp);
+            return render(true, 7.0f, 1);
+        };
+        for (const float metres : {2.0f, 20.0f, 40.0f}) {
+            const auto road = place(metres);
+            for (int y = 29; y <= 34; ++y)
+                for (int x = 37; x <= 42; ++x)
+                    Check(Same(At(off, x, y), At(road, x, y)), "the road around the car stays pixel-identical in a chase view");
+        }
+        Check(!Same(At(off, 42, 29), At(place(300.0f), 42, 29)), "300 m away the picture is soft");
+        place(4000.0f);
 
         // The settings mapping stays direct.
         gt2::shell::GraphicsSettings settings;
@@ -196,7 +213,7 @@ int main() {
         const auto msFocused = render(true, 5.0f, 4);
         const uint32_t samples = renderer.EffectiveMsaa();
         if (samples > 1) {
-            Check(Luma(At(msFocused, 40, 32)) < 0.6f * Luma(At(off, 40, 32)),
+            Check(Luma(At(msFocused, 40, 32)) < 0.9f * Luma(At(off, 40, 32)),
                   "the far quad blurs through sampler2DMS under MSAA");
         } else {
             std::printf("MSAA unavailable, the sampler2DMS variant was not exercised\n");

@@ -6,6 +6,7 @@
 #include "game/sim/vtec.h"
 #include "game/sim/fixed.h"
 #include "game/sim/street_physics.h"
+#include "game/sim/tyre_heat.h"
 #include "game/sim/trig.h"
 
 namespace gt2::sim {
@@ -348,7 +349,8 @@ void AccumulateWear(CarBody& body, DriveStepWork& work) {
         const uint32_t axle = w >> 1;
         const int32_t loadTerm = Div(Add(wheel.load, body.sprungWeightPerAxle[axle]), 3);
         const int32_t slipTerm = Add(MulLo(wheel.slipRatioAbs, body.gripLoadGain2[axle]) >> 12, MulLo(wheel.lateralFactorAbs, body.gripLoadGain[axle]) >> 12);
-        const int32_t rate = MulLo(MulLo(slipTerm, loadTerm) >> 12, work.stepTime) >> 16;
+        int32_t rate = MulLo(MulLo(slipTerm, loadTerm) >> 12, work.stepTime) >> 16;
+        if (body.tyreRubber && int8_t(body.controlClass) == 0 && !PlayerHandedToAi(body)) rate = int32_t(rate * heat::WearFaster(body, w)); // ours
         wheel.wear = Add(wheel.wear, rate);
         wheel.wearRate = uint8_t(rate < 256 ? rate : 255);
     }
@@ -454,7 +456,7 @@ void DriverAids(const PhysicsContext& context, CarBody& body, const uint8_t* scr
             const int32_t steerFactor = body.gear != 0 ? MulLo(body.steerBlend, body.tcsSteerGain) >> 12 : 0;
             ApplyTractionControl(body, body.tcsGain, falloff, steerFactor);
         }
-        ApplyBrakeAssist(body, scratch, body.asmYawGain, body.asmYawThreshold, context.slideSensitivity);
+        ApplyBrakeAssist(body, scratch, body.asmYawGain, body.asmYawThreshold, context.slideSensitivity, body.lockUps != 0);
     }
 }
 
@@ -773,6 +775,7 @@ void TyreForces(const PhysicsContext& context, Car* cars, int count, DriveStepWo
         if (Street(context, BodyOf(cars, car)) && !HydraulicHandbrakePulled(BodyOf(cars, car))) street::DampSwing(BodyOf(cars, car), work.stepTime);
     }
     for (int car = 0; car < count; car++) IntegrateVelocity(BodyOf(cars, car), work);
+    for (int car = 0; car < count; car++) if (BodyOf(cars, car).tyreRubber) heat::Step(BodyOf(cars, car), TyreBlockOf(work, car)); // ours
     if (context.wear.wearLimit != 0)
         for (int car = 0; car < count; car++) AccumulateWear(BodyOf(cars, car), work);
     if (context.gameMode != 3 && context.gameMode != 6) // 0x80041AB8
@@ -816,6 +819,9 @@ void PhysicsCore(const PhysicsContext& context, Car* cars, int count, const PadR
     for (int car = 0; car < count; car++) // ours: worn parts (RaceSim::StepWorn)
         if (CarBody& body = BodyOf(cars, car); body.engineLoss && body.engineTorque > 0) body.engineTorque = int32_t(int64_t(body.engineTorque) * (100 - body.engineLoss) / 100);
     for (int car = 0; car < count; car++) UpdateTyreWearAndGrip(BodyOf(cars, car), context.curves[car].axles, context.wear); // 0x80039A4C
+    for (int car = 0; car < count; car++) // ours: the temperature of the tyres, while a player drives
+        if (CarBody& body = BodyOf(cars, car); body.tyreRubber && int8_t(body.controlClass) == 0 && !PlayerHandedToAi(body))
+            for (uint32_t w = 0; w < 4; w++) body.wheels[w].gripForce = int32_t(body.wheels[w].gripForce * heat::Grip(body, w, context.wear.wearLimit != 0));
     for (int car = 0; car < count; car++) UpdateSlipAngles(BodyOf(cars, car));                                              // 0x80039DE8
     for (int car = 0; car < count; car++) {
         CarBody& body = BodyOf(cars, car);
