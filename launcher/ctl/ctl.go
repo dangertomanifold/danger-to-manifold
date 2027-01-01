@@ -358,6 +358,10 @@ func (c *Ctl) Click(id string) {
 		c.say("Address copied.")
 	case "discs":
 		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover, s.Err = app.Discs, "", "", "" })
+	case "release":
+		c.Host.Open(core.Repo + "/releases")
+	case "security":
+		c.Host.Open("windowsdefender://history") // the page the player needs; Microsoft lists the address in its help
 	case "retry":
 		c.work()
 	case "log":
@@ -708,7 +712,9 @@ func (c *Ctl) work() {
 		c.Host.Guard(false)
 		if err != nil {
 			log.Line("stopped: " + err.Error())
-			c.change(func(s *app.State) { s.Screen, s.Err, s.Focus = app.Failed, core.Explain(err), "retry" })
+			c.change(func(s *app.State) {
+				s.Screen, s.Err, s.Blocked, s.Focus = app.Failed, core.Explain(err), core.BlockedFile(err), "retry"
+			})
 			return
 		}
 		log.Line("done")

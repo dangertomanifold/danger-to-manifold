@@ -18,6 +18,18 @@ func Guarded(err error) bool {
 	return err != nil && strings.Contains(strings.ToLower(err.Error()), "virus or potentially unwanted")
 }
 
+// BlockedFile names the file an antivirus refused, or is empty when something else went wrong.
+func BlockedFile(err error) string {
+	var p *os.PathError
+	switch {
+	case !Guarded(err):
+		return ""
+	case errors.As(err, &p):
+		return filepath.Base(filepath.FromSlash(strings.ReplaceAll(p.Path, `\\`, "/")))
+	}
+	return "?"
+}
+
 // SpareMissing tells whether the version has lost its copy of the launcher, or cannot open it. That copy is only for
 // renewing the launcher in the install folder. The game and the launcher that is running do not need it, so nobody's
 // installation stops because of it. It is never used without being whole: a copy that can be read is still checked.

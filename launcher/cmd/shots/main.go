@@ -80,4 +80,7 @@ func main() {
 	shot("inst-4-ready", app.Done, "play")
 	s.Err = "Your drive ran out of space while the tracks were being prepared. Free about 6 GB and press Try again."
 	shot("failed", app.Failed, "")
+	s.Blocked = "DangerToManifold.exe"
+	shot("blocked", app.Failed, "retry")
+	s.Blocked = ""
 }

@@ -670,6 +670,36 @@ Danger to Manifold is built on gt-2-pc by dubrovskiy-yevhen-stakelogic, shared u
 Danger to Manifold stoi na gt-2-pc, które napisał dubrovskiy-yevhen-stakelogic i udostępnia na licencji MIT. Tekstury HD pobierają się z wydań gt-2-pc.
 
 # what stopped it
+Your antivirus blocked a file of this mod.
+Antywirus zablokował plik tego moda.
+
+File: {}
+Plik: {}
+
+This may be a false alarm, because the program is new and has no digital signature yet. Check the file before you allow it.
+To może być fałszywy alarm, bo program jest nowy i nie ma jeszcze podpisu cyfrowego. Sprawdź plik, zanim go dopuścisz.
+
+Check that you downloaded the installer from the official release page. If you are not sure, press Release page and download it again.
+Sprawdź, czy instalator pochodzi z oficjalnej strony wydania. Jeśli nie masz pewności, naciśnij Strona wydania i pobierz go jeszcze raz.
+
+Press Windows Security. In Protection history, open the entry with this file.
+Naciśnij Zabezpieczenia Windows. W Historii ochrony otwórz wpis z tym plikiem.
+
+Choose Actions, then Restore. If the file is reported again, choose Actions, then Allow on device.
+Wybierz Akcje, a potem Przywróć. Jeśli plik zostanie zgłoszony ponownie, wybierz Akcje i zezwól na niego na tym urządzeniu.
+
+Come back here and press Try again. Keep the protection turned on.
+Wróć tutaj i naciśnij Spróbuj ponownie. Nie wyłączaj ochrony.
+
+If you use a different antivirus, look for this file in its history.
+Jeśli używasz innego antywirusa, poszukaj tego pliku w jego historii.
+
+Windows Security
+Zabezpieczenia Windows
+
+Release page
+Strona wydania
+
 Your antivirus blocked a file of this mod. Open your antivirus and check its history to see which file it was. Then press Try again. If the error returns, press Report a bug.
 Antywirus zablokował plik tego moda. Otwórz antywirusa i sprawdź w jego historii, który to plik. Potem naciśnij Spróbuj ponownie. Jeśli błąd się powtórzy, naciśnij Zgłoś błąd.
 

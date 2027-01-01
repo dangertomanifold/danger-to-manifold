@@ -87,6 +87,7 @@ type State struct {
 	Options  []Option
 	Toast    string
 	Err      string
+	Blocked  string // the file an antivirus took away, when that is what stopped the installation
 	Busy     bool
 	Email    string
 	Beta     bool          // which updates the player gets
@@ -759,14 +760,41 @@ func (s *State) done(c *Canvas) {
 func (s *State) failed(c *Canvas) {
 	scene(c, true)
 	header(c, s, "Installation failed", "")
-	panel(c, 40, 140, 1200, 300)
-	c.Para(Bold, 23, 72, 196, 1130, 34, White, s.Err)
-	c.Para(Regular, 18, 72, 330, 1130, 28, Soft, "Your disc images and saves were not changed. Completed steps will not be repeated.")
+	if s.Blocked != "" {
+		s.blocked(c)
+	} else {
+		panel(c, 40, 140, 1200, 300)
+		c.Para(Bold, 23, 72, 196, 1130, 34, White, s.Err)
+		c.Para(Regular, 18, 72, 330, 1130, 28, Soft, "Your disc images and saves were not changed. Completed steps will not be repeated.")
+	}
 	primary(c, s, "retry", "Try again", 1040, 596, 200, 60, 34, true)
 	plain(c, s, "log", "Open the log", 40, 604, 160, 48)
 	plain(c, s, "discs", "Change disc images", 216, 604, 160, 48)
 	plain(c, s, "report", "Report a bug", 392, 604, 160, 48)
 	footer(c)
+}
+
+// blocked says what an antivirus did and how to check the file before letting it through. It never asks to turn the
+// protection off.
+func (s *State) blocked(c *Canvas) {
+	panel(c, 40, 120, 1200, 440)
+	c.Text(Title, 42, 72, 178, -1, White, "Your antivirus blocked a file of this mod.")
+	c.Text(Bold, 18, 72, 212, -1, Blue, "File: "+s.Blocked)
+	c.Para(Regular, 18, 72, 246, 1130, 27, Soft, "This may be a false alarm, because the program is new and has no digital signature yet. Check the file before you allow it.")
+	y := 312.0
+	for i, t := range []string{
+		"Check that you downloaded the installer from the official release page. If you are not sure, press Release page and download it again.",
+		"Press Windows Security. In Protection history, open the entry with this file.",
+		"Choose Actions, then Restore. If the file is reported again, choose Actions, then Allow on device.",
+		"Come back here and press Try again. Keep the protection turned on.",
+	} {
+		c.Text(Title, 30, 72, y+4, -1, Blue, fmt.Sprint(i+1))
+		y = c.Para(Regular, 18, 104, y, 1090, 27, White, t) + 11
+	}
+	c.Text(Regular, 16, 72, 498, -1, Soft, "If you use a different antivirus, look for this file in its history.")
+	c.Para(Regular, 16, 72, 526, 1130, 24, Soft, "Your disc images and saves were not changed. Completed steps will not be repeated.")
+	plain(c, s, "release", "Release page", 568, 604, 160, 48)
+	plain(c, s, "security", "Windows Security", 744, 604, 226, 48)
 }
 
 func (s *State) page(c *Canvas) {
