@@ -1,6 +1,6 @@
 #pragma once
-// Our maps of the four cities and their second districts, in the style of city_map.h: written by make_town_maps.py and
-// embed_town_maps.py (own drawing). The disc's maps stay in its files (city_map::Old).
+// Our maps of the four cities and their second districts, in the style of city_map.h (own drawing). The disc's maps stay in its files
+// (city_map::Old).
 #include <cstdint>
 namespace gt2::town_map {
 inline constexpr int kWidth = 1920, kHeight = 1080;

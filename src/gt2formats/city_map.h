@@ -1,6 +1,6 @@
 #pragma once
-// Our map of the GT-mode's first page, over the whole screen: the signs' places and the picture. Both are written by
-// make_map.py and embed_map.py (the disc's map drawn again after its own streets and signs; the small logo is the disc's).
+// Our map of the GT-mode's first page, over the whole screen: the signs' places and the picture, in the rally-sticker style of the
+// menus (rally_board.h). Streets and signs are our own drawing; the lettering is Archivo (SIL OFL).
 #include <cstdint>
 #include <vector>
 namespace gt2::city_map {
@@ -19,7 +19,7 @@ inline constexpr Place kPlaces[] = {
     {0xAE, 0x3B9, false, 361, 34, 394, 81}, // body
     {0xB0, 0x39F, false, 346, 145, 378, 193}, // license
     {0xAF, 0x33F, false, 136, 137, 174, 193}, // race
-    {0x0B, 0, false, 446, 361, 497, 395}, // exit
+    {0x0B, 0, false, 452, 358, 496, 394}, // exit
     {0, 0x1FFFF, false, 433, 156, 466, 203}, // garage
     {0, 0x1FFFE, false, 234, 265, 267, 313}, // tuning
     {0, 0x1FFFD, false, 126, 253, 159, 300}, // circuits
@@ -27,10 +27,10 @@ inline constexpr Place kPlaces[] = {
     {0, 0x1FFE8, true, 82, 329, 114, 377}, // workshop
     {0, 0x1FFDB, true, 27, 34, 60, 81}, // dyno
     {0xAE, 0x1FFDA, true, 283, 47, 316, 94}, // wheel
-    {0, 0x1FFD9, true, 278, 336, 307, 378}, // save
-    {0, 0x1FFD8, true, 324, 336, 353, 378}, // load
-    {0, 0x1FFD5, true, 381, 336, 410, 378}, // menu
-    {0, 0x1FFD2, true, 183, 243, 216, 290}, // two players
+    {0, 0x1FFD9, true, 256, 336, 285, 378}, // save
+    {0, 0x1FFD8, true, 317, 336, 346, 378}, // load
+    {0, 0x1FFD5, true, 386, 336, 416, 378}, // menu
+    {0, 0x1FFD2, true, 183, 246, 215, 293}, // two players
 };
 inline constexpr Place kDistrictPlaces[] = { // with the second districts
     {0, 0x869, false, 172, 30, 205, 77}, // north
@@ -42,7 +42,7 @@ inline constexpr Place kDistrictPlaces[] = { // with the second districts
     {0xAE, 0x3B9, false, 361, 34, 394, 81}, // body
     {0xB0, 0x39F, false, 346, 145, 378, 193}, // license
     {0xAF, 0x33F, false, 136, 137, 174, 193}, // race
-    {0x0B, 0, false, 446, 361, 497, 395}, // exit
+    {0x0B, 0, false, 452, 358, 496, 394}, // exit
     {0, 0x1FFFF, false, 433, 156, 466, 203}, // garage
     {0, 0x1FFFE, false, 234, 265, 267, 313}, // tuning
     {0, 0x1FFFD, false, 126, 253, 159, 300}, // circuits
@@ -50,10 +50,10 @@ inline constexpr Place kDistrictPlaces[] = { // with the second districts
     {0, 0x1FFE8, true, 82, 329, 114, 377}, // workshop
     {0, 0x1FFDB, true, 27, 34, 60, 81}, // dyno
     {0xAE, 0x1FFDA, true, 283, 47, 316, 94}, // wheel
-    {0, 0x1FFD9, true, 278, 336, 307, 378}, // save
-    {0, 0x1FFD8, true, 324, 336, 353, 378}, // load
-    {0, 0x1FFD5, true, 381, 336, 410, 378}, // menu
-    {0, 0x1FFD2, true, 183, 243, 216, 290}, // two players
+    {0, 0x1FFD9, true, 256, 336, 285, 378}, // save
+    {0, 0x1FFD8, true, 317, 336, 346, 378}, // load
+    {0, 0x1FFD5, true, 386, 336, 416, 378}, // menu
+    {0, 0x1FFD2, true, 183, 246, 215, 293}, // two players
     {0, 0x1E000, true, 462, 53, 487, 89}, // east2
     {0, 0x1E001, true, 206, 41, 231, 77}, // north2
     {0, 0x1E002, true, 361, 269, 385, 305}, // south2

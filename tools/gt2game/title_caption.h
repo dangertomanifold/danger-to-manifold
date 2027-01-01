@@ -10,7 +10,9 @@
 #include "gt2formats/png_reader.h"
 #include "gt2view/movie_view.h"
 #include "gt2view/scene_renderer.h"
+#include "gt2formats/translate.h"
 #include "page_canvas.h"
+#include "rally_board.h"
 
 namespace gt2game::title_caption {
 namespace data {
@@ -109,41 +111,50 @@ inline void Append(gt2view::SceneRenderer& renderer, std::vector<gt2view::DrawIt
 inline void AppendHint(gt2view::SceneRenderer& renderer, std::vector<gt2view::DrawItem>& items, uint32_t vertexBase) {
     const int W = int(renderer.Extent().width), H = int(renderer.Extent().height);
     if (W <= 0 || H <= 0) return;
-    const double unit = std::min(H / 720.0, W / 960.0), drawn = std::clamp(unit, .25, 4.0);
-    static Picture hint;
+    const double unit = std::min(H / 1080.0, W / 1440.0), drawn = std::clamp(unit, .2, 2.7);
+    static rally::Board hint(8, 8, 1);
     static double made = 0;
     static page::Controls shown{};
-    if (made != drawn || shown != page::controls) {
+    static gt2::lang::Language spoken{};
+    if (made != drawn || shown != page::controls || spoken != gt2::lang::Current()) {
         using page::Controls;
-        const auto& font = page::font::kLarge;
-        page::Canvas c;
-        const char* text = page::controls == Controls::kKeyboard ? "{F10}  Game Menu" : page::controls == Controls::kOther ? "{SELECT} + {START}  or  {F10}  Game Menu" : "{View} + {Start}  Game Menu";
-        c.Text(font, 4, 4, text, page::kText);
-        gt2::PngImage line;
-        line.width = std::min(page::Canvas::W, page::Canvas::Width(font, text) + 12), line.height = font.height + 12;
-        line.rgba.resize(size_t(line.width) * size_t(line.height) * 4);
-        for (int y = 0; y < line.height; y++)
-            for (int x = 0; x < line.width; x++) { // light on black: the brightest channel is the alpha
-                const uint32_t v = c.px[size_t(y) * page::Canvas::W + size_t(x)];
-                const int r = int(v & 255), g = int(v >> 8 & 255), b = int(v >> 16 & 255), a = std::max({r, g, b});
-                uint8_t* p = &line.rgba[(size_t(y) * size_t(line.width) + size_t(x)) * 4];
-                if (a) p[0] = uint8_t(r * 255 / a), p[1] = uint8_t(g * 255 / a), p[2] = uint8_t(b * 255 / a), p[3] = uint8_t(a);
+        using rally::Board;
+        const auto& font = rally::font::kBold;
+        constexpr double kLine = 31, kRoom = 390; // as far as the words under the name; the space in "SELECT ": the button's own name, not the word of the menus
+        double size = 26;
+        std::string_view text = gt2::lang::Tr(page::controls == Controls::kKeyboard ? "{F10}  Game Menu" : page::controls == Controls::kOther ? "{SELECT } + {START}  Game Menu" : "{View} + {Start}  Game Menu");
+        const auto line = [&](Board& c, bool draw) { // gives the width
+            double at = 2;
+            while (!text.empty()) {
+                const size_t open = std::min(text.find('{'), text.size()), close = std::min(text.find('}', open), text.size());
+                if (draw) c.Text(font, size, at, kLine, text.substr(0, open), rally::kWhite);
+                at += Board::Width(font, size, text.substr(0, open));
+                if (close == text.size()) break;
+                const std::string_view key = page::Canvas::Label(text.substr(open + 1, close - open - 1));
+                const double w = Board::Width(font, size * .8, key) + 24;
+                if (draw) c.Plate(at + 3, 3, w, 38, rally::kWhite, 3), c.Text(font, size * .8, at + 3 + w / 2, kLine - 2, key, rally::kDark, 1);
+                at += w + 10, text.remove_prefix(close + 1);
             }
-        hint = Shrink(line, 0, line.width, font.height / 28.0 / drawn);
-        made = drawn, shown = page::controls;
+            return at + 8;
+        };
+        const std::string_view whole = text;
+        double width = line(hint, false);
+        if (width > kRoom) size *= (kRoom - 60) / (width - 60), text = whole, width = line(hint, false);
+        text = whole, hint = Board(width, 46, drawn), line(hint, true);
+        made = drawn, shown = page::controls, spoken = gt2::lang::Current();
     }
-    renderer.UploadExternalTexture(kTexels, uint32_t(hint.pixels.size()), hint.pixels.data()); // every frame, as above
-    const double k = unit / drawn, right = W / 2.0 + 466 * unit, top = H / 2.0 + 287 * unit;
-    const double left = std::round(right - hint.width * k), y0 = std::round(top);
+    renderer.UploadExternalTexture(kTexels, uint32_t(hint.px.size()), hint.px.data()); // every frame, as above
+    const double k = unit / drawn, right = W / 2.0 + 699 * unit, top = H / 2.0 + 428 * unit;
+    const double left = std::round(right - hint.W * k), y0 = std::round(top);
     std::vector<gt2view::SceneVertex> vertices;
     for (int i : {0, 1, 2, 0, 2, 3}) {
-        const double u = i == 1 || i == 2 ? hint.width : 0, v = i >= 2 ? hint.height : 0;
+        const double u = i == 1 || i == 2 ? hint.W : 0, v = i >= 2 ? hint.H : 0;
         gt2view::SceneVertex o{};
         o.pos[0] = float((left + u * k) / W * 2 - 1), o.pos[1] = float((y0 + v * k) / H * 2 - 1), o.pos[2] = 1;
         o.texel[0] = float(u), o.texel[1] = float(v);
         o.color[0] = o.color[1] = o.color[2] = 1;
         o.flags = gt2view::kTextured | gt2view::kExternalTexture | gt2view::kReconstructedUi | gt2view::kModelClampU | gt2view::kModelClampV;
-        o.page = kTexels, o.clut = uint32_t(hint.width) | uint32_t(hint.height) << 16;
+        o.page = kTexels, o.clut = uint32_t(hint.W) | uint32_t(hint.H) << 16;
         vertices.push_back(o);
     }
     renderer.SetVertices(vertexBase, vertices);
