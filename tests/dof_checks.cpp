@@ -142,17 +142,18 @@ int main() {
         int lit = 0;
         for (int y = 0; y < 64; ++y)
             for (int x = 0; x < 64; ++x) {
-                if (!outside(x, y)) continue;
+                // The far quad is out of focus: its own outline goes soft over the sky, two pixels wide at most.
+                if (!outside(x, y) || (x >= 34 && x <= 45 && y >= 26 && y <= 37)) continue;
                 const Pixel p = At(inFocus, x, y);
                 const int peak = std::max({p.rgba[0], p.rgba[1], p.rgba[2]});
                 if (peak > 64) ++lit;
             }
         Check(lit == 0, "the out-of-focus background stays dark next to the bright quads (no surface bleed)");
 
-        // The far quad at the near quad's focus: its centre luma drops when it gathers the black around it.
+        // The far quad at the near quad's focus: its edge luma drops when it gathers the black around it.
         const auto farFocused = render(true, 5.0f, 1);
-        Check(Luma(At(farFocused, 40, 32)) < 0.9f * Luma(At(off, 40, 32)),
-              "an out-of-focus far quad loses peak luma to the blur");
+        Check(Luma(At(farFocused, 43, 32)) < 0.95f * Luma(At(off, 43, 32)),
+              "an out-of-focus far quad loses luma at its edge to the blur");
         // The gate is proven at 4 px from the in-focus near quad: a gate failure would spread its 0.85 luma
         // across the blur radius (6 half-res px); the half-res edge transition is confined to the first pixel.
         const auto peak = [](const Pixel& p) { return std::max({p.rgba[0], p.rgba[1], p.rgba[2]}); };
@@ -167,19 +168,19 @@ int main() {
                 Check(Same(At(off, x, y), At(farAtFocus, x, y)), "the far quad interior is pixel-identical at its own focus");
 
         // A racing view has to keep the road readable: with the car at 7 m, the quad is moved to 2 m (nearer than the
-        // car), 20 m and 40 m (the road ahead) and stays pixel-identical; at 300 m it has gone soft.
+        // car), 20 m, 40 m and 110 m (the road ahead) and stays pixel-identical to its very edge; at 600 m it has gone soft.
         const auto place = [&](float metres) {
             const auto m = MvpRectDepth(0.125f, 0.125f, 0.25f, 0, 0.1f / metres);
             std::copy(m.begin(), m.end(), items[1].mvp);
             return render(true, 7.0f, 1);
         };
-        for (const float metres : {2.0f, 20.0f, 40.0f}) {
+        for (const float metres : {2.0f, 20.0f, 40.0f, 110.0f}) {
             const auto road = place(metres);
-            for (int y = 29; y <= 34; ++y)
-                for (int x = 37; x <= 42; ++x)
+            for (int y = 28; y <= 35; ++y)
+                for (int x = 36; x <= 43; ++x)
                     Check(Same(At(off, x, y), At(road, x, y)), "the road around the car stays pixel-identical in a chase view");
         }
-        Check(!Same(At(off, 42, 29), At(place(300.0f), 42, 29)), "300 m away the picture is soft");
+        Check(!Same(At(off, 43, 29), At(place(600.0f), 43, 29)), "600 m away the picture is soft");
         place(4000.0f);
 
         // The settings mapping stays direct.
@@ -213,7 +214,7 @@ int main() {
         const auto msFocused = render(true, 5.0f, 4);
         const uint32_t samples = renderer.EffectiveMsaa();
         if (samples > 1) {
-            Check(Luma(At(msFocused, 40, 32)) < 0.9f * Luma(At(off, 40, 32)),
+            Check(Luma(At(msFocused, 43, 32)) < 0.95f * Luma(At(off, 43, 32)),
                   "the far quad blurs through sampler2DMS under MSAA");
         } else {
             std::printf("MSAA unavailable, the sampler2DMS variant was not exercised\n");

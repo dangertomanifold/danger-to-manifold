@@ -21,9 +21,9 @@ layout(location = 0) in vec2 inUv;
 layout(location = 0) out vec4 outColor;
 
 const int kTaps = 12;
-const float kMaxRadius = 1.0 / 160.0; // of the picture's height, so every resolution looks the same
-const float kMinRadius = 3.0;         // half-res pixels, for small windows
-const float kSharpMetres = 35.0;      // sharp behind the focus at least this far
+const float kMaxRadius = 1.0 / 320.0; // of the picture's height, so every resolution looks the same
+const float kMinRadius = 1.5;         // half-res pixels, for small windows
+const float kSharpMetres = 110.0;     // sharp behind the focus at least this far
 const float kForegroundGate = 0.25;
 
 float DistanceAt(vec2 uv) {
@@ -39,14 +39,24 @@ float DistanceAt(vec2 uv) {
 }
 
 // 0 up to the sharp limit, then growing as a lens does it: half at twice the limit, 1 only at the horizon. A chase
-// camera (focus ~7 m) is sharp to ~42 m, a trackside replay (focus ~60 m) to ~120 m.
+// camera (focus ~7 m) is sharp to ~117 m, a trackside replay (focus ~60 m) to ~170 m.
 float CircleOfConfusion(float metres) {
     float limit = dof.focus + max(dof.focus, kSharpMetres);
     return clamp(1.0 - limit / max(metres, limit), 0.0, 1.0);
 }
 
+// The nearest surface around this half-res pixel. The pass has one pixel for four of the picture, so a single read
+// loses thin things: overhead wires came out dashed, and the car's outline a little soft.
+float NearestAt(vec2 uv) {
+    float nearest = DistanceAt(uv);
+    for (int y = 0; y < 4; ++y)
+        for (int x = 0; x < 4; ++x)
+            nearest = min(nearest, DistanceAt(uv + (vec2(x, y) * 0.5 - 0.75) * dof.texel));
+    return nearest;
+}
+
 void main() {
-    float centre = DistanceAt(inUv);
+    float centre = NearestAt(inUv);
     float coc = CircleOfConfusion(centre);
     vec3 colour = texture(sceneImage, inUv).rgb;
     if (coc > 0.0) {
@@ -63,5 +73,5 @@ void main() {
         }
         colour = sum / weight;
     }
-    outColor = vec4(colour, smoothstep(0.0, 0.35, coc)); // fully the soft picture once the disc is wide enough to show
+    outColor = vec4(colour, smoothstep(0.0, 0.6, coc)); // the soft picture comes in slowly, so no line shows where it begins
 }
