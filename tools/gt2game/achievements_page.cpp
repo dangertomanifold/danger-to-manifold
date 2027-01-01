@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "game/career/achievements.h"
+#include "gt2view/see_through.h"
 #include "page_canvas.h"
 
 namespace gt2game {
@@ -136,19 +137,22 @@ std::vector<uint32_t> AchievementsPage::Draw() const {
     return std::move(c.px);
 }
 
-std::vector<uint32_t> ToastPixels(const page::Canvas& c) { // the top left corner; nothing where ToastPlate left nothing
-    std::vector<uint32_t> out(size_t(kToastW) * kToastH);
-    for (int y = 0; y < kToastH; y++)
-        for (int x = 0; x < kToastW; x++) {
-            const uint32_t v = c.px[size_t(y) * Canvas::W + size_t(x)];
-            out[size_t(y) * kToastW + size_t(x)] = v == kClear ? 0 : v;
-        }
-    return out;
-}
-
 void ToastPlate(page::Canvas& c, uint32_t colour) { // a leaning sticker, its left end in `colour`
     c.Box(0, 0, kToastW, kToastH, kClear);
     c.Plate(12, 3, kToastW - 30, kToastH - 14, kPanel, 4, 7), c.Slab(16, 7, 110, kToastH - 22, colour), c.Slab(126, 7, 4, kToastH - 22, kText);
+}
+
+std::vector<uint32_t> ToastPixels(const page::Canvas& c, uint32_t colour) { // the top left corner; nothing where ToastPlate left nothing
+    Canvas plate;
+    ToastPlate(plate, colour);
+    std::vector<uint32_t> out(size_t(kToastW) * kToastH);
+    for (int y = 0; y < kToastH; y++)
+        for (int x = 0; x < kToastW; x++) {
+            const size_t at = size_t(y) * Canvas::W + size_t(x);
+            const uint32_t v = c.px[at];
+            out[size_t(y) * kToastW + size_t(x)] = v == kClear ? 0 : gt2view::SeeThrough(v, plate.px[at]);
+        }
+    return out;
 }
 
 std::vector<uint32_t> DrawAchievementToast(int id, int unlocked) {
@@ -162,6 +166,6 @@ std::vector<uint32_t> DrawAchievementToast(int id, int unlocked) {
     c.Text(small, kToastW - 32, 15, Format("%d / %d", unlocked, int(feats::kCount)), kDim, 2);
     c.Text(medium, 148, 45, Shorter(medium, a.name, kToastW - 190), kText);
     c.Text(small, 144, 89, Shorter(small, a.how, kToastW - 190), Grey(190));
-    return ToastPixels(c);
+    return ToastPixels(c, kCoin);
 }
 } // namespace gt2game

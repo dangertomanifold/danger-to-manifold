@@ -1,4 +1,5 @@
 #include "gt2formats/units.h"
+#include "gt2view/see_through.h"
 #include "page_canvas.h"
 #include "quarter_mile.h"
 
@@ -237,6 +238,7 @@ std::vector<uint32_t> DrawTree(const Duel& duel) {
     using Light = Duel::Light;
     const int lights = int(duel.Lights());
     c.Round(20, 6, kTreeW - 40, 338, 18, Grey(20)), c.Round(20, 6, kTreeW - 40, 338, 18, Grey(90), 3);
+    const std::vector<uint32_t> board = c.px; // without its lamps
     constexpr uint32_t kAmber = Rgb(255, 176, 0), kGreen = Rgb(40, 235, 70), kRed = Rgb(255, 40, 30);
     const auto middle = [&](int car) { return duel.Alone() ? kTreeW / 2 : car ? kTreeW / 2 + 50 : kTreeW / 2 - 50; };
     const auto lamp = [&](int car, int row, uint32_t colour, bool on) {
@@ -263,8 +265,8 @@ std::vector<uint32_t> DrawTree(const Duel& duel) {
     std::vector<uint32_t> out(size_t(kTreeW) * kTreeH);
     for (int y = 0; y < kTreeH; y++)
         for (int x = 0; x < kTreeW; x++) {
-            const uint32_t p = c.px[size_t(y) * Canvas::W + size_t(x)];
-            out[size_t(y) * kTreeW + size_t(x)] = p == kBack ? 0u : p;
+            const size_t at = size_t(y) * Canvas::W + size_t(x);
+            out[size_t(y) * kTreeW + size_t(x)] = c.px[at] == kBack ? 0u : board[at] == kBack ? c.px[at] : gt2view::SeeThrough(c.px[at], board[at]);
         }
     return out;
 }

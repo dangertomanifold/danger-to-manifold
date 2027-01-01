@@ -12,6 +12,7 @@
 #include "gt2formats/translate.h"
 #include "gt2view/race_gauges.h"
 #include "gt2view/race_word_font.h"
+#include "gt2view/see_through.h"
 
 namespace gt2view {
 
@@ -81,10 +82,10 @@ public:
     }
     // A box that leans like the letters; `x` and `w` are those of its middle. The leaning edges are smoothed over a pixel of the screen.
     void Slab(double x, double y, double w, double h, Rgb colour) {
-        const double y0 = SnapY(y), y1 = SnapY(y + h), half = .5 / pixels_;
+        const double y0 = SnapY(y), y1 = SnapY(y + h), half = .5 / pixels_, from = through_ ? kThrough : 0;
         if (w < 2 * half) return;
         const auto part = [&](double x0, double x1, double u0, double u1) {
-            Cell(x0, y0, x1, y1, u0, 8, u1, 8, colour);
+            Cell(x0, y0, x1, y1, from + u0, 8, from + u1, 8, colour);
             Quad& q = quads.back();
             const float lean = float(kLean * (y1 - y0) / 2);
             q.x[0] += lean, q.x[1] += lean, q.x[2] -= lean, q.x[3] -= lean;
@@ -96,6 +97,16 @@ public:
         Slab(x + away * (1 - kLean), y + away, w, h, shadow), Slab(x, y, w, h, kDark);
         Slab(x + kBorder, y + kBorder, w - 2 * kBorder, h - 2 * kBorder, fill);
     }
+    // The same for what only comes up for a moment: the road shows through it, so its parts stand side by side and never on each other.
+    void Sheet(double x, double y, double w, double h, Rgb fill, Rgb shadow) {
+        constexpr double away = 1.9, b = kBorder;
+        through_ = true;
+        Slab(x + away * (1 - kLean) - (h - away) / 2 * kLean, y + h, w, away, shadow), Slab(x + w - away / 2 * kLean, y + away, away, h - away, shadow);
+        Slab(x + (h - b) / 2 * kLean, y, w, b, kDark), Slab(x - (h - b) / 2 * kLean, y + h - b, w, b, kDark);
+        Slab(x, y + b, b, h - 2 * b, kDark), Slab(x + w - b, y + b, b, h - 2 * b, kDark);
+        Slab(x + b, y + b, w - 2 * b, h - 2 * b, fill);
+        through_ = false;
+    }
     static constexpr double kBorder = 1.25;
     void Dot(double x, double y, double size, Rgb colour) { // with its rim
         const double r = size / 2 + .8;
@@ -105,7 +116,7 @@ public:
 
 private:
     static constexpr const word_font::Font& FontOf(int size) { return size >= kPlace ? word_font::kLarge : word_font::kWord; }
-    static constexpr int kDot = 32, kDotSize = 48, kEdge = 96, kTop = 50; // the cells of the first rows
+    static constexpr int kDot = 32, kDotSize = 48, kEdge = 96, kThrough = 128, kTop = 50; // the cells of the first rows
     struct Spot { float u = 0, v = 0, w = 0, h = 0, left = 0, top = 0; }; // texels, and the corner from the pen in the layout's units
     struct Placed { char32_t code; double advance; Spot fill, rim; };
 
@@ -155,7 +166,7 @@ private:
     bool Paint(const std::array<double, kSizes>& scales) {
         px_.assign(size_t(kWordAtlasW) * kWordAtlasH, 0xFFFFFF), scales_ = scales; // white, no dark seam around the letters
         const auto put = [&](int x, int y, double a) { px_[size_t(y) * kWordAtlasW + size_t(x)] = uint32_t(std::lround(std::clamp(a, 0., 1.) * 255)) << 24 | 0xFFFFFFu; };
-        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) put(x, y, 1), put(kEdge + x, y, x / 15.);
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) put(x, y, 1), put(kEdge + x, y, x / 15.), put(kThrough + x, y, kSeeThrough), put(kThrough + kEdge + x, y, x / 15. * kSeeThrough);
         for (int y = 0; y < kDotSize; y++) for (int x = 0; x < kDotSize; x++) put(kDot + x, y, (kDotSize / 2. - 2 - std::hypot(x + .5 - kDotSize / 2., y + .5 - kDotSize / 2.)) / 4);
         int atX = 0, atY = kTop, row = 0;
         const auto place = [&](int w, int h, Spot& spot) {
@@ -221,7 +232,7 @@ private:
     double pixels_ = 0, pen_ = 0, line_ = 0;
     std::array<double, kSizes> scales_{};
     Rgb ink_{};
-    bool rim_ = false;
+    bool rim_ = false, through_ = false;
     std::vector<uint32_t> px_;
     std::array<std::vector<Placed>, kSizes> placed_;
     std::array<double, kSizes> digit_{};

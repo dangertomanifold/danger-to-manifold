@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "gt2formats/dyno_tune.h"
+#include "gt2view/see_through.h"
 #include "notice_board.h"
 #include "rally_board.h"
 
@@ -165,6 +166,7 @@ inline std::vector<uint32_t> TrimBoard(const TrimText& t, double scale = 1) {
     constexpr double w = gt2view::Hud::kBannerW, h = gt2view::Hud::kBannerH, middle = w / 2, edge = 26, gap = 20, line = 31;
     Board b(w, h, scale);
     b.Plate(6, 0, w - 12, h, rally::kWhite, 3);
+    gt2view::SeeThrough(b.px);
     const auto& f = font::kBold;
     const auto chosen = std::ranges::find_if(t.items, [](const auto& item) { return item.second; });
     if (chosen != t.items.end()) {
@@ -206,6 +208,7 @@ inline TrimTag TrimTagOf(const TrimText& t, bool lit, int height = gt2view::kPad
     Board b(words + 108, 64, scale);
     constexpr double x = 40, y = 29, arm = 21, thick = 7.5;
     b.Plate(7, 0, words + 88, 58, plate, 3.5, 5, lit ? rally::kDark : rally::kTeal);
+    gt2view::SeeThrough(b.px);
     b.Box(x - thick, y - arm, 2 * thick, 2 * arm, ink), b.Box(x - arm, y - thick, 2 * arm, 2 * thick, ink); // the cross and its arrows, cut out
     for (const double to : {-1., 1.}) {
         b.Poly({{x, y + to * (arm - 3)}, {x + 4.5, y + to * (arm - 9.5)}, {x - 4.5, y + to * (arm - 9.5)}}, plate);

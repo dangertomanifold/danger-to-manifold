@@ -293,6 +293,6 @@ std::vector<uint32_t> DrawWheelToast(const w::Notice& notice) {
         name += "...";
     }
     c.Text(medium, 150, 24, name, kText), c.Text(font::kSmall, 146, 74, notice.text, Grey(190));
-    return ToastPixels(c);
+    return ToastPixels(c, kMain);
 }
 } // namespace gt2game
