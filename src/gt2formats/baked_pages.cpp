@@ -155,9 +155,9 @@ const city_map::Image& Book::Picture(uint32_t id, const std::function<Photo()>& 
     };
     const Page* page = Find(id);
     if (!page) return image;
-    if (language == lang::Language::kPolish && photo && !disc_page::Ours(page->picture)) { // the pack's Polish dealers have no sign of the used cars: put together here
-        static const std::map<uint32_t, Page> dealers = [] { auto all = Parse(disc_page::List()); std::erase_if(all, [](const auto& p) { return p.second.picture != "@photo"; }); return all; }();
-        if (const auto dealer = dealers.find(id); dealer != dealers.end()) page = &dealer->second;
+    if (photo && !disc_page::Ours(page->picture)) { // the pack's pictures of the pages we draw ourselves are of the old look
+        static const std::map<uint32_t, Page> drawn = Parse(disc_page::List());
+        if (const auto own = drawn.find(id); own != drawn.end()) page = &own->second;
     }
     try {
         const bool ours = disc_page::Ours(page->picture);

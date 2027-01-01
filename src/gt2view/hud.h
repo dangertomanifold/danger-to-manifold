@@ -166,6 +166,9 @@ public:
     static constexpr uint32_t kBannerTexelBase = kGaugeTexelBase - kBannerTexels;
     static constexpr uint32_t kSmokeTexelBase = kBannerTexelBase - uint32_t(SmokeCloud::kTextures) * SmokeCloud::kTexture * SmokeCloud::kTexture;
     static constexpr uint32_t kMapTexelBase = kSmokeTexelBase - uint32_t(kMapTexelsW) * kMapTexelsH;
+    // The split screen's second cluster: over the banner, the smoke and the course map, which its views do not show.
+    static constexpr uint32_t kGauge2TexelBase = kGaugeTexelBase - uint32_t(kHalfGaugeAtlas) * kHalfGaugeAtlasH;
+    static_assert(kGauge2TexelBase >= kMapTexelBase);
     static constexpr uint32_t kTagTexelBase = kMapTexelBase - uint32_t(kPadTagW) * kPadTagH;
     static constexpr uint32_t kTyreTexelBase = kTagTexelBase - uint32_t(kTyreAtlasW) * kTyreAtlasH;
     // The words of the race: behind the 2048 x 1280 of the pause menu and the results in the store of the city map, which no race shows.
@@ -285,7 +288,7 @@ private:
     void Emit(float windowAspect, std::vector<DrawItem>& items); // the packets (reverse order) -> quads -> draw items
 
     void Banner(const HudFrame& f);
-    void OwnGauges(const HudFrame& f);                      // race_gauges.h in place of the tachometer and the turbo gauge
+    void OwnGauges(const HudFrame& f, int view = -1);                      // race_gauges.h in place of the tachometer and the turbo gauge
 
     void UploadBlock();
     int DialIndexFor(int revLimitRpm) const;               // 0x8002BD84's face choice
@@ -324,8 +327,9 @@ private:
     std::vector<Quad> gaugeQuads_;
     int tyreX_ = 0x128, tyreY_ = 0x7C; // beside our own gauges
     uint32_t bannerVersion_ = 0, padTagVersion_ = 0;
-    GaugeFace gaugeFace_{};
-    bool haveGaugeAtlas_ = false, ownGauges_ = false;
+    GaugeFace gaugeFace_{}, gaugeFace2_{}; // the second: the lower view of the split screen
+    enum class GaugeAtlas { kNone, kWhole, kHalf } gaugeAtlas_ = GaugeAtlas::kNone, gaugeAtlas2_ = GaugeAtlas::kNone;
+    bool ownGauges_ = false, mapCovered_ = false; // mapCovered_: by the second cluster
 };
 
 } // namespace gt2view

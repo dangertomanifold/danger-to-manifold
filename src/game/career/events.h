@@ -90,6 +90,7 @@ void PreparePrizes(PrizeBlock& p, const RaceEvent& event, uint32_t vsyncCounter,
 struct GridCar {
     uint32_t carId = 0;       // slot +0 (the racing-modification body when the opponent's row has one)
     char paint = 0;           // slot +4 (as int)
+    uint32_t special = 0;     // ours: the number of the iconic colour over it (gt2formats/special_paint.h), 0 = none
     uint16_t colour = 0;      // the paint's chip colour (entry +6)
     uint16_t opponent = 0;    // opponent number (race table 1 row + 1)
     uint8_t paintCode = 0;    // the slot's 6-bit paint code (0 = random paint)

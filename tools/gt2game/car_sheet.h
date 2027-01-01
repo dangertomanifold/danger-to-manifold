@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "game/career/garage.h"
+#include "gt2formats/abs_parts.h"
 
 namespace gt2game {
 
@@ -20,6 +21,7 @@ struct CarFigures {
     int torque = 0, torqueRpm = 0; // Nm
     int mass = 0, gears = 0, drive = 0;
     int cc = 0, rotors = 0;
+    gt2::abs::State abs = gt2::abs::State::kFactory; // its anti-lock brakes
     int length = 0, width = 0, height = 0; // mm
     std::string engine, air; // "DOHC inline-6", "Turbo"
     std::vector<std::array<int, 3>> curve; // rpm, PS, Nm

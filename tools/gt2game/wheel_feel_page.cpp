@@ -21,7 +21,7 @@ std::vector<std::string> Broken(const font::Font& f, std::string_view text, int 
     return out;
 }
 void Bar(Canvas& c, int x, int y, int width, double share, bool on) {
-    c.Round(x, y, width, 6, 3, on ? Rgb(34, 84, 156) : Rgb(52, 57, 72)), c.Round(x, y, std::max(6, int(width * std::clamp(share, 0., 1.))), 6, 3, on ? Rgb(6, 10, 20) : kMain);
+    c.Round(x, y, width, 6, 3, on ? kWhite : kLine), c.Round(x, y, std::max(6, int(width * std::clamp(share, 0., 1.))), 6, 3, kMain);
 }
 void Rim(Canvas& c, double x, double y, double r, double degrees, uint32_t ink) {
     c.Arc(x, y, r - 13, r, -181, 181, ink), c.Arc(x, y, 0, 21, -181, 181, ink);
@@ -156,8 +156,9 @@ void WheelFeelPage::Draw(Canvas& c, bool keyboard) const {
             continue;
         }
         const bool on = i == row_;
-        const uint32_t ink = on ? Rgb(6, 10, 20) : kText;
-        c.Round(kX, y, kW - 14, kRowH - 4, 6, on ? kMain : Rgb(27, 30, 40));
+        const uint32_t ink = kText;
+        c.Box(kX, y, kW - 14, kRowH - 4, on ? kText : kPanel);
+        if (on) c.Box(kX + 2, y + 2, kW - 18, kRowH - 8, kCell);
         c.Text(f, kX + 16, y + 2, r.name, ink);
         if (!r.shown) {
             c.Line(right - 14, y + 9, right - 8, y + 16, ink, 2), c.Line(right - 8, y + 16, right - 14, y + 23, ink, 2);
@@ -170,11 +171,11 @@ void WheelFeelPage::Draw(Canvas& c, bool keyboard) const {
     }
     if (Rows() > kShown) {
         const int h = kShown * kRowH, bar = h * kShown / Rows();
-        c.Box(kX + kW - 6, kY, 4, h, Rgb(27, 30, 40)), c.Box(kX + kW - 6, kY + (h - bar) * top / (Rows() - kShown), 4, bar, kMain);
+        c.Box(kX + kW - 6, kY, 4, h, kLine), c.Box(kX + kW - 6, kY + (h - bar) * top / (Rows() - kShown), 4, bar, kMain);
     }
     // What it does, and which way to turn it.
     const Row& r = rows_[size_t(row_)];
-    c.Round(kX, kHelpY, kW, kHelpH, 10, Rgb(14, 17, 26)), c.Round(kX, kHelpY, kW, kHelpH, 10, kMainDark, 2);
+    c.Round(kX, kHelpY, kW, kHelpH, 9, kText), c.Round(kX + 2, kHelpY + 2, kW - 4, kHelpH - 4, 7, kPanel);
     int y = kHelpY + 9;
     for (const auto& line : Broken(f, r.help, kW - 36)) if (y < kHelpY + 60) c.Text(f, kX + 18, y, line, kText), y += 27;
     y = kHelpY + 69;
@@ -206,7 +207,7 @@ void WheelFeelPage::Live(Canvas& c, const WheelLive& live, const w::Settings& s)
     for (const auto& p : pedals) {
         const int x = X + p.x - 16;
         if (p.there) {
-            c.Round(x, kY + 54, 32, 180, 8, Rgb(27, 30, 40));
+            c.Round(x, kY + 54, 32, 180, 8, kLine);
             const int h = int(std::lround(172 * std::clamp(p.at, 0.f, 1.f)));
             if (h > 0) c.Box(x + 4, kY + 58 + 172 - h, 24, h, p.colour);
             c.Text(f, x + 16, kY + 238, std::to_string(int(std::lround(p.at * 100))), kText, 1);
@@ -269,12 +270,12 @@ void DrawWheelSetup(Canvas& c, const std::string& wheel, const w::QuickSetup& se
         {"Ready!", "Try it: turn the wheel and press the pedals. An H-shifter is taught under Buttons, H-shifter, devices."}};
     const int step = int(setup.At());
     c.Text(small, mid, 134, wheel, kDim, 1);
-    for (int i = 0; i < int(w::QuickSetup::Done); i++) c.Arc(mid + (i - 3.5) * 34, 184, 0, 9, -181, 181, i < step ? kGood : i == step ? kMain : Rgb(52, 57, 72));
+    for (int i = 0; i < int(w::QuickSetup::Done); i++) c.Arc(mid + (i - 3.5) * 34, 184, 0, 9, -181, 181, i < step ? kGood : i == step ? kMain : kLine);
     const int y = lines(medium, 226, kSteps[step].title, kText, 46);
     lines(small, y + 10, kSteps[step].text, Grey(204), 30);
     if (step == 0) Rim(c, Canvas::W / 2., 468, 84, -90 * setup.Progress(), Grey(200));
     else if (step < int(w::QuickSetup::PaddleUp)) {
-        c.Round(Canvas::W / 2 - 180, 440, 360, 34, 17, Rgb(27, 30, 40));
+        c.Round(Canvas::W / 2 - 180, 440, 360, 34, 17, kLine);
         if (setup.Progress() > .02f) c.Round(Canvas::W / 2 - 176, 444, std::max(26, int(352 * setup.Progress())), 26, 13, setup.Progress() >= 1 ? kGood : kMain);
         if (setup.Progress() >= 1) c.Text(small, Canvas::W / 2, 486, "Good. Now let it go", kGood, 1);
     }
@@ -283,15 +284,15 @@ void DrawWheelSetup(Canvas& c, const std::string& wheel, const w::QuickSetup& se
 }
 std::vector<uint32_t> DrawWheelToast(const w::Notice& notice) {
     Canvas c;
-    c.Box(0, 0, kToastW, kToastH, Rgb(7, 9, 12)), c.Round(0, 0, kToastW, kToastH, 12, kMain, 3);
-    Rim(c, 68, kToastH / 2., 48, -20, Grey(214));
+    ToastPlate(c, kMain);
+    Rim(c, 71, (kToastH - 11) / 2., 42, -20, kWhite);
     const auto& medium = font::kMedium;
     std::string name = notice.title.empty() ? "Steering wheel" : notice.title;
-    if (Canvas::Width(medium, name) > kToastW - 156) {
-        while (name.size() > 4 && Canvas::Width(medium, name + "...") > kToastW - 156) name.pop_back();
+    if (Canvas::Width(medium, name) > kToastW - 190) {
+        while (name.size() > 4 && Canvas::Width(medium, name + "...") > kToastW - 190) name.pop_back();
         name += "...";
     }
-    c.Text(medium, 136, 24, name, kText), c.Text(font::kSmall, 136, 76, notice.text, Rgb(226, 229, 232));
+    c.Text(medium, 150, 24, name, kText), c.Text(font::kSmall, 146, 74, notice.text, Grey(190));
     return ToastPixels(c);
 }
 } // namespace gt2game

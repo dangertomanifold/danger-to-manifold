@@ -1,5 +1,6 @@
 // The lap itself: the car as its rule asks for it, what the judge sees of it, and the board at the top of the display.
 #include <cmath>
+#include <optional>
 #include <string_view>
 
 #include "game/career/career_state.h"
@@ -144,14 +145,14 @@ std::vector<uint32_t> Lap::Board() const {
     if (points) {
         const int have = done ? judge.Time() : slides.Total().points;
         const int next = have >= target[1] ? 0 : have >= target[2] ? 1 : 2; // the medal still to be had
-        c.Text(f, 16, 5, "POINTS", kDim), c.Text(f, 16, 34, Thousands(have), kText);
-        c.Text(f, w - 16, 5, MedalName(3 - next), Mix(MedalColour(3 - next), Grey(255), .35), 2), c.Text(f, w - 16, 34, Thousands(target[size_t(next)]), kText, 2);
+        c.Text(f, 24, 5, "POINTS", kDim), c.Text(f, 24, 34, Thousands(have), kText);
+        c.Text(f, w - 24, 5, MedalName(3 - next), Mix(MedalColour(3 - next), Grey(255), .35), 2), c.Text(f, w - 24, 34, Thousands(target[size_t(next)]), kText, 2);
     } else {
         const int now = done ? judge.Time() : ms_;
         const int still = now <= target[0] ? 0 : now <= target[1] ? 1 : now <= target[2] ? 2 : 3; // the medal that can still be had
-        c.Text(f, 16, 5, test_->Laps() > 1 ? Format("LAP %d / %d", std::clamp(lap_, 1, 2), 2) : "LAP", kDim), c.Text(f, 16, 34, done ? clock(now) : Format("%d:%02d", now / 60000, now / 1000 % 60), kText);
-        c.Text(f, w - 16, 5, still < 3 ? MedalName(3 - still) : "TOO SLOW", still < 3 ? Mix(MedalColour(3 - still), Grey(255), .35) : kBad, 2);
-        c.Text(f, w - 16, 34, clock(target[size_t(std::min(still, 2))]), kText, 2);
+        c.Text(f, 24, 5, test_->Laps() > 1 ? Format("LAP %d / %d", std::clamp(lap_, 1, 2), 2) : "LAP", kDim), c.Text(f, 24, 34, done ? clock(now) : Format("%d:%02d", now / 60000, now / 1000 % 60), kText);
+        c.Text(f, w - 24, 5, still < 3 ? MedalName(3 - still) : "TOO SLOW", still < 3 ? Mix(MedalColour(3 - still), Grey(255), .35) : kBad, 2);
+        c.Text(f, w - 24, 34, clock(target[size_t(std::min(still, 2))]), kText, 2);
     }
     std::string first = test_->chip, second = test_->name;
     uint32_t colour = kMain;
@@ -189,20 +190,41 @@ std::vector<uint32_t> Lap::Board() const {
     return BannerPixels(c);
 }
 
-std::string WinPrizeCar(const gt2::GtfsVolume& vol, gt2::career::CareerState& s, const gt2::career::CareerData& data, int grade, uint32_t seed) {
+namespace {
+// As the disc does it: the row of the licence's first test names the car.
+std::optional<gt2::career::GarageCar> PrizeCarOf(const gt2::GtfsVolume& vol, const gt2::career::CareerData& data, int grade, uint32_t seed) {
     using namespace gt2;
-    if (!rl::PrizeDue(s, grade)) return {};
-    // As the disc does it: the row of the licence's first test names the car.
     const LicenseData tests = LicenseData::Load(vol);
     const LicenseTest first = tests.Test(LicenseTestName(std::string(rl::GradeOf(grade).mark) + "-1"));
     career::PrizeBlock prizes{};
     const auto sheet = std::make_unique<career::TuneSheet>();
     std::vector<uint8_t> scratch(0x400, 0);
     career::PreparePrizes(prizes, ParseRaceEvent(first.bytes, tests.Names(), first.row), seed, data, *sheet, career::BuildScratch{scratch.data()});
-    const career::GarageCar& car = prizes.prizeCars[0];
-    if (prizes.prizeCarCount == 0 || career::AddPreparedCar(s.garage, car) == 0) return {};
+    if (prizes.prizeCarCount == 0) return {};
+    return prizes.prizeCars[0];
+}
+} // namespace
+
+std::string WinPrizeCar(const gt2::GtfsVolume& vol, gt2::career::CareerState& s, const gt2::career::CareerData& data, int grade, uint32_t seed) {
+    if (!rl::PrizeDue(s, grade)) return {};
+    const auto car = PrizeCarOf(vol, data, grade, seed);
+    if (!car || gt2::career::AddPreparedCar(s.garage, *car) == 0) return {};
     rl::PrizeGiven(s, grade);
-    const CarInfoRecord* info = data.cars.Find(car.modelId);
-    return info ? info->name : UnpackCarId(car.modelId);
+    const gt2::CarInfoRecord* info = data.cars.Find(car->modelId);
+    return info ? info->name : gt2::UnpackCarId(car->modelId);
+}
+
+PrizeCars MissingPrizeCars(const gt2::GtfsVolume& vol, gt2::career::CareerState& s, const gt2::career::CareerData& data, uint32_t seed) {
+    PrizeCars cars;
+    for (int grade = 0; grade < rl::kGrades; grade++) {
+        const auto car = PrizeCarOf(vol, data, grade, seed);
+        if (!car) continue;
+        bool owned = false;
+        for (int i = 0; i < s.garage.count && !owned; i++) owned = gt2::career::GarageCarAt(s.garage, i).carId == car->carId;
+        if (owned) continue;
+        if (gt2::career::AddPreparedCar(s.garage, *car)) cars.added++;
+        else cars.left++;
+    }
+    return cars;
 }
 } // namespace gt2game::licence

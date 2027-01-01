@@ -37,11 +37,11 @@ inline constexpr Option kColours[] = {
 inline constexpr Option kSmoked[] = {{1, "Smoked", 90, "Dark film on the rear lamps. The brake lights still shine through."}};
 inline constexpr Option kStrips[] = {
     {1, "Black", 30, "A plain sun strip along the top of the windscreen."},
-    {2, "Brambo", 45, "A red strip with white letters."},
+    {2, "Bembro", 45, "A red strip with white letters."},
     {3, "Bilstain", 45, "A blue strip with yellow letters."},
     {4, "HKZ", 45, "A black strip with white letters."},
     {5, "Sparko", 45, "A blue strip with white letters."},
-    {6, "Recano", 45, "A white strip with red letters."},
+    {6, "Rekaro", 45, "A white strip with red letters."},
     {7, "AC Schnitzel", 45, "A black strip with silver letters."}};
 inline constexpr Option kBare[] = {{1, "Taken off", 80, "The spoiler comes off and the holes are filled and painted."}};
 inline constexpr Option kNoRails[] = {{1, "Taken off", 40, "A clean roof."}};

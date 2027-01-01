@@ -11,7 +11,7 @@ using namespace page;
 namespace feats = gt2::career::feats;
 namespace {
 using Points = std::vector<std::array<double, 2>>;
-constexpr uint32_t kAmber = Rgb(78, 156, 255), kGone = Rgb(74, 80, 88), kFaint = Rgb(125, 132, 140);
+constexpr uint32_t kGone = Grey(100), kFaint = Grey(130), kClear = Rgb(1, 2, 3); // kClear = nothing there, on a toast
 
 const std::vector<Points>& Cup() { // 100 x 100 units: the outline, then the two handles' holes
     static const std::vector<Points> cup = [] {
@@ -49,22 +49,14 @@ void DrawCup(Canvas& c, double x, double y, double size, uint32_t colour) {
             c.Blend(i, j, colour, hits / double(n * n));
         }
 }
-void Badge(Canvas& c, int x, int y, int w, int h, uint32_t colour, bool hidden) {
-    c.Round(x, y, w, h, 9, Rgb(11, 12, 15)), c.Round(x, y, w, h, 9, colour, 3);
-    if (hidden) c.Text(font::kLarge, x + w / 2, y + (h - font::kLarge.height) / 2, "?", colour, 1);
-    else DrawCup(c, x + w * .15, y + (h - w * .7) / 2, w * .7, colour);
+void Badge(Canvas& c, int x, int y, int w, int h, uint32_t colour, uint32_t ink, bool hidden) { // the cup on its leaning plate
+    c.Plate(x, y, w, h, colour, 3, 4, .12);
+    if (hidden) c.Text(font::kLarge, x + w / 2, y + (h - font::kLarge.height) / 2, "?", ink, 1);
+    else DrawCup(c, x + w * .15, y + (h - w * .7) / 2, w * .7, ink);
 }
 void Bar(Canvas& c, int x, int y, int w, int h, double share) {
-    c.Round(x, y, w, h, 3, Rgb(90, 95, 101)), c.Round(x + 1, y + 1, w - 2, h - 2, 2, Rgb(13, 20, 28));
-    if (const int full = int((w - 4) * std::clamp(share, 0.0, 1.0)); full > 0) c.Round(x + 2, y + 2, full, h - 4, 1, kAmber);
-}
-void Ground(Canvas& c) { // night blue with a fine grid, as Game Status
-    for (int y = 0; y < Canvas::H; y++)
-        for (int x = 0; x < Canvas::W; x++) {
-            const double d = std::hypot((x - 640) / 700.0, (y - 313) / 380.0), light = std::clamp(1 - d, 0.0, 1.0);
-            const int grid = x % 26 == 0 || y % 26 == 0 ? 6 : 0;
-            c.px[size_t(y) * Canvas::W + size_t(x)] = Rgb(7 + int(6 * light) + grid, 8 + int(24 * light) + grid, 10 + int(46 * light) + grid);
-        }
+    c.Box(x, y, w, h, kText), c.Box(x + 2, y + 2, w - 4, h - 4, kLine);
+    if (const int full = int((w - 4) * std::clamp(share, 0.0, 1.0)); full > 0) c.Box(x + 2, y + 2, full, h - 4, kMain);
 }
 constexpr int kListX = 319, kListY = 157, kRow = 118, kCardH = 109, kShown = 4;
 
@@ -89,21 +81,23 @@ bool AchievementsPage::Move(int by) {
 std::vector<uint32_t> AchievementsPage::Draw() const {
     Canvas c;
     const auto &small = font::kSmall, &medium = font::kMedium, &large = font::kLarge;
-    Ground(c);
     const int got = feats::Unlocked();
-    Badge(c, 40, 24, 100, 110, kAmber, false);
-    c.Text(large, 164, 34, "ACHIEVEMENTS", kText);
-    Bar(c, 164, 113, 786, 18, double(got) / int(feats::kCount));
+    Badge(c, 40, 24, 92, 108, kCoin, kText, false);
+    c.Text(large, 158, 26, "ACHIEVEMENTS", kText);
+    const int w = Canvas::Width(large, "ACHIEVEMENTS") + 40;
+    c.Slab(150, 74, w, 6, kTeal), c.Slab(150, 80, w - 20, 5, kSteel);
+    Bar(c, 158, 109, 772, 20, double(got) / int(feats::kCount));
     c.Text(medium, 1240, 101, Format("%d / %d UNLOCKED", got, int(feats::kCount)), kText, 2);
-    // Where we are, as on the pages of My Home.
-    c.Round(730, 27, 300, 41, 20, Grey(8)), c.Round(733, 30, 300, 35, 17, Grey(84)), c.Text(small, 753, 35, "HOME", kText);
-    c.Round(917, 27, 420, 41, 20, Grey(8)), c.Round(920, 30, 420, 35, 17, kTag), c.Text(small, 942, 35, "ACHIEVEMENTS", kText);
+    // Where we are, as on the pages of the Lock-Up.
+    const int red = Canvas::W - Canvas::Width(small, "ACHIEVEMENTS") - 76, home = red - Canvas::Width(small, "THE LOCK-UP") - 40;
+    c.Plate(home, 14, red - home + 12, 34, Grey(50), 3, 4), c.Text(small, home + 20, 18, "THE LOCK-UP", kText);
+    c.Plate(red, 14, 400, 34, kTag, 3, 4), c.Text(small, red + 22, 18, "ACHIEVEMENTS", kWhite);
     for (int i = 0; i < feats::kCategoryCount; i++) {
         const int y = kListY + i * 79;
         const bool on = i == category_;
-        c.Round(40, y, 260, 69, 7, on ? Rgb(170, 208, 255) : Grey(52)), c.Round(42, y + 2, 256, 65, 6, on ? Rgb(38, 98, 186) : Rgb(20, 24, 29));
-        c.Text(medium, 56, y + 15, Shorter(medium, feats::kCategories[i], 180), kText);
-        c.Text(small, 286, y + 22, Format("%d/%d", feats::Unlocked(i), feats::Total(i)), on ? Grey(255) : Rgb(174, 180, 187), 2);
+        c.Plate(46, y, 248, 66, on ? kMain : kPanel, 3, on ? 5 : 0, .12);
+        c.Text(medium, 56, y + 15, Shorter(medium, feats::kCategories[i], 180), on ? kWhite : kText);
+        c.Text(small, 286, y + 22, Format("%d/%d", feats::Unlocked(i), feats::Total(i)), on ? kWhite : kDim, 2);
     }
     const bool scrolls = Rows() > kShown;
     const int cardW = scrolls ? 441 : 451, step = cardW + 19;
@@ -116,14 +110,15 @@ std::vector<uint32_t> AchievementsPage::Draw() const {
         if (row < 0 || row >= kShown) continue;
         const int x = kListX + column * step, y = kListY + row * kRow, tx = x + 105, room = cardW - 105 - 14;
         const bool on = feats::Has(id), hidden = !on && feats::Hidden(id);
-        c.Round(x, y, cardW, kCardH, 8, on ? Rgb(78, 156, 255) : Grey(48)), c.Round(x + 2, y + 2, cardW - 4, kCardH - 4, 7, on ? Rgb(11, 17, 27) : Rgb(9, 11, 14));
-        Badge(c, x + 15, y + 14, 75, 80, on ? kAmber : kGone, hidden);
+        if (on) c.Round(x + 4, y + 4, cardW, kCardH, 8, kText);
+        c.Round(x, y, cardW, kCardH, 8, on ? kText : kLine), c.Round(x + (on ? 3 : 2), y + (on ? 3 : 2), cardW - (on ? 6 : 4), kCardH - (on ? 6 : 4), 6, on ? kPanel : Grey(20));
+        Badge(c, x + 15, y + 14, 75, 80, on ? kCoin : kPanel, on ? kText : kGone, hidden);
         if (hidden) {
             c.Text(medium, tx, y + 18, "? ? ?", kFaint), c.Text(small, tx, y + 61, "Hidden until you unlock it", kFaint);
             continue;
         }
-        c.Text(medium, tx, y + 5, Shorter(medium, a.name, room), on ? kText : Rgb(174, 180, 187));
-        c.Text(small, tx, y + 46, Shorter(small, a.how, room), on ? Rgb(226, 229, 232) : Rgb(154, 161, 169));
+        c.Text(medium, tx, y + 5, Shorter(medium, a.name, room), on ? kText : kDim);
+        c.Text(small, tx, y + 46, Shorter(small, a.how, room), on ? Grey(190) : kDim);
         if (on) c.Text(small, tx, y + 75, "Unlocked", kGood);
         else if (a.target > 1) {
             const double p = feats::Progress(id);
@@ -134,37 +129,39 @@ std::vector<uint32_t> AchievementsPage::Draw() const {
     }
     if (scrolls) {
         const int h = kShown * kRow - (kRow - kCardH), rows = Rows();
-        c.Round(1231, kListY, 9, h, 4, Rgb(30, 34, 40)), c.Round(1231, kListY + h * top_ / rows, 9, h * kShown / rows, 4, kAmber);
+        c.Round(1231, kListY, 9, h, 4, kLine), c.Round(1231, kListY + h * top_ / rows, 9, h * kShown / rows, 4, kMain);
     }
-    c.Box(0, 644, Canvas::W, 76, Rgb(7, 9, 12)), c.Box(0, 644, Canvas::W, 2, kAmber);
     c.money = money_;
     Footer(c, std::string("{LB}{RB} category     ") + (scrolls ? "{U}more     " : "") + "{X}back     " + Format("day %d", days_));
     return std::move(c.px);
 }
 
-std::vector<uint32_t> ToastPixels(const page::Canvas& c) { // the top left corner with round edges and a little of the picture behind
+std::vector<uint32_t> ToastPixels(const page::Canvas& c) { // the top left corner; nothing where ToastPlate left nothing
     std::vector<uint32_t> out(size_t(kToastW) * kToastH);
     for (int y = 0; y < kToastH; y++)
         for (int x = 0; x < kToastW; x++) {
-            const double dx = std::max({12 - (x + .5), x + .5 - (kToastW - 12), 0.0}), dy = std::max({12 - (y + .5), y + .5 - (kToastH - 12), 0.0});
-            const uint32_t v = c.px[size_t(y) * Canvas::W + size_t(x)] & 0xFFFFFF;
-            const double solid = v == (Rgb(7, 9, 12) & 0xFFFFFF) ? .93 : 1;
-            out[size_t(y) * kToastW + size_t(x)] = v | uint32_t(std::lround(255 * solid * std::clamp(12.5 - std::hypot(dx, dy), 0.0, 1.0))) << 24;
+            const uint32_t v = c.px[size_t(y) * Canvas::W + size_t(x)];
+            out[size_t(y) * kToastW + size_t(x)] = v == kClear ? 0 : v;
         }
     return out;
+}
+
+void ToastPlate(page::Canvas& c, uint32_t colour) { // a leaning sticker, its left end in `colour`
+    c.Box(0, 0, kToastW, kToastH, kClear);
+    c.Plate(12, 3, kToastW - 30, kToastH - 14, kPanel, 4, 7), c.Slab(16, 7, 110, kToastH - 22, colour), c.Slab(126, 7, 4, kToastH - 22, kText);
 }
 
 std::vector<uint32_t> DrawAchievementToast(int id, int unlocked) {
     Canvas c;
     const auto &small = font::kSmall, &medium = font::kMedium;
     const auto& a = feats::Of(id);
-    c.Box(0, 0, kToastW, kToastH, Rgb(7, 9, 12));
-    c.Round(0, 0, kToastW, kToastH, 12, Rgb(78, 156, 255), 3);
-    Badge(c, 18, 16, 98, 104, kAmber, false);
-    c.Text(small, 136, 12, feats::Hidden(id) ? "HIDDEN ACHIEVEMENT UNLOCKED" : "ACHIEVEMENT UNLOCKED", kAmber);
-    c.Text(small, kToastW - 20, 12, Format("%d / %d", unlocked, int(feats::kCount)), Rgb(196, 201, 207), 2);
-    c.Text(medium, 136, 44, Shorter(medium, a.name, kToastW - 156), kText);
-    c.Text(small, 136, 92, Shorter(small, a.how, kToastW - 156), Rgb(226, 229, 232));
+    ToastPlate(c, kCoin);
+    DrawCup(c, 30, (kToastH - 11 - 82) / 2, 82, kText);
+    const std::string what = feats::Hidden(id) ? "HIDDEN ACHIEVEMENT UNLOCKED" : "ACHIEVEMENT UNLOCKED";
+    c.Slab(146, 14, Canvas::Width(small, what) + 28, 28, kTag), c.Text(small, 160, 15, what, kWhite);
+    c.Text(small, kToastW - 32, 15, Format("%d / %d", unlocked, int(feats::kCount)), kDim, 2);
+    c.Text(medium, 148, 45, Shorter(medium, a.name, kToastW - 190), kText);
+    c.Text(small, 144, 89, Shorter(small, a.how, kToastW - 190), Grey(190));
     return ToastPixels(c);
 }
 } // namespace gt2game

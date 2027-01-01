@@ -83,3 +83,4 @@ These libraries are used by native clients and the dedicated server, not the bro
 
 - Blow-offs and diesel exhaust shots in `src/game/audio/turbo_recordings.h`: from freesound.org/s/496171 (editboy23) and freesound.org/s/659544 (EwanPenman11), both CC0 1.0.
 - Anton, Archivo, Archivo Narrow, Barlow Condensed, Barlow Semi Condensed, League Gothic, Liberation Sans, Michroma, Poppins and Saira, rasterized into the pictures, the pages and the words of the race screen: SIL Open Font License 1.1, texts in `third_party/*-OFL.txt`.
+- Nunito, the lettering on the brake caliper picture: SIL Open Font License 1.1, text in `third_party/nunito-OFL.txt`.

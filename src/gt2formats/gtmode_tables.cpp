@@ -1,3 +1,4 @@
+#include "gt2formats/special_paint.h"
 #include "gt2formats/gtmode_tables.h"
 
 #include <algorithm>
@@ -59,6 +60,10 @@ int CarInfoRecord::PaintIndex(uint8_t paintId) const {
     for (size_t i = 0; i < paintIds.size(); i++)
         if (paintIds[i] == paintId) return int(i);
     return -1;
+}
+
+uint32_t CarInfoRecord::ShownPaint(uint32_t paint) const {
+    return special::Index(uint32_t(std::max(0, PaintIndex(uint8_t(paint)))), special::NumberOf(paint));
 }
 
 CarInfoDirectory::CarInfoDirectory(std::vector<uint8_t> data) {

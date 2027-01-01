@@ -29,6 +29,7 @@
 #include "gt2formats/dataset.h"
 #include "gt2formats/exe_profile.h"
 #include "gt2formats/gtmode_tables.h"
+#include "gt2formats/special_paint.h"
 #include "gt2formats/overlay_data.h"
 #include "gt2formats/race_capture.h"
 #include "gt2formats/xa_audio.h"
@@ -747,11 +748,12 @@ void LoadReplayRace(const DiscImage& disc, const GtfsVolume& vol, const ReplayFi
         std::memcpy(&config, e.slot.data() + 8, sizeof(config));
         // slot + 4: the paint code (a .carinfoa paint id: 'm' for the attract race's Shelby) -> the renderer's paint index
         const CarInfoRecord* info = carInfo.Find(e.carId);
-        const int paint = info ? info->PaintIndex(e.slot[4]) : -1;
+        uint32_t paint;
+        std::memcpy(&paint, e.slot.data() + 4, 4);
         // An arcade race's garage car (configuration + 0x7A bit 6, arcade_race.cpp LoadRaceBlock's rule) keeps the GT-mode tables.
         const bool gtEntry = arcadeData && (e.slot[8 + 0x7A] & 0x40) != 0;
         if (gtEntry && !gtTables) gtTables.emplace(CarParamTables::Load(vol));
-        AddCarRecord(vol, gtEntry ? *gtTables : tables, e.carId, config, paint < 0 ? 0u : uint32_t(paint), data);
+        AddCarRecord(vol, gtEntry ? *gtTables : tables, e.carId, config, info ? info->ShownPaint(paint) : 0u, data);
         data.gridSlots.push_back(e.gridSlot());
         data.entryKinds.push_back(e.kind());
         data.transmissions.push_back(e.transmission());
@@ -820,8 +822,10 @@ ReplayFile BuildReplayFile(const GtfsVolume& vol, const RaceData& data, size_t c
         e.carId = PackCarId(data.carIds[i]);
         std::memcpy(e.slot.data(), &e.carId, 4);
         std::memcpy(e.slot.data() + 8, &data.configs[i], sizeof(CarConfig));
-        if (const CarInfoRecord* carRecord = carInfo.Find(e.carId); carRecord && i < data.paints.size() && data.paints[i] < carRecord->paintIds.size())
-            e.slot[4] = carRecord->paintIds[data.paints[i]]; // the paint code of the renderer's paint index
+        if (const CarInfoRecord* carRecord = carInfo.Find(e.carId); carRecord && i < data.paints.size() && special::FactoryIndex(data.paints[i]) < carRecord->paintIds.size()) { // the paint code of the renderer's paint index
+            const uint32_t paint = special::With(carRecord->paintIds[special::FactoryIndex(data.paints[i])], special::IndexNumber(data.paints[i]));
+            std::memcpy(e.slot.data() + 4, &paint, 4);
+        }
         e.slot[0x8C] = 1;
         e.slot[0x8D] = uint8_t(carCount == 1 && data.params.size() > 6 ? 0 : (i < data.gridSlots.size() ? data.gridSlots[i] : i));
         e.slot[0x8E] = i < data.entryKinds.size() ? data.entryKinds[i] : i == 0 ? sim::kEntryPlayer1 : sim::kEntryAi;

@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <memory>
 #include <stdexcept>
 
@@ -51,6 +52,8 @@
 #include "gt2view/scene_assets.h"
 #include "graphics_options.h"
 #include "pc_overlay.h"
+#include "period_cars.h"
+#include "gt2formats/gauge_parts.h"
 #include "panel.h"
 #include "turbo_fit.h"
 #include "two_players.h"
@@ -175,6 +178,20 @@ ViewDraw SplitViewFrame(camera::RaceCamera& a, camera::RaceCamera& b, uint8_t& v
     }
     d.full = viewSplit == 0;
     return d;
+}
+
+// Ours: the flight to the cars before the start goes through the gantries and signs over the road, and one of them may fill a whole
+// view. So that camera draws nothing nearer than the road at the foot of its picture, and nothing in the nearer half of its way to the car.
+float FlightNear(const camera::CameraProjection& p, const sim::CarPose& car) {
+    const auto along = [&](const float* axis) {
+        float sum = 0;
+        for (int i = 0; i < 3; i++) sum += axis[i] * (float(car.worldPosition[i] / 65536.0) - p.eye[i]);
+        return sum;
+    };
+    const float ahead = along(p.forward);
+    const float height = p.eye[1] - float(car.worldPosition[1] / 65536.0), fall = p.up[1] * p.halfHeight / p.H - p.forward[1]; // of the lowest line, per metre ahead
+    const float road = fall > 0.01f ? height / fall : 1000.0f;
+    return std::clamp(std::min(road * 0.8f, ahead * 0.5f), 0.1f, 25.0f);
 }
 
 // What the renderer reads of one step for both views (frame_interp.h RenderSnapshot, per camera).
@@ -886,8 +903,9 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 const camera::CameraProjection p = cameraInterp ? InterpolatedProjection(previous.cameras[size_t(view)], cam, at) : camera::ProjectionOf(cam);
                 const float viewAspect = renderer.AspectRatio() * (rect[2] - rect[0]) / (rect[3] - rect[1]);
                 float vp[16];
-                if (cameraInterp) ClipMatrixOf(p, viewAspect, 0.1f, vp);
-                else camera::ClipMatrix(cam, viewAspect, 0.1f, vp);
+                const float zNear = race.Shell().State().hold > 120 ? FlightNear(p, race.Pose(cam.target < carCount ? size_t(cam.target) : size_t(view))) : 0.1f;
+                if (cameraInterp) ClipMatrixOf(p, viewAspect, zNear, vp);
+                else camera::ClipMatrix(cam, viewAspect, zNear, vp);
                 const float sy = rect[3] - rect[1], oy = rect[1] + rect[3] - 1.0f; // NDC of the view -> its rectangle of the window
                 for (int col = 0; col < 4; col++) vp[col * 4 + 1] = sy * vp[col * 4 + 1] + oy * vp[col * 4 + 3];
                 const std::array<std::array<float, 3>, 3> cameraAxes = {{{p.right[0], p.right[1], p.right[2]}, {-p.up[0], -p.up[1], -p.up[2]}, {p.forward[0], p.forward[1], p.forward[2]}}};
@@ -984,6 +1002,18 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 hc.counter = hudCounter;
                 SplitHud h = SplitHudOf(race, {&cameras[0].Camera(), &cameras[1].Camera()}, viewSplit != 0, hc, hud->Strings(), interp ? &previous : nullptr, at);
                 h.frames[0].wheelDirectionBlocked = wheelShiftHint.Visible();
+                for (size_t car = 0; car < 2; car++) { // ours: each player's car with its own gauges, as the single race has them
+                    HudFrame& f = h.frames[car];
+                    const gt2view::HudVisibility& v = OverlayHudVisibility();
+                    const CarGauges own = CarGaugesOf(data.carIds[car]);
+                    f.visibility.classicGauges = v.classicGauges, f.visibility.e46Gauges = v.e46Gauges, f.visibility.periodGauges = v.periodGauges;
+                    f.visibility.gaugeSurround = own.body, f.visibility.gaugeSize = own.size, f.gaugeColour = own.colour;
+                    f.periodStyle = GaugeStyleOf(data.carIds[car], own.kind);
+                    f.topKmh = race.CarAt(car).body.topSpeed / 4096.0 * 3.6;
+                    f.automatic = race.CarAt(car).body.transmissionMode != 1;
+                    if (const auto clock = std::time(nullptr); const std::tm* t = std::localtime(&clock)) f.hours = t->tm_hour + t->tm_min / 60. + t->tm_sec / 3600.;
+                    if (car < data.configs.size()) f.digitalBoost = gt2::gauges::Fitted(data.configs[car].byte7B, gt2::gauges::kBoost);
+                }
                 if (h.split) hud->Build2P(h.frames[0], h.frames[1], renderer.AspectRatio(), items);
                 else hud->Build2PFull(h.frames[h.followed], race.CarAt(0).body.revLimitRpm, race.CarAt(1).body.revLimitRpm, renderer.AspectRatio(), items);
             }

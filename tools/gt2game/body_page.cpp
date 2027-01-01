@@ -5,6 +5,7 @@
 #include <memory>
 
 #include "game/career/tuning.h"
+#include "gt2formats/special_paint.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/car_wear.h"
 #include "gt2formats/gtmode_tables.h"
@@ -37,6 +38,19 @@ std::string Fit(const font::Font& f, std::string s, int width) {
     return s + "...";
 }
 
+int Wrapped(Canvas& c, const font::Font& f, int x, int y, int width, std::string_view text, uint32_t colour, int pitch) { // the y after the last line
+    std::string line;
+    for (std::string_view left = gt2::lang::Tr(text); !left.empty();) {
+        const size_t end = std::min(left.find(' '), left.size());
+        const std::string longer = line.empty() ? std::string(left.substr(0, end)) : line + " " + std::string(left.substr(0, end));
+        if (Canvas::Width(f, longer) > width) c.Text(f, x, y, line, colour), y += pitch, line = left.substr(0, end);
+        else line = longer;
+        left.remove_prefix(std::min(end + 1, left.size()));
+    }
+    c.Text(f, x, y, line, colour);
+    return y + pitch;
+}
+
 void Swatches(Canvas& c, const std::vector<BodyShop::Colour>& colours, int top, int selected, int fitted) {
     const auto& small = font::kSmall;
     const int count = int(colours.size()), rows = (count + kColumns - 1) / kColumns;
@@ -44,7 +58,7 @@ void Swatches(Canvas& c, const std::vector<BodyShop::Colour>& colours, int top, 
     const int pitch = std::clamp((kBottom - 8 - top) / rows, 30, 76), h = pitch - 6, w = (kWide - (kColumns - 1) * kGap) / kColumns;
     for (int i = 0; i < count; i++) {
         const auto& colour = colours[size_t(i)];
-        const int x = kLeft + i % kColumns * (w + kGap), y = top + i / kColumns * pitch, chip = std::min(64, h * 3 / 2);
+        const int x = kLeft + i % kColumns * (w + kGap), y = top + i / kColumns * pitch, chip = h < 40 ? h : std::min(64, h * 3 / 2); // the long lists leave the room to the names
         const bool on = i == selected;
         Row(c, x, y, w, h, on, false);
         c.Round(x + 7, y + 5, chip, h - 10, 6, colour.chip), c.Round(x + 7, y + 5, chip, h - 10, 6, Grey(130), 1);
@@ -126,10 +140,10 @@ void PutDoor(Canvas& c, const Picture& p, int x, int y, bool lit) {
         const double foot = std::clamp((j - (p.height - 124)) / 84.0, 0.0, 1.0), shade = (lit ? 1 : .62) * (1 - .86 * foot * foot * (3 - 2 * foot));
         for (int i = 0; i < p.width; i++) {
             const double dx = std::max({r - i - .5, i + .5 - (p.width - r), 0.0}), dy = std::max({r - j - .5, j + .5 - (p.height - r), 0.0});
-            c.Blend(x + i, y + j, Mix(Grey(0), p.pixels[size_t(j) * size_t(p.width) + size_t(i)] | 0xFF000000u, shade), std::clamp(r + .5 - std::hypot(dx, dy), 0.0, 1.0));
+            c.Blend(x + i, y + j, Mix(Raw(0), p.pixels[size_t(j) * size_t(p.width) + size_t(i)] | 0xFF000000u, shade), std::clamp(r + .5 - std::hypot(dx, dy), 0.0, 1.0));
         }
     }
-    c.Round(x, y, p.width, p.height, r, lit ? kMain : Grey(58), lit ? 4 : 2);
+    c.Round(x, y, p.width, p.height, r, lit ? kCoin : kText, lit ? 5 : 3);
 }
 } // namespace
 
@@ -190,14 +204,56 @@ void BodyShop::Refresh() {
 
 int BodyShop::PaintOnCar() const {
     const auto& list = bodies_[size_t(fitted_)].colours;
-    for (size_t i = 0; i < list.size(); i++) if (list[i].id == career::GarageCarAt(garage_, slot_).paint) return int(i);
+    for (size_t i = 0; i < list.size(); i++) if (list[i].id == uint8_t(career::GarageCarAt(garage_, slot_).paint)) return int(i);
     return 0;
+}
+uint32_t BodyShop::IconicOnCar() const { return special::NumberOf(career::GarageCarAt(garage_, slot_).paint); }
+
+const std::vector<BodyShop::Colour>& BodyShop::IconicColours() {
+    static const std::vector<Colour> shelf = [] {
+        std::vector<Colour> out;
+        for (const uint32_t n : special::kShelf) out.push_back({0, special::Of(n).rgb | 0xFF000000u, special::Of(n).name, n});
+        return out;
+    }();
+    return shelf;
+}
+
+bool BodyShop::TakesIconic() const {
+    const auto seen = plain_.find(Shown().model);
+    return Shown().colours.size() > 1 && (seen == plain_.end() || !seen->second);
+}
+
+bool BodyShop::SameColour() const {
+    if (Iconic()) return IconicOnCar() == IconicColours()[size_t(famous_)].number;
+    return paint_ == PaintOnCar() && (room_ != kColours || !IconicOnCar());
+}
+
+int BodyShop::Paint() const {
+    if (room_ == kDoors || room_ == kStyling) return int(special::Index(uint32_t(PaintOnCar()), IconicOnCar()));
+    if (Iconic()) return int(special::Index(uint32_t(PaintOnCar()), TakesIconic() ? IconicColours()[size_t(famous_)].number : 0));
+    // A body kit keeps the colour of the car; a livery is a colour of its own.
+    const auto& list = Shown().colours;
+    const bool kept = room_ == kBodies && (body_ == fitted_ || kits_) && size_t(paint_) < list.size() && list[size_t(paint_)].id == uint8_t(career::GarageCarAt(garage_, slot_).paint);
+    return int(special::Index(uint32_t(paint_), kept ? IconicOnCar() : 0));
+}
+
+std::string BodyShop::ColourName() const {
+    const uint32_t index = uint32_t(Paint()), number = special::IndexNumber(index);
+    const auto& list = Shown().colours;
+    return number ? special::Of(number).name : special::FactoryIndex(index) < list.size() ? list[special::FactoryIndex(index)].name : "";
+}
+
+bool BodyShop::TurnTab(int by) {
+    if (room_ != kColours || (by > 0) == iconic_) return false;
+    iconic_ = by > 0;
+    Quiet();
+    return true;
 }
 
 void BodyShop::Choose(int body) {
     body_ = body, paint_ = 0;
     if (body_ == fitted_) paint_ = PaintOnCar();
-    else for (size_t i = 0; i < Shown().colours.size(); i++) if (Shown().colours[i].id == career::GarageCarAt(garage_, slot_).paint) paint_ = int(i);
+    else for (size_t i = 0; i < Shown().colours.size(); i++) if (Shown().colours[i].id == uint8_t(career::GarageCarAt(garage_, slot_).paint)) paint_ = int(i);
     Quiet();
 }
 
@@ -229,9 +285,12 @@ bool BodyShop::Move(int dx, int dy) {
         Quiet();
         return true;
     }
-    const int to = paint_ + dx + dy * kColumns;
-    if (to < 0 || to >= count || to == paint_) return false;
-    paint_ = to;
+    if (onTabs_) return dx ? TurnTab(dx) : dy > 0 && (!iconic_ || TakesIconic()) ? (onTabs_ = false, true) : false;
+    int& cursor = iconic_ ? famous_ : paint_;
+    const int to = cursor + dx + dy * kColumns;
+    if (dy < 0 && to < 0) return onTabs_ = true;
+    if (to < 0 || to >= (iconic_ ? int(IconicColours().size()) : count) || to == cursor) return false;
+    cursor = to;
     Quiet();
     return true;
 }
@@ -241,7 +300,7 @@ int BodyShop::Price() const {
     if (room_ == kBodies && !career::PartOwned(career::GarageCarAt(garage_, slot_), kRacingPart) && body_ != fitted_)
         return career::PartPrice(data_.tables, career::GarageCarAt(garage_, slot_).carId, kRacingPart);
     if (room_ == kBodies && body_ != fitted_) return 0; // paid for before
-    return paint_ == PaintOnCar() ? 0 : kRespray;
+    return SameColour() || (Iconic() && !TakesIconic()) ? 0 : Iconic() ? kIconicRespray : kRespray;
 }
 
 bool BodyShop::Leave() {
@@ -296,6 +355,12 @@ BodyShop::Room BodyShop::Accept() {
         Quiet();
         if (to == kStyling) option_ = styling::Fitted(StylingOnCar(), Part());
         if (to != kPaint) room_ = to, Choose(fitted_);
+        if (to == kColours) { // opens on the colour the car wears
+            const auto& shelf = IconicColours();
+            const uint32_t worn = IconicOnCar();
+            iconic_ = worn != 0, onTabs_ = false, famous_ = 0;
+            for (size_t i = 0; i < shelf.size(); i++) if (shelf[i].number == worn) famous_ = int(i);
+        }
         return to;
     }
     if (room_ == kStyling) return FitPart();
@@ -303,7 +368,11 @@ BodyShop::Room BodyShop::Accept() {
     const Body& body = Shown();
     const bool swap = room_ == kBodies && body_ != fitted_;
     bad_ = false;
-    if (body.colours.empty() || (!swap && paint_ == PaintOnCar())) {
+    if (Iconic() && !TakesIconic()) {
+        Refuse("This body came in one paint only, and keeps it.");
+        return room_;
+    }
+    if (body.colours.empty() || (!swap && SameColour())) {
         asked_ = false, message_ = room_ == kBodies ? "This body is on your car." : "This is the colour of your car.";
         return room_;
     }
@@ -324,7 +393,7 @@ BodyShop::Room BodyShop::Accept() {
         return room_;
     }
     asked_ = false;
-    const uint8_t paint = body.colours[size_t(paint_)].id;
+    const uint32_t index = uint32_t(Paint()), paint = special::With(body.colours[special::FactoryIndex(index)].id, special::IndexNumber(index));
     if (swap) {
         if (!career::PartOwned(car, kRacingPart)) {
             career::BuyPart(garage_, slot_, kRacingPart, data_.tables);
@@ -346,26 +415,29 @@ void BodyShop::DrawDoors(Canvas& c) const {
     const auto &small = font::kSmall, &medium = font::kMedium;
     const auto& list = Shown().colours;
     const auto& car = career::GarageCarAt(garage_, slot_);
+    auto cards = list; // the colour the car wears stands in the middle
+    int worn = PaintOnCar();
+    if (const uint32_t iconic = IconicOnCar()) worn = int(cards.size()), cards.push_back({0, special::Of(iconic).rgb | 0xFF000000u, "", iconic});
     for (size_t i = 0; i < doors_.size(); i++) {
         const Room to = doors_[i];
         const bool on = int(i) == door_;
         const bool alone = doors_.size() == 2 || (doors_.size() % 2 && i + 1 == doors_.size());
         const int across = doors_.size() == 2 ? 1 : 2;
         const int w = alone ? kWide : kDoorW, x = kLeft + int(i) % across * (kDoorW + kDoorGap), y = kDoorTop + int(i) / across * (kDoorH + kDoorGap);
-        PutDoor(c, to == kPaint ? w == kWide ? sprayWide : spray : to == kColours ? PaintArt(list, PaintOnCar(), w) : to == kStyling ? looks : kits_ ? KitArt(kitPicture_) : race, x, y, on);
+        PutDoor(c, to == kPaint ? w == kWide ? sprayWide : spray : to == kColours ? PaintArt(cards, worn, w) : to == kStyling ? looks : kits_ ? KitArt(kitPicture_) : race, x, y, on);
 
         const int others = int(bodies_.size()) - 1;
         const char* title = to == kPaint ? "Wheel Paint" : to == kColours ? "Colour Change" : to == kStyling ? "Styling" : kits_ ? "Body Kits" : "Racing Bodies";
         const std::string what = to == kPaint ? "24 colours, gloss or matte"
-                               : to == kColours ? list.size() < 2 ? "This car has one colour" : Format("%d colours", int(list.size()))
+                               : to == kColours ? list.size() < 2 ? std::string("This car has one colour") : TakesIconic() ? Format("%d factory, %d iconic", int(list.size()), int(IconicColours().size())) : Format("%d colours", int(list.size()))
                                : to == kStyling ? std::string("Parts for looks only")
                                : kits_ ? Format(others == 1 ? "%d kit" : "%d kits", others) : Format(others == 1 ? "%d body with its liveries" : "%d bodies with liveries", others);
         const int price = to == kPaint ? WheelShop::kPaintPrice : to == kColours && list.size() > 1 ? kRespray
                         : to == kBodies && !career::PartOwned(car, kRacingPart) ? career::PartPrice(data_.tables, car.carId, kRacingPart) : 0;
         const int foot = y + kDoorH - 14 - small.height;
-        c.Text(medium, x + 18, foot - medium.height + 2, title, on ? kText : Grey(170));
-        c.Text(small, x + 18, foot, what, on ? Grey(190) : Grey(120));
-        if (price) c.Text(small, x + w - 18, foot, "$" + Thousands(price), on ? kMain : kMainDark, 2);
+        c.Text(medium, x + 18, foot - medium.height + 2, title, on ? kWhite : Raw(190));
+        c.Text(small, x + 18, foot, what, on ? Raw(220) : Raw(150));
+        if (price) c.Text(small, x + w - 18, foot, "$" + Thousands(price), on ? kCoin : Raw(150), 2);
         if (on) c.cursor[0] = x + w - 40, c.cursor[1] = y + kDoorH - 84;
     }
 }
@@ -388,15 +460,7 @@ void BodyShop::DrawStyling(Canvas& c) const {
     y += 18;
     c.Text(medium, kLeft, y, option_ ? Part().options[size_t(option_ - 1)].name : (std::string(Part().name) + ": " + Part().stock).c_str(), kText), y += 44;
     if (option_) {
-        std::string line; // the words of the part, wrapped
-        for (std::string_view left = gt2::lang::Tr(Part().options[size_t(option_ - 1)].text); !left.empty();) {
-            const size_t end = std::min(left.find(' '), left.size());
-            const std::string longer = line.empty() ? std::string(left.substr(0, end)) : line + " " + std::string(left.substr(0, end));
-            if (Canvas::Width(small, longer) > kWide) c.Text(small, kLeft, y, line, kText), y += 28, line = left.substr(0, end);
-            else line = longer;
-            left.remove_prefix(std::min(end + 1, left.size()));
-        }
-        c.Text(small, kLeft, y, line, kText), y += 36;
+        y = Wrapped(c, small, kLeft, y, kWide, Part().options[size_t(option_ - 1)].text, kText, 28) + 8;
     }
     c.Text(small, kLeft, y, "Looks only: power, weight and grip stay the same.", kDim);
 }
@@ -407,15 +471,29 @@ std::vector<uint32_t> BodyShop::Draw() const {
     const char* bodies = kits_ ? "Body Kits" : "Racing Bodies";
     Header(c, room_ == kDoors ? "Body Shop" : room_ == kColours ? "Colour Change" : room_ == kStyling ? "Styling" : bodies, car_, garage_.money);
     const auto& list = Shown().colours;
-    const std::string colour = list.empty() ? "" : list[size_t(Paint())].name;
+    const std::string colour = ColourName();
 
     if (room_ == kDoors) {
         DrawDoors(c);
         Footer(c, "{D}choose     {A}enter     {X}leave");
     } else if (room_ == kColours) {
-        c.Text(small, kLeft, kTop + 6, "Colour", kDim);
-        Swatches(c, list, kTop + 44, paint_, PaintOnCar());
-        Footer(c, "{D}colour     {A}respray     {X}back");
+        const auto& shelf = IconicColours();
+        const int tab = (kWide - kGap) / 2;
+        for (int i = 0; i < 2; i++) {
+            const int x = kLeft + i * (tab + kGap);
+            const bool open = iconic_ == (i == 1);
+            Row(c, x, kTop, tab, 38, open && onTabs_, false);
+            c.Text(small, x + 16, kTop + 6, i ? "Iconic colours" : "Factory colours", open ? kText : kDim);
+            c.Text(small, x + tab - 16, kTop + 6, "$" + Thousands(i ? kIconicRespray : kRespray), open ? kMain : kMainDark, 2);
+            if (open) c.Box(x, kTop + 38, tab, 3, kMain);
+            if (open && onTabs_) c.cursor[0] = x + tab / 2, c.cursor[1] = kTop + 19;
+        }
+        const int tabs[2] = {c.cursor[0], c.cursor[1]}, top = kTop + 52;
+        if (!iconic_) Swatches(c, list, top, onTabs_ ? -1 : paint_, IconicOnCar() ? -1 : PaintOnCar());
+        else if (TakesIconic()) Swatches(c, shelf, top, onTabs_ ? -1 : famous_, int(std::find_if(shelf.begin(), shelf.end(), [&](const Colour& o) { return o.number == IconicOnCar(); }) - shelf.begin()));
+        else Wrapped(c, small, kLeft, top + 12, kWide, "This body came in one paint only, and keeps it.", kDim, 28);
+        if (onTabs_) c.cursor[0] = tabs[0], c.cursor[1] = tabs[1];
+        Footer(c, onTabs_ ? "{S}factory or iconic     {U}colours     {X}back" : "{D}colour     {LB}{RB}factory or iconic     {A}respray     {X}back");
     } else if (room_ == kStyling) {
         DrawStyling(c);
         Footer(c, "{U}part     {S}look     {A}fit     {X}back");
@@ -442,7 +520,8 @@ std::vector<uint32_t> BodyShop::Draw() const {
     c.Text(f, x, y, Fit(f, title, w), kText);
     y += 48;
     if (room_ != kColours) c.Text(small, x, y, Shown().stage && !kits_ ? "Livery" : "Colour", kDim), c.Text(small, x, y + 24, Fit(small, colour, w), kText);
-    else c.Text(small, x, y, Format("Colour %d of %d", paint_ + 1, int(list.size())), kDim);
+    else if (!iconic_) c.Text(small, x, y, Format("Colour %d of %d", paint_ + 1, int(list.size())), kDim);
+    else if (TakesIconic()) Wrapped(c, small, x, y, w, special::Of(IconicColours()[size_t(famous_)].number).text, kDim, 26);
     if (room_ != kDoors) {
         const int price = Price();
         const bool swap = room_ == kBodies && body_ != fitted_;

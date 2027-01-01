@@ -1112,7 +1112,7 @@ void Hud::Build(const HudFrame& f, float windowAspect, std::vector<DrawItem>& it
     FitWords(windowAspect);
     if (!f.bannerAlone) ViewHud(f);
     Banner(f);
-    ownGauges_ = false; // the 2 player views keep the original's gauges
+    ownGauges_ = false;
     // 0x8002E818 (the dispatcher 0x800293D4 calls it for every game mode but 0): in a replay the caption "Replay" and the name of
     // the followed car's entry (captured attract race: RECT 64, colour 606060).
     if (f.replay && f.gameMode != 0 && !f.bannerAlone && !ownWords) {
@@ -1135,8 +1135,10 @@ void Hud::Build2PFull(const HudFrame& f, int revLimitCar0, int revLimitCar1, flo
     }
     packets_.clear();
     quads_.clear();
+    ownGauges_ = !f.visibility.classicGauges;
     FitWords(windowAspect);
     ViewHud(f);
+    ownGauges_ = false;
     Emit(windowAspect, items);
 }
 
@@ -1159,15 +1161,21 @@ void Hud::Banner(const HudFrame& f) {
     gaugeQuads_.push_back(q);
 }
 
-void Hud::OwnGauges(const HudFrame& f) {
+void Hud::OwnGauges(const HudFrame& f, int view) { // view: of the split screen, 0 or 1; -1 = the whole picture
     GaugeFace face = GaugeFaceOf(f.revLimitRpm, f.redlineRpm, f.turbo, f.mixture, f.diesel, f.digitalBoost, f.digitalMixture);
     if (f.visibility.periodGauges && f.periodStyle) face = PeriodFaceOf(face, f.periodStyle, f.metric, f.topKmh, f.consumption), face.automatic = f.automatic && period::HasSelector(f.periodStyle);
     else if (f.visibility.e46Gauges) face = E46FaceOf(face, f.metric, f.topKmh, f.consumption);
     if (period::OfModel(face.period)) face.surround = std::clamp(f.visibility.gaugeSurround, 0, 2);
-    if (!haveGaugeAtlas_ || !(face == gaugeFace_)) { // once a race, or when the car followed by a replay changes
-        const auto atlas = PaintGaugeAtlas(face);
-        renderer_.UploadExternalTexture(kGaugeTexelBase, uint32_t(atlas.size()), atlas.data());
-        gaugeFace_ = face, haveGaugeAtlas_ = true;
+    const bool half = view >= 0, second = view == 1;
+    const uint32_t texels = second ? kGauge2TexelBase : kGaugeTexelBase;
+    GaugeFace& painted = second ? gaugeFace2_ : gaugeFace_;
+    GaugeAtlas& kind = second ? gaugeAtlas2_ : gaugeAtlas_;
+    if (const GaugeAtlas wanted = half ? GaugeAtlas::kHalf : GaugeAtlas::kWhole; kind != wanted || !(face == painted)) { // once a race, or when the car followed by a replay changes
+        auto atlas = PaintGaugeAtlas(face);
+        if (half) atlas = HalfGaugeAtlas(atlas);
+        renderer_.UploadExternalTexture(texels, uint32_t(atlas.size()), atlas.data());
+        painted = face, kind = wanted;
+        if (second) mapCovered_ = true;
     }
     GaugeState s;
     s.colour = f.gaugeColour, s.size = std::clamp(f.visibility.gaugeSize, 70, 150) / 100.;
@@ -1175,6 +1183,11 @@ void Hud::OwnGauges(const HudFrame& f) {
     s.metric = f.metric, s.speed = int(f.metric ? std::lround(double(uint16_t(f.speedReadout)) * 1.609344 / 100.0) : uint16_t(f.speedReadout) / 100);
     s.boost = f.boost / 4096.0 - 1, s.afr = f.afr, s.knock = f.knock, s.slip = f.clutchSlips, s.coolant = int(std::lround(f.coolant)), s.timed = f.timed && f.visibility.lapDelta, s.delta = f.delta, s.engineLamp = f.engineLamp, s.misfire = f.misfire, s.fuelShort = f.fuelShort, s.engineMap = f.engineMap, s.litres = f.litres, s.tankShare = f.tankShare, s.hours = f.hours, s.odometer = f.odometer, s.tampered = f.tampered, s.fuelLow = f.fuelLow, s.consumption = f.consumption;
     tyreX_ = 0x128, tyreY_ = 0x7C;
+    if (half) { // no larger than they start with: the cars need the room
+        s.size = std::min(s.size, .8);
+        for (const GaugeQuad& g : HalfGauges(BuildGauges(face, s, f.visibility.gauges, f.visibility.turbo), view)) PutGauge(g, texels, kHalfGaugeAtlas, kHalfGaugeAtlasH);
+        return;
+    }
     const auto quads = BuildGauges(face, s, f.visibility.gauges, f.visibility.turbo);
     // The tyres stand over the gauges: large ones, or a trip computer above them, push them up, and at last to the side.
     double top = 240, left = 320;
@@ -1256,6 +1269,7 @@ void Hud::PadTag(const HudFrame& f) {
 
 void Hud::OwnCourseMap(const HudFrame& f) {
     if (!f.courseMap || !f.visibility.map) return;
+    if (mapCovered_) renderer_.UploadExternalTexture(kMapTexelBase, uint32_t(ownMap_.px.size()), ownMap_.px.data()), mapCovered_ = false, gaugeAtlas2_ = GaugeAtlas::kNone;
     std::vector<MapDot> dots;
     for (size_t i = 0; i < f.mapCars.size(); i++)
         if (f.mapCars[i].present) dots.push_back({double(f.mapCars[i].x), double(f.mapCars[i].z), int(i) == f.mapHighlight});
@@ -1349,9 +1363,12 @@ void Hud::Build2P(const HudFrame& top, const HudFrame& bottom, float windowAspec
             anchor_ = kAnchorRight;
             if (ownWords) words::Records(words_, f, car ? 0x7E : 10);
             else RecordPanel(f, 0x134, car ? 0x7C : 0x10);
-            Needles(f, 0x114, car ? 0xB4 : 0x44);
-            Tachometer(f, 0x114, car ? 0xB4 : 0x44);
-            TurboGauge(f, 0xE0, car ? 0xCC : 0x5C);
+            if (!f.visibility.classicGauges) OwnGauges(f, car);
+            else {
+                Needles(f, 0x114, car ? 0xB4 : 0x44);
+                Tachometer(f, 0x114, car ? 0xB4 : 0x44);
+                TurboGauge(f, 0xE0, car ? 0xCC : 0x5C);
+            }
             if (f.visibility.tyres) TyresAt(f, 0x128, car ? 0x8C : 0x1C);
         }
         anchor_ = kAnchorLeft;

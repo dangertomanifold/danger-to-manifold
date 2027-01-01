@@ -1,5 +1,6 @@
 // After an arcade race: RESULTS and the post-race menu on the arcade disc (arcade_post_race.h).
 #include "arcade_post_race.h"
+#include "game/career/movie_lines.h"
 
 #include "platform/os/keys.h"
 #include "platform/os/paths.h"
@@ -15,7 +16,9 @@
 
 #include "game_window.h"
 #include "panel.h"
+#include "card_page_view.h"
 #include "gt2export/png_writer.h"
+#include "gt2formats/special_paint.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/car_texture.h"
 #include "gt2formats/course_map.h"
@@ -403,7 +406,9 @@ ArcadePostRaceInput BattlePostRaceInputFromRam(const DiscImage& disc, const Gtfs
     for (size_t i = 0; i < 2; i++) {
         std::memcpy(&cars[i], block + 0x5C + i * 0xD0, 4);
         try { // the slot's paint code (+4) -> the index of that paint in the car's .cdp list (race_common.cpp)
-            paints[i] = std::max(0, ParseCarTexture(vol.Read("carobj/" + UnpackCarId(cars[i]) + ".cdp")).PaintIndex(block[0x5C + i * 0xD0 + 4]));
+            uint32_t paint;
+            std::memcpy(&paint, block + 0x5C + i * 0xD0 + 4, 4);
+            paints[i] = int(special::Index(uint32_t(std::max(0, ParseCarTexture(vol.Read("carobj/" + UnpackCarId(cars[i]) + ".cdp")).PaintIndex(uint8_t(paint)))), special::NumberOf(paint)));
         } catch (const std::exception&) {
             paints[i] = 0;
         }
@@ -483,7 +488,7 @@ ArcadePostRaceChoice RunArcadePostRace(GameWindow& window, const RaceMenuAssets&
             ri.totalTime2 = in.totalTime2;
             ri.fastestLap2 = in.fastestLap2;
             ri.laps2 = in.laps2;
-            if (!in.battle && in.finished && !comparison) ri.remark = screens::NearMissRemark(in.place);
+            if (!in.battle && in.finished && !comparison) ri.remark = career::lines::AfterRace(in.place, in.cars, in.gap);
             v->Setup(ri);
             stack.Push(std::move(v));
             if (music) music(in.battle || in.place == 1 ? 8 : 19); // the setup's 0x800481C8 (0x800515F4): 8, or 19 below 1st in 1P
@@ -584,6 +589,12 @@ ArcadePostRaceChoice RunArcadePostRace(GameWindow& window, const RaceMenuAssets&
             if (in.battle) car.AppendPair(layer, resultsModel ? 1 : 0, model->Projection(true), resultsModel ? in.winnerPaint : in.paint, aspect, squarePixels);
             else car.Append(layer, model->Projection(true), in.paint, aspect, squarePixels);
         });
+        if (const auto* card = VrMode() ? nullptr : dynamic_cast<const screens::CardView*>(stack.Top())) { // ours
+            static CardPageView picture;
+            shell::CardPage page = card->Manager().Page();
+            page.title = card->Title(), items.clear();
+            picture.Append(renderer, items, page);
+        }
         window.EndFrame(items, ShotPathOf("GT2_ARCADE_POST_SHOT", window.Field()), fieldTime);
         // Dev aid: GT2_ARCADE_POST_COMPARE="field:cap.vram.bin:side.png,..." - this field's frame against a capture.
         if (const char* spec = std::getenv("GT2_ARCADE_POST_COMPARE"); spec && *spec) {
@@ -816,6 +827,12 @@ ArcadeSessionOutcome RunArcadeSessionViews(GameWindow& window, const RaceMenuAss
         view.Build(frame, aspect, items, squarePixels, [&](std::vector<gt2view::DrawItem>& layer) {
             if (model && carLoaded) car.Append(layer, model->Projection(true), paint, aspect, squarePixels);
         });
+        if (const auto* card = VrMode() ? nullptr : dynamic_cast<const screens::CardView*>(stack.Top())) { // ours
+            static CardPageView picture;
+            shell::CardPage page = card->Manager().Page();
+            page.title = card->Title(), items.clear();
+            picture.Append(renderer, items, page);
+        }
         window.EndFrame(items, {}, fieldTime);
         // Dev aid: GT2_ARCADE_SESSION_COMPARE="field:cap.vram.bin:side.png,..." - this field's frame against a capture.
         if (const char* spec = std::getenv("GT2_ARCADE_SESSION_COMPARE"); spec && *spec) {

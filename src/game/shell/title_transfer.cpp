@@ -8,6 +8,7 @@
 #include "game/career/garage.h"
 #include "game/career/results.h"
 #include "game/shell/title_draw.h"
+#include "gt2formats/special_paint.h"
 #include "gt2formats/save_data.h"
 
 namespace gt2::shell {
@@ -495,11 +496,12 @@ void TradeScreen::DrawRow(MenuOtSlot& ot, int row, int x, int y, int alpha, int 
         auto lower = [](int32_t c) { return uint32_t(c - 0x41) < 0x1Au ? c + 0x20 : c; };
         size_t index = 0;
         for (size_t i = 0; i < info->PaintCount() && i < info->paintIds.size(); i++)
-            if (lower(int32_t(int8_t(info->paintIds[i]))) == lower(int32_t(car.paint))) {
+            if (lower(int32_t(int8_t(info->paintIds[i]))) == lower(int32_t(uint8_t(car.paint)))) {
                 index = i;
                 break;
             }
         chip = index < info->chipColors.size() ? info->chipColors[index] : 0;
+        if (const uint32_t iconic = special::NumberOf(car.paint)) chip = special::Chip(special::kSpecials[iconic - 1].rgb);
     }
     MenuListPaintChip(ot, x - 0x7C, y - 8, 9, 16, chip, level);
     AddNumberText(ot, small, Credits(uint32_t(car.value)), x + 0x78, y + 8, 1, -2, 0, colour, 1, true); // 0x8006B184

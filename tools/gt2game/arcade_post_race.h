@@ -57,6 +57,8 @@ std::vector<std::string> ArcadeRaceSlotNames(const std::array<uint8_t, 0x58C>& r
 struct ArcadePostRaceInput {
     bool finished = false;          // the player finished (results record +0 > 0): RESULTS is shown (0x80016D8C)
     int place = 0;                  // s16 0x801D58E8 (arcade) = Simulation 0x801D5E88
+    int cars = 0;                   // ours, for the film lines: how many raced, and the seconds between the first two (< 0 = not known)
+    double gap = -1;
     uint32_t totalTime = 0, fastestLap = 0;
     std::vector<uint32_t> laps;     // the player's lap times (at most 10)
     int firstLap = 1;

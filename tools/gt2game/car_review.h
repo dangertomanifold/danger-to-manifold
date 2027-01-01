@@ -197,20 +197,20 @@ inline std::vector<uint32_t> Draw(const List& l, const gt2::career::CareerData& 
         const Entry& e = l.cars[size_t(l.shown[size_t(i)])];
         const bool on = i == l.at;
         const int y = kListTop + (i - first) * kRow;
-        const uint32_t ink = on ? Grey(8) : kText, faint = on ? Rgb(12, 30, 58) : kDim;
+        const uint32_t ink = on ? kWhite : kText, faint = on ? kWhite : kDim;
         c.Box(kListX, y, kListW - 12, kRow - 4, on ? kMain : kPanel);
-        c.Box(kListX, y, 14, kRow - 4, StatusOf(e).colour == kGood && e.mark == kNone ? Rgb(50, 90, 50) : MarkColour(e.mark));
+        c.Box(kListX, y, 14, kRow - 4, StatusOf(e).colour == kGood && e.mark == kNone ? kGood : MarkColour(e.mark));
         c.Text(small, kListX + 34, y + 3, Fit(small, e.name, yearX - 46 - kListX - 40), ink);
         c.Text(small, yearX, y + 3, e.year ? std::to_string(e.year) : "-", faint, 2);
         const Status st = StatusOf(e);
         const bool plain = e.kind != kGt2 || st.colour == kDim || st.colour == kWarn;
-        c.Text(small, fromX, y + 3, e.kind == kGt4 ? "GT4" : e.kind == kOurs ? "Ours" : plain ? "GT2" : st.colour == kGood ? (st.first == "REPLACED" ? "GT2, replaced" : "GT2, improved") : "GT2, in GT4 too", plain ? faint : on ? Grey(8) : st.colour, 2);
-        c.Text(small, markX, y + 3, MarkName(e.mark), on ? Grey(8) : MarkColour(e.mark), 2);
+        c.Text(small, fromX, y + 3, e.kind == kGt4 ? "GT4" : e.kind == kOurs ? "Ours" : plain ? "GT2" : st.colour == kGood ? (st.first == "REPLACED" ? "GT2, replaced" : "GT2, improved") : "GT2, in GT4 too", plain ? faint : on ? kWhite : st.colour, 2);
+        c.Text(small, markX, y + 3, MarkName(e.mark), on ? kWhite : MarkColour(e.mark), 2);
     }
     if (!count) c.Text(medium, kListX + 20, kListTop + 20, "No cars here.", kDim);
     if (count > kRows) {
         const int height = kRow * kRows - 4, bar = std::max(24, height * kRows / count);
-        c.Box(kListX + kListW - 4, kListTop, 4, height, kMainDark), c.Box(kListX + kListW - 4, kListTop + (height - bar) * first / (count - kRows), 4, bar, Grey(90));
+        c.Box(kListX + kListW - 4, kListTop, 4, height, kLine), c.Box(kListX + kListW - 4, kListTop + (height - bar) * first / (count - kRows), 4, bar, kMain);
     }
 
     ShowroomStand(c);
@@ -235,7 +235,7 @@ inline std::vector<uint32_t> Draw(const List& l, const gt2::career::CareerData& 
             const bool on = e->mark == marks[i].mark;
             const int bx = x + i * 150, by = y + 148;
             c.Round(bx, by, 140, 42, 10, on ? MarkColour(marks[i].mark) : kPanel);
-            c.Text(small, bx + 70, by + 9, std::string(on ? "" : marks[i].button) + " " + MarkName(marks[i].mark), on ? Grey(8) : MarkColour(marks[i].mark), 1);
+            c.Text(small, bx + 70, by + 9, std::string(on ? "" : marks[i].button) + " " + MarkName(marks[i].mark), on ? kWhite : MarkColour(marks[i].mark), 1);
         }
     }
     if (l.failed) c.Text(small, x, 628, "The marks could not be saved!", kBad);

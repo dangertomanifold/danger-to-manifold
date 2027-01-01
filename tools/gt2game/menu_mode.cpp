@@ -346,7 +346,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
     const auto fieldTime = std::chrono::nanoseconds(16'683'333); // the menus run one view update per field (NTSC 59.94 Hz)
     window.ResetPacing();
     for (;;) {
-        gt2game::SetSimulationCheatContext(&save, &data.career, options.saveOut, &newGameDefaults);
+        gt2game::SetSimulationCheatContext(&save, &data.career, options.saveOut, &newGameDefaults, &vol);
         const bool keepRunning = window.BeginFrame();
         gt2game::SetSimulationCheatContext(nullptr, nullptr);
         // Leave all menu/garage caches behind. The title owns this same live save.
@@ -485,8 +485,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
             }
             int paint = 0;
             if (const CarInfoRecord* info = data.career.cars.Find(tuned.modelId))
-                for (size_t k = 0; k < info->paintIds.size(); k++)
-                    if (info->paintIds[k] == tuned.paint) paint = int(k);
+                paint = int(info->ShownPaint(tuned.paint));
             if (menuAudio) menuAudio->StopMusic();
             menuAudio.reset(); // one output at a time: the dyno has the car's own engine instead of the music
             std::unique_ptr<audio::RaceAudio> engine;

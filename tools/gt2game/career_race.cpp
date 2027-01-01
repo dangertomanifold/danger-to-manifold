@@ -1,4 +1,5 @@
 #include "pc_overlay.h"
+#include "game/career/movie_lines.h"
 // GT-mode career races: headless (--career) and from the menus (see career_race.h).
 #include "career_race.h"
 #include "drive_record.h"
@@ -51,6 +52,7 @@
 #include "gt2formats/course_data.h"
 #include "gt2formats/exe_profile.h"
 #include "gt2formats/gtmode_tables.h"
+#include "gt2formats/special_paint.h"
 #include "gt2formats/license_data.h"
 #include "gt2formats/overlay_data.h"
 #include "gt2formats/replay.h"
@@ -68,6 +70,7 @@
 #include "gt2view/race_record_screens.h"
 #include "gt2view/race_session_screens.h"
 #include "after_race_view.h"
+#include "card_page_view.h"
 #include "pause_panel_view.h"
 #include "gt2view/race_result_screens.h"
 #include "gt2view/title_view.h"
@@ -248,7 +251,7 @@ std::unique_ptr<EventPlan> PrepareEvent(const DiscImage& disc, const GtfsVolume&
         PrepareRaceTyres(g, g.currentCar, plan->dirt, *sheet, data, BuildScratch{plan->scratch.data()}); // 0x80018004
         const career::GarageCar& player = gt2::career::GarageCarAt(g, g.currentCar);
         plan->grid[0].carId = player.modelId; // 0x80011000: the player's car in slot 0
-        plan->grid[0].paint = char(player.paint);
+        plan->grid[0].paint = char(player.paint), plan->grid[0].special = special::NumberOf(player.paint);
         plan->grid[0].config = player.config;
         plan->grid[0].config.flags = uint8_t(plan->grid[0].config.flags | 0x40);
         plan->grid[0].opponent = 0;
@@ -273,11 +276,9 @@ uint8_t EffectiveLaps(const EventPlan& p, int32_t race, uint8_t fallback) {
     return uint8_t(gt2::shell::MultipliedLaps(RaceLaps(p, race) ? RaceLaps(p, race) : fallback, CareerLapsMultiplier()));
 }
 
-uint32_t PaintIndexOf(const career::CareerData& data, uint32_t carId, char paint) { // 0x80018350
+uint32_t PaintIndexOf(const career::CareerData& data, uint32_t carId, uint32_t paint) { // 0x80018350
     const CarInfoRecord* r = data.cars.Find(carId);
-    if (!r) return 0;
-    const int i = r->PaintIndex(uint8_t(paint));
-    return i < 0 ? 0u : uint32_t(i);
+    return r ? r->ShownPaint(paint) : 0;
 }
 
 // Display names for the panels: the .crsinfo entry's course name, the .carinfoa name of a car.
@@ -326,9 +327,9 @@ std::vector<std::string> WearCar(career::CareerState& state, career::GarageCar& 
     const bool fresh = drive.freshTyresKm >= 0;
     chassis::Wear rolled = chassis::After(start->chassis, start->kit, km, fresh ? std::max(0.0, km - drive.freshTyresKm) : km, fresh, drive.tyreStress);
     if (crackedDiscs) rolled.discs = 0;
-    if (drive.moneyShifts && start->kit.Has(chassis::kGearbox)) { // gear_guard.h
-        rolled.more[chassis::kGearbox] = std::min(1.0, rolled.more[chassis::kGearbox] + drive.moneyShifts * chassis::kMoneyShift);
-        lines.push_back("MONEY SHIFT: the gearbox is " + std::to_string(int(std::lround(rolled.more[chassis::kGearbox] * 100))) + "% worn. The Workshop rebuilds it.");
+    if (drive.moneyShifts + drive.reverses > 0 && start->kit.Has(chassis::kGearbox)) { // gear_guard.h
+        rolled.more[chassis::kGearbox] = std::min(1.0, rolled.more[chassis::kGearbox] + (drive.moneyShifts + drive.reverses) * chassis::kMoneyShift);
+        lines.push_back(std::string(drive.moneyShifts ? "MONEY SHIFT" : "REVERSE AT SPEED") + ": the gearbox is " + std::to_string(int(std::lround(rolled.more[chassis::kGearbox] * 100))) + "% worn. The Workshop rebuilds it.");
     }
     career::history::KeepChassis(car, rolled, state.record.days);
     std::printf("wear: tyres %.0f%% front, %.0f%% rear, pads %.0f%%, discs %.0f%% used\n", rolled.front * 100, rolled.rear * 100, rolled.pads * 100, rolled.discs * 100);
@@ -393,7 +394,7 @@ void BuildEventRace(const DiscImage& disc, const GtfsVolume& vol, const career::
     out.constants.yellowFlags = gt2::shell::CpuVariationForMode(out.constants.gameMode, yellowFlags);
     out.constants.tyreHeat = gt2::shell::CpuVariationForMode(out.constants.gameMode, tyreHeat);
     out.constants.kickdown = out.constants.lockUps = gt2::shell::CpuVariationForMode(out.constants.gameMode, true);
-    for (const career::GridCar& car : p.grid) AddCarRecord(vol, data.tables, car.carId, car.config, PaintIndexOf(data, car.carId, car.paint), out);
+    for (const career::GridCar& car : p.grid) AddCarRecord(vol, data.tables, car.carId, car.config, PaintIndexOf(data, car.carId, special::With(uint8_t(car.paint), car.special)), out);
     if (p.dirt && p.grid.size() == 2 && p.ghostStream.empty()) {
         out.gridSlots = {0, 1};
         out.entryKinds = {sim::kEntryPlayer1, sim::kEntryAi};
@@ -633,6 +634,7 @@ bool RunSaveGameScreen(GameWindow& window, Panels& panels, const DiscImage& disc
     view.UploadVram(assets.vram);
     shell::CardManager card(assets, shell::CardManager::kSaveGame, state, {shell::CardSlot{card1}, shell::CardSlot{card2}});
     RecordScreenPad input;
+    CardPageView picture;
     bool saved = false;
     while (window.BeginFrame()) {
         MenuListPad pad = input.Read(window);
@@ -645,7 +647,8 @@ bool RunSaveGameScreen(GameWindow& window, Panels& panels, const DiscImage& disc
         saved = saved || card.Saved();
         if (!running) break;
         std::vector<gt2view::DrawItem> items;
-        view.Build(card.Frame(), TitleAssets::kScreenWidth, window.Renderer().AspectRatio(), items);
+        if (PausePanelView::Used(VrMode())) picture.Append(window.Renderer(), items, card.Page());
+        else view.Build(card.Frame(), TitleAssets::kScreenWidth, window.Renderer().AspectRatio(), items);
         window.EndFrame(items);
     }
     panels.Upload(); // the panel rows held the title's VRAM
@@ -682,6 +685,8 @@ bool RunSaveReplayScreen(GameWindow& window, Panels& panels, const DiscImage& di
                                                     std::array<shell::CardSlot, 2>{shell::CardSlot{card1}, shell::CardSlot{card2}});
     view->Manager().SetSaveData(PackReplayPayload(payload), ReplayDescription(payload));
     screens::CardView* card = view.get();
+    const std::string title = card->Title();
+    CardPageView picture;
     screens::SessionViewStack stack; // the view manager: the card view enters (16 fields) like a pushed view
     if (menu.view) {
         stack.Start(std::make_unique<screens::BorrowedView>(*menu.view), false);
@@ -716,10 +721,18 @@ bool RunSaveReplayScreen(GameWindow& window, Panels& panels, const DiscImage& di
             leaving = true;
         }
         if (leaving && stack.Transition() == 0) break;
-        size_t modelAt = 0;
-        std::optional<screens::PostRaceModel> model;
         std::vector<gt2view::DrawItem> items;
         panels.Clear();
+        if (PausePanelView::Used(VrMode())) {
+            shell::CardPage page; // while it leaves: the title alone
+            if (!leaving) page = card->Manager().Page();
+            page.title = title;
+            picture.Append(window.Renderer(), items, page);
+            window.EndFrame(items);
+            continue;
+        }
+        size_t modelAt = 0;
+        std::optional<screens::PostRaceModel> model;
         std::vector<MenuPrim> frame = stack.Frame(a, modelAt, model);
         if (model && menu.carId != 0) panels.FullScreenModel(std::move(frame), screen, modelAt, model, menu.carId, menu.paint);
         else panels.FullScreen(std::move(frame), screen);
@@ -1207,7 +1220,7 @@ bool RunMachineTest(const DiscImage& disc, const GtfsVolume& vol, career::Career
     flow.transmission = &s.garage.byte401A;                       // 0x801D156E: the TRANSMISSION bar of Start / Try Again (0x800589BC)
     flow.transmissionDialog = (m.raceBlock[0x588] & 8) == 0;      // race block + 0x588 bit 3
     flow.menuCarId = car.modelId;                                 // M + 0x241: race slot 0's car
-    const int paint = int(PaintIndexOf(data, car.modelId, char(car.paint)));
+    const int paint = int(PaintIndexOf(data, car.modelId, car.paint));
     flow.menuCarPaint = paint;
     const RaceMenuAssets& menuAssets = ctx.panels->MenuAssets(Panels::Screen::kSettings);
     flow.recordsView = [&]() -> std::unique_ptr<screens::PostRaceView> { // "Records ..." (0x8005D3B4) over the names of 0x80169894
@@ -1364,7 +1377,7 @@ std::vector<QuarterRival> QuarterRivals(const GtfsVolume& vol, const career::Car
         const career::GarageCar& other = GarageCarAt(s.garage, i);
         if (i == s.garage.currentCar || ForgottenCar(other.carId)) continue;
         QuarterRival r;
-        r.carId = other.modelId, r.config = other.config, r.paint = PaintIndexOf(data, other.modelId, char(other.paint));
+        r.carId = other.modelId, r.config = other.config, r.paint = PaintIndexOf(data, other.modelId, other.paint);
         reinterpret_cast<uint8_t*>(&r.config)[0x7A] |= 0x40;
         const CarInfoRecord* info = data.cars.Find(other.modelId); // its name without the race font's [R] byte, which this page's font has no glyph for
         r.line.car = info ? info->name : UnpackCarId(other.modelId), r.line.level = "Your garage";
@@ -1416,8 +1429,10 @@ void RunDuel(const DiscImage& disc, const GtfsVolume& vol, const career::CareerS
         (slip.Won() ? won : lost)++;
         if (driver.who != quarter::Who::kDriver) {
             if (slip.Won()) career::feats::Add(career::feats::kStreetKing);
-            else if (!slip.red && slip.Total(0) - slip.Total(1) < 100) career::feats::Unlock(career::feats::kAlmost);
+            else if (!slip.red && slip.Total(0) - slip.Total(1) < career::lines::kCloseDuelMs) career::feats::Unlock(career::feats::kAlmost);
+            career::lines::AfterDuel(slip.Won(), slip.red, std::abs(slip.Total(0) - slip.Total(1)));
         }
+        career::lines::AfterQuarter(slip.red ? 0 : slip.runs[0].Time(), career::feats::CarNote("car", car));
         slip.won = won, slip.lost = lost;
         std::printf("drag race: %s, reaction %d ms, %d ms; %s, reaction %d ms, %d ms%s: %s\n", slip.cars[0].c_str(), int(slip.reaction[0]), int(slip.runs[0].Time()), slip.cars[1].c_str(),
                     int(slip.reaction[1]), int(slip.runs[1].Time()), slip.estimated ? " (estimated)" : "", slip.red ? "red light" : slip.Won() ? "won" : "lost");
@@ -1483,6 +1498,7 @@ void RunQuarterMile(const DiscImage& disc, const GtfsVolume& vol, career::Career
         std::printf("quarter mile: %s, %s, %.1f km/h, 0-100 %d ms, launch %d rpm, tried %s\n", quarter::NameOf(slip.who), quarter::Seconds(run.Time()).c_str(), run.Speed(), int(run.to100), run.plan.launchRpm, quarter::Seconds(best.Time()).c_str());
         career::feats::Restart(career::feats::kOneMorePull);
         if (run.Time() < 11000) career::feats::Unlock(career::feats::kTenSecond);
+        career::lines::AfterQuarter(slip.reaction < 0 ? 0 : run.Time(), career::feats::CarNote("car", car));
         career::feats::Save();
         readBefore();
         Entry e;
@@ -2242,7 +2258,7 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
                                     &eventTail, lent);
             };
             flow.menuCarId = plan->grid[0].carId;
-            flow.menuCarPaint = int(PaintIndexOf(data, plan->grid[0].carId, plan->grid[0].paint));
+            flow.menuCarPaint = int(PaintIndexOf(data, plan->grid[0].carId, special::With(uint8_t(plan->grid[0].paint), plan->grid[0].special)));
             // TRANSMISSION before Test Run / Start Race (0x80058108) unless race block + 0x588 bit 3: the race overlay's entry
             // 0x80011F64 copies the garage car's + 0x98 bit 14 there (0x800178E4: a gearbox of fewer than 3 gears).
             flow.transmission = &s.garage.byte401A;
@@ -2319,7 +2335,7 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
             results.saveBar = false;                                // 0x80050D00: 0 in race mode 2 (the dialog "Next")
             results.laps = r.lapTimes;                              // 0x801D5E90 + i * 0x14 (the last 10 laps)
             results.firstLap = r.lapNumber - int(r.lapTimes.size()) + 1; // s16 0x801D5E8A - count + 1
-            results.remark = screens::NearMissRemark(r.position);   // ours: every place but the first
+            results.remark = career::lines::AfterRace(r.position, int(plan->grid.size()), r.feats.gap, outcome && career::lines::PrizeIsBig(outcome->prize, int64_t(s.garage.money) - outcome->prize)); // ours
             show.results = results;
             if (outcome) {
                 screens::BonusInput bonus;
@@ -2340,7 +2356,7 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
             pm.course = results.course;
             show.menu = pm;
             show.carId = plan->grid[0].carId;
-            show.paint = int(PaintIndexOf(data, plan->grid[0].carId, plan->grid[0].paint));
+            show.paint = int(PaintIndexOf(data, plan->grid[0].carId, special::With(uint8_t(plan->grid[0].paint), plan->grid[0].special)));
             show.results->vsync = uint32_t(ctx.window->Field()); // 0x80050BC4 seeds the car's pose with the VSync counter
             show.saveGame = [&] { RunSaveGameScreen(*ctx.window, *ctx.panels, disc, vol, s, ctx.card1Path, ctx.card2Path); };
             // The race's replay (the race view's recorded stream): the menu's Replay (state 11 -> 12 -> 13 -> 6) and Save Replay.

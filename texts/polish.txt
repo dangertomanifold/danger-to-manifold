@@ -662,6 +662,8 @@ All events open
   Wszystkie zawody otwarte
 No licence and no wins are asked for.
   Bez licencji i bez wymaganych zwycięstw.
+Also adds the prize cars you do not have. It changes your save and cannot be taken back.
+  Dodaje też auta z nagród, których nie masz. Zmienia zapis gry i nie da się tego cofnąć.
 Gold in all licences
   Złoto we wszystkich licencjach
 Changes your save. It cannot be taken back.
@@ -1780,8 +1782,8 @@ It blinks. It must be working.
   Mruga. Czyli działa.
 It still blinks in the drawer.
   W szufladzie mruga dalej.
-A 12 volt fan for the intake hose, from AliExpress. "JDM RACING +30HP UNIVERSAL".
-  Wentylatorek 12 V do dolotu, z AliExpress. "JDM RACING +30HP UNIVERSAL".
+A 12 volt fan for the intake hose, from AliExpert. "JDM RACING +30HP UNIVERSAL".
+  Wentylatorek 12 V do dolotu, z AliExpert. "JDM RACING +30HP UNIVERSAL".
 Bzzzzz.
   Bzzzzz.
 Now it dries your hair.
@@ -2146,12 +2148,10 @@ Performance chip, it blinks.
   Chip sportowy, mruga.
 Turbo! (electric)
   Turbo! (elektryczne)
-Extra turbo from AliExpress, 12 V.
-  Dodatkowe turbo z AliExpress, 12 V.
+Extra turbo from AliExpert, 12 V.
+  Dodatkowe turbo z AliExpert, 12 V.
 Big red brakes.
   Czerwone zaciski, hamuje samym wyglądem.
-BREMBOO brakes, stops on a coin.
-  Hamulce BREMBOO, staje w miejscu.
 backyard mods
   garażowe patenty
 another turbo
@@ -2404,8 +2404,8 @@ Run the quarter mile in under 11 s
   Przejedź ćwierć mili poniżej 11 s
 Almost Had You
   Prawie Cię miałem
-Lose a drag race by less than 0.1 s
-  Przegraj na kresce o mniej niż 0.1 s
+Lose a drag race by less than 0.3 s
+  Przegraj na kresce o mniej niż 0.3 s
 Street King
   Król świateł
 Win 10 drag races
@@ -2957,7 +2957,7 @@ ACTIVE, THE CAR IS ON IT NOW
 ACTIVE
   AKTYWNA
 NOT ACTIVE: tune it here and flash the ECU
-  NIEAKTYWNA: wystrój ją tutaj i wgraj do ECU
+  NIEAKTYWNA: wystrój i wgraj do ECU
 NOT ACTIVE: press Flash ECU
   NIEAKTYWNA: naciśnij Wgraj do ECU
 The screws hold one setup: Normal.
@@ -3037,7 +3037,7 @@ Raise it once the smoke limiter is no longer in the way.
 Your Normal map. Flash the ECU to start on it.
   Twoja mapa Normal. Wgraj do ECU, żeby od niej zaczynać.
 Your Simple map as full tables. Pick one and open it. From here it is yours, up to 100%.
-  Twoja mapa Simple jako pełne tabele. Wybierz jedną i otwórz. Od teraz jest Twoja, do 100%.
+  Mapa Simple jako pełne tabele. Otwórz jedną. Teraz do 100%.
 Your Advanced map. Pick a table and open it. Flash the ECU to start on it.
   Twoja mapa Advanced. Wybierz tabelę i otwórz. Wgraj do ECU, żeby od niej zaczynać.
 Injection
@@ -3205,7 +3205,7 @@ For all of the power, and to learn real tuning.
 Every map is a full table: rpm across, load down.
   Każda mapa to pełna tabela obrotów i obciążenia.
 No tuner. You set the cells, the tutorial shows which.
-  Bez tunera. Komórki ustawiasz po kolei, tutorial pokazuje które.
+  Bez tunera. Komórki ustawiasz po kolei, z tutorialem.
 No limit: 100%, and safe if you tune it well.
   Bez limitu: 100%, a przy dobrym strojeniu bezpiecznie.
 You tune only Advanced. The Simple maps stay as they are.
@@ -3374,8 +3374,8 @@ The mixture screw moves the whole range. Find the middle, it will not be perfect
   Śruba mieszanki rusza cały zakres. Znajdź środek, wszędzie idealnie nie będzie.
 First the main jet for the whole range, then the air jet for high revs.
   Najpierw dysza główna na cały zakres, potem powietrzna na wysokie obroty.
-Auto AFR does this for you. By hand: change the grey cells in Target AFR, more load is richer.
-  Auto AFR zrobi to za Ciebie. Ręcznie: zmieniaj szare komórki w Docelowym AFR, większe obciążenie to bogaciej.
+Auto AFR does this for you. By hand: change the green cells in Target AFR, more load is richer.
+  Auto AFR zrobi to za Ciebie. Ręcznie: zmieniaj zielone komórki w Docelowym AFR, większe obciążenie to bogaciej.
 Add fuel in the zones that are lean, take some out where it is very rich.
   Dodaj paliwa tam, gdzie jest ubogo, ujmij tam, gdzie jest bardzo bogato.
 Not enough fuel gets in at # rpm. Less boost, or bigger injectors from Fuel.
@@ -3606,11 +3606,11 @@ Across: engine speed. Down: load. 1000 mbar is no boost, 2000 is 1 bar.
   W poziomie: obroty. W pionie: obciążenie. 1000 mbar to zero boostu, 2000 mbar to 1 bar.
 Across: engine speed. Down: load. 1000 mbar is flat out.
   W poziomie: obroty. W pionie: obciążenie. 1000 mbar to pełny gaz.
-Lighter cells: where you drove.
-  Jaśniejsze komórki: tu była jazda.
-Lighter cells: where the engine ran in the pull. Change those.
-  Jaśniejsze: tu silnik był w pomiarze. Te zmieniaj.
-No arrows: this table is right.
+Green cells: where you drove.
+  Zielone komórki: tu była jazda.
+Green cells: where the engine ran in the pull. Change those.
+  Zielone: tu silnik był w pomiarze. Te zmieniaj.
+No arrows: it is right.
   Bez strzałek: dobrze.
 take out
   ujmij
@@ -5052,7 +5052,7 @@ I counted your 'mods'. Then I sat in my van for a while.
   Policzyłem te patenty. Potem posiedziałem chwilę w busie.
 Is this a car or a school project?
   To jest auto czy praca na technikę?
-Halffords called. They want you to stop.
+Halfrauds called. They want you to stop.
   Dzwonili z motoryzacyjnego. Proszą, żeby przestać.
 There's WD-41, glue and a prayer in here. In that order.
   Jest tu WD-41, klej i modlitwa. W tej kolejności.
@@ -6058,8 +6058,8 @@ Over one hundred horsepower from every litre, without a turbo. The European M3 h
   Ponad sto koni z każdego litra, bez turbo. Europejskie M3 miało sześć przepustnic i podwójny VANOS, amerykańskie musiało się bez nich obejść i właściciele nigdy tego nie zapomnieli. To nosi splitter i skrzydło z M3 GT. Lubi obroty, więc mu na nie pozwól.
 Alfa dropped the biggest version of its most beautiful engine in front of the front wheels and hoped for the best. The wheels were not consulted. Six chrome pipes, a voice that needs no radio, and a steering wheel with a will of its own. Every mechanic knows the first part to buy.
   Alfa wsadziła największą wersję swojego najpiękniejszego silnika przed przednie koła i liczyła na szczęście. Kół nikt nie zapytał. Sześć chromowanych rur, głos, przy którym radio jest zbędne, i kierownica z własnym zdaniem. Każdy mechanik wie, jaką część kupić najpierw.
-The hot hatch that the accountants at the Volkswagen Group should have stopped. A bigger turbo, two intercoolers, brakes by Brambo and a price below the Golf. The tuners gave it another fifty horsepower before lunch. The front tyres are still complaining.
-  Hot hatch, którego księgowi grupy Volkswagena powinni byli zatrzymać. Większe turbo, dwa intercoolery, hamulce Brambo i cena niższa niż Golfa. Tunerzy dołożyli mu pięćdziesiąt koni jeszcze przed obiadem. Przednie opony narzekają do dziś.
+The hot hatch that the accountants at the Volkswagen Group should have stopped. A bigger turbo, two intercoolers, brakes by Bembro and a price below the Golf. The tuners gave it another fifty horsepower before lunch. The front tyres are still complaining.
+  Hot hatch, którego księgowi grupy Volkswagena powinni byli zatrzymać. Większe turbo, dwa intercoolery, hamulce Bembro i cena niższa niż Golfa. Tunerzy dołożyli mu pięćdziesiąt koni jeszcze przed obiadem. Przednie opony narzekają do dziś.
 The first Opel with the three letters OPC, put together near the Nurburgring. The head came from Cosworth, the wheels from motorsport and the driver usually from a Corsa. No turbo, just revs and little more than eleven hundred kilos. The turbo came later. You can have it now.
   Pierwszy Opel z trzema literami OPC, składany koło Nurburgringu. Głowica przyszła z Coswortha, felgi ze sportu, a kierowca zwykle z Corsy. Bez turbo, same obroty i niewiele ponad tysiąc sto kilo. Turbo przyszło później. Ty możesz je mieć od razu.
 Over three million were built in Poland, and everybody there has a story about one. It took families of four on holiday with the luggage on the roof. Two cylinders behind your back, air cooling, no radiator and no worries. A small car with very big memories.
@@ -7462,8 +7462,8 @@ Twin Faucet Pumps, Filter Ring
   Dwie pompy Faucet, Filter Ring
 Faucet Pump, Filter Ring Regulator
   Pompa Faucet, regulator Filter Ring
-Posch Duraterm Glow Plugs, Relay
-  Świece żarowe Posch Duraterm, przekaźnik
+Borshch Duraterm Glow Plugs, Relay
+  Świece żarowe Borshch Duraterm, przekaźnik
 MSG 6AL Ignition, Blaster Coil
   Zapłon MSG 6AL, cewka Blaster
 NGO Iridium Plugs, One Step Colder
@@ -7473,7 +7473,7 @@ Lumenation Ignition, Colder Plugs
 Milwood Hydraulic Handbrake
   Hydrauliczny ręczny Milwood
 Tevez ABS Kit
-  Zestaw ABS Tevez
+  Pompa i zestaw ABS Tevez
 GReedy Profec Boost Controller
   Kontroler boostu GReedy Profec
 
@@ -8194,6 +8194,10 @@ Enter GT Mode first. Cheats are disabled in races.
   Najpierw wejdź do GT Mode. W wyścigu kody są wyłączone.
 No career save path. No changes made.
   Brak ścieżki zapisu kariery. Nic nie zmieniono.
+All licences: GOLD. Prize cars added: #. Saved.
+  Wszystkie licencje: ZŁOTO. Dodane auta z nagród: #. Zapisano.
+All licences: GOLD. Garage full, prize cars left out: #. Make room and use this again.
+  Wszystkie licencje: ZŁOTO. Garaż jest pełny, brakuje aut z nagród: #. Zrób miejsce i użyj kodu jeszcze raz.
 All licences: GOLD. Saved.
   Wszystkie licencje: ZŁOTO. Zapisano.
 $99,999,999. Saved.
@@ -9898,8 +9902,8 @@ The stock M computer, opened up.
   Seryjny komputer M, otwarty.
 More revs, a rough idle, no turbo.
   Więcej obrotów, nierówne wolne, bez turbo.
-The stock Posch computer, opened up.
-  Seryjny komputer Posch, otwarty.
+The stock Borshch computer, opened up.
+  Seryjny komputer Borshch, otwarty.
 Forged pistons and # mm forged rods.
   Kute tłoki i kute korby # mm.
 Made for the #i.
@@ -10164,8 +10168,8 @@ About # HP, all the stock engine can take.
   Około # HP, tyle zniesie seryjny silnik.
 All a # will give on the street.
   Tyle # odda na ulicy.
-The B58 loves a remap.
-  B58 uwielbia nowe mapy.
+The Borshch ECU of the B58 loves a remap.
+  ECU Borshch w B58 uwielbia nowe mapy.
 CP pistons, ZRQ rods and ARQ studs.
   Tłoki CP, korby ZRQ i szpilki ARQ.
 Air-to-air race manifold for big boost.
@@ -10178,8 +10182,8 @@ The stock catalyst is the big plug of the B58.
   # stopni i sztywniejsze sprężyny zaworowe.
 Billet wheel in the stock place.
   Frezowany wirnik w seryjnym miejscu.
-Remap for the N55.
-  Mapa do N55.
+Remap for the Borshch ECU of the N55.
+  Mapa do ECU Borshch w N55.
 Carrilla pistons and rods.
   Tłoki i korby Carrilla.
 Stock rods bend near # HP.
@@ -10808,8 +10812,8 @@ Old Renault cup wisdom.
   Stara mądrość z pucharu Renault.
 Bigger front discs and calipers from the Activa V6.
   Większe przednie tarcze i zaciski z Activa V6.
-Out with the electronic Lucas.
-  Elektroniczny Lucas out.
+Out with the electronic Lukas.
+  Elektroniczny Lukas out.
 Fuel screw and timing, set by hand on the dyno.
   Śruba dawki i kąt, ustawiane ręcznie na hamowni.
 Past # HP the head wants to leave.
@@ -10884,8 +10888,8 @@ All the gearbox wants to know about.
   O większej ilości skrzynia nie chce słyszeć.
 Front wheels, please forgive.
   Przednie koła, wybaczcie.
-Fresh discs and pads for the factory Brambo calipers, bigger at the front.
-  Nowe tarcze i klocki do fabrycznych zacisków Brambo, z przodu większe.
+Fresh discs and pads for the factory Bembro calipers, bigger at the front.
+  Nowe tarcze i klocki do fabrycznych zacisków Bembro, z przodu większe.
 Bigger cores in the stock places.
   Większe rdzenie w seryjnych miejscach.
 Helical limited slip for the #M.
@@ -10918,14 +10922,14 @@ The best way without a turbo.
   Najlepsza droga bez turbo.
 
 == put together in the code (d11)
-Posch Glow Plugs, Relay
-  Świece żarowe Posch, przekaźnik
+Borshch Glow Plugs, Relay
+  Świece żarowe Borshch, przekaźnik
 MSG Ignition Box, Blister Coil
   Zapłon MSG, cewka Blister
 Greedy Profet Boost Controller
   Kontroler boostu Greedy Profet
-BRAMBOO brakes, stops on a coin.
-  Hamulce BRAMBOO, staje na monecie.
+BEMBROO brakes, stops on a coin.
+  Hamulce BEMBROO, staje na monecie.
 Before you play
   Zanim zaczniesz
 You're still playing Gran Turismo 2.
@@ -11154,6 +11158,8 @@ ACEIVE, THE CAR IS ON IT NOW, # HP
   # [komórka zniesie|komórki zniosą|komórek zniesie] #° więcej bez stuków. Idź za strzałkami.
 HOME
   DOM
+THE LOCK-UP
+  DZIUPLA
 Locked
   Zablokowane
 RACING
@@ -11757,7 +11763,7 @@ GRADE
 DAY
   DZIEŃ
 RACES / WINS
-  START / WYGR.
+  START/WYGR.
 CLEAN LAPS
   CZYSTE OKR.
 LEARNER
@@ -13984,8 +13990,8 @@ B license
   Większe hamulce # mm Audi S4
 # mm Brakes from the # QV
   Hamulce # mm z # QV
-# mm Brambo Front Brakes
-  Przednie hamulce # mm Brambo
+# mm Bembro Front Brakes
+  Przednie hamulce # mm Bembro
 # mm Focus ST170 Brakes
   Hamulce # mm Focus ST170
 # mm Free-Flow Exhaust
@@ -14060,8 +14066,8 @@ B license
   Krótkie biegi #M
 #M Dog Engagement Kit
   Kłowe biegi #M
-#d Nozzles, Posch CP3 R90 Pump
-  Końcówki #d, pompa Posch CP3 R90
+#d Nozzles, Borshch CP3 R90 Pump
+  Końcówki #d, pompa Borshch CP3 R90
 #i Intake Manifold
   Kolektor ssący #i
 #si Intake and Throttle
@@ -14074,8 +14080,8 @@ ACE Street Disc Clutch
   Sprzęgło na ulicę ACE
 ACE Streetlite Flywheel
   Koło zamachowe ACE Streetlite
-AEN Engine Management
-  ECU AEN
+EAM Engine Management
+  ECU EAM
 AIRTEK Front Mount Intercooler
   Front mount AIRTEK
 AIRTEK Induction Kit
@@ -14114,8 +14120,8 @@ ATZ Lightened Flywheel
   Lekkie koło zamachowe ATZ
 Abarth #-Speed Swap
   Swap skrzyni Abarth, biegi: #
-Abarth Brambo Front Brakes
-  Przednie hamulce Abarth Brambo
+Abarth Bembro Front Brakes
+  Przednie hamulce Abarth Bembro
 Accord Type S Brakes
   Hamulce Accord Type S
 Activa Spheres and Anti-Roll
@@ -14312,8 +14318,8 @@ Big-Bore Piston Kit
   Tłoki big bore
 Big-Bore Sleeved Block
   Tulejowany blok big bore
-Bigger Nozzles, Posch CP3 Pump
-  Większe końcówki, pompa Posch CP3
+Bigger Nozzles, Borshch CP3 Pump
+  Większe końcówki, pompa Borshch CP3
 Bigger Nozzles, Pump of the #V JTD
   Większe końcówki, pompa z #V JTD
 Bilstain Adjustable Platforms
@@ -14348,18 +14354,18 @@ BorgMarner EFR # Turbo Kit
   Turbo kit BorgMarner EFR #
 Brake Bias Valve
   Zawór balansu hamulców
-Brambo # mm Four-Piston Kit
-  Kit Brambo # mm czterotłoczkowe
-Brambo # mm Front Brakes
-  Przednie hamulce Brambo # mm
-Brambo # mm Front Discs
-  Przednie tarcze Brambo # mm
-Brambo F50 Big Brake Kit
-  Big brake kit Brambo F50
-Brambo GT Big Brake Kit
-  Big brake kit Brambo GT
-Brambo Kit with Adjustable ABS
-  Kit Brambo + regulowany ABS
+Bembro # mm Four-Piston Kit
+  Kit Bembro # mm czterotłoczkowe
+Bembro # mm Front Brakes
+  Przednie hamulce Bembro # mm
+Bembro # mm Front Discs
+  Przednie tarcze Bembro # mm
+Bembro F50 Big Brake Kit
+  Big brake kit Bembro F50
+Bembro GT Big Brake Kit
+  Big brake kit Bembro GT
+Bembro Kit with Adjustable ABS
+  Kit Bembro + regulowany ABS
 Brian Grower # Cams
   Wałki Brian Grower #
 Bridge Port
@@ -14510,8 +14516,8 @@ Dog Race Kit, Precisian #
   Kit wyścigowy Dog, Precisian #
 DogRace Kit, Precisian #
   Kit DogRace, Precisian #
-Dolphi ECU Remap
-  Dolphi ECU, nowa mapa
+Delhi ECU Remap
+  Delhi ECU, nowa mapa
 Drexlar #-Way Differential
   Szpera Drexlar #-Way
 Drexlar Adjustable Differential
@@ -14528,18 +14534,18 @@ E46 #i Brake Upgrade
   Większe hamulce E46 #i
 EBK Greenstuff and SiR Front Discs
   EBK Greenstuff i przednie tarcze SiR
-EDC15 Remap
-  EDC15, nowa mapa
-EDC15C Remap
-  EDC15C, nowa mapa
-EDC15C2 Remap
-  EDC15C2, nowa mapa
-EDC15M Remap
-  EDC15M, nowa mapa
-EDC15V Remap
-  EDC15V, nowa mapa
-EDC16 Remap
-  EDC16, nowa mapa
+Borshch EDC15 Remap
+  Borshch EDC15, nowa mapa
+Borshch EDC15C Remap
+  Borshch EDC15C, nowa mapa
+Borshch EDC15C2 Remap
+  Borshch EDC15C2, nowa mapa
+Borshch EDC15M Remap
+  Borshch EDC15M, nowa mapa
+Borshch EDC15V Remap
+  Borshch EDC15V, nowa mapa
+Borshch EDC16 Remap
+  Borshch EDC16, nowa mapa
 EGR Delete and Clean Intake
   Usunięty EGR i czysty dolot
 EGR and Swirl Flap Delete
@@ -15060,8 +15066,8 @@ MA5 Dog Engagement Kit
   Kłowe biegi MA5
 ME5T Close-Ratio Gear Set
   Krótkie biegi ME5T
-ME7.# Custom Tune
-  ME7.#, własne strojenie
+Borshch ME7.# Custom Tune
+  Borshch ME7.#, własne strojenie
 MHT N55 Stage # Flash
   Mapa MHT N55 Stage #
 MHT Stage # Flash
@@ -15074,18 +15080,18 @@ ML6C #-Speed Swap
   Swap skrzyni ML6C, biegi: #
 MMT6 #-Speed Swap
   Swap skrzyni MMT6, biegi: #
-MSS50 Custom Tune
-  MSS50, własne strojenie
-MSS52 Custom Tune
-  MSS52, własne strojenie
+Semens MSS50 Custom Tune
+  Semens MSS50, własne strojenie
+Semens MSS52 Custom Tune
+  Semens MSS52, własne strojenie
 MTX75 Close-Ratio Gear Set
   Krótkie biegi MTX75
 MaXpeedingRobs GT2860 Kit
   Kit MaXpeedingRobs GT2860
 MaXpeedingRobs GT3582 Budget Kit
   Tani kit MaXpeedingRobs GT3582
-Marella #GMF Custom Code
-  Marella #GMF, własny soft
+Spaghetti Morelli #GMF Custom Code
+  Spaghetti Morelli #GMF, własny soft
 MaxyECU Engine Management
   ECU MaxyECU
 MaxyECU Pro and VR6 Coil Packs
@@ -15094,10 +15100,10 @@ Mazdaspeed Springs and Dampers
   Sprężyny Mazdaspeed i amortyzatory
 Mechanical M-Pump Conversion
   Zamiana na mechaniczną pompę M
-MegaSquart with Coil Pack
-  MegaSquart + cewki
-MegaSquart with Single Coil
-  MegaSquart + cewka
+MegaSquirt with Coil Pack
+  MegaSquirt + cewki
+MegaSquirt with Single Coil
+  MegaSquirt + cewka
 Merged Race Header, Stinger
   Wyścigowy kolektor zbiorczy, stinger
 Milktek # Inch System
@@ -15122,8 +15128,8 @@ Mintax # Pads, Ferado VG95 Shoes
   Klocki Mintax #, szczęki Ferado VG95
 Mishimota Race Intercooler
   Wyścigowy intercooler Mishimota
-MoTeK Engine Management
-  ECU MoTeK
+NoTec Engine Management
+  ECU NoTec
 Modana #-Speed Sequential
   Skrzynia sekwencyjna Modana, biegi: #
 Modana Sequential Gearbox
@@ -15132,8 +15138,8 @@ Monkeywranch Racing Big Turbo Kit
   Turbo kit Monkeywranch Racing Big
 Monkeywranch Racing GT28 Kit
   Kit Monkeywranch Racing GT28
-Motronic ME7.# Custom Tune
-  Motronic ME7.#, własne strojenie
+Borshch Motronic ME7.# Custom Tune
+  Borshch Motronic ME7.#, własne strojenie
 Muchroost GT3582 Kit
   Kit Muchroost GT3582
 N2 Race Camshafts
@@ -15348,18 +15354,18 @@ Ported VTEC Cylinder Head
   Portowana głowica VTEC
 Ported XUD Cylinder Head
   Portowana głowica XUD
-Posch # Distributor
-  Aparat zapłonowy Posch #
-Posch DDE5 Remap
-  Posch DDE5, nowa mapa
-Posch ME7.# Custom Code
-  Posch ME7.#, własny soft
-Posch MED9.# Custom Code
-  Posch MED9.#, własny soft
-Posch Mechanical Pump and Tuning
-  Pompa Posch Mechanical i strojenie
-Posch VE Pump Tuning
-  Strojenie pompy Posch VE
+Borshch # Distributor
+  Aparat zapłonowy Borshch #
+Borshch DDE5 Remap
+  Borshch DDE5, nowa mapa
+Borshch ME7.# Custom Code
+  Borshch ME7.#, własny soft
+Borshch MED9.# Custom Code
+  Borshch MED9.#, własny soft
+Borshch Mechanical Pump and Tuning
+  Pompa Borshch Mechanical i strojenie
+Borshch VE Pump Tuning
+  Strojenie pompy Borshch VE
 Precisian # Kit
   Kit Precisian #
 Precisian # Turbo Kit
@@ -15406,8 +15412,8 @@ R160 Limited Slip
   Szpera R160
 R32 # mm Front Brakes
   Przednie hamulce R32 # mm
-R33 GT-R Brambo Brakes
-  Hamulce R33 GT-R Brambo
+R33 GT-R Bembro Brakes
+  Hamulce R33 GT-R Bembro
 RB20ET Turbo Parts, # bar
   Części turbo RB20ET, # bar
 RB24 Crank Conversion
@@ -15444,10 +15450,10 @@ Race Nozzles, # mm Pump Head
   Wyścigowe końcówki, głowica pompy # mm
 Race Nozzles, Dual CP3 Pump Kit
   Wyścigowe końcówki, dwie pompy CP3
-Race Nozzles, Posch CP3 Pump
-  Wyścigowe końcówki, pompa Posch CP3
-Race Nozzles, Posch CP3 R90 Pump
-  Wyścigowe końcówki, pompa Posch CP3 R90
+Race Nozzles, Borshch CP3 Pump
+  Wyścigowe końcówki, pompa Borshch CP3
+Race Nozzles, Borshch CP3 R90 Pump
+  Wyścigowe końcówki, pompa Borshch CP3 R90
 Race Pads and Linings
   Wyścigowe klocki i okładziny
 Racing Boat Header and Exhaust
@@ -15476,12 +15482,12 @@ Recurved Distributor
   Aparat zapłonowy po przeróbce
 Recurved Hitachi Distributor
   Aparat zapłonowy Recurved Hitachi
-Recurved Lucas Distributor
-  Aparat zapłonowy Recurved Lucas
-Recurved Marella Distributor
-  Aparat zapłonowy Recurved Marella
-Recurved Posch Distributor
-  Aparat zapłonowy Recurved Posch
+Recurved Lukas Distributor
+  Aparat zapłonowy Recurved Lukas
+Recurved Spaghetti Morelli Distributor
+  Aparat zapłonowy Recurved Spaghetti Morelli
+Recurved Borshch Distributor
+  Aparat zapłonowy Recurved Borshch
 Reground Camshaft
   Przeszlifowany wałek
 Reprofiled Camshaft
@@ -15536,8 +15542,8 @@ SQZ Sequential Gearbox
   Skrzynia sekwencyjna SQZ
 STI #-Speed Swap
   Swap skrzyni STI, biegi: #
-STI Brambo Front Brakes
-  Przednie hamulce STI Brambo
+STI Bembro Front Brakes
+  Przednie hamulce STI Bembro
 STI Camshafts
   Wałki STI
 Sadov Sequential Gearbox
@@ -15582,14 +15588,14 @@ Side Mount Upgrade Kit
   Większe boczne intercoolery
 Side Port Enlargement
   Większe side porty
-Siemons MS41 Custom Code
-  Siemons MS41, własny soft
-Siemons MS42 Custom Code
-  Siemons MS42, własny soft
-Siemons MS43 Custom Code
-  Siemons MS43, własny soft
-Simtec # Custom Tune
-  Simtec #, własne strojenie
+Semens MS41 Custom Code
+  Semens MS41, własny soft
+Semens MS42 Custom Code
+  Semens MS42, własny soft
+Semens MS43 Custom Code
+  Semens MS43, własny soft
+Semens Simtec # Custom Tune
+  Semens Simtec #, własne strojenie
 Single GT3071R Turbo Kit
   Turbo kit Single GT3071R
 Single-Mass Flywheel Kit
@@ -15666,14 +15672,14 @@ Stiffer Spheres, Adjustable Links
   Twardsze kule, regulowane łączniki
 Stock Body
   Seryjne nadwozie
-Stock ECU with Custom EcuFlash Map
-  Seryjne ECU + mapa EcuFlash
-Stock ECU with ECMLink V3
-  Seryjne ECU + ECMLink V3
+Stock Dense ECU with Custom EcuFlash Map
+  Seryjne ECU Dense + mapa EcuFlash
+Mitsubishi Eclectic ECU with ECMLink V3
+  ECU Mitsubishi Eclectic + ECMLink V3
 Stock ECU with Hondato K-Pro
   Seryjne ECU + Hondato K-Pro
-Stock ECU with Tephro Custom Code
-  Seryjne ECU + soft Tephro
+Mitsubishi Eclectic ECU with Tephro Code
+  ECU Mitsubishi Eclectic + soft Tephro
 Stock Turbo Turned Up
   Podkręcone seryjne turbo
 Straight-Cut Dog Gear Set
@@ -16044,12 +16050,12 @@ dbilos Throttle Body Kit
   Zestaw przepustnic dbilos
 dbilos Turbo, # bar
   Turbo dbilos, # bar
-A ready file for the stock Posch computer, a little more power.
-  Gotowy plik do seryjnego sterownika Posch, trochę więcej mocy.
+A ready file for the stock Borshch computer, a little more power.
+  Gotowy plik do seryjnego sterownika Borshch, trochę więcej mocy.
 The dyno works without it.
   Hamownia działa i bez niego.
-Brambo GTA Front Brakes
-  Przednie hamulce Brambo z GTA
+Bembro GTA Front Brakes
+  Przednie hamulce Bembro z GTA
 From the 147 GTA.
   Z modelu 147 GTA.
 From the 156 GTA.
@@ -16100,10 +16106,10 @@ Variator off: the cams stand still. Less torque at low and middle revs.
   Wariator wyłączony: wałki stoją. Mniej momentu na dole i w środku.
 Variator on. Set it in the row above, or let the tuner do it.
   Wariator włączony. Ustaw go w rzędzie wyżej albo zostaw to tunerowi.
-Motronic Custom Tune
-  Motronic, własne strojenie
-Motronic ME3.1 Custom Tune
-  Motronic ME3.1, własne strojenie
+Borshch Motronic Custom Tune
+  Borshch Motronic, własne strojenie
+Borshch Motronic ME3.1 Custom Tune
+  Borshch Motronic ME3.1, własne strojenie
 *, one lap
   *, jedno okrążenie
 *, two laps
@@ -16116,8 +16122,14 @@ They were there first. Use the other side.
 == tools/gt2game/two_players_page.cpp
 2 Players
   2 graczy
-Your cars, just for fun
-  Auta z garażu, tylko dla zabawy
+Any car, just for fun
+  Dowolne auta, tylko dla zabawy
+Free, this race only
+  Za darmo, tylko na ten wyścig
+Your own car
+  Auto z garażu
+These two cars do not fit in one race. Change one of them.
+  Te dwa auta nie zmieszczą się w jednym wyścigu. Zmień jedno z nich.
 PLAYER #
   GRACZ #
 Top half of the screen
@@ -16146,8 +16158,8 @@ Choose another car
   {A} Biorę to auto
 Enter: take this car
   Enter: biorę to auto
-{D} Choose     {A} Join, take the car     {X} Back
-  {D} Wybór     {A} Dołącz, weź auto     {X} Wstecz
+{S} Garage or make     {D} Car     {A} Join, take the car     {X} Back
+  {S} Garaż lub marka     {D} Auto     {A} Dołącz, weź auto     {X} Wstecz
 {D} Choose     {A} Start     {X} Back to the cars
   {D} Wybór     {A} Start     {X} Wróć do aut
 {S} Choose     {A} Go
@@ -17417,3 +17429,214 @@ Money shift
   Money shift
 Half the gearbox is gone.
   Poszło pół skrzyni.
+
+Remaps the stock Dense ECU.
+  Nowa mapa w seryjnym ECU Dense.
+
+Halftech Platinum Pro Plug-In ECU
+  ECU Halftech Platinum Pro (plug-in)
+
+== film lines
+Just for fun
+  Dla zabawy
+Film quotes
+  Teksty z filmów
+Lines from films when something fitting happens.
+  Tekst z filmu, gdy na torze lub w salonie stanie się coś pasującego.
+No quotes, not on the results either.
+  Bez tekstów, na wynikach też.
+Now and then, one at a time. Always in English.
+  Od czasu do czasu, po jednym naraz. Zawsze po angielsku.
+NoShift Downshift Lockout
+  Blokada redukcji NoShift
+A solenoid on the shifter watches the revs. A lower gear that would take the engine over its limit does not go in, and neither does reverse on the move. No more money shifts.
+  Elektromagnes przy lewarku pilnuje obrotów. Niższy bieg, który przekręciłby silnik, nie wchodzi, tak samo wsteczny w trakcie jazdy. Koniec z money shiftami.
+R IS NOT FOR RACE
+  R NIE ZNACZY RACE
+R IS FOR REPAIR
+  R JAK REMONT
+R for Racing
+  R jak Racing
+Ask for reverse at speed, twice
+  Wrzuć wsteczny w trakcie jazdy, dwa razy
+REVERSE AT SPEED: the gearbox is #% worn. The Workshop rebuilds it.
+  WSTECZNY W TRAKCIE JAZDY: skrzynia zużyta w #%. Warsztat ją odbuduje.
+Reverse at speed
+  Wsteczny w trakcie jazdy
+Off the car. A money shift can break the gearbox again.
+  Zdjęte. Money shift znów może zepsuć skrzynię.
+Fitted. A gear that is too low stays out.
+  Założone. Za niski bieg nie wejdzie.
+Absolutely Bad Stopping
+  Bez ABS ani rusz
+The pedal is not a switch: 3 lock-ups, then the grass
+  Pedał to nie włącznik: 3 blokady kół i na trawę
+
+Factory colours
+  Kolory fabryczne
+Iconic colours
+  Kultowe lakiery
+# factory, # iconic
+  # fabrycznych, # kultowych
+This body came in one paint only, and keeps it.
+  To nadwozie było tylko w jednym malowaniu i przy nim zostaje.
+{D}colour     {LB}{RB}factory or iconic     {A}respray     {X}back
+  {D}kolor     {LB}{RB}fabryczne lub kultowe     {A}lakieruj     {X}wróć
+{S}factory or iconic     {U}colours     {X}back
+  {S}fabryczne lub kultowe     {U}kolory     {X}wróć
+Named after the test track in the south of Italy. It looks like polished primer.
+  Nazwa od toru testowego na południu Włoch. Wygląda jak wypolerowany podkład.
+Dark as cooled lava, with a fine pearl in it.
+  Ciemny jak zastygła lawa, z drobną perłą.
+The light blue of the Dutch airliners. A favourite of the Volkswagen scene.
+  Jasny błękit holenderskich samolotów. Ulubieniec sceny Volkswagena.
+Between white and grey. It started a whole fashion for flat colours.
+  Między bielą a szarością. Od niego zaczęła się moda na lakiery bez metalika.
+The bright blue of the last air-cooled cars from Stuttgart, 1994 to 1996.
+  Jaskrawy błękit ostatnich aut ze Stuttgartu chłodzonych powietrzem, 1994-1996.
+Named after the American track. Made famous by the BMW M3 E46.
+  Nazwa od amerykańskiego toru. Rozsławiło go BMW M3 E46.
+The pale blue that won at Le Mans in 1968 and 1969.
+  Blady błękit, który wygrał w Le Mans w 1968 i 1969 roku.
+The colour of the Sierra RS Cosworth.
+  Kolor Sierry RS Cosworth.
+The colour of the Skyline GT-R R34.
+  Kolor Skyline'a GT-R R34.
+The blue of the Impreza. Gold wheels go with it.
+  Niebieski Imprezy. Do kompletu pasują złote felgi.
+Named after the track in Portugal. The BMW M3 E36 wore it.
+  Nazwa od toru w Portugalii. Nosiło go BMW M3 E36.
+The deep blue of the BMW M5 E39.
+  Głęboki granat BMW M5 E39.
+A pastel of the early nineties. Few had the courage to order it.
+  Pastel z początku lat 90. Mało kto miał odwagę go zamówić.
+A loud green of the seventies.
+  Głośna zieleń z lat 70.
+Bright lime from Italy, made for cars with doors that open upwards.
+  Jaskrawa limonka z Włoch, do aut z drzwiami otwieranymi w górę.
+Named after the island of the motorcycle races.
+  Nazwa od wyspy wyścigów motocyklowych.
+The colour of British racing cars since the beginning of the sport.
+  Kolor brytyjskich wyścigówek od początków tego sportu.
+The warm yellow of the BMW M3 E36.
+  Ciepły żółty z BMW M3 E36.
+The colour of a warning sign. Nobody overlooks it.
+  Kolor znaku ostrzegawczego. Nikt go nie przeoczy.
+A yellow that turns gold in the sun. From the BMW M3 E46.
+  Żółty, który w słońcu robi się złoty. Z BMW M3 E46.
+The pearl yellow of the fastest Renaults.
+  Perłowy żółty najszybszych Renault.
+The colour of the BMW 2002 in the seventies.
+  Kolor BMW 2002 z lat 70.
+An orange that glows like its name.
+  Pomarańcz, który żarzy się jak jego nazwa.
+The red of the eighties: big wing, wide arches.
+  Czerwień lat 80.: duże skrzydło, szerokie błotniki.
+Italy's racing red.
+  Wyścigowa czerwień Włoch.
+The red of the Golf GTI.
+  Czerwień Golfa GTI.
+Named after the track in Italy. A dark, serious red from BMW.
+  Nazwa od toru we Włoszech. Ciemna, poważna czerwień BMW.
+Mazda's deep red, as if it was lit from inside.
+  Głęboka czerwień Mazdy, jakby świeciła od środka.
+They call it red. Everybody can see that it is pink.
+  Mówią, że czerwony. Każdy widzi, że różowy.
+Black in the shade, purple in the sun. From the Skyline GT-R R33.
+  W cieniu czarny, w słońcu fioletowy. Ze Skyline'a GT-R R33.
+A violet of the nineties from the BMW M3 E36.
+  Fiolet lat 90. z BMW M3 E36.
+Purple of the American muscle cars, 1970.
+  Fiolet amerykańskich muscle carów, rok 1970.
+Honda's warm racing white. Every Type R should have it.
+  Ciepła, wyścigowa biel Hondy. Każdy Type R powinien ją mieć.
+Clean, cold white from BMW.
+  Czysta, zimna biel BMW.
+The silver of the most famous secret agent's car.
+  Srebro z auta najsłynniejszego tajnego agenta.
+Plain black without a grain of metal. Keep a cloth at hand.
+  Zwykła czerń bez grama metalika. Miej szmatkę pod ręką.
+Nardo Grey
+  Nardo Grey
+Lava Grey
+  Lava Grey
+KLM Blue
+  KLM Blue
+Chalk
+  Chalk
+Riviera Blue
+  Riviera Blue
+Laguna Seca Blue
+  Laguna Seca Blue
+Gulf Blue
+  Gulf Blue
+Moonstone Blue
+  Moonstone Blue
+Bayside Blue
+  Bayside Blue
+World Rally Blue
+  World Rally Blue
+Estoril Blue
+  Estoril Blue
+Le Mans Blue
+  Le Mans Blue
+Mint Green
+  Mint Green
+Viper Green
+  Viper Green
+Verde Ithaca
+  Verde Ithaca
+Isle of Man Green
+  Isle of Man Green
+British Racing Green
+  British Racing Green
+Dakar Yellow
+  Dakar Yellow
+Speed Yellow
+  Speed Yellow
+Phoenix Yellow
+  Phoenix Yellow
+Liquid Yellow
+  Liquid Yellow
+Inka Orange
+  Inka Orange
+Lava Orange
+  Lava Orange
+Guards Red
+  Guards Red
+Rosso Corsa
+  Rosso Corsa
+Tornado Red
+  Tornado Red
+Imola Red
+  Imola Red
+Soul Red
+  Soul Red
+Rubystone Red
+  Rubystone Red
+Midnight Purple
+  Midnight Purple
+Techno Violet
+  Techno Violet
+Plum Crazy
+  Plum Crazy
+Championship White
+  Championship White
+Alpine White
+  Alpine White
+Silver Birch
+  Silver Birch
+Brilliant Black
+  Brilliant Black
+
+== tools/gt2game/car_sheet.cpp, parts_page.cpp: ABS
+ABS
+  ABS
+From the factory
+  Fabryczny
+Kit fitted
+  Założony zestaw
+None, kit in Tuning Shop
+  Brak, zestaw w sklepie
+This car has ABS from the factory.
+  To auto ma fabryczny ABS.

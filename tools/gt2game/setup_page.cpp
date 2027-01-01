@@ -276,8 +276,8 @@ std::vector<uint32_t> CarSetupPage::Draw() const {
     c.Text(font::kSmall, 34, 80, "{LB}", kDim), c.Text(font::kSmall, 1246, 80, "{RB}", kDim, 2);
     for (int i = 0; i < n; i++) {
         const bool on = i == tab_;
-        c.Round(left + i * each + 4, 74, each - 8, 36, 18, on ? Rgb(14, 32, 60) : Grey(26)), c.Round(left + i * each + 4, 74, each - 8, 36, 18, on ? kMain : Grey(70), on ? 3 : 1.5);
-        c.Text(font::kSmall, left + i * each + each / 2, 74 + (36 - font::kSmall.height) / 2, tabs_[size_t(i)].name, on ? kText : kDim, 1);
+        c.Plate(left + i * each + 7, 74, each - 14, 36, on ? kMain : kPanel, 2, on ? 3 : 0);
+        c.Text(font::kSmall, left + i * each + each / 2, 74 + (36 - font::kSmall.height) / 2, tabs_[size_t(i)].name, on ? kWhite : kDim, 1);
     }
     const auto& rows = tabs_[size_t(tab_)].rows;
     for (size_t i = 0; i < rows.size(); i++) {
@@ -287,7 +287,7 @@ std::vector<uint32_t> CarSetupPage::Draw() const {
         page::Row(c, kListX, y, kListW, kRowH - 4, on, false);
         c.Text(font::kSmall, kListX + 12, ty, r.name, r.Locked() ? Grey(120) : on ? kText : Grey(204));
         if (r.Locked()) {
-            c.Text(font::kSmall, kListX + kListW - 14, ty, r.needs, Rgb(150, 162, 184), 2);
+            c.Text(font::kSmall, kListX + kListW - 14, ty, r.needs, kDim, 2);
             continue;
         }
         c.Text(font::kSmall, kListX + 186, ty, r.side, on ? kText : kDim);
@@ -295,9 +295,9 @@ std::vector<uint32_t> CarSetupPage::Draw() const {
         const int x0 = kListX + 246, x1 = kListX + 380, my = y + (kRowH - 4) / 2;
         if (r.Fixed()) { c.Text(font::kSmall, (x0 + x1) / 2, ty, "fixed", Grey(110), 1); continue; }
         const auto at = [&](int v) { return x0 + int(std::lround(double(v - r.low) * (x1 - x0) / (r.high - r.low))); };
-        c.Round(x0, my - 3, x1 - x0, 6, 3, Grey(16)), c.Round(x0, my - 3, std::max(6, at(r.at) - x0), 6, 3, on ? kMain : kMainDark);
+        c.Round(x0, my - 3, x1 - x0, 6, 3, Grey(16)), c.Round(x0, my - 3, std::max(6, at(r.at) - x0), 6, 3, on ? kMain : kDim);
         c.Box(at(r.usual) - 1, my - 9, 2, 18, Grey(130)); // the usual value
-        c.Arc(at(r.at), my, 0, on ? 8 : 6, -181, 181, on ? kText : Grey(170));
+        c.Arc(at(r.at), my, 0, on ? 8 : 6, -181, 181, kText);
     }
 
     DrawFigures(c);
@@ -318,7 +318,7 @@ std::vector<uint32_t> CarSetupPage::Draw() const {
         y += font::kSmall.height + 3, from = end + 1;
     }
     const CarConfig& now = before_ ? came_ : sheet_->config;
-    if (before_) c.Text(font::kSmall, kCarX + 16, kCarY + 10, "BEFORE", kMain);
+    if (before_) c.Plate(kCarX + 16, kCarY + 10, c.Width(font::kSmall, "BEFORE") + 30, 32, kTag, 2, 3), c.Text(font::kSmall, kCarX + 31, kCarY + 13, "BEFORE", kWhite);
     const int cx = kCarX + kCarW - 92, cy = kInfoY + 82;
     if (!r.Locked() && r.setting == kSettingCamber) { // from the front, as it is
         const double lean = now.camber10[r.entry ? 1 : 0] / 10.0 * 3.14159265 / 180;

@@ -13,6 +13,7 @@
 #include "gt2formats/replay_card.h"
 #include "gt2vfs/disc_image.h"
 #include "gt2vfs/gtfs.h"
+#include "lock_watch.h"
 #include "race_common.h"
 
 using namespace gt2;
@@ -130,6 +131,25 @@ int main(int argc, char** argv) try {
             const Stop kit = Brake(with(id, true), true, street, false, v, 0, full);
             Check(kit.trace == abs.trace, "  the kit stops it exactly as the ABS of before");
         }
+    }
+    { // three lock-ups, then the grass
+        const auto drive = [](int locks, bool hasAbs, int roll, bool grass) {
+            auto b = std::make_unique<sim::CarBody>();
+            LockWatch watch;
+            b->lockUps = !hasAbs, b->forwardSpeed = 30 * 4096;
+            int told = 0;
+            const auto run = [&](int steps, int brake, int rim, int surface) {
+                b->brake = int16_t(brake);
+                for (auto& w : b->wheels) w.rimSpeed = rim, w.surface = uint8_t(surface);
+                for (int i = 0; i < steps; i++) told += watch.Step(*b);
+            };
+            for (int i = 0; i < locks; i++) run(20, 0x1000, 0, 0), run(roll, 0, 30 * 4096, 0);
+            run(60, 0, 30 * 4096, grass ? 3 : 0);
+            return told;
+        };
+        Check(drive(3, false, 30, true) == 1, "three lock-ups and the grass: once");
+        Check(drive(2, false, 30, true) == 0 && drive(3, false, 30, false) == 0 && drive(3, true, 30, true) == 0, "not with two, not on the road, not with ABS");
+        Check(drive(3, false, 200, true) == 0, "not when the grass comes much later");
     }
     std::printf("%s\n", failed ? "FAILED" : "all ok");
     return failed != 0;

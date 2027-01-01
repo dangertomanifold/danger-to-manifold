@@ -38,4 +38,9 @@ inline bool Has(const CarParamTables& t, const CarConfig& c) {
     const auto& rows = t.CarRows(kTableBrakeController, carId);
     return InController(carId) && !rows.empty() && c.brakeController != rows[0];
 }
+enum class State { kNone, kFactory, kKit }; // what the pages say of a car
+inline State Of(const CarParamTables& t, const CarConfig& c) {
+    if (!Has(t, c)) return State::kNone;
+    return Factory(t.RowAs<EngineRow>(kTableEngine, c.engine).carId) ? State::kFactory : State::kKit;
+}
 } // namespace gt2::abs

@@ -77,6 +77,7 @@ private:
     std::string NameOf(int kind) const;
     bool NeedsFuel(int kind) const;
     std::string FuelHint(const Part& part) const;
+    bool HasFactoryAbs(const Part& part) const;
     std::string OldMap(const gt2::career::GarageCar& car) const; // a warning, empty = the engine takes it // a big turbo on the stock pump and injectors
     std::string Described(const Part& part) const; // its text, and that carburettors pop
     void DrawFigures(page::Canvas& c, const Part& part, int x, int y, int width) const;

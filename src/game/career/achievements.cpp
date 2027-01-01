@@ -25,7 +25,7 @@ constexpr Info kInfos[] = {
     {"long-haul", "Long Haul", "Finish a race with a pit stop for fuel", 0},
     {"licensed", "Licensed to Drive", "Earn every licence", 0, 6},
     {"ten-second", "10 Second Car", "Run the quarter mile in under 11 s", 1},
-    {"almost", "Almost Had You", "Lose a drag race by less than 0.1 s", 1},
+    {"almost", "Almost Had You", "Lose a drag race by less than 0.3 s", 1},
     {"street-king", "Street King", "Win 10 drag races", 1, 10},
     {"sideways", "Sideways", "Set the best score of a drift contest", 1},
     {"baseline", "Baseline", "Do your first dyno pull", 2},
@@ -61,6 +61,8 @@ constexpr Info kInfos[] = {
     {"seller-nice", "Seller Seemed Nice", "Buy 3 hidden faults in a row", 5, 3},
     {"bald", "Bald Is Beautiful", "Win on completely bald tyres", 5},
     {"dear-shift", "Most Expensive Downshift", "Ignore the money shift warning", 5},
+    {"racing-r", "R for Racing", "Ask for reverse at speed, twice", 5},
+    {"no-abs", "Absolutely Bad Stopping", "The pedal is not a switch: 3 lock-ups, then the grass", 5},
 };
 static_assert(std::size(kInfos) == kCount);
 

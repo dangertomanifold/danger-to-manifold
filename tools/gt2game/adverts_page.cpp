@@ -1,4 +1,5 @@
 #include "adverts_page.h"
+#include "game/career/movie_lines.h"
 
 #include <algorithm>
 #include <cmath>
@@ -323,6 +324,7 @@ void AdvertsPage::Accept() {
     const int32_t check = career::CanBuy(garage_, a->price);
     if (check != 1) {
         asked_ = false, bad_ = true;
+        if (check == -1) career::lines::Say(career::lines::kAfford);
         message_ = check == -2 ? "Your garage is full. Sell a car first." : "You need $" + Thousands(a->price - garage_.money) + " more.";
         return;
     }
@@ -336,6 +338,7 @@ void AdvertsPage::Accept() {
         bad_ = true, message_ = "The car could not be bought.";
         return;
     }
+    career::lines::Bought(career::GarageCarAt(garage_, garage_.count - 1), a->price);
     career::feats::AfterPurchase(career::GarageCarAt(garage_, garage_.count - 1), a->spares, !a->honest && !a->spares, !wear::FaultsOf(a->wear, DynoPartsOf(data_.tables, a->car.config)).empty(), a->price < a->asked);
     bought_.clear(); // "once more" is for the last one only
     bought_.insert(a->number);
@@ -371,7 +374,7 @@ int AdvertsPage::Facts(Canvas& c, int y, uint32_t car, const std::string& name, 
     if (!facts->engine.empty()) engine.emplace_back(facts->engine, kSteel);
     if (!facts->air.empty() && facts->air != "Natural") engine.emplace_back(facts->air, kSteel);
     if (!engine.empty()) row(engine);
-    row({{kDriven[facts->drive], Grey(200)}, {facts->gears ? std::to_string(facts->gears) + "-speed" : "Racing", Grey(200)}});
+    row({{kDriven[facts->drive], Grey(200)}, {facts->gears ? std::to_string(facts->gears) + "-speed" : "Racing", Grey(200)}, {facts->abs == abs::State::kNone ? "No ABS" : "ABS", facts->abs == abs::State::kNone ? kMain : Grey(200)}});
     row({{WeightText(facts->mass), Grey(200)}, {"Factory: " + std::to_string(DisplayPower(facts->power)) + " " + PowerWord(), Grey(200)}});
     return y + 3;
 }
@@ -398,7 +401,7 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
         c.Text(small, kX + 14, y + 4, Fit(small, FullCarName(a.carId, a.name), a.since ? 520 : 460), kText);
         if (a.answer) c.Text(small, right - 110, y + 4, "WANTED", kMain, 2);
         else if (!a.since) c.Text(small, right - 110, y + 4, "NEW", kGood, 2);
-        c.Text(small, right, y + 4, sold ? "SOLD" : gone ? "HUNG UP" : "$" + Thousands(a.price), sold ? kGood : gone ? kBad : a.price <= garage_.money ? kText : Rgb(196, 116, 100), 2);
+        c.Text(small, right, y + 4, sold ? "SOLD" : gone ? "HUNG UP" : "$" + Thousands(a.price), sold ? kGood : gone ? kBad : a.price <= garage_.money ? kText : kBad, 2);
         const int mods = int(a.parts.size());
         c.Text(small, kX + 14, y + 30, (a.year ? std::to_string(a.year) + "    " : std::string()) + Thousands(a.km) + " km    " + std::to_string(DisplayPower(a.power)) + " " + PowerWord(), kDim);
         const int yard = int(a.backyard.size());
@@ -416,7 +419,7 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
     }
     if (const int count = int(list_.size()); count > kRows) {
         const int height = kRow * kRows - 6, bar = std::max(24, height * kRows / count);
-        c.Box(kX + kW - 4, kTop, 4, height, kMainDark), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kRows), 4, bar, Grey(90));
+        c.Box(kX + kW - 4, kTop, 4, height, kLine), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kRows), 4, bar, kMain);
     }
 
     ShowroomStand(c, kCarH);
@@ -483,7 +486,7 @@ void AdvertsPage::DrawWanted(Canvas& c) const {
     }
     if (count > kLines) {
         const int height = kRow * kLines - 4, bar = std::max(24, height * kLines / count);
-        c.Box(kX + kW - 4, kTop, 4, height, kMainDark), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kLines), 4, bar, Grey(90));
+        c.Box(kX + kW - 4, kTop, 4, height, kLine), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kLines), 4, bar, kMain);
     }
     ShowroomStand(c, kCarH);
     int y = Showroom::kCarY + kCarH + 8;

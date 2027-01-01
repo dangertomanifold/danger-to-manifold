@@ -10,6 +10,7 @@
 #include "gt2view/hud_visibility.h"
 #include "platform/xr/vr_driving.h"
 #include "cockpit_camera.h"
+namespace gt2 { class GtfsVolume; }
 namespace gt2::career { struct CareerSave; struct CareerData; struct NewGameDefaults; }
 namespace gt2game {
 inline int engineAudioMode = 3; // computed
@@ -27,6 +28,7 @@ void SetOverlayGaugeColour(int colour);
 struct CarGauges { int kind = 0, body = 1, size = 80, colour = 0; bool operator==(const CarGauges&) const = default; }; // kind: GaugeKind of period_cars.h
 void TakeCarGauges(const std::string& id); // this car is driven now
 CarGauges OverlayCarGauges();
+CarGauges CarGaugesOf(const std::string& id); // what is kept for a car, without driving it: the split screen has two
 void SetOverlayCarGauges(CarGauges gauges); // of the car that is driven; the caller saves with KeepCarGauges
 void KeepCarGauges();
 bool OverlayHeadlights(); // as the player left them
@@ -75,7 +77,8 @@ void ShowWheelDevices(GameWindow& window); // the older lists: devices, buttons,
 void ShowPcOverlay(GameWindow& window, const std::vector<gt2view::DrawItem>& background, size_t sceneCount);
 void SetRacePhysicsContext(std::function<std::string()> label, std::function<std::string(int)> toggle);
 void SetArcadeGarageCheatContext(std::function<std::string()> action);
-void SetSimulationCheatContext(gt2::career::CareerSave* save, const gt2::career::CareerData* data, const std::string& path = {}, const gt2::career::NewGameDefaults* defaults = nullptr);
+void SetSimulationCheatContext(gt2::career::CareerSave* save, const gt2::career::CareerData* data, const std::string& path = {}, const gt2::career::NewGameDefaults* defaults = nullptr,
+                               const gt2::GtfsVolume* volume = nullptr); // volume: for the licences' prize cars
 bool TakeCampaignChangeRequest();
 std::string SelectGameDisc(const std::string& root, const std::string& preferred, bool vr = true,
                            bool deterministic = false, const std::string& script = {}, const std::string& shot = {}, bool sound = true,

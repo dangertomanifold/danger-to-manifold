@@ -30,6 +30,10 @@ inline size_t CarsOf(const rl::Test& t) { return t.rules & rl::kTraffic ? 1 + rl
 // The car of the disc for a grade all in gold, once: into the garage. Its name; empty = not due, or the garage is full.
 std::string WinPrizeCar(const gt2::GtfsVolume& vol, gt2::career::CareerState& s, const gt2::career::CareerData& data, int grade, uint32_t seed);
 
+// The cheat: the grades' cars that are not in the garage, whatever was given before. `left`: there was no room for them.
+struct PrizeCars { int added = 0, left = 0; };
+PrizeCars MissingPrizeCars(const gt2::GtfsVolume& vol, gt2::career::CareerState& s, const gt2::career::CareerData& data, uint32_t seed);
+
 // The judge of car 0's lap, and what the display says about it.
 class Lap {
 public:

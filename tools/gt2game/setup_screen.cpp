@@ -29,7 +29,7 @@ void RunCarSetup(GameWindow& window, gt2::career::CareerState& state, const gt2:
     auto& car = gt2::career::GarageCarAt(state.garage, index);
     const auto* info = data.cars.Find(car.carId);
     const auto* body = data.cars.Find(car.modelId);
-    const int paint = body ? std::max(0, int(body->PaintIndex(uint8_t(car.paint)))) : 0;
+    const int paint = body ? int(body->ShownPaint(car.paint)) : 0;
     std::optional<CarSetupPage> page;
     try {
         page.emplace(car, data, info ? info->name : "?", [&](int kind) {

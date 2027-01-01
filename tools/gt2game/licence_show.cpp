@@ -27,7 +27,7 @@ namespace gt2game::licence {
 using namespace page;
 namespace {
 constexpr double kPi = 3.14159265358979;
-constexpr uint32_t kGoldInk = Rgb(255, 205, 64);
+constexpr uint32_t kGoldInk = Rgb(190, 132, 0);
 double Clamp(double v) { return std::clamp(v, 0.0, 1.0); }
 double Out(double v) { v = 1 - Clamp(v); return 1 - v * v * v; }                                  // quick, then slow
 double Over(double v) { v = Clamp(v) - 1; return 1 + 2.4 * v * v * v + 1.4 * v * v; }            // past the mark and back
@@ -36,7 +36,7 @@ double Dice(int i, int k) { const double v = std::sin(i * 12.9898 + k * 78.233) 
 // Whatever `draw` paints, cut out with its edges: painted once on black and once on white.
 template <class F> Sprite Cut(int w, int h, F&& draw) {
     Canvas black, white;
-    std::ranges::fill(black.px, Grey(0)), std::ranges::fill(white.px, Grey(255));
+    std::ranges::fill(black.px, Raw(0)), std::ranges::fill(white.px, Raw(255));
     draw(black), draw(white);
     Sprite s{w, h, std::vector<uint32_t>(size_t(w) * size_t(h))};
     for (int y = 0; y < h; y++)
@@ -85,7 +85,7 @@ void Confetti(std::vector<Piece>& out, double t, int count, int seed, double x, 
         if (p.y > 740 || p.x < -20 || p.x > 1300) continue;
         const double size = 7 + 7 * Dice(i, 6), over = std::cos(t * (5 + 7 * Dice(i, 7)) + i * 2.1);
         p.w = size * 1.5, p.h = std::max(1.2, size * std::abs(over)), p.turn = t * (3 * Dice(i, 8) - 1.5) + i;
-        p.colour = Mix(colours.begin()[size_t(i) % colours.size()], over > 0 ? Grey(255) : Grey(0), .18);
+        p.colour = Mix(colours.begin()[size_t(i) % colours.size()], over > 0 ? Raw(255) : Raw(0), .18);
         out.push_back(p);
     }
 }
@@ -161,7 +161,7 @@ Scene::Scene(const Won& won) : won_(won) {
     const uint32_t ink = won.gold ? kGoldInk : kTag;
     const int wide = Canvas::Width(font::kLarge, mark) + 56;
     sprites[kStampMark] = Cut(wide, 104, [&](Canvas& c) {
-        c.Round(2, 2, wide - 4, 100, 14, Mix(Grey(0), ink, .2)), c.Round(2, 2, wide - 4, 100, 14, ink, 7), c.Round(14, 14, wide - 28, 76, 8, ink, 2);
+        c.Round(2, 2, wide - 4, 100, 14, Mix(Raw(0), ink, .2)), c.Round(2, 2, wide - 4, 100, 14, ink, 7), c.Round(14, 14, wide - 28, 76, 8, ink, 2);
         c.Text(font::kLarge, wide / 2, 52 - font::kLarge.height / 2, mark, ink, 1);
     });
     const auto line = [&](const font::Font& f, const std::string& text, uint32_t colour) {
@@ -169,7 +169,7 @@ Scene::Scene(const Won& won) : won_(won) {
         return Cut(w, h, [&](Canvas& c) { c.Text(f, 4, 4, text, colour); });
     };
     sprites[kHead] = line(font::kMedium, "LICENCE EARNED", won.gold ? kGoldInk : kMain);
-    sprites[kName] = line(font::kLarge, Capitals(won.name), Grey(255));
+    sprites[kName] = line(font::kLarge, Capitals(won.name), Raw(255));
     sprites[kOpen] = line(font::kSmall, won.next.empty() ? "The last one. There is nothing above it." : "Now open: " + won.next, kText);
     for (int m = 1; m <= 3; m++) sprites[size_t(kGold - 3 + m)] = MedalSprite(m);
 }
@@ -181,7 +181,7 @@ std::vector<uint32_t> Scene::Page() const {
         for (int x = 0; x < Canvas::W; x++) {
             const double back = std::max(0.0, 1 - std::hypot((x - 330) / 560.0, (y - 330) / 420.0)), spot = std::max(0.0, 1 - std::hypot((x - 945) / 350.0, (y - 430) / 90.0));
             uint32_t p = Mix(kBack, light, back * back * .34);
-            c.px[size_t(y) * Canvas::W + size_t(x)] = Mix(p, Grey(210), spot * .3); // the floor under the car
+            c.px[size_t(y) * Canvas::W + size_t(x)] = Mix(p, Raw(210), spot * .3); // the floor under the car
         }
     Footer(c, "{A}Continue");
     return std::move(c.px);
@@ -235,8 +235,8 @@ std::vector<Piece> Scene::At(double t) const {
         int best = 0, seen[4]{};
         for (int m : won_.medals) seen[std::clamp(m, 0, 3)]++;
         for (int m = 1; m <= 3; m++) if (seen[m] >= seen[best] || !best) best = seen[m] ? m : best;
-        if (won_.gold) Confetti(out, t - from, count, seed, x, y, towards, wide, force, {gold, Rgb(255, 236, 160), gold, Grey(255)});
-        else Confetti(out, t - from, count, seed, x, y, towards, wide, force, {best == 3 ? gold : best == 2 ? silver : bronze, kMain, best == 3 ? gold : best == 2 ? silver : bronze, kTag, Grey(255)});
+        if (won_.gold) Confetti(out, t - from, count, seed, x, y, towards, wide, force, {gold, Rgb(255, 236, 160), gold, Raw(255)});
+        else Confetti(out, t - from, count, seed, x, y, towards, wide, force, {best == 3 ? gold : best == 2 ? silver : bronze, kMain, best == 3 ? gold : best == 2 ? silver : bronze, kTag, Raw(255)});
     };
     throws(kStamp, 160, 0, 60, 640, -1.05, .8, 1900), throws(kStamp, 160, 200, 1220, 640, -2.1, .8, 1900), throws(kStamp, 60, 400, kCardX + 120, kCardY + 96, -1.57, 6.2, 900);
     if (won_.gold) throws(kStamp + 1.1, 130, 600, 330, 700, -1.57, .9, 2100), throws(kStamp + 1.7, 130, 800, 950, 700, -1.57, .9, 2100);
@@ -245,7 +245,7 @@ std::vector<Piece> Scene::At(double t) const {
             const double start = kStamp + 1.4 + i * .06, age = t - start;
             if (age < 0) continue;
             const double fall = 120 + 70 * Dice(i, 11), y = std::fmod(age * fall, 800) - 20, over = std::cos(age * (4 + 5 * Dice(i, 12)));
-            out.push_back({kWhite, 1280 * Dice(i, 13) + 30 * std::sin(age * 1.6 + i), y, 13, std::max(1.2, 10 * std::abs(over)), age + i, 1, i % 3 ? gold : Grey(255)});
+            out.push_back({kWhite, 1280 * Dice(i, 13) + 30 * std::sin(age * 1.6 + i), y, 13, std::max(1.2, 10 * std::abs(over)), age + i, 1, i % 3 ? gold : Raw(255)});
         }
     if (after > -.02 && after < .5) out.push_back({kWhite, 640, 360, 1280, 720, 0, .92 * (1 - Clamp((after + .02) / .5)), 0xFFFFFFFF}); // the flash
     return out;
@@ -278,7 +278,7 @@ std::vector<Piece> MedalDrop::At(double t) const {
     if (after > 0) out.push_back({kGlow, x, y, 520 * Out(after * 2.5), 520 * Out(after * 2.5), 0, .85 * (1 - Clamp(after * 1.8)), colour});
     const double scale = after > 0 ? 1 + .12 * std::exp(-after * 9) * std::cos(after * 38) : 1 + 3.2 * (1 - fall * fall);
     out.push_back({3, x, y, 150 * scale, 150 * scale, (1 - fall) * -.8, Clamp(.2 + fall), 0xFFFFFFFF});
-    Confetti(out, after, medal_ == 3 ? 80 : 40, 1000 * medal_, x, y, -1.2, 3.4, medal_ == 3 ? 1100 : 800, {colour, Grey(255), colour, kMain});
+    Confetti(out, after, medal_ == 3 ? 80 : 40, 1000 * medal_, x, y, -1.2, 3.4, medal_ == 3 ? 1100 : 800, {colour, Raw(255), colour, kMain});
     for (Piece& p : out) if (p.sprite == kWhite) p.alpha = 1 - Clamp((t - kEnd + .5) / .5);
     return out;
 }
@@ -368,7 +368,7 @@ void PlayWon(GameWindow& window, const gt2::GtfsVolume& vol, const gt2::career::
     if (const int index = s.garage.currentCar; index >= 0) try { // the player's own car
         const auto& car = gt2::career::GarageCarAt(s.garage, index);
         const auto* body = data.cars.Find(car.modelId);
-        paint = body ? std::max(0, int(body->PaintIndex(uint8_t(car.paint)))) : 0;
+        paint = body ? int(body->ShownPaint(car.paint)) : 0;
         shown = carView.Use(car.modelId, true, gt2::LookOf(data.tables, car.config));
         if (shown) carView.SetStance(gt2::CarStanceOf(data.tables, car.config));
     } catch (const std::exception& e) {

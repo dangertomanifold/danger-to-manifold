@@ -280,6 +280,8 @@ struct Menu {
             Option& o = Add("Show the replay", "What comes first when a race is over.");
             o.labels = {"Off", "On"}, o.get = [] { return int(!gt2::pc::skipRaceReplays); }, o.set = [](int v) { gt2::pc::skipRaceReplays = !v; }, o.usual = 1, o.when = When::kRace;
         }
+        Head("Just for fun");
+        Switch("Film quotes", "Lines from films when something fitting happens.", gt2::career::lines::on, true, When::kLive);
         Head("Garage");
         Pick("Backyard events", "How often Backyard Mods surprise you when you fit them.", {"Off", "Normal", "Chaos"}, backyardEvents, 1, When::kResume);
     }
@@ -455,7 +457,7 @@ struct Menu {
             Option& o = Press(name, help, [number] { return ApplySimulationCheat(number); });
             o.locked = only, o.confirm = true;
         };
-        cheat("Gold in all licences", "Changes your save. It cannot be taken back.", 0);
+        cheat("Gold in all licences", "Also adds the prize cars you do not have. It changes your save and cannot be taken back.", 0);
         cheat("$99,999,999", "Changes your save. It cannot be taken back.", 1);
         const auto pick = [&](const char* name, const char* help, bool gt4) {
             Option& o = Press(name, help, [this, gt4]() -> std::string {

@@ -149,6 +149,10 @@ public:
     }
     void Draw(MenuOtSlot& ot) const override { entry_.Draw(ot); }
     std::string Name() const override { return entry_.name; }
+    void Describe(shell::CardPage& p) const override {
+        if (entry_.anim < 0) return;
+        p.keys = entry_.Keys(), p.name = entry_.name, p.caret = entry_.caret, p.keyRow = entry_.row, p.keyColumn = entry_.column;
+    }
 
 private:
     // The manager's font pointers (0x8007284C from the view's object 0x8004B1A0: + 0xC tiny, + 0x10 small, + 0x14 medium).
@@ -356,6 +360,16 @@ int32_t NameEntry::RowCallback(int command, const MenuListWidget& w, int r, cons
         x += pitch;
     }
     return 1;
+}
+
+std::vector<std::string> NameEntry::Keys() const {
+    std::vector<std::string> rows;
+    for (int r = 0; r < kButtonRow; r++) {
+        rows.emplace_back();
+        for (int c = 0; c < kColumns; c++) rows.back().push_back(char(exe_.Get<uint8_t>(kLayout + uint32_t(r) * kColumns + uint32_t(c))));
+    }
+    rows.push_back(text_(kStrCancel)), rows.push_back(text_(kStrOk));
+    return rows;
 }
 
 void NameEntry::Draw(MenuOtSlot& ot) const { // EXE 0x80073AFC

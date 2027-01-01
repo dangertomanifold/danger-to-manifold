@@ -1,9 +1,11 @@
 #pragma once
 // Ours: a race with a friend from the map of the career. Each of the two joins with a controller of their own (or one of them with
-// the keyboard), picks a car from the garage as it stands there, parts, settings and dyno map, and they race on the split screen of
-// the 2 player Battle (split_race.h). Nothing is written to the career: no prizes, no wear, no fuel.
+// the keyboard) and picks a car: from the garage as it stands there, parts, settings and dyno map, or any car of the game as it left
+// the factory, lent for the race. They race on the split screen of the 2 player Battle (split_race.h). Nothing is written to the
+// career: no prizes, no wear, no fuel, and a lent car never gets into the garage.
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -68,11 +70,17 @@ struct Car {
 };
 struct Side { // one player's half of the page
     bool joined = false, keyboard = false, sony = false, ready = false, manual = false;
-    int car = 0;
+    int list = 0, car = 0; // of Lobby::lists
     bool operator==(const Side&) const = default;
 };
-struct Lobby {
+struct List { // the garage first, then every car of the game, then make by make
+    std::string name;
     std::vector<Car> cars;
+    bool lent = false; // not the player's own: for this race only
+};
+struct Lobby {
+    std::shared_ptr<const std::vector<List>> lists; // never empty, and no list is
+    const Car& CarOf(const Side& s) const { return (*lists)[size_t(s.list)].cars[size_t(s.car)]; }
     std::array<Side, 2> sides;
     bool operator==(const Lobby&) const = default;
 };

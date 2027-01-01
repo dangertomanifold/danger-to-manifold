@@ -231,6 +231,7 @@ endif()
 add_library(gt2career STATIC
   src/game/career/car_history.cpp
   src/game/career/achievements.cpp
+  src/game/career/movie_lines.cpp
   src/game/career/racing_licence.cpp
   src/game/career/adverts.cpp
   src/game/career/bspec.cpp
@@ -596,6 +597,9 @@ if(BUILD_TESTING AND NOT ANDROID)
   add_executable(gt2gt4visual tests/gt4_visual_audit.cpp)
   target_link_libraries(gt2gt4visual PRIVATE gt2vk gt2formats gt2career)
   add_executable(gt2menumodelaudit tests/menu_model_audit.cpp)
+  add_executable(gt2specialpaintaudit tests/special_paint_audit.cpp tools/gt2game/showroom_page.cpp tools/gt2game/car_sheet.cpp tools/gt2game/used_lot.cpp tools/gt2game/adverts_page.cpp)
+  target_include_directories(gt2specialpaintaudit PRIVATE src tests tools/gt2game)
+  target_link_libraries(gt2specialpaintaudit PRIVATE gt2vk gt2export gt2menu gt2career gt2gamelib gt2formats)
   add_executable(gt2stockcarcoverage tests/stock_car_coverage_audit.cpp)
   target_link_libraries(gt2stockcarcoverage PRIVATE gt2vk gt2export gt2formats gt2vfs)
   add_executable(gt2stocksurfaceaudit tests/stock_car_coverage_audit.cpp)
@@ -1057,9 +1061,17 @@ if(BUILD_TESTING AND NOT ANDROID)
   add_executable(gt2achievementchecks tests/achievement_checks.cpp tools/gt2game/achievements_page.cpp tools/gt2game/units_page.cpp)
   target_include_directories(gt2achievementchecks PRIVATE src tests tools/gt2game)
   target_link_libraries(gt2achievementchecks PRIVATE gt2export gt2menu gt2career gt2formats)
+  add_executable(gt2movielinechecks tests/movie_line_checks.cpp)
+  target_include_directories(gt2movielinechecks PRIVATE src tests tools/gt2game)
+  target_link_libraries(gt2movielinechecks PRIVATE gt2export gt2career gt2formats)
+  add_test(NAME movie_line_checks COMMAND gt2movielinechecks)
   add_executable(gt2backyardchecks tests/backyard_checks.cpp tools/gt2game/backyard_page.cpp)
   target_include_directories(gt2backyardchecks PRIVATE src tests tools/gt2game)
   target_link_libraries(gt2backyardchecks PRIVATE gt2audio gt2export gt2menu gt2career gt2formats)
+  add_executable(gt2brandnamechecks tests/brand_name_checks.cpp)
+  target_include_directories(gt2brandnamechecks PRIVATE src)
+  target_link_libraries(gt2brandnamechecks PRIVATE gt2formats)
+  add_test(NAME brand_name_checks COMMAND gt2brandnamechecks)
   add_executable(gt2partspagechecks tests/parts_page_checks.cpp tools/gt2game/parts_page.cpp)
   target_include_directories(gt2partspagechecks PRIVATE src tests tools/gt2game)
   target_link_libraries(gt2partspagechecks PRIVATE gt2export gt2menu gt2career gt2formats)

@@ -44,7 +44,7 @@ std::vector<uint32_t> DrawFuel(const FuelQuestion& q, bool fill) {
     const auto at = [&](double litres) { return int(kBar * std::clamp(litres / q.capacity, 0.0, 1.0)); };
     c.Text(small, kLeft, kTop - 34, "In the tank  " + Format("%.0f l", std::floor(q.litres)), q.litres < q.need / 2 ? kBad : kMain);
     c.Text(small, kLeft + kBar, kTop - 34, "Full  " + Format("%.0f l", q.capacity), kDim, 2);
-    c.Box(kLeft, kTop, kBar, kThick, kCell);
+    c.Box(kLeft, kTop, kBar, kThick, kLine);
     c.Box(kLeft, kTop, at(q.litres), kThick, q.litres < q.need / 2 ? kBad : kMain);
     const std::string takes = (q.open ? "This course takes up to " : "The race takes up to ") + Format("%.0f l", std::ceil(q.need)) + Format(q.laps == 1 ? " for %d lap" : " for %d laps", q.laps);
     if (q.need <= q.capacity) {
@@ -129,7 +129,7 @@ std::vector<uint32_t> DrawDriverProfile(const gt2::career::bspec::Driver& driver
         while (!s.empty() && (Canvas::Width(small, s + "...") > width || (uint8_t(s.back()) & 0x80))) s.pop_back();
         return s + "...";
     };
-    const auto bar = [&](int x, int y, int w, double part) { c.Box(x, y, w, 6, kCell), c.Box(x, y, int(w * std::clamp(part, 0.0, 1.0)), 6, kMain); };
+    const auto bar = [&](int x, int y, int w, double part) { c.Box(x, y, w, 6, kLine), c.Box(x, y, int(w * std::clamp(part, 0.0, 1.0)), 6, kMain); };
     Header(c, "B-Spec", "Your driver", -1);
 
     // The level and what is left to the next one.
@@ -139,7 +139,7 @@ std::vector<uint32_t> DrawDriverProfile(const gt2::career::bspec::Driver& driver
     const double from = bspec::LevelKm(level), to = level < 50 ? bspec::LevelKm(level + 1) : from;
     const double part = to > from ? std::clamp((driver.km - from) / (to - from), 0.0, 1.0) : 1;
     const int middle = kLeft + kLeftW / 2;
-    c.Arc(middle, 206, 82, 94, -180, 180, kCell);
+    c.Arc(middle, 206, 82, 94, -180, 180, kLine);
     c.Arc(middle, 206, 82, 94, -180, -180 + 360 * part, kMain);
     c.Text(small, middle, 164, "Level", kDim, 1);
     c.Text(medium, middle, 190, std::to_string(level), kText, 1);

@@ -1,3 +1,4 @@
+#include "gt2formats/brand_names.h"
 #include "gt2formats/city_map.h"
 #include "gt2formats/home_pages.h"
 #include "gt2formats/licence_pages.h"
@@ -814,8 +815,15 @@ void MenuPages::LoadExpansion(std::span<const uint8_t> bytes) {
             auto text=part.StringOr("text","");
             // The cars' files were written when the strongest clutch (part 5) held 3 times the stock torque (dyno::kClutchHolds).
             if (const auto at=text.find("Holds 3 times"); part.IntAt("kind")==5&&at!=text.npos) text[at+6]='4';
-            SetPartText(PackCarId(part.Require("car").AsString()),int(part.IntAt("kind")),{part.Require("name").AsString(),std::move(text),part.StringOr("picture","")});
+            std::string name=brands::Shown(part.Require("name").AsString()), picture=part.StringOr("picture","");
+            text=brands::Shown(text);
+            if (part.IntAt("kind")==6) brands::NameFactoryEcu(name,text);
+            if (picture=="brakes"&&name.find("Bembro")!=name.npos) picture="brakes-bembro"; // the same photograph with the maker's name on it
+            SetPartText(PackCarId(part.Require("car").AsString()),int(part.IntAt("kind")),{std::move(name),std::move(text),std::move(picture)});
         }
+    for (const auto id : brands::kHalftechCars) // no part of their own in the cars' files
+        if (const uint32_t car=PackCarId(std::string(id)); !partTexts_.contains({car,6}))
+            SetPartText(car,6,{"Halftech Platinum Pro Plug-In ECU","Opens the maps, pops and rev limiter on the dyno.","ecu"});
     LoadShowroom(bytes);
     LoadDistricts(bytes);
     const auto& cars=doc.Require("cars");

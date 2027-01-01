@@ -31,7 +31,7 @@ using namespace gt2;
 namespace {
 int PaintIndexOf(const CarInfoDirectory& cars, const career::GarageCar& car) {
     const auto* info = cars.Find(car.modelId);
-    return info ? std::max(0, info->PaintIndex(uint8_t(car.paint))) : 0;
+    return info ? int(info->ShownPaint(car.paint)) : 0;
 }
 
 // The event's field behind the player's car: drawn from its list, everybody once before anyone starts twice.

@@ -152,12 +152,12 @@ void ShowLoading(GameWindow& window, const std::string& title) {
     if (PutCard(c)) {
         Framed(c);
         const bool wide = page::Canvas::Width(page::font::kLarge, title) > 900; // what is loading, under the frame
-        c.Text(wide ? page::font::kMedium : page::font::kLarge, 76, wide ? 638 : 627, title, page::kText);
-        c.Text(page::font::kMedium, page::Canvas::W - 76, 638, "Loading...", page::kMain, 2);
+        c.Text(wide ? page::font::kMedium : page::font::kLarge, 76, wide ? 638 : 627, title, page::kWhite);
+        c.Text(page::font::kMedium, page::Canvas::W - 76, 638, "Loading...", page::kCoin, 2);
     } else {
         PutMark(c);
-        c.Text(page::font::kMedium, page::Canvas::W / 2, 450, title, page::kText, 1);
-        c.Text(page::font::kSmall, page::Canvas::W / 2, 494, "Loading...", page::kDim, 1);
+        c.Text(page::font::kMedium, page::Canvas::W / 2, 450, title, page::kWhite, 1);
+        c.Text(page::font::kSmall, page::Canvas::W / 2, 494, "Loading...", page::Raw(190), 1);
     }
     Present(window, c);
 }
@@ -165,7 +165,7 @@ void ShowLoading(GameWindow& window, const std::string& title) {
 void ShowMark(GameWindow& window) {
     page::Canvas c;
     PutMark(c);
-    c.Text(page::font::kSmall, page::Canvas::W / 2, 450, "Loading...", page::kDim, 1);
+    c.Text(page::font::kSmall, page::Canvas::W / 2, 450, "Loading...", page::Raw(190), 1);
     Present(window, c);
 }
 

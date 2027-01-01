@@ -50,7 +50,7 @@ const Words kWords[backyard::kMods] = {
     {"$9.99", 10, "fuel-magnets", "They line up the molecules. The box says +15% power and half the fuel.", "The fuel is now aligned.", "The magnets are on the fridge."},
     {"$1.00", 1, "boot-sticker", "+5 hp for every sticker. Ask anybody.", "It looks faster already.", "It took some paint with it."},
     {"$4.99", 5, "nitro-obd2", "Free shipping, 45 days. Plugs in and learns how you drive. Up to +35% power. Inside: four LEDs.", "It blinks. It must be working.", "It still blinks in the drawer."},
-    {"$29.99", 30, "electric-turbo", "A 12 volt fan for the intake hose, from AliExpress. \"JDM RACING +30HP UNIVERSAL\".", "Bzzzzz.", "Now it dries your hair."},
+    {"$29.99", 30, "electric-turbo", "A 12 volt fan for the intake hose, from AliExpert. \"JDM RACING +30HP UNIVERSAL\".", "Bzzzzz.", "Now it dries your hair."},
     {"$12.99", 13, "caliper-covers", "Plastic covers for the calipers, red, the name nearly spelled right. Shorter braking distance in every photo.", "Held on with cable ties.", "One had fallen off anyway."},
 };
 const Words kPartWornWords = {"$40", career::kPartWornPrice, "part-worn", "Four different makes, one size, nearly. Half the tread and ten years past the date on the wall. They hold less than any new tyre, but they are round.", "Fitted by a man who took cash and has no sign.", ""};
@@ -272,7 +272,7 @@ std::vector<uint32_t> BackyardPage::Draw() const {
     Canvas c;
     for (int y = 0; y < Canvas::H; y++) // the wall of a shed
         for (int x = 0; x < Canvas::W; x++) c.px[size_t(y) * Canvas::W + size_t(x)] = x % 160 < 3 ? Rgb(12, 9, 7) : Mix(Rgb(44, 33, 24), Rgb(30, 22, 16), ((x / 160) * 37 % 11 + (y * 3 + x / 9) % 13) / 24.0);
-    Header(c, "Backyard Mods", carName_, garage_.money);
+    Header(c, "Backyard Mods", carName_, garage_.money, true);
     const auto &small = font::kSmall, &medium = font::kMedium;
     if (!beater_) {
         Cardboard(c, 190, 220, 900, 230, kCard);
@@ -310,12 +310,13 @@ std::vector<uint32_t> BackyardPage::Draw() const {
         c.Text(small, kX + 44, kTop + 254, "The MOT tester says", kPen), c.Box(kX + 44, kTop + 283, kW - 88, 2, kInkDim);
         Wrapped(c, small, kX + 44, kTop + 291, kW - 88, "\"" + mot_ + "\"", kInk);
     }
-    int y = Wrapped(c, small, kX, kTop + 384, kW, words.text, kText) + 6;
+    c.Round(kX - 6, kTop + 380, kW + 12, 200, 9, kText), c.Round(kX - 4, kTop + 382, kW + 8, 196, 7, kPanel);
+    int y = Wrapped(c, small, kX + 10, kTop + 390, kW - 20, words.text, kText) + 4;
     // What it does, as it really is.
     std::string figures = Format("%d > %d %s", DisplayPower(it.on ? it.power : power_), DisplayPower(it.on ? power_ : it.power), PowerWord()) + Format("     %d > %d Nm", it.on ? it.torque : torque_, it.on ? torque_ : it.torque);
     if (it.kg != kg_) figures += Format("     %d > %d %s", DisplayWeight(it.on ? it.kg : kg_), DisplayWeight(it.on ? kg_ : it.kg), WeightWord());
     const int now = it.on ? it.power : power_, then = it.on ? power_ : it.power;
-    c.Text(small, kX, y, "On the dyno: ", kDim), c.Text(small, kX + 150, y, figures, !it.works && !it.on ? kDim : then > now ? kGood : then < now ? kBad : kWarn), y += 30;
+    c.Text(small, kX + 10, y, "On the dyno: ", kDim), c.Text(small, kX + 160, y, figures, !it.works && !it.on ? kDim : then > now ? kGood : then < now ? kBad : kWarn), y += 30;
     dyno::Parts alone;
     alone.backyard = it.mod == kPartWorn || Placebo(it.mod) ? 0 : backyard::Bit(it.mod), alone.luck = luck_, alone.diesel = diesel_, alone.factoryTurbo = turbo_;
     const auto strain = backyard::StrainOf(alone);
@@ -330,9 +331,9 @@ std::vector<uint32_t> BackyardPage::Draw() const {
     if (it.mod == backyard::kWeld) wear = "it fights you in slow corners";
     if (strain.turbo > 1 && turbo_) wear += (wear.empty() ? "" : ", ") + Format("turbo %.3gx", strain.turbo);
     if (strain.injectors > 1) wear += (wear.empty() ? "" : ", ") + Format("injectors %.3gx", strain.injectors);
-    c.Text(small, kX, y, "What it costs: ", kDim), c.Text(small, kX + 150, y, wear.empty() ? "nothing breaks" : wear, wear.empty() ? kDim : kWarn);
-    if (!message_.empty()) c.Text(small, kX, 632, message_, bad_ ? kBad : kMain);
-    else if (!it.works) c.Text(small, kX, 632, "A real part on the car does this job already.", kWarn);
+    c.Text(small, kX + 10, y, "What it costs: ", kDim), c.Text(small, kX + 160, y, wear.empty() ? "nothing breaks" : wear, wear.empty() ? kDim : kWarn);
+    if (!message_.empty()) c.Text(small, kX + 10, 627, message_, bad_ ? kBad : kMain);
+    else if (!it.works) c.Text(small, kX + 10, 627, "A real part on the car does this job already.", kWarn);
     if (Asking()) { // a sheet of cardboard over it all
         for (auto& p : c.px) p = Mix(p, Rgb(10, 8, 6), .62);
         constexpr int w = 780, h = 318, x = (Canvas::W - w) / 2, top = 190;
@@ -348,7 +349,7 @@ std::vector<uint32_t> BackyardPage::Draw() const {
             c.Text(small, bx + bw / 2, by + (50 - small.height) / 2, window_.choices[i], kInk, 1);
             if (on) c.cursor[0] = bx + bw - 14, c.cursor[1] = by + 34;
         }
-        if (bad_) c.Text(small, 640, top + h + 14, message_, kBad, 1);
+        if (bad_) c.Text(small, 640, top + h + 14, message_, kCoin, 1);
         Footer(c, step_ == Step::kEvent ? "{A}choose     {X}" + window_.choices[window_.count - 1] : "{A}choose     {X}close");
         return std::move(c.px);
     }

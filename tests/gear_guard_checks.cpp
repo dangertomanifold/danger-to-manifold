@@ -115,6 +115,21 @@ int main(int argc, char** argv) { try {
         { GearGuard g; Check(pull(g, r, arcade, 20) == std::pair(W::kNothing, true), "no garage, no rule"); }
         { GearGuard g; r.body->transmissionMode = 0; Check(pull(g, r, own, 20) == std::pair(W::kNothing, true), "an automatic"); r.body->transmissionMode = 1; }
         { Road s(p, true); s.body->gear = 4, s.Roll(1); s.Put(4, s.limit * 1.2 / s.Revs(3)); GearGuard g; for (int i = 0; i < 3; i++) Check(pull(g, s, own, 20) == std::pair(W::kNothing, true), "a little over is free"); GearGuard h; Check(pull(h, s, smg, 20).first == W::kRefused, "not for the computer"); }
+        { // reverse on the move never goes in, and the second time it costs
+            const auto press = [&](GearGuard& g, Road& s, GearGuard::Car c, int hold, int rest, bool wheel = false) { W w = W::kNothing; bool through = false;
+                for (int i = 0; i < hold; i++) { LogicalPad pad; if (wheel) pad.wheel = true, pad.wheelGear = 2; else pad.buttons = kPadReverse; const W now = g.Step(pad, *s.body, c); if (now != W::kNothing) Check(w == W::kNothing, "one press, one grind"), w = now; through |= wheel ? pad.wheelGear == 2 : (pad.buttons & kPadReverse) != 0; }
+                for (int i = 0; i < rest; i++) { LogicalPad none; if (wheel) none.wheel = true, none.wheelGear = uint8_t(s.body->gear + 2); g.Step(none, *s.body, c); } return std::pair(w, through); };
+            for (const bool wheel : {false, true}) {
+                GearGuard g; Check(press(g, r, own, 9, 12, wheel) == std::pair(W::kReverseWarned, false), "R: a warning"); Check(press(g, r, own, 9, 20, wheel) == std::pair(W::kReverseBroke, false), "R: half the gearbox");
+                Check(press(g, r, own, 9, 100, wheel).first == W::kReverseWarned, "R: a warning again"); Check(press(g, r, own, 9, 20, wheel).first == W::kReverseWarned, "R: forgotten after three seconds");
+                GearGuard h; for (int i = 0; i < 9; i++) Check(press(h, r, smg, 9, 12, wheel) == std::pair(W::kRefused, false), "R: the computer never lets it"); for (int i = 0; i < 9; i++) Check(press(h, r, lent, 9, 101, wheel).first == W::kReverseWarned, "R: a lent car");
+                Check(press(h, r, arcade, 9, 20, wheel) == std::pair(W::kNothing, true), "R: no garage, no rule");
+                r.body->transmissionMode = 0; Check(press(h, r, own, 9, 20, wheel) == std::pair(W::kRefused, false), "R: an automatic"); r.body->transmissionMode = 1;
+                Road s(p, true); s.body->gear = 2, s.Roll(5.4); GearGuard k; for (int i = 0; i < 4; i++) Check(press(k, s, own, 9, 9, wheel) == std::pair(W::kNothing, true), "R: slow is as ever");
+                s.Roll(5.7); Check(press(k, s, own, 9, 9, wheel).first == W::kReverseWarned, "R: 20 km/h");
+                GearGuard b; r.body->brake = 4096; for (int i = 0; i < 9; i++) Check(press(b, r, own, 4, 20, wheel).first == W::kReverseWarned, "R: on the brakes, tapping"); r.body->brake = 0;
+            }
+        }
         { // an H-pattern
             GearGuard g; const auto at = [&](int gate, int steps) { W w = W::kNothing; int seen = 0; for (int i = 0; i < steps; i++) { LogicalPad pad; pad.wheel = true, pad.wheelGear = uint8_t(gate); const W now = g.Step(pad, *r.body, own); if (now != W::kNothing) w = now; seen = pad.wheelGear; } return std::pair(w, seen); };
             at(6, 5), at(1, 3);

@@ -32,9 +32,9 @@ namespace {
 namespace cup = career::banger;
 namespace ps = input::ps1;
 
-int PaintOf(const CarInfoDirectory& cars, uint32_t id, uint8_t paint) {
+int PaintOf(const CarInfoDirectory& cars, uint32_t id, uint32_t paint) {
     const auto* info = cars.Find(id);
-    return info ? std::max(0, info->PaintIndex(paint)) : 0;
+    return info ? int(info->ShownPaint(paint)) : 0;
 }
 
 struct Today { // one start: the field stays the same while the page is open
@@ -91,8 +91,8 @@ std::optional<BangerResult> Race(GameWindow& window, const DiscImage& disc, cons
     LoadRaceTrack(disc, vol, group.track, DataOptions{}, data);
     data.constants.tyreHeat = tyreHeat, data.constants.lockUps = true;
     data.originalCatalogueOpponents = true;
-    AddCarRecord(vol, tables, car.modelId, car.config, uint32_t(PaintOf(cars, car.modelId, uint8_t(car.paint))), data);
-    if (!data.paints.empty()) data.paints[0] = uint32_t(PaintOf(cars, car.modelId, uint8_t(car.paint)));
+    AddCarRecord(vol, tables, car.modelId, car.config, uint32_t(PaintOf(cars, car.modelId, car.paint)), data);
+    if (!data.paints.empty()) data.paints[0] = uint32_t(PaintOf(cars, car.modelId, car.paint));
     uint32_t dice = seed;
     for (const auto& r : today.rivals) {
         const auto* info = cars.Find(r.id);

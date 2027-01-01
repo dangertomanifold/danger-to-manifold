@@ -39,11 +39,18 @@ void Half(Canvas& c, const Lobby& l, int p) {
         if (!l.sides[size_t(1 - p)].keyboard) c.Text(small, x + w / 2, 366, "or Enter on the keyboard", kDim, 1);
         return;
     }
-    constexpr int kShown = 8, kStep = 38;
-    const int count = int(l.cars.size()), first = std::clamp(s.car - kShown / 2, 0, std::max(0, count - kShown));
+    const List& list = (*l.lists)[size_t(s.list)];
+    const int lists = int(l.lists->size()), top = 152, high = 40, mid = top + high / 2;
+    c.Round(in, top, w - 48, high, 6, kMain);
+    c.Text(small, x + w / 2, top + 7, Fit(small, list.name, w - 220), kWhite, 1);
+    c.Text(small, right - 34, top + 7, Format("%d", int(list.cars.size())), kWhite, 2);
+    if (lists > 1 && !s.ready)
+        for (int i = 0; i < 12; i++) c.Box(in + 10 + i, mid - i, 1, 2 * i + 1, kWhite), c.Box(right - 11 - i, mid - i, 1, 2 * i + 1, kWhite);
+    constexpr int kShown = 7, kStep = 38, kTop = 200;
+    const int count = int(list.cars.size()), first = std::clamp(s.car - kShown / 2, 0, std::max(0, count - kShown));
     for (int i = 0; i < kShown && first + i < count; i++) {
-        const Car& car = l.cars[size_t(first + i)];
-        const int y = 156 + i * kStep;
+        const Car& car = list.cars[size_t(first + i)];
+        const int y = kTop + i * kStep;
         const bool on = first + i == s.car;
         Row(c, in, y, w - 48 - 10, kStep - 4, on, false);
         const std::string hp = car.dead ? "Will not start" : Hp(car.power);
@@ -52,25 +59,26 @@ void Half(Canvas& c, const Lobby& l, int p) {
     }
     if (count > kShown) { // where the list stands
         const int track = kShown * kStep - 4, bar = std::max(24, track * kShown / count);
-        c.Box(right - 5, 156, 5, track, Grey(40)), c.Box(right - 5, 156 + (track - bar) * first / (count - kShown), 5, bar, kMain);
+        c.Box(right - 5, kTop, 5, track, Grey(40)), c.Box(right - 5, kTop + (track - bar) * first / (count - kShown), 5, bar, kMain);
     }
-    const Car& car = l.cars[size_t(s.car)];
+    const Car& car = list.cars[size_t(s.car)];
     c.Text(Canvas::Width(medium, car.name) > w - 48 ? small : medium, in, 474, Fit(small, car.name, w - 48), kText);
-    c.Text(small, in, 520, Hp(car.power) + "    " + gt2::WeightText(car.kg) + "    " + kDrives[std::clamp(car.drive, 0, 4)] + "    " + Format("%.1f ", gt2::LoadShown(car.kg, car.power)) + gt2::WeightWord() + "/" + gt2::PowerWordUp(), kDim);
+    c.Text(small, in, 520, Hp(car.power) + "    " + gt2::WeightText(car.kg) + "    " + kDrives[std::clamp(car.drive, 0, 4)] + (car.power > 0 ? "    " + Format("%.1f ", gt2::LoadShown(car.kg, car.power)) + gt2::WeightWord() + "/" + gt2::PowerWordUp() : std::string()), kDim);
     c.Text(small, in, 552, Key(s.keyboard, "Y") + (s.keyboard ? "  " : " ") + (s.manual ? "Manual gearbox" : "Automatic gearbox"), kDim);
+    c.Text(small, right, 552, list.lent ? "Free, this race only" : "Your own car", list.lent ? kGood : kDim, 2);
     if (s.ready) {
         c.Round(in, 592, w - 48, 44, 22, kMain);
-        c.Text(medium, x + w / 2, 594, "READY", Grey(255), 1);
+        c.Text(medium, x + w / 2, 594, "READY", kWhite, 1);
     } else c.Text(medium, x + w / 2, 594, car.dead ? std::string("Choose another car") : Key(s.keyboard, "A") + (s.keyboard ? ": take this car" : " Take this car"), car.dead ? kDim : kText, 1);
 }
 } // namespace
 
 std::vector<uint32_t> Draw(const Lobby& l) {
     Canvas c;
-    Header(c, "2 Players", "Your cars, just for fun", -1);
+    Header(c, "2 Players", "Any car, just for fun", -1);
     for (int p = 0; p < 2; p++) Half(c, l, p);
     sonyPad = l.sides[0].sony;
-    Footer(c, "{D} Choose     {A} Join, take the car     {X} Back");
+    Footer(c, "{S} Garage or make     {D} Car     {A} Join, take the car     {X} Back");
     return std::move(c.px);
 }
 
@@ -84,7 +92,7 @@ std::vector<uint32_t> Draw(const Setup& s) {
     for (int row = 0; row < kRows; row++) {
         const bool on = row == s.row;
         const int y = kTop[row], h = kHigh[row];
-        c.Round(40, y, 560, h, 14, on ? Rgb(14, 32, 60) : kBack), c.Round(40, y, 560, h, 14, on ? kMain : kMainDark, 3);
+        c.Round(40, y, 560, h, 14, kText), c.Round(43, y + 3, 554, h - 6, 11, on ? kCell : kPanel);
         if (row == kRowStart) {
             c.Text(large, 320, y + (h - large.height) / 2, kNames[row], on ? Grey(255) : kText, 1);
             continue;

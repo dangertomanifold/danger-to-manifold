@@ -52,10 +52,7 @@ bool RunWheelShop(GameWindow& window, gt2::career::CareerState& state, const gt2
     WheelShop shop(state.garage, slot, data, list, picture, info ? info->name : "?");
     if (painter && !shop.OpenPaint()) return false;
     const menu::MenuWheelFiles files = menu::LoadMenuWheelFiles(vol, exe);
-    int paint = 0;
-    if (info)
-        for (size_t k = 0; k < info->paintIds.size(); k++)
-            if (info->paintIds[k] == owned.paint) paint = int(k);
+    const int paint = info ? int(info->ShownPaint(owned.paint)) : 0;
 
     const PageWindow restore(window);
     auto& renderer = window.Renderer();

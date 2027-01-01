@@ -8,6 +8,7 @@
 #include <iterator>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 #include "dyno_font.h"
@@ -26,12 +27,23 @@ inline Controls controls = Controls::kKeyboard;
 inline bool sonyPad = false; // whose symbols the button hints show (GameWindow keeps it at the pad in use)
 
 constexpr uint32_t Rgb(int r, int g, int b) { return uint32_t(r) | uint32_t(g) << 8 | uint32_t(b) << 16 | 0xFF000000u; }
-constexpr uint32_t Grey(int v) { return Rgb(v, v, v); }
-// The mod's colours (ui_colours.h): blue signs on near black, a red tag, steel for the second line of a graph.
-constexpr uint32_t kBack = gt2::ui::Abgr(gt2::ui::kBack), kPanel = Grey(46), kCell = Grey(74), kLine = Grey(62), kText = Grey(222), kDim = Grey(158),
-                   kMain = gt2::ui::Abgr(gt2::ui::kMain), kMainDark = gt2::ui::Abgr(gt2::ui::kMainDark), kMainDeep = gt2::ui::Abgr(gt2::ui::kMainDeep),
-                   kTag = gt2::ui::Abgr(gt2::ui::kKey), kSteel = Rgb(196, 206, 224), kGood = Rgb(120, 214, 120),
-                   kWarn = Rgb(255, 208, 60), kBad = Rgb(255, 84, 66);
+constexpr uint32_t Raw(int v) { return Rgb(v, v, v); } // a grey as it is: of drawings and photographs
+// A grey of the pages. They were written for a dark ground and now stand on a light one, so what was dark is light and the other way
+// round: 0 the ground, 46 a field, 62 a line, 158 a quiet word, from 220 on the ink.
+constexpr uint32_t Grey(int v) {
+    constexpr int from[] = {0, 30, 50, 62, 100, 130, 158, 190, 220, 255};
+    constexpr int to[][3] = {{238, 241, 246}, {252, 252, 253}, {255, 255, 255}, {203, 211, 225}, {166, 177, 196}, {112, 122, 141}, {82, 91, 109}, {46, 53, 68}, {17, 20, 28}, {17, 20, 28}};
+    int i = 0;
+    while (i < 8 && v > from[i + 1]) i++;
+    const auto at = [&](int k) { return to[i][k] + (to[i + 1][k] - to[i][k]) * (v - from[i]) / (from[i + 1] - from[i]); };
+    return Rgb(at(0), at(1), at(2));
+}
+// The colours of the rally stickers (rally_board.h): black and white plates on a light ground, blue signs, a red tag, yellow under what
+// is chosen, violet for the second line of a graph. kWhite is for words on blue, red and the dark foot.
+constexpr uint32_t kBack = Rgb(238, 241, 246), kPanel = Grey(46), kCell = Rgb(255, 222, 110), kLine = Grey(62), kText = Rgb(17, 20, 28), kDim = Grey(158), kWhite = Rgb(255, 255, 255),
+                   kMain = Rgb(20, 89, 230), kMainDark = Rgb(17, 20, 28), kMainDeep = Rgb(214, 226, 252),
+                   kTag = Rgb(236, 42, 48), kSteel = Rgb(91, 53, 201), kGood = Rgb(8, 132, 72), kWarn = Rgb(190, 98, 0), kBad = Rgb(214, 24, 34),
+                   kTeal = Rgb(18, 181, 176), kCoin = Rgb(255, 197, 31);
 
 inline uint32_t Mix(uint32_t a, uint32_t b, double t) {
     const int w = int(std::clamp(t, 0.0, 1.0) * 256);
@@ -45,6 +57,7 @@ struct Canvas {
     std::vector<uint32_t> px = std::vector<uint32_t>(size_t(W) * H, kBack);
     int money = -1;            // the credits the foot shows
     int cursor[2] = {-1, -1};  // where the arrow points, drawn last
+    enum class Ground { kLight, kDark } ground = Ground::kLight; // under the button hints
     void Blend(int x, int y, uint32_t c, double a) {
         if (x < 0 || y < 0 || x >= W || y >= H || a <= 0) return;
         uint32_t& d = px[size_t(y) * W + size_t(x)];
@@ -97,6 +110,17 @@ struct Canvas {
                 Blend(x + i, y + j, c, a);
             }
     }
+    // A leaning plate of the stickers; x, y is where it would stand upright.
+    void Slab(int x, int y, int w, int h, uint32_t c, double lean = .176) {
+        for (int j = 0; j < h; j++) {
+            const double left = x + (h / 2.0 - j - .5) * lean;
+            for (int i = int(std::floor(left)); i <= int(left) + w + 1; i++) Blend(i, y + j, c, std::clamp(std::min(i + 1 - left, left + w - i), 0.0, 1.0));
+        }
+    }
+    void Plate(int x, int y, int w, int h, uint32_t fill, int border = 3, int away = 4, double lean = .176) { // with its hard shadow
+        if (away) Slab(x + away, y + away, w, h, kText, lean);
+        Slab(x, y, w, h, kText, lean), Slab(x + border, y + border, w - 2 * border, h - 2 * border, fill, lean);
+    }
     void Picture(const font::Picture& p, int x, int y, uint32_t c) {
         for (int j = 0; j < p.height; j++)
             for (int i = 0; i < p.width; i++) Blend(x + i, y + j, c, p.coverage[j * p.width + i] / 255.0);
@@ -133,10 +157,6 @@ struct Canvas {
         }
     }
     int Plain(const font::Font& f, int x, int y, std::string_view s, uint32_t c) {
-        if (int(c & 255) + int(c >> 8 & 255) + int(c >> 16 & 255) > 240) { // light letters stand on a shadow, as everywhere in the menus
-            const int d = f.height > 50 ? 3 : 2;
-            Letters(f, x + d, y + d, s, Grey(0));
-        }
         return Letters(f, x, y, s, c);
     }
     int Letters(const font::Font& page, int x, int y, std::string_view s, uint32_t c) {
@@ -145,7 +165,7 @@ struct Canvas {
             const font::Font& f = g.code == code ? Holds(page, code) : page;
             const int top = y + page.height - f.height;
             for (int j = 0; j < f.height; j++)
-                for (int i = 0; i < g.width; i++) Blend(x + i, top + j, c, f.coverage[g.offset + uint32_t(j * g.width + i)] / 255.0);
+                for (int i = 0; i < g.width; i++) Blend(x + g.left + i, top + j, c, f.coverage[g.offset + uint32_t(j * g.width + i)] / 255.0);
             x += g.advance;
         });
         return x;
@@ -163,13 +183,13 @@ struct Canvas {
     }
     void Button(const font::Font& f, int x, int y, std::string_view name) {
         const double size = f.height * .9, r = size / 2 - 1, cx = x + size / 2, cy = y + f.height * .5;
-        const uint32_t ink = kText, rim = Grey(110);
+        const uint32_t ink = kWhite, rim = ground == Ground::kDark ? kWhite : kText;
         if (Arrows(name)) {
             const double a = r * .32, b = r * .95;
             const auto arrow = [&](double dx, double dy) {
                 for (double t = 0; t <= 1; t += .08) { // a filled triangle
                     const double at = a + (b - a) * t, half = (b - a) * (1 - t) * .9;
-                    Line(cx + dx * at - dy * half, cy + dy * at - dx * half, cx + dx * at + dy * half, cy + dy * at + dx * half, ink, 1.4);
+                    Line(cx + dx * at - dy * half, cy + dy * at - dx * half, cx + dx * at + dy * half, cy + dy * at + dx * half, rim, 1.4);
                 }
             };
             if (name != "S") arrow(0, -1), arrow(0, 1);
@@ -178,17 +198,17 @@ struct Canvas {
         }
         if (!Letter(name)) {
             const int w = ButtonWidth(f, name) - 6, h = f.height * 8 / 10, top = int(y + f.height * .47) - h / 2;
-            Box(x + 2, top, w - 4, h, rim), Box(x, top + 2, w, h - 4, rim), Box(x + 2, top + 2, w - 4, h - 4, Grey(40));
+            Box(x + 2, top, w - 4, h, rim), Box(x, top + 2, w, h - 4, rim), Box(x + 2, top + 2, w - 4, h - 4, Rgb(50, 56, 70));
             Plain(f, x + 6, y, Label(name), ink);
             return;
         }
         if (!sonyPad) {
             const uint32_t c = name == "A" ? Rgb(96, 190, 70) : name == "B" ? Rgb(222, 62, 52) : name == "X" ? Rgb(48, 132, 220) : Rgb(236, 186, 30);
             Arc(cx, cy, 0, r, -180, 180, c);
-            Plain(f, int(std::lround(cx - Width(f, name) / 2.0)), y, name, Grey(255));
+            Plain(f, int(std::lround(cx - Width(f, name) / 2.0)), y, name, name == "Y" ? kText : kWhite);
             return;
         }
-        Arc(cx, cy, 0, r, -180, 180, Grey(46)), Arc(cx, cy, r - 1.2, r, -180, 180, rim);
+        Arc(cx, cy, 0, r, -180, 180, Rgb(50, 56, 70)), Arc(cx, cy, r - 1.2, r, -180, 180, rim);
         const double k = r * .52;
         if (name == "A") Line(cx - k, cy - k, cx + k, cy + k, Rgb(124, 178, 232), 2.4), Line(cx - k, cy + k, cx + k, cy - k, Rgb(124, 178, 232), 2.4);
         else if (name == "B") Arc(cx, cy, k * .95, k * 1.25, -180, 180, Rgb(240, 110, 100));
@@ -238,52 +258,80 @@ inline void Cursor(Canvas& c, int x, int y) {
                 c.Blend(int(x + i + ox), int(y + j + oy), colour, hits / 4.0);
             }
     };
-    fill(4, 4, Grey(0));
+    fill(3, 4, kText);
     for (int d = 0; d < 4; d++) fill(d % 2 * 2 - 1, d / 2 * 2 - 1, Rgb(20, 24, 36));
     fill(0, 0, Rgb(250, 250, 252));
 }
 
-// One bar of a list, as the licence tests stand; the chosen one is lit and framed.
+// One bar of a list; the chosen one is yellow and framed.
 inline void Row(Canvas& c, int x, int y, int w, int h, bool on, bool wide = true) {
+    if (on) c.Box(x + 3, y + 3, w, h, kText);
     c.Box(x, y, w, h, on ? kCell : kPanel);
-    if (on) c.Frame(x, y, w, h, kMain, 2);
+    if (on) c.Frame(x, y, w, h, kText, 2);
     if (on && wide) c.cursor[0] = x + w - 8, c.cursor[1] = y + h / 2;
 }
-// A field for figures and text: black inside a dim orange line, as the shops' stages.
-inline void Panel(Canvas& c, int x, int y, int w, int h, bool lit = false) { c.Round(x, y, w, h, 14, kBack), c.Round(x, y, w, h, 14, lit ? kMain : kMainDark, 3); }
+// A field for figures and text: a white plate with a dark border and a hard shadow, blue around what is chosen.
+inline void Panel(Canvas& c, int x, int y, int w, int h, bool lit = false) {
+    c.Round(x + 5, y + 5, w, h, 9, kText), c.Round(x, y, w, h, 9, kText), c.Round(x + 3, y + 3, w - 6, h - 6, 6, Grey(50));
+    if (lit) c.Round(x + 3, y + 3, w - 6, h - 6, 6, kMain, 4);
+}
 
-// A button of the shops: a ring line around the word, lit when chosen.
+// A button of the shops: a leaning plate around the word, blue when chosen.
 inline void Pill(Canvas& c, int x, int y, int w, int h, std::string_view text, bool on, bool off = false) {
-    c.Round(x, y, w, h, h / 2.0, on ? Rgb(14, 32, 60) : kBack), c.Round(x, y, w, h, h / 2.0, on ? kMain : kMainDark, 3);
-    c.Text(font::kSmall, x + w / 2, y + (h - font::kSmall.height) / 2, text, off ? Grey(96) : on ? kText : Grey(190), 1);
+    c.Plate(x, y, w, h, on ? kMain : Grey(50), 3, on ? 5 : 0);
+    c.Text(font::kSmall, x + w / 2, y + (h - font::kSmall.height) / 2, text, off ? on ? Rgb(170, 196, 250) : Grey(110) : on ? kWhite : kText, 1);
     if (on) c.cursor[0] = x + w - 26, c.cursor[1] = y + h / 2;
 }
 
-inline int Money(Canvas& c, int right, int y, int money) { // the coin and the credits
+inline void Coin(Canvas& c, double cx, double cy, double r) { // the yellow coin
+    c.Arc(cx, cy, 0, r, -181, 181, kText), c.Arc(cx, cy, 0, r - 2, -181, 181, kCoin);
+}
+inline int Money(Canvas& c, int right, int y, int money, uint32_t ink = kText) { // the coin and the credits
     const std::string s = Thousands(money);
     const int x = right - Canvas::Width(font::kMedium, s) - 48;
-    c.Arc(x + 20, y + 20, 0, 19, -181, 181, kMain), c.Picture(font::kCoin, x, y - 1, Grey(16));
-    c.Text(font::kMedium, right, y + 1, s, kText, 2);
+    Coin(c, x + 20, y + 20, 19), c.Picture(font::kCoin, x, y - 1, kText);
+    c.Text(font::kMedium, right, y + 1, s, ink, 2);
     return x;
 }
 
-// The head of a page: its name over the orange line, and the tags of where we are at the right edge.
-inline void Header(Canvas& c, std::string_view title, std::string_view sub, int money) {
+// A row of a menu at the left of a page: white, blue when chosen, black for the one that matters most.
+inline void MenuRow(Canvas& c, const font::Font& f, int x, int y, int w, int h, std::string_view text, bool on, bool live = true, bool big = false) {
+    if (on) c.Box(x + 4, y + 4, w, h, kText);
+    c.Box(x, y, w, h, live ? kText : kLine), c.Box(x + 2, y + 2, w - 4, h - 4, !live ? Grey(20) : on ? kMain : big ? kText : kPanel);
+    c.Box(x + 2, y + 2, 7, h - 4, !live ? kLine : on ? kCoin : big ? kTag : kMain);
+    c.Text(f, x + 26, y + (h - f.height) / 2, text, !live ? Grey(110) : on || big ? kWhite : kText);
+    if (on) c.cursor[0] = x + w - 34, c.cursor[1] = y + h / 2 - 4;
+}
+// A white field with its name on a leaning blue sign.
+inline void NamedField(Canvas& c, int x, int y, int w, int h, std::string_view name, uint32_t colour = kMain) {
+    c.Round(x, y, w, h, 9, kText), c.Round(x + 2, y + 2, w - 4, h - 4, 7, kPanel);
+    c.Slab(x + 12, y + 8, Canvas::Width(font::kSmall, name) + 24, 28, colour), c.Text(font::kSmall, x + 24, y + 9, name, kWhite);
+}
+
+// The head of a page: its name over the stripes, and the tags of where we are at the right edge.
+inline void Header(Canvas& c, std::string_view title, std::string_view sub, int money, bool photo = false) { // `photo`: a picture is behind it, so the name gets a plate
     c.money = money;
     const int w = std::max(200, Canvas::Width(font::kLarge, title) + 40);
-    c.Text(font::kLarge, 40, 2, title, Grey(206));
-    c.Line(0, 62, 40 + w, 62, kMain, 3), c.Line(40 + w, 62, 40 + w - 22, 40, kMain, 3);
+    if (!photo) // wide pale stripes across the empty ground
+        for (int y = 64; y < 661; y++)
+            for (const auto& [at, wide, colour, strength] : {std::tuple{1130, 96, kTeal, .13}, {1236, 60, kSteel, .11}, {1306, 30, kTag, .10}}) {
+                const int from = at + (360 - y) * 3 / 5;
+                for (int i = std::max(0, from); i < std::min(Canvas::W, from + wide); i++)
+                    if (uint32_t& p = c.px[size_t(y) * Canvas::W + size_t(i)]; p == kBack) p = Mix(p, colour, strength);
+            }
+    if (photo) c.Plate(-20, 4, 20 + w + 34, 46, Grey(50), 3, 0);
+    c.Text(font::kLarge, 40, 4, title, kText);
+    c.Slab(-20, 52, 40 + w, 6, kTeal), c.Slab(-20, 58, 20 + w, 5, kSteel);
     const std::string name = Capitals(title);
-    const int red = Canvas::W - Canvas::Width(font::kSmall, name) - 84;
+    const int red = Canvas::W - Canvas::Width(font::kSmall, name) - 76;
     if (!sub.empty()) {
         const auto fits = [&](const std::string& s) { return red - Canvas::Width(font::kSmall, s) - 40 >= 40 + w + 8; };
         std::string fitted(sub); // a long car name stays off the page's own
         if (!fits(fitted)) fitted = gt2::ShortName(fitted, fits), sub = fitted;
         const int x = red - Canvas::Width(font::kSmall, sub) - 40;
-        c.Round(x, 15, red - x + 30, 32, 16, Grey(100)), c.Text(font::kSmall, x + 22, 18, sub, kText);
+        c.Plate(x, 14, red - x + 12, 34, Grey(50), 3, 4), c.Text(font::kSmall, x + 20, 18, sub, kText);
     }
-    c.Round(red - 3, 12, 400, 38, 19, kBack), c.Round(red, 15, 400, 32, 16, kTag);
-    c.Text(font::kSmall, red + 22, 18, name, kText);
+    c.Plate(red, 14, 400, 34, kTag, 3, 4), c.Text(font::kSmall, red + 22, 18, name, kWhite);
 }
 
 // The bar at the foot: the way out, what the buttons do, the credits.
@@ -291,24 +339,23 @@ inline void Footer(Canvas& c, std::string hints) {
     const int room = (c.money >= 0 ? 1156 - Canvas::Width(font::kMedium, Thousands(c.money)) - 48 : Canvas::W - 40) - 116 - 16;
     for (int gap = 5; gap > 2 && Canvas::Width(font::kSmall, hints) > room; gap--) // closer together when the credits need the room
         for (size_t at = 0; (at = hints.find(std::string(size_t(gap), ' '), at)) != hints.npos; at += size_t(gap) - 1) hints.erase(at, 1);
-    c.Round(-30, 667, 128, 46, 23, kMain), c.Picture(font::kLeave, 8, 668, Grey(16));
-    c.Text(font::kSmall, 116, 677, hints, kDim);
+    c.Box(0, 665, Canvas::W, 55, kText), c.Box(0, 661, Canvas::W, 3, kTeal), c.Box(0, 664, Canvas::W, 3, kSteel);
+    c.Slab(-30, 672, 126, 42, kWhite), c.Picture(font::kLeave, 6, 671, kText);
+    c.ground = Canvas::Ground::kDark, c.Text(font::kSmall, 116, 680, hints, kWhite), c.ground = Canvas::Ground::kLight;
     if (c.money >= 0) {
-        c.Round(1170, 667, 76, 44, 20, kMain), c.Picture(font::kCar, 1173, 673, Grey(16));
-        Money(c, 1156, 669, c.money);
+        c.Slab(1174, 672, 130, 42, kMain), c.Picture(font::kCar, 1188, 677, kWhite);
+        Money(c, 1156, 672, c.money, kWhite);
     }
     if (c.cursor[0] >= 0) Cursor(c, c.cursor[0], c.cursor[1]);
 }
 
-// The price over its line that runs into the ring of the button, right edge at `right`.
+// The price over its line and the plate of the button, right edge at `right`.
 inline void Buy(Canvas& c, int x, int right, int y, std::string_view price, uint32_t colour, std::string_view word = "BUY") {
-    const int cx = right - 38, cy = y;
-    c.Arc(cx, cy, 31, 38, -181, 181, kMain);
-    c.Box(cx + 8, cy - 18, 34, 36, kBack); // the ring is open where the word leaves it
-    c.Text(font::kMedium, cx + 2, cy - 19, word, kText, 1);
-    c.Line(x, cy + 30, cx - 58, cy + 30, kMain, 3), c.Line(cx - 58, cy + 30, cx - 34, cy + 12, kMain, 3), c.Line(x, cy + 30, x, cy - 2, kMain, 3);
-    c.Arc(x + 26, cy + 8, 0, 15, -181, 181, kMain), c.Text(font::kSmall, x + 26, cy - 5, "$", Grey(16), 1);
-    c.Text(font::kMedium, cx - 66, cy - 12, price, colour, 2);
+    const int w = std::max(76, Canvas::Width(font::kMedium, word) + 32), left = right - w;
+    c.Box(x, y + 20, left - x + 12, 4, kText), c.Plate(left, y - 24, w, 48, kTag, 3, 5);
+    c.Text(font::kMedium, left + w / 2, y - 18, word, kWhite, 1);
+    Coin(c, x + 15, y, 14), c.Text(font::kSmall, x + 15, y - 13, "$", kText, 1);
+    c.Text(font::kMedium, left - 16, y - 19, price, colour, 2);
 }
 
 } // namespace page

@@ -1,7 +1,7 @@
 #pragma once
 // What the garage people say: the dyno tuner, the Workshop's mechanic and the MOT tester. Words only, nothing here changes a car.
 // ONE FILE FOR ALL OF IT: to add a line, write it into its list (up to kMostLines) and build. Plain ASCII; about 125 characters at most, the tests
-// check that. Brands are parodies: Carliing, Gregggs, Halffords, Red Bulll, WD-41.
+// check that. Brands are parodies: Carliing, Gregggs, Halfrauds, Red Bulll, WD-41.
 #include <cstddef>
 
 namespace gt2::words {
@@ -196,7 +196,7 @@ inline constexpr Say kTunerCar[kKinds] = {
     /* turbo, fuel    */ {{"Big turbo, tiny fuel pump. Like a pint through a straw.", "It wants more fuel than that pump has ever heard of.", "You feed that turbo with a pipette? Go to Fuel and spend."}},
     /* turbo, rods    */ {{"Big boost on factory rods. I'd park it near a broom.", "Those rods are made of cheese and trust.", "Forged internals next, or a window in the block. Your choice."}},
     /* parts 80 to 90 */ {{"It'll do. But the Workshop is over there, and it misses you.", "I heard a rattle. I turned the radio up. Get it looked at.", "Worn, but willing. Like me on a Monday."}},
-    /* 5+ backyard    */ {{"I counted your 'mods'. Then I sat in my van for a while.", "Is this a car or a school project?", "Halffords called. They want you to stop.", "There's WD-41, glue and a prayer in here. In that order.", "Every bit of this car is a cry for help. I love it."}},
+    /* 5+ backyard    */ {{"I counted your 'mods'. Then I sat in my van for a while.", "Is this a car or a school project?", "Halfrauds called. They want you to stop.", "There's WD-41, glue and a prayer in here. In that order.", "Every bit of this car is a cry for help. I love it."}},
 };
 inline constexpr Say kTunerGood = {{"There. It was hiding behind a very boring map.", "Safe, green and quicker. I'm wasted here.", "Done. Mind the first corner, it comes sooner now.", "That'll wake the neighbours. In a good way.", "Mapped on tea and two Gregggs sausage rolls.", "Now it goes like it stole something.", "All readings green. Even my face is green, it's the fumes.", "It pulled so well I spilled my Red Bulll.", "Lovely curve, that. I'd hang it in my kitchen.", "Go on, race it. And then don't tell me how you broke it.", "I gave it a talking to. And some ignition.", "Better. Not good. Better."}};
 inline constexpr Say kTunerBest = {{"That's all of it. Any more and it comes out through the bonnet.", "I squeezed it like the last bit of toothpaste. Done.", "Stop asking. It's a car, not a wishing well.", "You again? It's still finished.", "The rest is yours to find. I'm on my break.", "No charge. I like you. Don't tell anyone."}};

@@ -4,6 +4,8 @@
 #include "gt2export/png_writer.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/gtmode_tables.h"
+#include "gt2formats/special_paint.h"
+#include "gt2formats/translate.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
@@ -111,6 +113,47 @@ int main(int argc, char** argv) {
                 Check(s.Refused() && car.paint == before && garage->money == 100, "a respray on credit");
                 garage->money = 100'000'000;
             }
+            // The iconic colours: paid once, only the paint's word changes, and its letter stays for whatever reads that alone.
+            Check(!s.Iconic() && s.TurnTab(1) && s.Iconic() && !s.TurnTab(1), "the tab of the iconic colours");
+            if (list.size() > 1) {
+                const career::GarageCar factory = car;
+                const auto& shelf = BodyShop::IconicColours();
+                Check(shelf.size() == special::kSpecials.size() && shelf[0].name == "Nardo Grey", "the shelf");
+                for (size_t i = 0; i < shelf.size(); i += cars % 50 == 1 ? 1 : 11) {
+                    while (s.Move(-1, 0)) {}
+                    for (size_t k = 0; k < i; k++) Check(s.Move(1, 0), "an iconic colour out of reach");
+                    Check(special::IndexNumber(uint32_t(s.Paint())) == shelf[i].number && s.Price() == BodyShop::kIconicRespray, "an iconic colour tried on: " + name);
+                    const int32_t money = garage->money;
+                    s.Accept();
+                    Check(garage->money == money && s.Price(), "an iconic colour without asking");
+                    s.Accept();
+                    career::GarageCar expected = factory;
+                    expected.paint = special::With(factory.paint, shelf[i].number);
+                    Check(garage->money == money - BodyShop::kIconicRespray && std::memcmp(&expected, &car, sizeof car) == 0 && uint8_t(car.paint) == uint8_t(factory.paint), "an iconic colour: " + name);
+                    Check(s.Paint() == int(info->ShownPaint(car.paint)) && !s.Price(), "what the other pages show");
+                    s.Accept();
+                    Check(garage->money == money - BodyShop::kIconicRespray, "the same iconic colour again");
+                }
+                s.SetTakesIconic(car.modelId, false);
+                while (s.Move(-1, 0)) {}
+                const int32_t money = garage->money;
+                const uint32_t worn = car.paint;
+                s.Accept();
+                Check(s.Refused() && garage->money == money && car.paint == worn, "a body that takes none");
+                s.SetTakesIconic(car.modelId, true);
+                s.Leave(), enter(s, BodyShop::kColours);
+                Check(s.Iconic() && s.Paint() == int(info->ShownPaint(worn)), "opens on the iconic colour of the car");
+                // Back to the very factory colour that is under it.
+                Check(s.TurnTab(-1) && s.Price() == BodyShop::kRespray && special::IndexNumber(uint32_t(s.Paint())) == 0, "the factory colour under it");
+                s.Accept(), s.Accept();
+                Check(std::memcmp(&factory, &car, sizeof car) == 0, "the factory colour again: " + name);
+                // The tabs from the keys alone.
+                while (s.Move(0, -1)) {}
+                Check(s.Move(1, 0) && s.Iconic() && !s.Move(1, 0) && s.Move(-1, 0) && !s.Iconic() && s.Move(0, 1), "the tabs from the keys");
+            } else {
+                s.Accept();
+                Check(s.Refused(), "a body of one paint"), s.TurnTab(-1);
+            }
             Check(s.Leave() && s.Where() == BodyShop::kDoors, "back to the doors");
 
             const bool has = PartRow(d.tables, 0x22, id) >= 0;
@@ -217,6 +260,20 @@ int main(int argc, char** argv) {
             BodyShop s = open("zbc3n");
             save(s, "body-doors.png");
             enter(s, BodyShop::kColours), s.Move(1, 0), s.Accept(), save(s, "body-colours.png"), s.Leave(), save(s, "body-doors-colours.png");
+            career::GarageCar& own = GarageCarAt(*garage, 0);
+            enter(s, BodyShop::kColours), s.TurnTab(1), save(s, "body-iconic-first.png"), s.Move(1, 0), s.Move(1, 0), s.Accept(), save(s, "body-iconic.png"), s.Accept(), save(s, "body-iconic-on.png");
+            while (s.Move(0, -1)) {}
+            save(s, "body-iconic-tabs.png"), s.SetTakesIconic(own.modelId, false), save(s, "body-iconic-none.png"), s.SetTakesIconic(own.modelId, true), s.Leave(), save(s, "body-doors-iconic.png");
+            lang::Use(lang::Language::kPolish);
+            save(s, "body-doors-iconic-pl.png"), enter(s, BodyShop::kColours), save(s, "body-iconic-pl.png"), s.SetTakesIconic(own.modelId, false), save(s, "body-iconic-none-pl.png"), s.SetTakesIconic(own.modelId, true), s.Leave();
+            lang::Use(lang::Language::kEnglish);
+            const uint32_t iconic = special::NumberOf(own.paint);
+            if (s.Bodies().size() > 1) { // a kit is painted in the car's colour
+                enter(s, BodyShop::kBodies), s.Move(0, 1), s.Accept(), s.Accept();
+                Check(!s.Refused() && s.Fitted() == 1 && iconic == 3 && special::NumberOf(own.paint) == iconic, "the iconic colour on a body kit");
+                s.Move(0, -1), s.Accept(), s.Accept(), s.Leave();
+                Check(s.Fitted() == 0 && special::NumberOf(own.paint) == iconic, "and on the stock body again");
+            }
             if (s.Bodies().size() > 1) enter(s, BodyShop::kBodies), s.Move(0, 1), save(s, "body-kits.png"), s.Leave(), save(s, "body-doors-kits.png");
         }
         for (const std::string car : {"zbe8n", "zbf8n"}) if (d.cars.Find(PackCarId(car))) {

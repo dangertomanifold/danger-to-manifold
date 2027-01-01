@@ -78,7 +78,7 @@ void RunDriftContest(GameWindow& window, const DiscImage& disc, const GtfsVolume
     using career::history::Entry;
     career::GarageCar& car = career::GarageCarAt(state.garage, state.garage.currentCar);
     const auto* info = cars.Find(car.modelId);
-    const int paint = info ? std::max(0, info->PaintIndex(uint8_t(car.paint))) : 0;
+    const int paint = info ? int(info->ShownPaint(car.paint)) : 0;
     ShowLoading(window, course);
     RaceData data;
     LoadModRaceTrack(disc, vol, (std::filesystem::path(options.gt4Tracks) / "tracks" / (track + ".json")).string(), track, DataOptions{}, data);

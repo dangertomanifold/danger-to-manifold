@@ -25,6 +25,7 @@
 #include "arcade_post_race.h"
 #include "arcade_race.h"
 #include "arcade_title.h"
+#include "card_page_view.h"
 #include "title_attract.h"
 #include "game/arcade/arcade_battle.h"
 #include "game/arcade/arcade_car_page.h"
@@ -588,6 +589,7 @@ bool RunArcadeRaceSession(GameWindow& window, const DiscImage& disc, const GtfsV
         ArcadePostRaceInput in;
         in.finished = r.finished;
         in.place = r.position;
+        in.cars = int(data.params.size()), in.gap = r.feats.gap;
         in.totalTime = uint32_t(r.finishTime);
         in.fastestLap = uint32_t(r.bestLap);
         in.laps = r.lapTimes;
@@ -840,6 +842,7 @@ int RunArcadeMode(const DiscImage& disc, const GtfsVolume& vol, const ArcadeMode
     // The title's Replay Theater / Options / Save Game / Load Game / Data Transfer and the first-boot auto-load on the session's
     // career (arcade_title.h).
     ArcadeTitleScreens titleScreens(titleAssets, vol, options, careerBlock);
+    CardPageView cardPicture;
     if (!options.combined && titleScreens.StartBoot()) screen = Screen::kTitleScreen; // 0x800112F4: the first-boot view (0x8004AE28)
     const MenuVram* uploaded = nullptr;
     auto use = [&](const MenuVram& vram) {
@@ -1353,7 +1356,8 @@ int RunArcadeMode(const DiscImage& disc, const GtfsVolume& vol, const ArcadeMode
         if(carProjection)gt2view::AppendCockpitBadge(prims,carView->HasNativeInterior(),12,96);
         for(int p=0;p<2;++p)if(battleCars[size_t(p)])
             gt2view::AppendCockpitBadge(prims,carView->HasNativeInterior(p),battleCars[size_t(p)]->x0+8,battleCars[size_t(p)]->y0+28);
-        view->Build(prims, TitleAssets::kScreenWidth, renderer->AspectRatio(), items, options.squarePixels, carLayerAt, carItems);
+        if (const auto* card = screen == Screen::kTitleScreen && options.compare.empty() && !VrMode() ? titleScreens.Card() : nullptr) cardPicture.Append(*renderer, items, card->Page());
+        else view->Build(prims, TitleAssets::kScreenWidth, renderer->AspectRatio(), items, options.squarePixels, carLayerAt, carItems);
         std::string shotPath, comparePath;
         for (size_t k = 0; k < options.shots.size(); k++)
             if (options.shots[k].first == field) {

@@ -563,8 +563,6 @@ void ResultsView::AttachList() {
 std::string ResultsView::Title() const { return a_.Text(a_.ovl0.Get<uint32_t>(kView + 0x10)); }
 uint32_t ResultsView::Colour() const { return a_.ovl0.Get<uint32_t>(kView + 0x0C); }
 
-std::string NearMissRemark(int place) { return place > 1 ? "Dude, I almost had you" : ""; }
-
 void ResultsView::Setup(const ResultsInput& in) { // 0x80050FD0
     const GuestImage& o = a_.ovl0;
     battle = in.battle ? 1 : 0; // W+0 = (race block + 0x0A == 0)

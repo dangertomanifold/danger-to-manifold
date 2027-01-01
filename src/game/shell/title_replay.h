@@ -60,6 +60,10 @@ struct ReplayRowText {
 // "Time Trial", ... or "Ghost"), the course (a licence: the licence / test name of +0x44), the car name, each text behind a
 // 4 x 6 marker TILE (0x8006A3FC, cut with "..." to 0x48 / 0xAC / 0x94 pixels by 0x8006AE98); kinds 1..3 = "- New File -",
 // "- OK -", "- Exit -". Every kind ends with the row's background gradient (0x8006B77C, 0x120 x 0x54) and E1 0x220.
+// Ours: the words of such a row for a picture of our own.
+std::string ReplayRowKindName(const TitleAssets& assets, const ReplayCardEntry& entry);
+std::string ReplayRowCourse(const TitleAssets& assets, const ReplayRowText& text, const ReplayCardEntry& entry);
+uint32_t ReplayRowLabel(int kind); // the text of "- New File -" and the like
 void DrawReplayRow(MenuOtSlot& ot, const TitleAssets& assets, const ReplayRowText& text, const ReplayRowStyle& style, const ReplayCardEntry* entry, int kind, int x, int y,
                    int alpha);
 

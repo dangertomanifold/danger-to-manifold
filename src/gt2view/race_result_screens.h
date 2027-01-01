@@ -213,11 +213,9 @@ struct ResultsInput {
     uint32_t totalTime2 = 0;         // u32 0x801DA498 (W+0xC)
     uint32_t fastestLap2 = 0;        // u32 0x801DA470 (W+0x14)
     std::vector<uint32_t> laps2;     // W+0x40 + i * 4
-    std::string remark;              // ours: a line under the place (NearMissRemark); empty = the original's screen
+    std::string remark;              // ours: a line under the place (career::lines::AfterRace); empty = the original's screen
 };
 
-// Ours: what the player says after a race finished in any place but the first; empty for a win and a retirement.
-std::string NearMissRemark(int place);
 
 class ResultsView : public PostRaceView {
 public:

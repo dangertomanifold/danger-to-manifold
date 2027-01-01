@@ -466,6 +466,36 @@ int main(int argc, char** argv) {
         turbo.has = 255;
         save(gt2game::DrawRaceNotes("BMW 330Ci", {.1, .2, .3, .31, .4, .47}, {.16, .22, .35, .40, 1, .53}, [&] { auto p = plain; p.turboStage = 1; return p; }(), 12.4, 231412, {"NEW FAULT: Dampers worn. The Workshop mends it."}, &w, &later, &turbo), "more-report.png");
     }
+    { // Nothing is free, not even in the cheapest car: the page takes a price of 0 for a part that is as good as new.
+        int cars = 0, cheap = 0;
+        for (size_t i = 0; i < CarCatalogueCount(t); i++) {
+            const auto& row = CarCatalogueAt(t, i);
+            const auto config = CatalogueCarConfig(t, row.spec.carId);
+            if (!config) continue;
+            career::GarageCar one{};
+            one.carId = one.modelId = row.spec.carId, one.config = *config, one.config.pad82 = dyno::kNoMap;
+            const auto kit = ChassisKitOf(t, one);
+            const auto parts = DynoPartsOf(t, one.config);
+            const std::string id = UnpackCarId(row.spec.carId);
+            for (int k = 0; k < chassis::kMore; k++) Check(!kit.Has(k) || MorePrice(t, one, chassis::kFirstMore + k, false) > 0, id + ": free " + chassis::MoreName(k, kit.diesel));
+            for (const int k : {chassis::kTyres, chassis::kPads, chassis::kDiscs}) Check(ChassisPrice(t, one, k) > 0, id + ": free tyres or brakes");
+            for (int k = wear::kService; k <= wear::kService + 5; k++)
+                if ((k != wear::kService + 2 || parts.Turbo()) && (k != wear::kService + 4 || !parts.diesel)) Check(wear::NewPrice(k, row.price, parts, 0) > 0, id + ": free part " + std::to_string(k));
+            cars++, cheap += MorePrice(t, one, chassis::kFirstMore + chassis::kPlugs, false) == 50;
+        }
+        std::printf("%d cars, nothing free; plugs for $50 in %d\n", cars, cheap);
+        auto& mine = GarageCarAt(*garage, 0);
+        const auto before = mine;
+        mine.carId = mine.modelId = PackCarId("z0682"), mine.config = *CatalogueCarConfig(t, mine.carId), mine.config.pad82 = dyno::kNoMap, garage->money = 1000;
+        chassis::Wear w;
+        w.more[chassis::kPlugs] = .54;
+        history::KeepChassis(mine, w, 11);
+        gt2game::WorkshopPage shop(*garage, 0, data, "Honda CIVIC 1500 3door CX '79", false, 12);
+        while (shop.Items()[size_t(shop.Selected())].kind != chassis::kFirstMore + chassis::kPlugs && shop.Move(1)) {}
+        save(shop.Draw(), "civic-plugs.png");
+        Check(!shop.Accept(true) && shop.Accept(true) && history::ChassisOf(mine).more[chassis::kPlugs] == 0 && garage->money == 950, "new plugs for the Civic of 1979");
+        mine = before;
+    }
     plain.turboStage = 1;
     save(gt2game::DrawRaceNotes("BMW 330Ci", {.1, .2, .3, .31, .4, .47}, {.16, .22, .35, .40, 1, .53}, plain, 12.4, 231412, {"NEW FAULT: Ignition coil dead. The Workshop fits a new one.", "NEW FAULT: Injectors clogged. The Workshop cleans or replaces them.", "The clutch slipped and wore down.", "Your driver is now level 4."}), "raport.png");
     std::printf(failures ? "%d FAILURES\n" : "workshop checks passed, %d cars\n", failures ? failures : cars);

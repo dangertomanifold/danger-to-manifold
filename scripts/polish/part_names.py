@@ -157,7 +157,7 @@ Full Boost|pełny boost
 K04 Turbo at Full Boost|K04 na pełnym booście
 K03 Turbo at Full Boost|K03 na pełnym booście
 Barrett T3 at Full Boost|Barrett T3 na pełnym booście
-Posch VE Pump Tuning|Strojenie pompy Posch VE
+Borshch VE Pump Tuning|Strojenie pompy Borshch VE
 Mechanical M-Pump Conversion|Zamiana na mechaniczną pompę M
 Close-Ratio #rd and #th|Krótka trójka i czwórka
 Rebuilt #B with #-Piece Seals|#B po remoncie, uszczelniacze #-częściowe

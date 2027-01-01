@@ -1,10 +1,14 @@
-Nowy wygląd: pauza, wyniki, ustawienia i mapy miast w jednym stylu naklejek rajdowych
-Banger Cup: wyścig tanich gratów, które psują się po drodze. Szukaj w Torach
-Kierownice: siła zwrotna, skrzynia H i strona ustawień. Do testów, na prawdziwej kierownicy jeszcze nie sprawdzone
-Zdecydowanie za wczesna redukcja może zniszczyć skrzynię. Automat redukuje przy pełnym gazie
-Ogłoszenia pokazują dokładną wersję, rocznik, silnik, skrzynię, masę i moc fabryczną
-Powtórki na ręcznej skrzyni pokazują prawdziwą jazdę i zawsze da się je zapisać. Zapisane wcześniej zostaną błędne
-Napisy w wyścigu, opony i nazwa auta w powtórce są narysowane od nowa
-Auta z łopatkami lub półautomatem nie przyjmą redukcji, która przekręciłaby silnik
-Launcher sam szuka aktualizacji i ma przycisk Sprawdź aktualizacje
-Jaśniejsze kroki, gdy antywirus zablokuje plik
+Wygląd naklejek rajdowych mają już też salony, sklepy i zapis gry
+W grze pojawiają się kultowe teksty z filmów. Wyłączysz je w F10, dział Wyścig
+Marki części i ECU mają żartobliwe nazwy, na przykład Borshch i Bembro
+Lakiernia: 36 kultowych lakierów znanych z aut
+Nowa część, NoShift: blokuje redukcję, która zniszczyłaby silnik
+Wsteczny w trakcie jazdy źle się kończy dla ręcznej skrzyni
+Nowe osiągnięcia, a ich okienka mają nowy wygląd
+Kod na licencje daje też auta z nagród. Był już użyty? Użyj go jeszcze raz
+2 graczy: auta z całej gry do wyboru, nasze zegary dla obu, a czarna belka przed startem zniknęła
+Mój dom nazywa się teraz Dziupla. Kafelki, które były po angielsku, są znowu po polsku
+Powtórki: kamera nie trzęsie się już, gdy auta czekają na start
+Każde auto pokazuje, czy ma ABS: w salonach, na Giełdzie i w garażu
+Warsztat: zużyte świece w tanich autach znowu da się wymienić
+Zapisy działają jak dotąd. Twoje części zostają, zmieniają się tylko ich nazwy
