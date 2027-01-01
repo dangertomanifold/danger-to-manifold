@@ -269,7 +269,7 @@ void OnlineRace::DrawPanel(Panels& panels,const GameWindow& window) const {
     if (Active()) return;
     Panels::Menu menu;
     menu.title = roomName_.empty()?"Multiplayer":roomName_;
-    menu.lines = {track_ + " - " + std::to_string(humans_) + " players - " + std::to_string(laps_) + " laps - " + (manual_ ? "MT" : "AT"),
+    menu.lines = {track_ + " - " + std::to_string(humans_) + " players - " + std::to_string(laps_) + " laps",
                   "Players can join from any supported platform."};
     if (status_.viewFailed) {
         menu.lines.push_back("Race state keeps differing from the host.");
@@ -378,6 +378,7 @@ bool NetworkGarage(GameWindow& window,const gt2::DiscImage& disc,const gt2::Gtfs
 void RunLanMenu(GameWindow& window,const gt2::DiscImage& disc,const gt2::GtfsVolume& volume,const RaceViewConfig& view,const std::function<void()>& menuAudioTick,const std::function<void(bool)>& raceAudio){
     Panels panels(window.Renderer(),disc,volume);panels.Upload();
     enum class Page{Home,Browse,Create,Creating,Joining,Room,Kick};Page page=Page::Home;int selected=0;net::LobbyOptions settings;
+    settings.manual=1; // each car by its own gearbox: ByHand
     const auto catalogue=gt2::ArcadeMenuData::Load(disc,1);const auto cars=gt2::CarInfoDirectory::Load(volume);const auto courses=gt2::ParseCourseInfo(volume.Read(".crsinfo"));
     std::string nickname="Player",roomName="GT2 room",password,error,chosenCar;uint8_t chosenPaint=0;bool ready=false;
     const auto profilePath=gt2::os::SavesDir().parent_path()/"multiplayer-name.txt";
@@ -464,7 +465,7 @@ void RunLanMenu(GameWindow& window,const gt2::DiscImage& disc,const gt2::GtfsVol
         if(waiting&&lobby&&lobby->Error()=="This room is no longer available."){lobby.reset();waiting.reset();command.reset();show(Page::Home);error="You left the room or were removed by its host.";}
         const bool owner=waiting&&waiting->localSlot==waiting->hostSlot;
         std::vector<uint8_t> kickTargets;if(waiting)for(uint8_t i=0;i<waiting->options.players;++i)if(waiting->members[i].occupied&&i!=waiting->localSlot)kickTargets.push_back(i);
-        int count=page==Page::Home?4:page==Page::Browse?int(lobby?lobby->Rooms().size():0)+2:page==Page::Create?13:page==Page::Room?(owner?9:3):page==Page::Kick?int(kickTargets.size())+1:1;
+        int count=page==Page::Home?4:page==Page::Browse?int(lobby?lobby->Rooms().size():0)+2:page==Page::Create?12:page==Page::Room?(owner?9:3):page==Page::Kick?int(kickTargets.size())+1:1;
         selected=std::clamp(selected,0,count-1);if(window.Pressed(gt2::keys::kUp))selected=(selected+count-1)%count;if(window.Pressed(gt2::keys::kDown))selected=(selected+1)%count;
         const bool enter=window.Pressed(gt2::keys::kReturn);const int delta=int(window.Pressed(gt2::keys::kRight))-int(window.Pressed(gt2::keys::kLeft));
         if(page==Page::Home&&enter){if(selected==3)return;if(selected==2){if(EditNetworkText(window,panels,"Your nickname",nickname,23,false,nullptr,menuAudioTick)){if(nickname.empty())nickname="Player";std::filesystem::create_directories(profilePath.parent_path());std::ofstream(profilePath)<<nickname;}}
@@ -476,14 +477,13 @@ void RunLanMenu(GameWindow& window,const gt2::DiscImage& disc,const gt2::GtfsVol
             if(selected==1&&enter)EditNetworkText(window,panels,"Password (empty = public)",password,31,true,lobby.get(),menuAudioTick);
             if(selected==2&&(delta||enter)){if(auto track=chooseTrack(settings.track))net::SelectLobbyTrack(catalogue,settings,*track,roadSettings);}
             if(delta){if(selected==3)settings.players=uint8_t(std::clamp(int(settings.players)+delta,2,6));if(selected==4&&!net::LobbyTrackPointToPoint(settings.track))settings.laps=uint8_t(std::clamp(int(settings.laps)+delta,1,10));}
-            if(selected==5&&(delta||enter))settings.manual=!settings.manual;
-            if(selected==6&&(delta||enter))settings.carRule=!settings.carRule;
-            if(selected==7&&(delta||enter)&&!net::LobbyTrackDirt(settings.track)){const int classes[]={0,1,2,3,6};int i=int(std::find(std::begin(classes),std::end(classes),settings.carClass)-std::begin(classes));settings.carClass=uint8_t(classes[(i+(delta?delta:1)+5)%5]);settings.fixedCar=net::LobbyClassCars(catalogue,settings.carClass).front();}
-            if(selected==8&&enter&&settings.carRule==0){uint8_t paint=0;garage(settings.carClass,{},settings.fixedCar,paint);}
-            if(selected==9&&(delta||enter))settings.bots=!settings.bots;
-            if(selected==10&&(delta||enter))settings.botDifficulty=uint8_t((int(settings.botDifficulty)+(delta?delta:1)+3)%3);
-            if(selected==11&&enter){if(!lobby||!lobby->Error().empty()){connect();error="Reconnecting. Select Create room when connected.";}else if(!lobby->Busy()){lobby->Create(settings,roomName,password);show(Page::Creating);}}
-            if(selected==12&&enter){lobby.reset();show(Page::Home);}
+            if(selected==5&&(delta||enter))settings.carRule=!settings.carRule;
+            if(selected==6&&(delta||enter)&&!net::LobbyTrackDirt(settings.track)){const int classes[]={0,1,2,3,6};int i=int(std::find(std::begin(classes),std::end(classes),settings.carClass)-std::begin(classes));settings.carClass=uint8_t(classes[(i+(delta?delta:1)+5)%5]);settings.fixedCar=net::LobbyClassCars(catalogue,settings.carClass).front();}
+            if(selected==7&&enter&&settings.carRule==0){uint8_t paint=0;garage(settings.carClass,{},settings.fixedCar,paint);}
+            if(selected==8&&(delta||enter))settings.bots=!settings.bots;
+            if(selected==9&&(delta||enter))settings.botDifficulty=uint8_t((int(settings.botDifficulty)+(delta?delta:1)+3)%3);
+            if(selected==10&&enter){if(!lobby||!lobby->Error().empty()){connect();error="Reconnecting. Select Create room when connected.";}else if(!lobby->Busy()){lobby->Create(settings,roomName,password);show(Page::Creating);}}
+            if(selected==11&&enter){lobby.reset();show(Page::Home);}
         }else if(page==Page::Room&&waiting){
             if(enter&&selected==0&&waiting->phase==0){
                 const bool canChoose=!ready;ready=false;
@@ -506,7 +506,7 @@ void RunLanMenu(GameWindow& window,const gt2::DiscImage& disc,const gt2::GtfsVol
         Panels::Menu menu;menu.title="Multiplayer";menu.width=470;
         if(page==Page::Home){menu.lines={"Race together on PC, Steam Deck and Quest."};menu.items={"Find a room","Create a room","Nickname: "+nickname,"Back"};}
         else if(page==Page::Browse){menu.title="Find a room";if(lobby)for(const auto& r:lobby->Rooms())menu.items.push_back((r.passwordRequired?"[Private] ":"")+r.name+"  "+std::to_string(r.connected)+"/"+std::to_string(r.options.players)+(r.phase?" Racing":""));if(lobby&&selected<int(lobby->Rooms().size())){const auto& r=lobby->Rooms()[selected];menu.lines={trackName(r.options.track),r.options.carRule==0?"Same car: "+carName(r.options.fixedCar):"Class: "+className(r.options.carClass)};}if(menu.items.empty())menu.lines={"No rooms yet. Create one to invite friends."};menu.items.push_back("Refresh");menu.items.push_back("Back");}
-        else if(page==Page::Create){menu.title="Create a room";menu.items={"Name: "+roomName,password.empty()?"Password: none (public)":"Password: "+std::string(password.size(),'*'),"Track: "+trackName(settings.track),"Players: "+std::to_string(settings.players),"Laps: "+std::to_string(settings.laps),settings.manual?"Transmission: MT":"Transmission: AT",settings.carRule?"Cars: choose from a class":"Cars: same car for everyone","Class: "+className(settings.carClass),settings.carRule?"Players choose in the garage":"Car: "+carName(settings.fixedCar),settings.bots?"Bots: fill free places":"Bots: off","Bot difficulty: "+botName(settings.botDifficulty),lobby&&lobby->Busy()?"Connecting...":"Create room","Back"};}
+        else if(page==Page::Create){menu.title="Create a room";menu.items={"Name: "+roomName,password.empty()?"Password: none (public)":"Password: "+std::string(password.size(),'*'),"Track: "+trackName(settings.track),"Players: "+std::to_string(settings.players),"Laps: "+std::to_string(settings.laps),settings.carRule?"Cars: choose from a class":"Cars: same car for everyone","Class: "+className(settings.carClass),settings.carRule?"Players choose in the garage":"Car: "+carName(settings.fixedCar),settings.bots?"Bots: fill free places":"Bots: off","Bot difficulty: "+botName(settings.botDifficulty),lobby&&lobby->Busy()?"Connecting...":"Create room","Back"};}
         else if(page==Page::Room&&waiting){menu.title=waiting->name;menu.lines={trackName(waiting->options.track)};
             for(size_t i=0;i<waiting->options.players;++i){const auto& m=waiting->members[i];menu.lines.push_back(!m.occupied?(waiting->options.bots?"AI (free place)":"Empty"):m.name.substr(0,12)+(i==waiting->hostSlot?" [Host]":"")+" - "+carName(m.car).substr(0,20)+(waiting->phase?(m.returned?" [In room]":" [In race/results]"):(m.ready?" [Ready]":" [Not ready]")));}
             menu.items={"Garage: "+carName(chosenCar),waiting->phase?"Ready (waiting for players to return)":ready?"Ready - cancel readiness":"Ready"};

@@ -1098,7 +1098,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     std::optional<std::chrono::steady_clock::time_point> resultsStarted;
     // The TRANSMISSION bar's choice for the menus' races (race slot 0 + 0x8F; unset = RaceOptions::manual).
     std::optional<bool> manualChoice;
-    if (flow && flow->transmission && panels && (flow->licenceMenu || flow->eventMenu || flow->machineTest)) manualChoice = false; // no bar yet: slot 0 + 0x8F = 0 as the menus built it (ovl4 0x80011000 / 0x80010078); every bar choice sets it
+    if (flow && flow->transmission && panels && (flow->licenceMenu || flow->eventMenu || flow->machineTest)) manualChoice = ByHand(data, 0); // ours: the car decides, no bar asks (semi_auto.h)
     auto selectRace = [&](bool test) {
         testRun = test;
         activeCars = test ? kTestRunSetup.cars : carCount;
@@ -1377,7 +1377,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         } else if (flow->machineTest) { // 0x800587BC(again)
             if (!machineView) machineView = std::make_unique<gt2::screens::MachineTestMenuView>(menuAssets());
             machineView->lastTransmission = flow->transmission ? *flow->transmission : 0;
-            machineView->noTransmission = !flow->transmission || !flow->transmissionDialog;
+            machineView->noTransmission = true;
             machineView->Setup(flow->machineTest, replay, menuCar && flow->menuCarId != 0, again);
             machineView->rowEnabled[gt2::screens::kMtSettings] = flow->settings != nullptr;
             machineView->rowEnabled[gt2::screens::kMtRecords] = bool(flow->recordsView);
@@ -1385,7 +1385,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         } else {
             if (!eventView) eventView = std::make_unique<gt2::screens::EventMenuView>(menuAssets());
             eventView->lastTransmission = flow->transmission ? *flow->transmission : 0;
-            eventView->noTransmission = !flow->transmission || !flow->transmissionDialog;
+            eventView->noTransmission = true;
             eventView->Setup(*flow->eventMenu, replay, menuCar && flow->menuCarId != 0, again);
             eventView->rowEnabled[gt2::screens::kEventSettings] = flow->settings != nullptr;
             eventShown.reset();
@@ -2302,7 +2302,6 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         // The race of the licence menu's Start when the selector named another test (the caller built it): no menu (0x8004E320).
         // The map's Demo item: the event's full race starts at once.
         if (phase == Phase::kPreRace && flow && flow->startAtOnce && !racedOnce && steps == 0 && frame == 1) {
-            if (manualChoice && flow->transmission) manualChoice = *flow->transmission != 0; // 0x8004E320: race block + 0xEB = career + 0x7C8E
             chooseDriver();
             if (overlayMenus || flow->mapDemo) selectRace(false); // a map Demo is a full race, not the event menu's Test Run
             if (flow->raceStarted) flow->raceStarted();
@@ -2344,14 +2343,6 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 menuSelected = startItem();
             } else if (r == 1 && menuOnTop) {
                 const int code = licenceView ? licenceView->Action() : machineView ? machineView->Action() : eventView->Action();
-                const bool start = licenceView || machineView ? code == 1 : (code == 1 || code == 4);
-                const bool noBar = (eventView && eventView->noTransmission) || (machineView && machineView->noTransmission);
-                if (start && flow->transmission && !noBar) {
-                    const int t = licenceView ? licenceView->transmission : machineView ? machineView->transmission : eventView->transmission; // 0x801D156E = 0x801D5947
-                    *flow->transmission = uint8_t(t);
-                    manualChoice = t != 0;
-                    std::printf("race: transmission %s (race slot 0 + 0x8F = %d, career + 0x7C8E)\n", t ? "MT" : "AT", t);
-                }
                 if (code == -2 && !lastNative) { // SAVE REPLAY (view 0x8005B51C) with this race's replay; it slides the menu out and back in
                     const size_t cars = lastTestRun ? size_t(1) : carCount;
                     RaceOptions o = raceOptions;

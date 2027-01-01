@@ -125,6 +125,7 @@ std::vector<std::string> Race(GameWindow& window, const DiscImage& disc, const G
     data.constants.cpuVariation.level = uint8_t(cpuLevel);
     RaceOptions race = options.race;
     race.laps = uint8_t(event.laps), race.countdown = true;
+    SetOwnGearbox(data, race);
     RaceViewConfig view = options.view;
     view.hudMode = 2;
     view.bspec = OwnDriver(event.course, car.carId, seed);
@@ -165,6 +166,7 @@ bool RunTestDrive(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
     if (!data.paints.empty()) data.paints[0] = uint32_t(advert.paint);
     RaceOptions race = options.race;
     race.laps = 1, race.countdown = true;
+    SetOwnGearbox(data, race);
     RaceViewConfig view = options.view;
     view.hudMode = 2, view.testDrive = true, view.bspec.reset();
     view.pitCar = [&] {

@@ -2,6 +2,7 @@
 #include "../src/game/sim/physics_core.cpp" // its clutch and engine passes are internal
 #include "../tools/gt2game/gear_guard.h"
 #include "game/career/garage.h"
+#include "gt2formats/gtmode_tables.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/semi_auto.h"
 #include <fstream>
@@ -145,6 +146,20 @@ int main(int argc, char** argv) { try {
     const Style styles[] = {{"race braking 1.0 g, a pull every 0.25 s", 1.0, 8, .97, 0, true}, {"race braking 1.0 g, every 0.4 s", 1.0, 12, .97, 0, true}, {"race braking 1.0 g, every 0.6 s", 1.0, 18, .97, 0, true}, {"braking 0.7 g, every 0.5 s", .7, 15, .97, 0, true}, {"braking 0.7 g, every 0.8 s", .7, 24, .97, 0, true}, {"race braking 1.0 g, every 1.1 s", 1.0, 33, .97, 0, true}, {"braking 0.7 g, every 1.1 s", .7, 33, .97, 0, true}, {"gentle braking 0.4 g, every 1.1 s", .4, 33, .97, 0, true},
                             {"a shift each time the revs fall to 80%, 0.7 g", .7, 9, .97, .8, true}, {"engine braking 0.2 g, a shift at 70% revs", .2, 9, .97, .7, false}, {"engine braking 0.2 g, a shift at 80% revs", .2, 9, .97, .8, false}, {"engine braking 0.2 g, a shift at 90% revs", .2, 9, .97, .9, false}, {"engine braking 0.2 g, blindly every second", .2, 30, .97, 0, false}};
     std::vector<uint32_t> all;
+    { // the car decides who changes the gears: as sold an automatic does, with a gearbox of the shop its driver
+        int automatics = 0, asSold = 0, swaps = 0;
+        for (uint32_t i = 0; i < CarCatalogueCount(t); i++) {
+            const uint32_t id = CarCatalogueAt(t, i).spec.carId;
+            const auto config = CatalogueCarConfig(t, id);
+            if (!config || ListedGearbox(id) != Gearbox::kAutomatic) continue;
+            automatics++, asSold += t.RowAs<GearboxRow>(kTableGearbox, config->gearbox).stage == 0;
+            for (size_t r = 0; r < t.RowCount(kTableGearbox); r++) if (const auto& g = t.RowAs<GearboxRow>(kTableGearbox, r); g.carId == id && g.stage) { swaps++; break; }
+        }
+        std::printf("automatics: %d, %d of them sold as one, %d with a gearbox in the shop\n", automatics, asSold, swaps);
+        Check(automatics > 20 && asSold == automatics, "an automatic is one when it is new");
+        Check(!ShiftsByHand(PackCarId("z1031"), 4, false) && ShiftsByHand(PackCarId("z1031"), 6, true), "an automatic, and with another gearbox");
+        Check(ShiftsByHand(PackCarId("z0812"), 6, false) && ShiftsByHand(PackCarId("t2s4n"), 5, false) && !ShiftsByHand(PackCarId("t2s4n"), 2, false), "paddles and levers are the driver's");
+    }
     if (argc > 2) { std::ifstream names(argv[2], std::ios::binary); const CarInfo info(std::vector<uint8_t>{std::istreambuf_iterator<char>(names), {}}); for (size_t i = 0; i < info.Count(); i++) if (!WithdrawnCar(info.PackedIdAt(i)) && !SemiAutomatic(info.PackedIdAt(i))) {
         auto c = CatalogueCarConfig(t, info.PackedIdAt(i)); if (!c) continue; sim::CarParams p{}; career::BuildMenuRecord(t, *c, p);
         const Road r(p, true); bool whole = r.body->forwardGears > 2; for (int g = 1; g <= r.body->forwardGears; g++) whole &= r.body->revsPerSpeed[g] > 0; // a racing gearbox takes its ratios from a table of the disc

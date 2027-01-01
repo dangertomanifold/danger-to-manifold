@@ -942,6 +942,7 @@ int RunArcadeMode(const DiscImage& disc, const GtfsVolume& vol, const ArcadeMode
         std::printf("session test: choice %d\n", int(o.choice));
         return 0;
     }
+    arcade::carDecidesGearbox = true;
     arcade::ArcadeMenus menus(menuAssets, arcadeData, cars, careerBlock);
     if (!options.card1Path.empty()) {
         try {menus.SetExpandedGaragePath(options.card1Path+".arcade-garage");}

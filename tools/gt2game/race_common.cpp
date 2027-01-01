@@ -33,6 +33,7 @@
 #include "gt2formats/overlay_data.h"
 #include "gt2formats/race_capture.h"
 #include "gt2formats/xa_audio.h"
+#include "gt2formats/semi_auto.h"
 #include "gt2vfs/disc_image.h"
 #include "gt2vfs/gtfs.h"
 #include "mods.h"
@@ -301,12 +302,23 @@ void AddCarRecord(const GtfsVolume& vol, const CarParamTables& tables, uint32_t 
     data.params.push_back(BuildCarParams(vol, tables, config));
     data.configs.push_back(config);
     data.carIds.push_back(UnpackCarId(carId));
+    if (tables.RowAs<GearboxRow>(kTableGearbox, config.gearbox).stage) data.ownGearbox.push_back(data.carIds.size() - 1);
     data.paints.push_back(paint);
     audio::CarSoundSetup sound; // the builder wrote engineWord / exhaustByte / the turbo flag into the config
     sound.soundId = extras::SoundIdOf(tables, config);
     sound.exhaustByte = backyard::ExhaustSound(config);
     sound.turbo = (config.flags & 2) != 0;
     data.sound.push_back(sound);
+}
+
+bool ByHand(const RaceData& data, size_t car) {
+    const std::string& id = data.carIds.at(car);
+    return ShiftsByHand(id.size() == 5 ? PackCarId(id) : 0, data.params.at(car).gearCount, std::find(data.ownGearbox.begin(), data.ownGearbox.end(), car) != data.ownGearbox.end());
+}
+
+void SetOwnGearbox(RaceData& data, RaceOptions& options) {
+    options.manual = ByHand(data, 0);
+    if (!data.transmissions.empty()) data.transmissions[0] = uint8_t(options.manual);
 }
 
 void ApplyIntroHold(const DiscImage& disc, RaceData& data, const RaceOptions& options) {
@@ -401,7 +413,7 @@ std::vector<sim::RaceSlot> GridSlots(const RaceData& data, size_t carCount, cons
         // A CPU-driven rally rival still runs against the clock without car contact.
         if (data.constants.gameMode == 11 && i == 1 && slot.entryKind == sim::kEntryAi)
             slot.contactType = sim::EntryContactType(sim::kEntryGhost,11,false);
-        slot.transmission = i < data.transmissions.size() ? data.transmissions[i] : options.manual ? 1 : 0;
+        slot.transmission = i < data.transmissions.size() ? data.transmissions[i] : options.manual && ByHand(data, i) ? 1 : 0; // a room of the network: each by its car
         if (slot.entryKind == sim::kEntryPlayer1) slot.dirtLevel = data.dirtLevel; // 0x80012CD4: 0x801D58B4 -> body + 0x658
         slot.gridOffset = sim::HandicapGridOffset(slot.entryKind, data.handicap, data.constants.gameMode); // 0x80012CD4: race block + 6
         slots.push_back(slot);
@@ -830,7 +842,7 @@ ReplayFile BuildReplayFile(const GtfsVolume& vol, const RaceData& data, size_t c
         e.slot[0x8C] = 1;
         e.slot[0x8D] = uint8_t(carCount == 1 && data.params.size() > 6 ? 0 : (i < data.gridSlots.size() ? data.gridSlots[i] : i));
         e.slot[0x8E] = i < data.entryKinds.size() ? data.entryKinds[i] : i == 0 ? sim::kEntryPlayer1 : sim::kEntryAi;
-        e.slot[0x8F] = uint8_t(i < data.transmissions.size() ? data.transmissions[i] : options.manual ? 1 : 0);
+        e.slot[0x8F] = uint8_t(i < data.transmissions.size() ? data.transmissions[i] : options.manual && ByHand(data, i) ? 1 : 0);
         const CarInfoRecord* named = carInfo.Find(e.carId);
         const std::string name = named && !named->rawName.empty() ? named->ShownRaw() : data.carIds[i]; // + 0x90: the display name (.carinfoa, its 0x7F [R] kept)
         for (size_t k = 0; k < name.size() && k < 63; k++) e.slot[0x90 + k] = uint8_t(name[k]);

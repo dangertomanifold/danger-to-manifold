@@ -117,6 +117,7 @@ struct ArcText {
 // Two buttons with a caption (TRANSMISSION AT / MT, SETTINGS Racing / Drift): definition {+0 caption, +4 / +8 labels, +0xC s8
 // selection, +0xE u16 flags (bit 0 red instead of blue, 1 slide from the other side, 3 caption 4 higher, 2..3 size, 7 flash),
 // +0x10 s8 spacing, +0x14 font}; open 0x8001ABD8, close 0x8001AC40, update 0x8001AC68, draw 0x8001ADA8.
+extern bool carDecidesGearbox; // ours: set by the game, off for the comparisons with the disc (tools/gt2verify)
 struct ArcButtonBar {
     int16_t x = 0, y = 0;
     ArcText caption, label[2];
@@ -124,8 +125,10 @@ struct ArcButtonBar {
     uint8_t halfHeight = 0, halfWidth = 0; // +0x8A (height) / +0x8B
     int16_t anim = -1, flash = 0;          // +0x8C / +0x8E
     uint16_t flags = 0;                    // +0x90
+    int8_t only = -1;                      // ours: the one button there is, because the car decides
 
     void Init(const ArcadeMenuAssets& a, uint32_t definition);
+    void OnlyOf(const ArcadeMenuAssets& a, uint32_t carId); // ours, for TRANSMISSION after Init: AT for an automatic, else MT
     void Open();
     void Close();
     // -2 nothing, -3 moved, -1 back, else the button chosen; `pad` null = no input.

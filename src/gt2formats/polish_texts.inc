@@ -9084,3 +9084,6 @@
 {"Green: gas, yellow: ease off, red: brake", "Zielone: gaz, żółte: odpuść, czerwone: hamuj"},
 {"Up switches the lights on and off. Left and right stop the race and bring up the dashboard with all the switches.", "W górę włączasz i gasisz światła. W lewo i w prawo zatrzymujesz wyścig i otwierasz deskę rozdzielczą ze wszystkimi przełącznikami."},
 {"Saved. Left, right: the dashboard. Up: the lights.", "Zapisane. Lewo, prawo: deska rozdzielcza. Góra: światła."},
+{"What changes the gears with a manual gearbox. The car's own choice: paddles with a manual, nothing with an automatic.", "Czym zmieniasz biegi przy ręcznej skrzyni. Wybór według auta: łopatki przy ręcznej, nic przy automacie."},
+{"The car's choice", "Według auta"},
+{"Automatic gearbox", "Automatyczna skrzynia"},

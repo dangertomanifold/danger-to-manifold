@@ -1406,7 +1406,7 @@ void RunDuel(const DiscImage& disc, const GtfsVolume& vol, const career::CareerS
     const quarter::Run plan = quarter::Quick(theirs, options, pedals);
     RaceData rd = alone;
     RaceOptions ro = options;
-    if (driver.who == quarter::Who::kYou) ro.manual = s.garage.byte401A != 0 && options.manual; // the player's gearbox
+    if (driver.who == quarter::Who::kYou) ro.manual = ByHand(alone, 0); // the car's own gearbox
     rd.transmissions.assign(1, uint8_t(ro.manual));
     PutCar(vol, data, rival, rd);
     rd.lanes = 5, rd.gridSlots = {0, 1}, rd.entryKinds = {sim::kEntryPlayer1, sim::kEntryPlayer2};
@@ -1557,7 +1557,7 @@ void RunQuarterMile(const DiscImage& disc, const GtfsVolume& vol, career::Career
         };
         RaceData own = rd;
         RaceOptions options = ro;
-        if (driver.who == quarter::Who::kYou) options.manual = s.garage.byte401A != 0 && ro.manual; // the player's gearbox
+        if (driver.who == quarter::Who::kYou) options.manual = ByHand(own, 0); // the car's own gearbox
         own.transmissions.assign(1, uint8_t(options.manual));
         RaceFlow flow;
         flow.title = "Quarter mile";

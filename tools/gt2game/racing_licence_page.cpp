@@ -225,11 +225,10 @@ std::vector<uint32_t> Draw(const Before& s) {
     for (int i = 0; i < 3; i++) Medal(c, 3 - i, x + 38 + i * 198, 520, 1), c.Text(medium, x + 68 + i * 198, 500, Result(t, t.times[size_t(i)]), Grey(255));
 
     const int count = s.Buttons(), wide = (1200 - 20 * (count - 1)) / count;
-    const std::string gears = t.rules & rl::kThird ? "3rd only" : t.rules & rl::kManual ? "Manual only" : s.manual ? "Manual" : "Automatic";
-    const bool forced = (t.rules & (rl::kManual | rl::kThird)) != 0;
+    const std::string gears = t.rules & rl::kThird ? "3rd only" : s.manual || t.rules & rl::kManual ? "Manual" : "Automatic";
     for (int i = 0; i < count; i++) {
         const std::string text = i == 0 ? "Start" : i == 1 ? "Gearbox:  " + gears : i == count - 1 ? "Back" : "Watch the gold lap";
-        Button(c, 40 + i * (wide + 20), 588, wide, text, s.selected == i, i == 1 && forced);
+        Button(c, 40 + i * (wide + 20), 588, wide, text, s.selected == i, i == 1);
     }
     Footer(c, s.trouble.empty() ? "{S}Choose     {A}Select     {X}Back" : s.trouble);
     return std::move(c.px);
