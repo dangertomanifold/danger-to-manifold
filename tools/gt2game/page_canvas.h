@@ -310,7 +310,9 @@ inline void NamedField(Canvas& c, int x, int y, int w, int h, std::string_view n
 }
 
 // The head of a page: its name over the stripes, and the tags of where we are at the right edge.
-inline void Header(Canvas& c, std::string_view title, std::string_view sub, int money, bool photo = false) { // `photo`: a picture is behind it, so the name gets a plate
+// `photo`: a picture is behind it, so the name gets a plate. `keep`: pixels after the title that the car's name leaves to something else. Returns where the name starts.
+inline int Header(Canvas& c, std::string_view title, std::string_view sub, int money, bool photo = false, int keep = 0) {
+    int left = Canvas::W;
     c.money = money;
     const int w = std::max(200, Canvas::Width(font::kLarge, title) + 40);
     if (!photo) // wide pale stripes across the empty ground
@@ -326,13 +328,25 @@ inline void Header(Canvas& c, std::string_view title, std::string_view sub, int 
     const std::string name = Capitals(title);
     const int red = Canvas::W - Canvas::Width(font::kSmall, name) - 76;
     if (!sub.empty()) {
-        const auto fits = [&](const std::string& s) { return red - Canvas::Width(font::kSmall, s) - 40 >= 40 + w + 8; };
+        const auto fits = [&](const std::string& s) { return red - Canvas::Width(font::kSmall, s) - 40 >= 40 + w + 8 + keep; };
         std::string fitted(sub); // a long car name stays off the page's own
         if (!fits(fitted)) fitted = gt2::ShortName(fitted, fits), sub = fitted;
-        const int x = red - Canvas::Width(font::kSmall, sub) - 40;
+        const int x = left = red - Canvas::Width(font::kSmall, sub) - 40;
         c.Plate(x, 14, red - x + 12, 34, Grey(50), 3, 4), c.Text(font::kSmall, x + 20, 18, sub, kText);
     }
     c.Plate(red, 14, 400, 34, kTag, 3, 4), c.Text(font::kSmall, red + 22, 18, name, kWhite);
+    return std::min(left, red);
+}
+
+// The dyno's top row: title, credits, the tutorial's buttons, the car. Nothing lies on anything else, however long the name and in every language.
+struct TopRow { int money, moneyEnd, hint, hintEnd, name; };
+inline TopRow DynoHeader(Canvas& c, std::string_view name, int money, std::string_view hint = {}) {
+    const int coins = Canvas::Width(font::kMedium, Thousands(money)) + 48, words = hint.empty() ? 0 : Canvas::Width(font::kSmall, hint) + 24;
+    const int left = Header(c, "Dyno", name, money, false, coins + words + 24);
+    const int hintEnd = std::min(900, left - 20), moneyEnd = std::min(560, hint.empty() ? left - 20 : hintEnd - words);
+    Money(c, moneyEnd, 12, money);
+    if (!hint.empty()) c.Text(font::kSmall, hintEnd, 18, hint, kText, 2);
+    return {moneyEnd - coins, moneyEnd, hintEnd - words + 24, hintEnd, left};
 }
 
 // The bar at the foot: the way out, what the buttons do, the credits.

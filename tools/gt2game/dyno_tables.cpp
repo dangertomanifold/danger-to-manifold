@@ -406,7 +406,7 @@ void DynoVisit::FindTrouble() { // the cells the last pull went through, and wha
 void DynoVisit::DrawChooser(Canvas& c, int money) const {
     static constexpr uint32_t kColours[dyno::kModes] = {page::Rgb(132, 62, 214), page::Rgb(20, 104, 224), page::Rgb(10, 138, 62), page::Rgb(222, 40, 36)};
     for (auto& p : c.px) p = kBack;
-    Header(c, "Dyno", name_, money), Money(c, 560, 12, money);
+    DynoHeader(c, name_, money);
     c.Text(kM, 640, 70, "How do you want to tune?", kText, 1);
     const bool boost = parts_.Turbo();
     if (parts_.Mechanical()) { // no Advanced: in its place, what this old technology is and why less comes out of it
@@ -701,7 +701,7 @@ void DynoVisit::DrawTable(Canvas& c, const DynoFrame& frame) const {
 }
 
 void DynoVisit::DrawAdvanced(Canvas& c, int money, const DynoFrame& frame) const {
-    Header(c, "Dyno", name_, money), Money(c, 560, 12, money);
+    DynoHeader(c, name_, money, tutorial_ ? "{View} next step   {R3} tutorial: on" : "{R3} tutorial: off");
     if (tutorial_ && screen_ == kTable && OpenTable() >= 0) DrawCellCoach(c, kX, kY, kListW, kH);
     else DrawList(c);
     DrawTable(c, frame);

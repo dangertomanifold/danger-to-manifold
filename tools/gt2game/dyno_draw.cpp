@@ -353,8 +353,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     if (tables) DrawAdvanced(c, money, frame);
     else {
 
-    Header(c, "Dyno", name_, money);
-    Money(c, 560, 12, money);
+    DynoHeader(c, name_, money);
 
     std::vector<double> driven;
     for (size_t a = 0; a < 2; a++) if (Drives(a)) driven.push_back(axles_[a]);
@@ -607,7 +606,6 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     c.Text(small, 40, 686, pulling ? "Pulling...   {A}skip" : cellsOpen && message_.empty() ? std::string("Hold {A}and move: mark cells") : said, kText);
     c.Text(small, 1240, 686, hints, kDim, 2);
     if (screen_ == kChooser) DrawChooser(c, money);
-    else if (tables) c.Text(small, 900, 18, tutorial_ ? "{View} next step   {R3} tutorial: on" : "{R3} tutorial: off", kText, 2);
     if (frame.load >= 0) DrawDownload(c, FlashBytes(), FlashFile(), PartsList(), frame.load);
     else if (frame.flash >= 0 && parts_.Mechanical()) DrawWrench(c, parts_, frame.flash);
     else if (frame.flash >= 0) DrawFlash(c, FlashBytes(), FlashFile(), frame.flash);

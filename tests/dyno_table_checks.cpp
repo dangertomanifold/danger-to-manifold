@@ -1,5 +1,6 @@
 // The Advanced dyno: tables that start as the car's map, editing, holding and the store. argv[1] = the pack's assets folder, argv[2] = a folder for pictures.
 #include "../tools/gt2game/dyno_page.h"
+#include "../tools/gt2game/page_canvas.h"
 #include "game/career/garage.h"
 #include "game/career/tuning.h"
 #include "game/sim/car_setup.h"
@@ -128,11 +129,21 @@ int main(int argc, char** argv) { try {
 
     const auto car = PackCarId("zbc3n");
     auto own = tuned("zbc3n", 3);
-    DynoVisit v(t, car, own, "BMW 330Ci", dice);
+    DynoVisit v(t, car, own, "Impreza Wagon STi Ver.II '95", dice);
     while (v.HireTuner(99999)) {}
     own.pad82 = v.Store();
     const double simple = v.Last().peakPower;
     const auto five = v.Map();
+    { // the top row: no name of a car reaches the tutorial's buttons or the credits
+        gt2game::page::Canvas c;
+        for (const char* name : {"Impreza Wagon STi Ver.II '95", "Impreza Sedan WRX-STi Version VI Limited '99", "Nissan SKYLINE GT-R V-spec II N\u00fcr (R34) '02", "Lexus GS300 Automatic '91", "Mercedes-Benz SLK 230 Kompressor Automatic '98", "M5"})
+            for (const int money : {0, 943000, 99999999})
+                for (const char* hint : {"", "{R3} tutorial: off", "{View} next step   {R3} tutorial: on"}) {
+                    c = {}; const auto row = gt2game::page::DynoHeader(c, name, money, hint);
+                    const int title = gt2game::page::Canvas::Width(gt2game::page::font::kLarge, "Dyno") + 40;
+                    Check(row.money >= title + 20 && (*hint ? row.hint >= row.moneyEnd + 12 && row.hintEnd + 12 <= row.name : row.moneyEnd + 12 <= row.name) && row.name < 1180, std::string("the top row: ") + name + ", " + std::to_string(money) + ", " + hint);
+                }
+    }
     v.AskMode(), Check(v.Page() == DynoVisit::kChooser, "the question"), picture(v, "adv-1-mode.png");
     v.Move(1, 0), v.EnterMode();
     Check(v.Page() == DynoVisit::kList && v.Advanced() && v.Dirty(), "the list");
