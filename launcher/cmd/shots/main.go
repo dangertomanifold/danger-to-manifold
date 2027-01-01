@@ -39,6 +39,10 @@ func main() {
 		f.Close()
 	}
 	shot("launcher", app.Home, "versions")
+	u := s.Update
+	s.Update, s.Toast = nil, "You have the newest version."
+	shot("launcher-newest", app.Home, "check")
+	s.Update, s.Toast = u, ""
 	shot("ask", app.Ask, "update")
 	shot("versions", app.Versions, "")
 	shot("news", app.News, "")
