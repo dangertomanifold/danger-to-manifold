@@ -132,6 +132,19 @@ int main(int argc,char** argv){try{
     DynoVisit v(t,car,c,"BMW 330Ci",random);picture(v,"parts.png");const double none=v.Last().peakPower;
     Check(!v.Dirty()&&v.Map().boost10[2]>5,"the visit does not start on the base map");v.LoadBaseMap();Check(v.Dirty()&&v.Last().percent<60&&dyno::Warnings(v.Parts(),v.Map())<.05,"the base map is safe and weak");{DynoVisit h=v;h.LoadBaseMap();Check(h.Store()&&h.Kept(),"the base map is flashed");Check(h.HireTuner(99999)&&h.Dirty()&&!h.Kept(),"the tuner's map counts as flashed");picture(h,"tuner-due.png");const double his=h.Last().percent;Check(h.Store()&&h.Kept()&&h.Last().percent==his,"his map goes into the ECU");}picture(v,"base.png");const double base=v.Last().peakPower;v.Move(0,-2);v.Move(-1,0);v.Change(5);picture(v,"edited.png");picture(v,"running.png",.6);
     std::printf("no map %.0f, base %.0f\n",none,base);
+    { // the way through a visit: a plain pull asks for nothing, the tuner starts from a base map, tuning ends in the ECU
+        const auto on=[](DynoVisit& d,DynoVisit::Button b){d.Move(0,9);d.Move(-9,0);d.Move(b,0);};
+        auto own=c;{DynoVisit d(t,car,c,"x",random);d.LoadBaseMap();own.pad82=d.Store();}
+        DynoVisit d(t,car,own,"BMW 330Ci",random);d.Pull();Check(d.MayLeave()&&!d.Dirty(),"a pull locks the door");
+        {DynoVisit e=d;e.AskMode();e.ChooseMode(1);e.EnterMode();Check(e.MayLeave(),"looking at Advanced locks the door");}
+        {DynoVisit e=d;e.Move(0,-1);e.NextMode();Check(e.MayLeave(),"picking a map locks the door");}
+        Check(!d.TunerReady()&&d.Message().find("load a base map first")!=std::string::npos,"the tuner without a base map");on(d,DynoVisit::kTuner);d.TunerReady();picture(d,"rule-base.png");
+        d.LoadBaseMap();Check(d.TunerReady()&&d.HireTuner(99999)&&d.TunerReady(),"the tuner after a base map");picture(d,"rule-done.png");Check(!d.MayLeave()&&d.Selected()==DynoVisit::kSave&&d.OnButtons()&&d.Message()=="Always flash your ECU before leaving. An unfinished map may brick it.","the tuner's map is left behind");Check(!d.MayLeave(),"the second try opens the door");picture(d,"rule-exit.png");
+        {DynoVisit e=d;e.AskMode();Check(!e.MayLeave()&&e.Page()==DynoVisit::kClassic&&e.Selected()==DynoVisit::kSave,"the door of the chooser");}
+        Check(d.Store()&&d.MayLeave(),"the door stays shut");d.Move(0,-1);d.Change(-1);Check(!d.MayLeave(),"a change by hand is left behind");d.Move(0,-1);d.Change(1);if(!d.Dirty())Check(d.MayLeave(),"undone by hand");
+        d.Store();d.AskMode();d.ChooseMode(1);d.EnterMode();d.Store();d.AutoAfr();Check(!d.Dirty()||(!d.MayLeave()&&d.OnButtons()&&d.Page()==DynoVisit::kList),"the door of Advanced");
+        DynoVisit next(t,car,own,"x",random);Check(!next.TunerReady(),"the next visit asks again");auto worn=own;wear::Put(worn,{.9,.76,.4,.3});DynoVisit tired(t,car,worn,"x",random);Check(tired.TunerReady(),"worn parts: his own refusal comes first");
+    }
     if(half==1){std::cout<<"dyno page checks passed, first half\n";return 0;}
     int low=100,high=0,most=0;
     // Every reading green is his rule; without an intercooler that is a little less than 95 %.

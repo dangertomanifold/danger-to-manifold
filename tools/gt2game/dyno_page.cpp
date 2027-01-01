@@ -374,6 +374,7 @@ void DynoVisit::Change(int by) {
     if (screen_ == kChooser || screen_ == kList) return;
     if (screen_ == kTable && OpenTable() >= 0) { ChangeCells(by); return; }
     if (row_ == kButtons || NeedsComputer()) return;
+    const Tuning tuning(*this);
     const size_t i = size_t(column_);
     if (row_ == kBoost || row_ == kIgnition || row_ == kFuel || (parts_.diesel && row_ == kRevLimit && column_ == 3)) LeaveEco();
     if (row_ == kCams) { ChangeCams(by); return; }
@@ -477,6 +478,8 @@ void DynoVisit::ChangeStart(int by) {
 
 void DynoVisit::LoadBaseMap() {
     if (NeedsComputer()) return;
+    const Tuning tuning(*this);
+    based_ = true;
     LeaveEco();
     const bool modes = map_.modes;
     const auto sets = map_.sets;
@@ -591,8 +594,27 @@ void DynoVisit::ThreeMaps(bool saved) {
     map_ = dyno::SetMode(map_, mode);
 }
 
+bool DynoVisit::TunerReady() {
+    if (!BaseFirst()) return true;
+    baseAsked_ = true;
+    message_ = parts_.Mechanical() ? "Tuner: load the safe setup first, I start from it." : "Tuner: load a base map first, I start from it.";
+    return false;
+}
+
+bool DynoVisit::MayLeave() {
+    if (!tuned_ || !Dirty()) return true;
+    if (screen_ == kTable) CloseMap();
+    if (screen_ == kChooser) advancedChosen_ = Advanced(), EnterMode();
+    if (screen_ == kList) listButtons_ = true;
+    else row_ = kButtons;
+    column_ = kSave;
+    message_ = parts_.Mechanical() ? "Save the setup before you leave." : "Always flash your ECU before leaving. An unfinished map may brick it.";
+    return false;
+}
+
 bool DynoVisit::HireTuner(int money) {
     if (Advanced()) return false; // the full tables are the player's own work, see AutoAfr
+    const Tuning tuning(*this);
     const dyno::Map before = map_;
     LeaveEco();
     const dyno::Map normal = map_;
@@ -624,7 +646,7 @@ void DynoVisit::TellNext(const std::string& held) {
         message_ += " Another session would find less than 1 HP.";
         next_ = "There is less than 1 HP left. Keep your money.";
     } else if (more && most >= now + kWorthIt) {
-        message_ += Format(" Another session is needed for more: up to %.0f%%.", most);
+        message_ += Format(" Another session is needed: up to %.0f%%.", most);
         next_ = Format("Not done yet. One more session: up to %.0f%%.", most);
     } else {
         message_ += held.empty() ? " That's his limit." : " " + held;
@@ -900,6 +922,7 @@ uint16_t DynoVisit::Store() {
     if (NeedsComputer()) return 0;
     Stow();
     const uint16_t id = dyno::Save(map_);
+    tuned_ = false; // without room too: nobody is locked in over it
     if (!id) message_ = "No room for more maps.";
     else if (drivenLog_ && id != config_.pad82) dyno::datalog::Keep(id, *drivenLog_); // what the changes were made for
     if (id) config_.pad82 = fresh_.pad82 = id, stored_ = map_, message_ = parts_.Mechanical() ? "Setup saved to the car." : !map_.sets ? "The new map is in the ECU." : dyno::HasMode(map_, dyno::kAdvanced) && map_.sets->at[dyno::kAdvanced].tables ? "In the ECU. In a race: D-pad to MAP, up or down changes it. All four are ready." : "In the ECU. In a race: D-pad to MAP, up or down: Eco, Normal, Aggressive.";

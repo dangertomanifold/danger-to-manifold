@@ -18276,3 +18276,25 @@ Waber # DCOE Carburettor
   Gaźnik Waber # DCOE
 Waber # IMB Carburettor
   Gaźnik Waber # IMB
+Tuner: load a base map first, I start from it.
+  Tuner: najpierw wgraj mapę bazową, od niej zaczynam.
+Tuner: load the safe setup first, I start from it.
+  Tuner: najpierw kliknij Bezpiecznie, od tego zaczynam.
+Always flash your ECU before leaving. An unfinished map may brick it.
+  Zawsze naciśnij Flash ECU przed wyjściem. Niedokończona mapa może uceglić ECU.
+Save the setup before you leave.
+  Zapisz ustawienie przed wyjściem.
+Base map first, then the tuner: $#, up to 80%.
+  Najpierw mapa bazowa, potem tuner: $#, do 80%.
+Safe setup first, then the tuner: $#, up to 80%.
+  Najpierw Bezpiecznie, potem tuner: $#, do 80%.
+I'm finished. Ok, now flash your ECU.
+  Skończone. Teraz naciśnij Flash ECU.
+Done for today. Now flash your ECU.
+  Na dziś koniec. Teraz naciśnij Flash ECU.
+I'm finished. Now save the setup.
+  Skończone. Teraz zapisz ustawienie.
+Done for today. Now save the setup.
+  Na dziś koniec. Teraz zapisz ustawienie.
+Another session is needed: up to #%.
+  Potrzebna jest kolejna sesja: do #%.

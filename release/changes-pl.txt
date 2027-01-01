@@ -3,6 +3,6 @@ Głębia ostrości rozmywa dużo słabiej
 Przez menu pauzy widać wyścig
 ABS i ESP mają własne przełączniki na panelu w pauzie, jeśli auto je ma
 Hamownia: podpowiedź i pieniądze nie zasłaniają już nazwy auta
-Hamownia: tuner nie wgrywa już mapy sam. Gdy chcesz ją mieć w aucie, naciśnij Flash ECU
+Hamownia: wgraj mapę bazową, daj popracować tunerowi i samodzielnie naciśnij Flash ECU. Bez tego nie da się wyjść
 Styling: nie ma już paska na szybie, dokładanego spojlera i relingów. Zostały Angel Eyes, kolor świateł i tylne lampy
 Po tej aktualizacji launcher sam dołoży nowe części. Obraz płyty GT4 musi leżeć tam, gdzie był

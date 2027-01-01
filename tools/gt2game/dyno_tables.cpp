@@ -199,6 +199,7 @@ void DynoVisit::MoveCell(int dx, int dy, bool mark) {
 template <class F> void DynoVisit::EditCells(F&& value) {
     const int table = OpenTable();
     if (table < 0 || !map_.tables) return;
+    const Tuning tuning(*this);
     dyno::Tables next = *map_.tables;
     auto& cells = next.cells[size_t(table)];
     const auto was = cells;
@@ -244,6 +245,7 @@ void DynoVisit::CellsToBase() {
 
 void DynoVisit::AutoAfr() { // every cell to the mixture that pulls best there without knock, smoke or a glowing manifold
     if (!map_.tables) return;
+    const Tuning tuning(*this);
     const double before = run_.peakPower;
     dyno::Map m = map_;
     const auto t = std::make_shared<dyno::Tables>(*map_.tables);
@@ -416,7 +418,7 @@ void DynoVisit::DrawChooser(Canvas& c, int money) const {
             parts_.pump ? "Fuel screw: more or less fuel at every rpm." : stock ? "Mixture screw: richer or leaner at every rpm." : "Main jet: the whole range. Air jet: the top end.",
             parts_.pump ? "Pump timing: turn the pump, all of it moves." : "Distributor: turn it, the whole curve moves.",
             !boost ? "No turbo, so no boost to set." : screw ? "Boost screw (MBC): one pressure for every rpm." : "Boost: held by a spring. An MBC lets you set it.",
-            "", "The tuner does it for you for $" + Thousands(TunerPrice()) + ", up to 80%.", "By hand you can go further.", "", "One setup, always on. Save it and drive."};
+            "", "Safe setup first, then the tuner: $" + Thousands(TunerPrice()) + ", up to 80%.", "By hand you can go further.", "", "One setup, always on. Save it and drive."};
         std::vector<std::string> right = {"An ECU has a cell for every rpm and load. Here one", "screw moves everything. Set it right for the top, and", "the bottom is wrong. Set it for the bottom, and the", "top is wrong. You always look for the middle.", ""};
         for (const char* line : parts_.pump ? std::array<const char*, 4>{"The pump can't see hot air or a hot exhaust. Too much", "fuel is black smoke and heat, and nothing takes it out", "for you. So you leave a margin.", ""}
                                             : std::array<const char*, 4>{"There is no knock sensor and no correction for a hot", "engine or hot air. Nothing saves the engine for you,", "so you leave a margin on fuel and timing.", ""}) right.push_back(line);
@@ -435,7 +437,7 @@ void DynoVisit::DrawChooser(Canvas& c, int money) const {
     }
     const std::string lines[2][5] = {
         {"For a good, safe map without much work.", boost ? "One page: boost, fuel and ignition in five rpm zones." : "One page: fuel and ignition in five rpm zones.",
-         "The tuner does it for you for $" + Thousands(TunerPrice()) + ", up to 80%.", "By hand you can take it further, up to 90%.", "You tune only Normal. The other two follow it."},
+         "Base map first, then the tuner: $" + Thousands(TunerPrice()) + ", up to 80%.", "By hand you can take it further, up to 90%.", "You tune only Normal. The other two follow it."},
         {"For all of the power, and to learn real tuning.", "Every map is a full table: rpm across, load down.", "No tuner. You set the cells, the tutorial shows which.",
          "No limit: 100%, and safe if you tune it well.", "You tune only Advanced. The Simple maps stay as they are."}};
     const auto cards = MapCards();
