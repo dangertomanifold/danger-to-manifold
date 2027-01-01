@@ -14259,7 +14259,7 @@ BMK Carbon Airbox
 BMK Cold Air Intake
   Zimny dolot BMK
 BPU Kit, # PSI on Stock Twins
-  Kit BPU, # PSI na twin turbo Stock
+  Kit BPU, # PSI na seryjnym twin turbo
 Baddy Club Stage # Cams
   Wałki Baddy Club Stage #
 Balanced Bottom End
@@ -14485,7 +14485,7 @@ CZRacing GT30 Kit, Low Boost
 CZRacing GT35 Kit
   Kit CZRacing GT35
 Carbon Airbox and MAF Upgrade
-  Karbonowy airbox i MAF Upgrade
+  Karbonowy airbox i większy przepływomierz
 Carbon Airbox and Schrack Cams
   Karbonowy airbox i wałki Schrack
 Carbon Panels and Lexan Windows
@@ -14575,7 +14575,7 @@ Decat Downpipe and Silencer
 Decat Pipe and Silencer
   Rura bez kata i tłumik
 Decat Pipe and Steel Manifold
-  Rura bez kata i Steel Manifold
+  Rura bez kata i stalowy kolektor
 Densk Sport Silencer
   Sportowy tłumik Densk
 Deril Sport Silencer
@@ -14599,7 +14599,7 @@ Drexlar Motorsport LSD
 Driveshaft Ship Carbon Driveshaft
   Wał napędowy z karbonu Driveshaft Ship
 E-SR # to # Head, # Cams
-  E-SR # to # Head, wałki #
+  Głowica E-SR # na #, wałki #
 E36 M3 Brake Upgrade
   Większe hamulce E36 M3
 E46 #i Brake Upgrade
@@ -14857,7 +14857,7 @@ Group A Intercooler
 Group A Slide Throttles
   Przepustnice suwakowe Group A
 Group N Manifold and Exhaust
-  Group N Manifold i wydech
+  Kolektor Group N i wydech
 H&P Sport Springs
   Sportowe sprężyny H&P
 HKZ # Cams
@@ -14969,7 +14969,7 @@ Hybrid T3 on Tubular Manifold
 Hybrid Turbo, Bigger Nozzles
   Hybrydowe turbo, większe końcówki
 Hybrid of the Stock KKL Turbo
-  Hybryda z turbo Stock KKL
+  Hybryda seryjnego turbo KKL
 Hybrid of the Stock Turbo
   Hybryda seryjnego turbo
 IA Forged Rods, JA Pistons
@@ -15031,7 +15031,7 @@ K03S Turbo Upgrade
 K04 Hybrid Turbo Kit
   Hybrydowe turbo K04
 K04 Hybrid, Relentless Manifold
-  Hybryda K04, Relentless Manifold
+  Hybryda K04, kolektor Relentless
 K04 Turbo Kit
   Turbo kit K04
 K04 Turbo at Full Boost
@@ -15129,9 +15129,9 @@ M50 Intake Manifold
 M50 Intake and Schrack # Cams
   Dolot M50 i wałki Schrack #
 M50 Manifold and S52 Camshafts
-  M50 Manifold i wałki S52
+  Kolektor M50 i wałki S52
 M50 Manifold and Schrack # Cams
-  M50 Manifold i wałki Schrack #
+  Kolektor M50 i wałki Schrack #
 MA5 Close-Ratio Gear Set
   Krótkie biegi MA5
 MA5 Dog Engagement Kit
@@ -15237,7 +15237,7 @@ Nismo GT LSD Pro
 Nismo Lightweight Flywheel
   Lekkie koło zamachowe Nismo
 Nismo N1 Steel-Wheel Twins
-  Twin turbo Nismo N1 Steel-Wheel
+  Twin turbo Nismo N1, stalowe wirniki
 Nismo NE-# Titanium Silencer
   Tytanowy tłumik Nismo NE-#
 Nismo R180 #-Way
@@ -15515,7 +15515,7 @@ Race Flywheel
 Race Intake and Schrack # Cams
   Wyścigowy dolot i wałki Schrack #
 Race Manifold and Full System
-  Race Manifold i pełny wydech
+  Wyścigowy kolektor i pełny wydech
 Race Nozzles, # mm Injection Pump
   Wyścigowe końcówki, pompa wtryskowa # mm
 Race Nozzles, # mm Pump Head
@@ -15925,7 +15925,7 @@ Turbo Diesel Injectors, # mm Pump Head
 Turbo Dynamica Hybrid
   Hybryda Turbo Dynamica
 Turbo and Manifold of the # HP TDI
-  Turbo i Manifold z # HP TDI
+  Turbo i kolektor z TDI # HP
 Turbo of the # HP TDI
   Turbo z TDI # HP
 Turbo of the #V JTD
@@ -15941,7 +15941,7 @@ Turbonotics T3/T4E # Trim Kit
 Twelve Forged Pistons and Rods
   Dwanaście kutych tłoków i korby
 Twin Carburettors, Fast Road Cam
-  Twin Carburettors, ostry wałek na ulicę
+  Dwa gaźniki, ostry wałek na ulicę
 Twin GT2560R Turbo Kit
   Turbo kit Twin GT2560R
 Twin GT2860RS Turbo Kit
