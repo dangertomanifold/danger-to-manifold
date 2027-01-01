@@ -28,10 +28,13 @@ struct Limiter {
     double dead, deadMore, lit, litMore;
     float size = 0, length = 0, sharp = 0, more = 0;
     float hushDead = 1, hushLit = 1; // the engine beneath
+    float left = 0, glide = 1;       // how much still burns while it cuts, and how fast each firing gets there
+    bool cracks = true;              // the first charge that burns again lights the exhaust
 };
 
 struct Description {
-    bool rbCut = false; // the limiter bangs without a tuner's computer
+    bool tunedEcu = false; // not the maker's limiter, which is a soft one
+    bool rbCut = false;    // a tuned one bangs without a hard cut
     int cylinders = 6;
     double bore = 84, stroke = 89.6, compression = 10.2;       // mm
     std::vector<double> firing;                                // each cylinder's firing point, degrees 0..720
@@ -125,6 +128,7 @@ private:
     float LevelNow() const;
     void Charge(double rpm, float throttle, bool fuel);
     Limiter limiter_{};
+    float spark_ = 1;
     bool Spark(double rpm);
     float Bangs();
     void Sample(double rpm, float throttle, bool fuel, float& out);
@@ -187,6 +191,7 @@ struct Car {
     int cc = 0;                  // 0 = unknown
     int idle = 800, limit = 7000;
     bool diesel = false, racing = false;
+    bool tunedEcu = false;       // an aftermarket computer, or the maker's with another map
     int exhaustStage = 0;        // 0..3 of the bought silencers
     bool sr20 = false;           // Nissan's SR20
     enum Own { kNone, kJz, kRb, k4a, kB16, kEvo2, k13b, kAlfaV6 } own = kNone; // famous engines with a voice of their own

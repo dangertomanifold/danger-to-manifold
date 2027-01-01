@@ -695,8 +695,13 @@ struct Parts { // places the pieces: cluster units in, the HUD's layout out
     }
 };
 
+#include "gt2view/gauge_feet.inc"
+static_assert(std::size(kFeet) == kStyles);
+int FootOf(int style) { return std::min(500, kFeet[style].edge - kFeet[style].cut); } // none lower than the design's foot
 #include "gt2view/model_gauges.inc"
 } // namespace
+
+double Y(double y, int style) { return kBottom - (FootOf(style) - y) * Scale(style); }
 
 int Year(int year) { return year <= 0 || year >= 100 ? year : year + (year < 30 ? 2000 : 1900); }
 
@@ -719,7 +724,7 @@ Place Plates(const GaugeFace& f) {
     const double column = f.automatic && !SelectorOf(s) ? 52 : 0; // the gear letters stand at the end
     if (s == kAlfa) return at(140, 860 - column, 106);
     if (s == kLexus) return at(172, 846, 92);
-    if (!OfModel(s)) return {X(212, s), X(788 - column * 1.6, s), 129, 129};
+    if (!OfModel(s)) { const double y = 129 + (500 - FootOf(s)) * Scale(s); return {X(212, s), X(788 - column * 1.6, s), y, y}; }
     const Model& m = ModelOf(s); Place p = at(230, 814 - column, m.top);
     if (m.trip.r > 0 && f.economyUnit) p.right = X(520 - column, s); // left of the computer
     return p;
@@ -1073,7 +1078,8 @@ void Build(std::vector<GaugeQuad>& quads, const GaugeFace& f, const GaugeState& 
     const double clock = std::max(0., s.odometer) * (f.metric ? 1 : kMilesPerKm), top = f.thousands * 1000.;
     const char gear = s.gear < 0 ? 'N' : s.gear == 0 ? 'R' : char('0' + std::min(s.gear, 9));
     const auto lamp = [&](Rgb c) { return s.slip ? Tint{255, 60, 48} : Of(s.clutch ? c : Mul(c, .45)); }; // the gear: as in the other gauges
-    b.Put(0, 0, kW, kH, Cell{0, kRow, kW, kH});
+    const int shown = std::min(kH, kFeet[f.period].edge - kFeet[f.period].cut + 8);
+    b.Put(0, 0, kW, shown, Cell{0, kRow, kW, shown});
     if (f.automatic && !SelectorOf(f.period)) Column(b, f, s, gear);
     if (f.period >= kPorsche) return BuildModel(b, f, s, fuel, heat, clock, gear);
     const Look& l = kLooks[f.period];

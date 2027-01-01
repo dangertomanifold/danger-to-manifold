@@ -755,6 +755,17 @@ void ExtrasMunich(Painter& p, Fonts& F, const GaugeFace& f, const Model& m) {
     }
 }
 struct Body { std::vector<uint8_t> colours, cover; };
+// Takes the empty rows out from under the dials; what stands above them keeps its place.
+void Lower(std::vector<uint8_t>& px, int style) {
+    const Foot& foot = kFeet[style]; const size_t row = size_t(kW) * 4;
+    if (!foot.cut || px.size() < row * size_t(kH)) return;
+    const std::vector<uint8_t> was = px; const int kept = foot.to - foot.from - foot.cut;
+    for (int y = foot.from; y < kH; y++) {
+        const double at = y < foot.from + kept ? foot.from + double(y - foot.from) * (foot.to - foot.from) / kept : std::min(y + foot.cut, kH - 1);
+        const size_t up = size_t(at), down = std::min(up + 1, size_t(kH - 1)); const double t = at - double(up);
+        for (size_t x = 0; x < row; x++) px[size_t(y) * row + x] = uint8_t(was[up * row + x] * (1 - t) + was[down * row + x] * t + .5);
+    }
+}
 const Body& BodyOf(int style) {
     static constexpr struct { const char *colours, *cover; } kFaces[] = {
 #include "gt2view/gauge_faces.inc"
@@ -765,6 +776,7 @@ const Body& BodyOf(int style) {
     if (fresh) { // RGBA8 both
         it->second.colours = gt2::DecodePng(Base64(kFaces[style - kPorsche].colours)).rgba;
         it->second.cover = gt2::DecodePng(Base64(kFaces[style - kPorsche].cover)).rgba;
+        Lower(it->second.colours, style), Lower(it->second.cover, style);
     }
     return it->second;
 }

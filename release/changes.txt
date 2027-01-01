@@ -6,11 +6,12 @@ Rivals on three levels: Easy, Normal and Hard
 New Intake and Exhaust departments, a timing kit and a water pump
 ABS only in cars that really had it, and as a kit in the shop
 New asphalt and kerbs, tyre marks and flames from both exhaust pipes
+Factory cars have a slow, gentle rev limiter. Tuned ones keep the fast one
 Pop-up headlamps of GT4 cars rise and fold away smoothly
 More parts for the Alfa 147 and 156
 Every setting in F10 now explains what it does
 A Units page in My Home: kW, lb-ft, psi and more
 Five licence tests have a gold lap to watch
-Depth of field no longer blurs the whole picture
+Depth of field blurs only the far scenery. Your car and the road stay sharp
 The installer tries again after a lost connection and says what is wrong
 New players start with better settings. If you already play, your settings stay, only the physics changes once

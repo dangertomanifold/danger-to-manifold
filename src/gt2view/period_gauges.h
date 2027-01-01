@@ -25,7 +25,7 @@ constexpr double kRight = 312, kBottom = 234; // in the HUD's layout before the 
 constexpr bool OfModel(int style) { return style >= kAlfa; }
 constexpr double Scale(int style) { return OfModel(style) ? .2347 : .1905; }
 constexpr double X(double x, int style) { return kRight - (kW - x) * Scale(style); }
-constexpr double Y(double y, int style) { return kBottom - (500 - y) * Scale(style); }
+double Y(double y, int style); // the body stands on kBottom, gauge_feet.inc
 // The plates above the cluster (the ECU's map, the lamps; the time to the best lap): over the left and the right dial.
 struct Place { double left, right, y, rightY; };
 Place Plates(const GaugeFace& face);

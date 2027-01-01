@@ -79,6 +79,14 @@ inline gt2::audio::computed::Car ComputedCarOf(const gt2::CarParamTables& tables
     car.seed = row.carId;
     car.player = player;
     const dyno::Parts parts = DynoPartsOf(tables, config);
+    // Cars of the tuning houses whose computer the parts tables do not tell of: Mine's and Spoon.
+    static const std::set<std::string> tuners{"n2m2n", "n2m3n", "n2m4n", "m2m5n", "z0233", "z0234", "z0213", "z0214", "z0531", "z0839"};
+    // Road cars the tables sell no Computer for: their ECU can be tuned as it is, but it is the maker's. And the Prius, the first cars of all, a Midget.
+    static const std::set<std::string> makers{"t2prn", "z0311", "z0314", "z0326", "z0342", "z0360", "z0406", "z0481", "z0483", "z0496", "z0543", "z0561", "z0579", "z0677", "z0680", "z0895", "z0978", "z0979", "z1030", "z1043", "z1074"};
+    const auto sold = FindCatalogueRow(tables, row.carId);
+    const bool race = car.racing || id == "zft2n" || (sold && CarCatalogueAt(tables, *sold).raceCar);
+    const bool map = config.pad82 != 0 && config.pad82 != dyno::kNoMap; // somebody has been at it
+    car.tunedEcu = race || tuners.contains(id) || (!parts.carburettor && ((parts.BoughtEcu() && (map || !makers.contains(id))) || (parts.factoryEcu && map)));
     if (parts.carburettor) {
         audio::CarSoundSetup setup;
         FitCarburettors(setup, tables, config);
