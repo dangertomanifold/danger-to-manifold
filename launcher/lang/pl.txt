@@ -804,14 +804,38 @@ Wrong version. The mod needs an unmodified version 1.01. Version 1.00 and modifi
 Nieprawidłowa wersja. Wymagana jest niezmodyfikowana wersja 1.01. Wersja 1.00 i zmodyfikowane kopie nie są obsługiwane.
 
 # removing
-Remove Danger to Manifold from this PC?\n\nYour saves and backups will be kept in\n{}
-Usunąć Danger to Manifold z tego komputera?\n\nZapisy gry i ich kopie pozostaną w folderze\n{}
+Uninstall
+Odinstaluj
 
-Some files are in use and were not deleted. Close the game and delete this folder manually:\n{}
-Niektóre pliki są w użyciu i nie zostały usunięte. Zamknij grę i usuń ręcznie folder:\n{}
+Uninstall Danger to Manifold?\n\nFolder: {}\nSpace freed: {} GB\n\nYour saves will be copied to the backups folder first. Backups, disc images and other games are not deleted.\n\nThis can take a few minutes.
+Odinstalować Danger to Manifold?\n\nFolder: {}\nZwolni się: {} GB\n\nZapisy gry zostaną najpierw skopiowane do folderu backups. Kopie zapisów, obrazy płyt i inne gry nie zostaną usunięte.\n\nMoże to potrwać kilka minut.
+
+Danger to Manifold is not installed on this PC.
+Danger to Manifold nie jest zainstalowane na tym komputerze.
+
+Checking the installation…
+Sprawdzanie instalacji…
+
+Deleting files…
+Usuwanie plików…
+
+The installation could not be read. Nothing was deleted.
+Nie udało się odczytać instalacji. Nic nie zostało usunięte.
+
+Close the game and the launcher, then try again.
+Zamknij grę i launcher, a potem spróbuj ponownie.
+
+The saves could not be backed up. Nothing was deleted.
+Nie udało się zrobić kopii zapisów. Nic nie zostało usunięte.
+
+Some files could not be deleted. Restart the PC and uninstall again. Your saves are in\n{}
+Niektórych plików nie udało się usunąć. Uruchom komputer ponownie i powtórz odinstalowanie. Zapisy są w folderze\n{}
 
 Danger to Manifold has been removed.
 Program Danger to Manifold został usunięty.
+
+Danger to Manifold has been removed. Your saves are in\n{}
+Program Danger to Manifold został usunięty. Zapisy są w pliku\n{}
 
 The window could not be opened.
 Nie udało się otworzyć okna.

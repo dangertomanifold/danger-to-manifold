@@ -751,52 +751,120 @@ func pad() {
 }
 
 func box(text string, flags uintptr) uintptr {
+	if wnd == 0 {
+		flags |= 0x50000 // no window of ours to stand on: in front of the others
+	}
 	return call(user, "MessageBoxW", wnd, u(lang.T(text)), u(appName), flags)
 }
 
-// uninstall removes what the installer made. Saves and their backups always stay.
+// progress opens the progress window of Windows itself (IProgressDialog). It lives on a thread of its own.
+func progress(text string) (show func(done, all int), hide func()) {
+	type step struct{ done, all int }
+	steps, end := make(chan step, 1), make(chan struct{})
+	go func() {
+		defer close(end)
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		if windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED) == nil {
+			defer windows.CoUninitialize()
+		}
+		clsid := windows.GUID{Data1: 0xF8383852, Data2: 0xFCD3, Data3: 0x11D1, Data4: [8]byte{0xA6, 0xB9, 0, 0x60, 0x97, 0xDF, 0x5B, 0xD4}}
+		iid := windows.GUID{Data1: 0xEBBC7C04, Data2: 0x315E, Data3: 0x11D2, Data4: [8]byte{0xB6, 0x2F, 0, 0x60, 0x97, 0xDF, 0x5B, 0xD4}}
+		var d *struct{ vt *[13]uintptr }
+		r := call(windows.NewLazySystemDLL("ole32.dll"), "CoCreateInstance", uintptr(unsafe.Pointer(&clsid)), 0, 1, uintptr(unsafe.Pointer(&iid)), uintptr(unsafe.Pointer(&d)))
+		do := func(i int, a ...uintptr) {
+			if int32(r) >= 0 && d != nil {
+				syscall.SyscallN(d.vt[i], append([]uintptr{uintptr(unsafe.Pointer(d))}, a...)...)
+			}
+		}
+		defer do(2)
+		do(5, u(appName))                // SetTitle
+		do(10, 1, u(lang.T(text)), 0, 0) // SetLine
+		do(3, 0, 0, 0x44, 0)             // StartProgressDialog: no time left, no Cancel
+		for s := range steps {
+			do(8, uintptr(s.done), uintptr(max(s.all, 1))) // SetProgress
+			do(10, 2, u(fmt.Sprintf("%d / %d", s.done, s.all)), 0, 0)
+		}
+		do(4) // StopProgressDialog
+	}()
+	show = func(done, all int) {
+		select {
+		case steps <- step{done, all}:
+		default: // the window is busy with the one before
+		}
+	}
+	return show, func() { close(steps); <-end }
+}
+
+// uninstall removes what the installer made. The saves go to the backups folder first, and that folder stays.
 func uninstall(root string) {
 	if !core.IsInstall(root) {
+		box("Danger to Manifold is not installed on this PC.", 0x40)
 		return
 	}
 	in, err := core.Open(root)
 	if err != nil {
+		box("The installation could not be read. Nothing was deleted.", 0x10)
 		return
 	}
-	l, _ := lang.Load(in.Saves())
+	l, ok := lang.Load(in.Saves())
+	if !ok {
+		l = host{}.Tongue()
+	}
 	lang.Set(l)
-	if box("Remove Danger to Manifold from this PC?\n\nYour saves and backups will be kept in\n"+root, 0x24) != 6 {
+	_, hide := progress("Checking the installation…")
+	n, files := in.Weight()
+	hide()
+	gb := fmt.Sprintf("%.1f", float64(n)/(1<<30))
+	if box("Uninstall Danger to Manifold?\n\nFolder: "+root+"\nSpace freed: "+gb+" GB\n\nYour saves will be copied to the backups folder first. Backups, disc images and other games are not deleted.\n\nThis can take a few minutes.", 0x24) != 6 {
 		return
 	}
-	bad := false
-	rm := func(p ...string) {
-		if os.RemoveAll(in.Path(p...)) != nil {
-			bad = true
+	for in.Busy() {
+		if box("Close the game and the launcher, then try again.", 0x35) != 4 {
+			return
 		}
 	}
-	list, _ := os.ReadDir(in.Data())
-	for _, e := range list {
-		if e.Name() != "saves" {
-			rm("data", e.Name())
+	show, hide := progress("Deleting files…")
+	var done atomic.Int64
+	saved, left, err := in.Remove(func(k int) { show(int(done.Add(int64(k))), files) })
+	hide()
+	if err != nil {
+		box("The saves could not be backed up. Nothing was deleted.", 0x10)
+		return
+	}
+	if left {
+		box("Some files could not be deleted. Restart the PC and uninstall again. Your saves are in\n"+in.Path("backups"), 0x30)
+		return
+	}
+	if strings.EqualFold(filepath.Clean(remembered()), filepath.Clean(root)) { // else they belong to another copy
+		for _, id := range []*windows.KNOWNFOLDERID{windows.FOLDERID_Desktop, windows.FOLDERID_Programs} {
+			if p, err := windows.KnownFolderPath(id, 0); err == nil {
+				os.Remove(filepath.Join(p, appName+".lnk"))
+			}
 		}
+		registry.DeleteKey(registry.CURRENT_USER, regUninstall)
+		registry.DeleteKey(registry.CURRENT_USER, regHome)
 	}
-	for _, n := range []string{"versions", "converter", "logs", core.LauncherFile, core.LauncherFile + ".old", "install.json"} {
-		rm(n)
-	}
-	os.Remove(in.Data()) // only when empty
-	os.Remove(root)
-	for _, id := range []*windows.KNOWNFOLDERID{windows.FOLDERID_Desktop, windows.FOLDERID_Programs} {
-		if p, err := windows.KnownFolderPath(id, 0); err == nil {
-			os.Remove(filepath.Join(p, appName+".lnk"))
-		}
-	}
-	registry.DeleteKey(registry.CURRENT_USER, regUninstall)
-	registry.DeleteKey(registry.CURRENT_USER, regHome)
-	if bad {
-		box("Some files are in use and were not deleted. Close the game and delete this folder manually:\n"+root, 0x40)
-	} else {
+	if saved.Path == "" {
 		box("Danger to Manifold has been removed.", 0x40)
+		return
 	}
+	box("Danger to Manifold has been removed. Your saves are in\n"+saved.Path, 0x40)
+}
+
+// Uninstall starts the removal. A running program cannot delete itself, so a copy in the temporary folder does it.
+func (host) Uninstall(root string) error {
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	to := filepath.Join(os.TempDir(), "DangerToManifold-remove.exe")
+	if err := ctl.CopySelf(self, to); err != nil {
+		return err
+	}
+	x := exec.Command(to, "--remove", root)
+	x.Dir = os.TempDir()
+	return x.Start()
 }
 
 func main() {
@@ -811,11 +879,11 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 && os.Args[1] == "--uninstall" {
-		// A running program cannot delete itself, so a copy in the temporary folder does it.
-		to := filepath.Join(os.TempDir(), "DangerToManifold-remove.exe")
-		if ctl.CopySelf(self, to) == nil {
-			exec.Command(to, "--remove", filepath.Dir(self)).Start()
+		root := filepath.Dir(self)
+		if !core.IsInstall(root) {
+			root = remembered()
 		}
+		host{}.Uninstall(root)
 		return
 	}
 	mu, err := windows.CreateMutex(nil, false, windows.StringToUTF16Ptr("DangerToManifold.Launcher"))

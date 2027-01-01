@@ -33,6 +33,7 @@ type Host interface {
 	Folder(need int64) string                                                   // a good place to install
 	Remember(root string)                                                       // so that Setup finds a broken installation again
 	Finish(root string) error                                                   // shortcuts and the entry in Windows settings
+	Uninstall(root string) error                                                // asks the player, in a program of its own
 	Guard(on bool)                                                              // no sleep, and helpers end with this program
 	Slow(path string) string                                                    // "a hard disk" or the like when that drive is a slow one, else empty
 	Moved() (uint64, bool)                                                      // bytes read and written so far by this program and all it started, ended ones too
@@ -304,7 +305,14 @@ func (c *Ctl) Click(id string) {
 			s.Focus, s.Hover = "", ""
 		})
 	case "about":
-		c.change(func(s *app.State) { c.from, s.Screen, s.Focus, s.Hover = s.Screen, app.About, "", "" })
+		c.change(func(s *app.State) {
+			c.from, s.Installed = s.Screen, s.Screen == app.Home
+			s.Screen, s.Focus, s.Hover = app.About, "", ""
+		})
+	case "uninstall":
+		if c.in != nil && c.Host.Uninstall(c.in.Root) == nil {
+			c.Close()
+		}
 	case "versions", "saves", "graphics", "news":
 		to := map[string]app.Screen{"versions": app.Versions, "saves": app.Saves, "graphics": app.Graphics, "news": app.News}[kind]
 		c.refresh()

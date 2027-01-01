@@ -52,15 +52,17 @@ type Option struct {
 }
 
 type State struct {
-	Screen  Screen
-	Focus   string
-	Hover   string
-	Discs   [2]Disc
-	Owned   bool
-	Folder  string
-	Free    string
-	NeedStr string
-	Down    string
+	Screen Screen
+	Focus  string
+	Hover  string
+	Discs  [2]Disc
+	Owned  bool
+	Folder string
+	// Installed: the page about the mod was opened from the launcher, so there is something to uninstall.
+	Installed bool
+	Free      string
+	NeedStr   string
+	Down      string
 
 	Progress float64 // 0..1
 	Step     string
@@ -860,6 +862,9 @@ func (s *State) page(c *Canvas) {
 		}
 		c.Pic("logo.png", 947, 610, 293, 35)
 	case About:
+		if s.Installed {
+			plain(c, s, "uninstall", "Uninstall", 180, 604, 160, 48)
+		}
 		c.Pic("logo.png", 947, 610, 293, 35)
 	}
 	footer(c)
