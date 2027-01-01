@@ -38,7 +38,7 @@ inline constexpr std::pair<const char*, const char*> kSameCar[] = {
     {"t2con", "z0811"}, {"t2crn", "z0111"}, {"t2cyn", "z0436"}, {"t2isn", "z0464"}, {"t2lvn", "z0112"}, {"t2mgn", "z0783"}, {"t2msn", "z1048"},
     {"t2srn", "z0534"}, {"t2ssn", "z0082"}, {"t2svn", "z0739"}, {"tcegn", "z0780"}, {"tlv1n", "z0063"}, {"tmr2n", "z0207"}, {"tsoan", "z1035"},
     {"tspon", "z0784"}, {"ttr1n", "z0810"}, {"uftan", "z0285"}, {"ulsbn", "z0665"}, {"um67n", "z0576"}, {"uscon", "z0315"}, {"vcs6n", "z0176"},
-    {"vgr5n", "z0785"}, {"vst6n", "z0187"}, {"x2a8n", "z0933"}, {"x2asn", "z0029"}, {"x2azn", "z0933"}, {"x2cpn", "z0435"}};
+    {"vgr5n", "z0785"}, {"vst6n", "z0187"}, {"x2asn", "z0029"}, {"x2azn", "z0933"}, {"x2cpn", "z0435"}};
 // Another body with the same tune: a rival goes on being as fast as the car it replaces (its own tune in a one-make cup, if that is stronger).
 // A stand-in that is itself in kSameCar becomes GT4's model of it.
 inline constexpr std::pair<const char*, const char*> kRivals[] = {

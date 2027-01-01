@@ -145,7 +145,7 @@ class Packet:
 UNPACK_BITS = (32, 16, 8, 5)
 
 
-def decode_packet(b, p, qwc, init_mask):
+def decode_packet(b, p, qwc, init_mask, fingerprint=False):
     """Emulate the VIF unpacks of one packet into a VU1 memory image (raw 32-bit words).
 
     init_mask = STMASK sent by FUN_0049d308 in the DMA tag before every packet: 0x3F3F3F3F when shape byte 9
@@ -175,11 +175,22 @@ def decode_packet(b, p, qwc, init_mask):
             if mode != 0 and not row_set:
                 raise FormatError('STMOD without STROW in packet')
             pk.unpacks.append((addr, vn, bits, usn, n, mode, masked))
-            canon += struct.pack('<HBBBBHBB', addr, vn, bits, usn, mode, n, masked, 0)
+            if fingerprint:
+                canon += struct.pack('<HBBBBHBB', addr, vn, bits, usn, mode, n, masked, 0)
             fmt_char = {32: 'I', 16: 'H', 8: 'B'}[bits]
             if bits != 32 and not usn:
                 fmt_char = fmt_char.lower()
             vals = struct.unpack_from(f'<{vn * n}{fmt_char}', b, p)
+            if not masked and not mode and vn > 1 and not fingerprint:  # nearly all of a course
+                if bits != 32 and not usn:
+                    vals = [v & 0xFFFFFFFF for v in vals]
+                fmt = (vn, bits, usn)
+                for i in range(n):
+                    a = addr + i
+                    pk.mem.setdefault(a, [None, None, None, None])[:vn] = vals[i * vn:(i + 1) * vn]
+                    pk.fmt[a] = fmt
+                p += size
+                continue
             for i in range(n):
                 a = addr + i
                 slot = pk.mem.setdefault(a, [None, None, None, None])
@@ -207,8 +218,9 @@ def decode_packet(b, p, qwc, init_mask):
                     out.append((e, v))
                 if not masked or out and out[0][0] == 0:
                     pk.fmt[a] = (vn, bits, usn)
-                for e, v in out:
-                    canon += struct.pack('<BI', e, v)
+                if fingerprint:
+                    for e, v in out:
+                        canon += struct.pack('<BI', e, v)
             p += size
         elif cmd == 0x00:
             pass
@@ -250,10 +262,11 @@ def decode_packet(b, p, qwc, init_mask):
     if sum(strips) != pk.nloop:
         raise FormatError('strip lengths do not add up to NLOOP')
     pk.strips = strips
-    canon += struct.pack('<3IH', *pk.gif, ns) + bytes(strips)
-    for tri in strip_triangles(strips):
-        canon += struct.pack('<3H', *tri)
-    pk.canon = bytes(canon)
+    if fingerprint:
+        canon += struct.pack('<3IH', *pk.gif, ns) + bytes(strips)
+        for tri in strip_triangles(strips):
+            canon += struct.pack('<3H', *tri)
+        pk.canon = bytes(canon)
     return pk
 
 
@@ -281,11 +294,12 @@ class Shape:
         self.scale = f32(scale_bits)
         self.scale_bits = scale_bits
         self.packets = []
+        self._data = b
         for k in range(nd):
             off, qwc, fl = struct.unpack_from('<IHH', b, so + 16 + 8 * k)
             if so + off + qwc * 16 > limit:
                 raise FormatError('VIF packet outside set')
-            pk = decode_packet(b, so + off, qwc, 0x3F3F3F3F if self.flags9 & 0x40 else 0xC0C0C0C0)
+            pk = decode_packet(b, so + off, qwc, self._mask())
             pk.offset, pk.qwc, pk.tex, pk.mat = so + off, qwc, fl & 0x1FF, fl >> 9
             self.packets.append(pk)
         if sum(p.nloop for p in self.packets) != self.total_verts:
@@ -297,10 +311,19 @@ class Shape:
     def vertex_type(self):
         return self.flags8 & 0x1F
 
+    def _mask(self):
+        return 0x3F3F3F3F if self.flags9 & 0x40 else 0xC0C0C0C0
+
     def canonical(self):
+        for p in self.packets:
+            p.canon = decode_packet(self._data, p.offset, p.qwc, self._mask(), True).canon
         return struct.pack('<IBBHH', self.scale_bits, self.flags8, self.flags9, self.total_verts,
                            self.total_tris) + b''.join(
             struct.pack('<HHI', p.tex, p.mat, len(p.canon)) + p.canon for p in self.packets)
+
+
+_FLOATS = [f'<{n}f' for n in range(5)]
+_WORDS = [f'<{n}I' for n in range(5)]
 
 
 def _attr(pk, addr, comps, kind, scale):
@@ -310,6 +333,8 @@ def _attr(pk, addr, comps, kind, scale):
     if slot is None or fmt is None or any(slot[e] is None for e in range(comps)):
         return None
     vn, bits, usn = fmt
+    if bits == 32 and usn and not (kind == 'pos' and scale):
+        return list(struct.unpack(_FLOATS[comps], struct.pack(_WORDS[comps], *slot[:comps])))
     vals = []
     for e in range(comps):
         v = slot[e]
@@ -328,6 +353,31 @@ def _attr(pk, addr, comps, kind, scale):
     return vals
 
 
+def _attrs(pk, addr, comps, kind, scale):
+    """_attr() of every vertex, in one go where the whole run was written by the same unpack."""
+    n = pk.nloop
+    try:
+        fmt = pk.fmt[addr]
+        same = all(pk.fmt[a] == fmt for a in range(addr, addr + n))
+        flat = [v for a in range(addr, addr + n) for v in pk.mem[a][:comps]]
+    except KeyError:
+        same = False
+    if not same or None in flat:
+        return [_attr(pk, addr + i, comps, kind, scale) for i in range(n)]
+    if fmt[1] == 32 and fmt[2] and not (kind == 'pos' and scale):
+        flat = struct.unpack(f'<{len(flat)}f', struct.pack(f'<{len(flat)}I', *flat))
+    elif kind == 'col':
+        flat = [v - (1 << 32) & 0xFF if v & 0x80000000 else v & 0xFF for v in flat]
+    else:
+        flat = [v - (1 << 32) if v & 0x80000000 else v for v in flat]
+        if kind == 'pos':
+            flat = [v * scale for v in flat] if scale else [float(v) for v in flat]
+        else:
+            by = 4096.0 if kind == 'uv' else 127.0
+            flat = [v / by for v in flat]
+    return [list(flat[i:i + comps]) for i in range(0, n * comps, comps)]
+
+
 def packet_vertices(pk, scale):
     """Semantic view of a packet: list of dicts with pos/uv/nrm/col (missing = None).
 
@@ -335,6 +385,19 @@ def packet_vertices(pk, scale):
     (V4-8). Packed 16/8-bit positions are multiplied by the shape scale (FUN_0049e548 folds it into the matrix);
     UV 16-bit /4096 and normal 8-bit /127 are inferred from data ranges (see mdls.md)."""
     out = []
+    kinds = [(pk.fmt.get(a) or (0,))[0] for a in (0x40, 0x80)]
+    if (kinds[0] in (0, 2, 3) and kinds[1] in (0, 3, 4)
+            and all((pk.fmt.get(a + i) or (0,))[0] == k for a, k in zip((0x40, 0x80), kinds) for i in range(pk.nloop))):
+        none = [None] * pk.nloop
+        nrm = none
+        if kinds[0] == 3:
+            nrm = _attrs(pk, 0x40, 3, 'nrm', scale)
+        if kinds[1] == 3:
+            nrm = _attrs(pk, 0x80, 3, 'nrm', scale)
+        uv = _attrs(pk, 0x40, 2, 'uv', scale) if kinds[0] == 2 else none
+        col = _attrs(pk, 0x80, 4, 'col', scale) if kinds[1] == 4 else none
+        return [{'pos': a, 'uv': b, 'nrm': c, 'col': d}
+                for a, b, c, d in zip(_attrs(pk, 0, 3, 'pos', scale), uv, nrm, col)]
     for i in range(pk.nloop):
         v = {'pos': _attr(pk, i, 3, 'pos', scale), 'uv': None, 'nrm': None, 'col': None}
         f1 = pk.fmt.get(0x40 + i)

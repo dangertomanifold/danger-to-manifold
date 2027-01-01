@@ -1,3 +1,4 @@
+#include "gt2formats/translate.h"
 #include "gt2formats/ui_colours.h"
 #include "gt2formats/gt_menu_images.h"
 #include "gt2formats/used_sign.h"
@@ -8,6 +9,7 @@
 #include "gt2formats/setup_sign.h"
 #include "gt2formats/shop_signs.h"
 #include "gt2formats/units.h"
+#include "gt2formats/name_fit.h"
 #include "gt2formats/png_reader.h"
 #include "gt2formats/title_assets.h"
 #include "gt2formats/town_maps.h"
@@ -18,8 +20,15 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
+#include <iterator>
+#include <fstream>
+#include <filesystem>
 #include <stdexcept>
+#include <utility>
 
+#include "gt2formats/hd_media.h"
+#include "gt2formats/png_reader.h"
 #include "gt2vfs/gtfs.h"
 #include "gt2vfs/inflate.h"
 
@@ -56,6 +65,21 @@ std::u16string MenuTextWriter::Widen(const std::string& s) {
     return w;
 }
 
+namespace {
+constexpr char16_t kMarked = 0xE000; // + the mark << 8 + the letter
+lang::Mark MarkOf(char16_t c) { return (c & 0xF800) == kMarked ? lang::Mark(c >> 8 & 7) : lang::Mark::kNone; }
+}
+std::u16string MenuTextWriter::Said(const std::string& s) {
+    if (lang::Current() == lang::Language::kEnglish) return Widen(s);
+    const std::string_view said = lang::TrAs("menu:", s);
+    std::u16string w;
+    for (size_t at = 0; at < said.size();) {
+        const lang::Plain p = lang::Take(said, at);
+        w.push_back(char16_t(uint8_t(p.letter) | (p.mark == lang::Mark::kNone ? 0 : kMarked | int(p.mark) << 8)));
+    }
+    return w;
+}
+
 std::string MenuThousands(uint32_t v) {
     const std::string digits = std::to_string(v);
     std::string out;
@@ -77,7 +101,25 @@ int MenuTextWriter::Index(const MenuFont& f, char16_t c, bool eightBit, bool sec
 int MenuTextWriter::Draw(const std::u16string& text, bool eightBit, bool secondFont, int x, int y, uint32_t colour) {
     const MenuFont& f = secondFont ? fonts_.b : fonts_.a;
     int width = 0;
+    const auto dot = [&](int left, int top, int w, int h) { // the marks of the Polish letters: the font has none
+        MenuPrim p;
+        p.kind = MenuPrim::kTile;
+        p.x[0] = int16_t(left), p.y[0] = int16_t(top), p.w = int16_t(w), p.h = int16_t(h);
+        const uint32_t rgb = colour & 0xFFFFFF;
+        p.colour[0] = rgb == 0x808080 ? 0xC0C0C0 : rgb;
+        p.semi = (colour & 0x02000000u) != 0;
+        out_.push_back(p);
+    };
     for (char16_t c : text) {
+        const lang::Mark mark = MarkOf(c);
+        if (mark != lang::Mark::kNone) {
+            c = c & 0xFF;
+            const int middle = x + f.glyphs[size_t(Index(f, c, eightBit, secondFont))].advance / 2, top = y + (c >= 'a' ? 10 : 6);
+            if (mark == lang::Mark::kAcute) dot(middle, top - 1, 2, 1), dot(middle - 1, top, 2, 1);
+            if (mark == lang::Mark::kDot) dot(middle - 1, top - 1, 2, 2);
+            if (mark == lang::Mark::kTail) dot(middle + 1, y + 22, 1, 2), dot(middle + 1, y + 24, 2, 1);
+            if (mark == lang::Mark::kStroke) dot(middle - 1, y + 14, 3, 1), dot(middle - 2, y + 15, 2, 1);
+        }
         const MenuFont::Glyph& gl = f.glyphs[size_t(Index(f, c, eightBit, secondFont))];
         MenuPrim p;
         p.kind = MenuPrim::kSprite;
@@ -101,8 +143,45 @@ int MenuTextWriter::Draw(const std::u16string& text, bool eightBit, bool secondF
 int MenuTextWriter::Width(const std::u16string& text, bool eightBit, bool secondFont) const {
     const MenuFont& f = secondFont ? fonts_.b : fonts_.a;
     int width = 0;
-    for (char16_t c : text) width += f.glyphs[size_t(Index(f, c, eightBit, secondFont))].advance;
+    for (char16_t c : text) width += f.glyphs[size_t(Index(f, MarkOf(c) == lang::Mark::kNone ? c : char16_t(c & 0xFF), eightBit, secondFont))].advance;
     return width;
+}
+
+int MenuTextWriter::Fitted(const std::u16string& source, bool second, int x, int y, int right, uint32_t colour) {
+    constexpr float kNarrowest = .75f, kSmall = .62f, kSmallNarrowest = .54f; // of the letters' own size
+    const float room = float(right - x);
+    if (Width(source, false, second) <= room) return x + Draw(source, false, second, x, y, colour);
+    const auto width = [&](const std::u16string& t) { return float(Width(t, false, second)); };
+    // the best place to break: the longer line as short as it can be
+    const auto broken = [&](const std::u16string& t) {
+        std::array<std::u16string, 2> best{t, {}};
+        for (size_t at = t.find(u' '); at != t.npos; at = t.find(u' ', at + 1)) {
+            std::array<std::u16string, 2> now{t.substr(0, at), t.substr(at + 1)};
+            if (std::max(width(now[0]), width(now[1])) < std::max(width(best[0]), width(best[1]))) best = std::move(now);
+        }
+        return best;
+    };
+    const std::u16string text = ShortName(source, [&](const std::u16string& t) {
+        if (width(t) * kNarrowest <= room) return true;
+        const auto lines = broken(t);
+        return std::max(width(lines[0]), width(lines[1])) * kSmallNarrowest <= room;
+    });
+    float end = float(x);
+    const auto line = [&](const std::u16string& t, float sx, float sy, float down) { // down: from the line's own foot
+        const size_t first = out_.size();
+        end = std::max(end, x + Draw(t, false, second, x, y, colour) * sx);
+        for (size_t i = first; i < out_.size(); i++) {
+            MenuPrim& p = out_[i];
+            p.fit[0] = x + (p.x[0] - x) * sx, p.fit[1] = y + down + (p.y[0] - y) * sy, p.fit[2] = p.w * sx, p.fit[3] = p.h * sy;
+        }
+    };
+    if (const float w = width(text); w * kNarrowest <= room) line(text, std::min(1.f, room / w), 1, 0);
+    else {
+        const auto lines = broken(text);
+        const float sx = std::min(kSmall, room / std::max(width(lines[0]), width(lines[1])));
+        line(lines[0], sx, kSmall, -9), line(lines[1], sx, kSmall, 3);
+    }
+    return int(std::ceil(end));
 }
 
 MenuPrim MenuCentredSprite(const MenuTableSprite& s, int cx, int cy, int extraX, int extraY) {
@@ -526,7 +605,14 @@ RasterVertex MakeVertex(const MenuPrim& p, int i, int colourIndex) {
 void MenuCanvas::Draw(const MenuVram& vram, const MenuPrim& p) {
     const int mode = (p.tpage >> 5) & 3;
     switch (p.kind) {
-    case MenuPrim::kSprite: Sprite(vram, p.x[0], p.y[0], p.w, p.h, p.u, p.v, p.tpage, p.clut, p.colour[0], p.semi); return;
+    case MenuPrim::kSprite:
+        if (p.fit[2] > 0) { // made smaller: the texel under the middle of every pixel
+            for (int y = int(std::ceil(p.fit[1] - .5f)); y + .5f < p.fit[1] + p.fit[3]; y++)
+                for (int x = int(std::ceil(p.fit[0] - .5f)); x + .5f < p.fit[0] + p.fit[2]; x++)
+                    Sprite(vram, x, y, 1, 1, uint8_t(p.u + int((x + .5f - p.fit[0]) * p.w / p.fit[2])), uint8_t(p.v + int((y + .5f - p.fit[1]) * p.h / p.fit[3])), p.tpage, p.clut, p.colour[0], p.semi);
+            return;
+        }
+        Sprite(vram, p.x[0], p.y[0], p.w, p.h, p.u, p.v, p.tpage, p.clut, p.colour[0], p.semi); return;
     case MenuPrim::kTile: // flat rectangles are never dithered
         for (int j = 0; j < p.h; j++)
             for (int i = 0; i < p.w; i++)
@@ -657,13 +743,27 @@ void Painted(Image& p, ui::Picture kind, std::span<const ui::Region> regions = {
 #include "gt2formats/city_map_picture.inc"
 #include "gt2formats/town_maps.inc"
 #include "gt2formats/tuning_pages.inc"
+#include "gt2formats/intercooler_page.inc"
 #include "gt2formats/licence_pages.inc"
 #include "gt2formats/home_pages.inc"
+#include "gt2formats/polish_pictures.inc"
+// True when the language is another one than at the last call with the same `seen`: the picture kept there has to be made again.
+bool Turned(int& seen) {
+    const int now = int(lang::Current());
+    return std::exchange(seen, now) != now;
+}
 Image Decode(const uint64_t* words, size_t bytes, int width, int height) {
     const PngImage png = DecodePng({reinterpret_cast<const uint8_t*>(words), bytes});
     if (width && (png.width != width || png.height != height)) throw std::runtime_error("map picture: unexpected size");
     Image out{png.width, png.height, std::vector<uint32_t>(size_t(png.width) * size_t(png.height))};
     std::memcpy(out.rgba.data(), png.rgba.data(), png.rgba.size());
+    if (lang::Current() == lang::Language::kPolish)
+        for (const PolishPart& part : kPolishParts) {
+            if (part.picture != words) continue;
+            const PngImage p = DecodePng({reinterpret_cast<const uint8_t*>(part.words), part.bytes});
+            if (part.x + p.width > out.width || part.y + p.height > out.height) throw std::runtime_error("map picture: a Polish part lies outside");
+            for (int y = 0; y < p.height; y++) std::memcpy(&out.rgba[size_t(part.y + y) * size_t(out.width) + size_t(part.x)], &p.rgba[size_t(y) * size_t(p.width) * 4], size_t(p.width) * 4);
+        }
     return out;
 }
 uint32_t Over(uint32_t below, int r, int g, int b, double a) {
@@ -694,7 +794,8 @@ const Image& Town(size_t index) {
     static_assert(std::size(kFiles) == std::size(town_map::kPages));
     static size_t shown = std::size(kFiles);
     static Image picture;
-    if (index != shown) picture = Decode(kFiles[index].first, kFiles[index].second, town_map::kWidth, town_map::kHeight), Painted(picture, ui::Picture::kDrawn), BarDollar(picture), shown = index;
+    static int spoken = -1;
+    if (Turned(spoken) || index != shown) picture = Decode(kFiles[index].first, kFiles[index].second, town_map::kWidth, town_map::kHeight), Painted(picture, ui::Picture::kDrawn), BarDollar(picture), shown = index;
     return picture;
 }
 struct File { const uint64_t* words; size_t bytes; };
@@ -707,6 +808,8 @@ const Image& Tuning(int number) {
                                             {kSigns5Png, kSigns5Bytes}, {kSigns6Png, kSigns6Bytes}, {kSigns7Png, kSigns7Bytes}, {kSigns8Png, kSigns8Bytes}};
     static int shown = 0, loaded = -1;
     static Image photo, signs, picture;
+    static int spoken = -1;
+    if (Turned(spoken)) shown = 0, loaded = -1;
     if (number == shown) return picture;
     const int index = number % 100 - kFirstPicture, lit = number / 100 - 1;
     if (index != loaded)
@@ -753,14 +856,16 @@ const Image& Licence(size_t index) {
     static_assert(std::size(kLicFiles) == std::size(licence_page::kPages));
     static size_t shown = std::size(kLicFiles);
     static Image picture;
-    if (index != shown) picture = Decode(kLicFiles[index].first, kLicFiles[index].second, licence_page::kWidth, licence_page::kHeight), BarDollar(picture), shown = index;
+    static int spoken = -1;
+    if (Turned(spoken) || index != shown) picture = Decode(kLicFiles[index].first, kLicFiles[index].second, licence_page::kWidth, licence_page::kHeight), BarDollar(picture), shown = index;
     return picture;
 }
 const Image& Home(size_t index) {
     static_assert(std::size(kHomeFiles) == std::size(home_page::kPages));
     static size_t shown = std::size(kHomeFiles);
     static Image picture;
-    if (index != shown) {
+    static int spoken = -1;
+    if (Turned(spoken) || index != shown) {
         picture = Decode(kHomeFiles[index].first, kHomeFiles[index].second, home_page::kWidth, home_page::kHeight);
         static constexpr ui::Region kMedals[] = {{1180, 680, 1300, 940, false}}, kStage[] = {{325, 370, 1600, 945, true}}; // the garage's dim frame
         const uint32_t page = home_page::kPages[index];
@@ -779,6 +884,8 @@ const Image& Picture(int number) {
     static constexpr ui::Region kMark[] = {{0, 1228, kWidth, kHeight, false}}; // the name under the frame has its own colours
     static int shown = 0;
     static Image map;
+    static int spoken = -1;
+    if (Turned(spoken)) shown = 0;
     if (number = number == 2 ? 2 : 1; number != shown)
         map = number == 2 ? Decode(kMapDistrictsPng, kMapDistrictsBytes, kWidth, kHeight) : Decode(kMapPng, kMapBytes, kWidth, kHeight), Painted(map, ui::Picture::kMap, kMark), shown = number;
     return map;
@@ -794,7 +901,7 @@ const std::vector<uint32_t>& tuning_page::Photograph(int department, int width, 
     static int shown = -1;
     if (department == shown && out.size() == size_t(width) * size_t(height)) return out;
     const auto& file = city_map::kPhotos[std::clamp(department, 0, kPages - 2) + 1];
-    const auto photo = city_map::Decode(file.words, file.bytes, kWidth, kHeight);
+    const auto photo = department == kIntercoolers ? city_map::Decode(city_map::kIntercoolerPng, city_map::kIntercoolerBytes, kWidth, kHeight) : city_map::Decode(file.words, file.bytes, kWidth, kHeight);
     out.resize(size_t(width) * size_t(height)), shown = department;
     for (int y = 0; y < height; y++)
         for (int x = 0; x < width; x++) { // the mean of the texels it covers
@@ -812,7 +919,9 @@ bool licence_page::Old() {
 }
 
 const city_map::Image& licence_page::Stamps() {
-    static const city_map::Image stamps = city_map::Decode(city_map::kLicStampsPng, city_map::kLicStampsBytes, 0, 0);
+    static city_map::Image stamps;
+    static int seen = -1;
+    if (city_map::Turned(seen)) stamps = city_map::Decode(city_map::kLicStampsPng, city_map::kLicStampsBytes, 0, 0);
     return stamps;
 }
 
@@ -822,7 +931,9 @@ bool home_page::Old() {
 }
 
 const city_map::Image& home_page::Badges() {
-    static const city_map::Image badges = city_map::Decode(city_map::kHomeBadgesPng, city_map::kHomeBadgesBytes, 0, 0);
+    static city_map::Image badges;
+    static int seen = -1;
+    if (city_map::Turned(seen)) badges = city_map::Decode(city_map::kHomeBadgesPng, city_map::kHomeBadgesBytes, 0, 0);
     return badges;
 }
 
@@ -909,6 +1020,11 @@ void PaintMenuVram(const MenuAssets& assets, MenuVram& vram) {
         return h.h >= 28 && h.h < 43 ? ui::Toned(c, h, ui::kMain) : h.h >= 10 && h.h < 24 ? ui::Toned(c, h, ui::kKey) : c;
     };
     for (int y = 0; y < 8; y++) repaint(0, 504 + y, 512, sign), repaint(576, 248 + y, 64, sign);
+    for (int y = 251; y < 256; y++) repaint(704, y, 64, sign); // the last rows of iconimg.dat are the palettes of the small icons
+    for (uint32_t i = 0; i < 5; i++) { // FF, FR, MR, RR, 4WD: the car with its driven wheels in red
+        const MenuTableSprite d = ReadMenuTableSprite(assets.ovl4, kDriveSprites + i * 12);
+        repaint((d.clut & 63) * 16, d.clut >> 6, (d.tpage >> 7 & 3) == 1 ? 256 : 16, sign);
+    }
 }
 
 void ComposeMenuPictures(const MenuAssets& assets, const MenuPage& page, MenuVram& vram, int* backgroundRows, int* pageRows) {
@@ -949,6 +1065,41 @@ static void DollarCoin(const dollar::Coin& c, std::vector<MenuPrim>& list) {
     }
 }
 
+// What the disc draws a page from, for our own picture of it (disc_pages.h).
+static baked_page::Photo DiscPhoto(const MenuAssets& assets, const MenuPage& page) {
+    baked_page::Photo photo;
+    auto kept = std::make_unique<MenuVram>();
+    MenuVram& vram = *kept;
+    ComposeMenuVram(assets, page, vram);
+    const auto drawn = [&](bool own, uint32_t under) {
+        auto canvas = std::make_unique<MenuCanvas>();
+        canvas->Fill(0, 0, MenuCanvas::kWidth, MenuCanvas::kHeight, uint8_t(under), uint8_t(under >> 8), uint8_t(under >> 16));
+        const auto put = [&](const MenuTile& t) {
+            if (t.flat) { if (!own || t.r || t.g || t.b) canvas->Fill(t.x, t.y, 16, 8, t.r, t.g, t.b); }
+            else canvas->Sprite(vram, t.x, t.y, 16, 8, t.u, t.v, t.tpage, t.clut);
+        };
+        if (!own) for (uint32_t w : assets.Background(page.picture).tiles) put(DecodeBackgroundTile(w));
+        else for (uint32_t w : page.own.tiles) if (const MenuTile t = DecodePageTile(w); t.y >= 88) put(t); // under the old row of signs
+        const auto bytes = canvas->Rgba();
+        std::vector<uint32_t> px(bytes.size() / 4);
+        std::memcpy(px.data(), bytes.data(), bytes.size());
+        return px;
+    };
+    photo.back = drawn(false, 0);
+    // The page's own tiles: what comes out the same over two different grounds.
+    photo.own = drawn(true, 0);
+    const auto other = drawn(true, 0xFFFFFF);
+    for (size_t i = 0; i < photo.own.size(); i++) photo.own[i] = photo.own[i] == other[i] ? photo.own[i] | 0xFF000000u : 0;
+    if (const std::string path = hd::Asset("gt-background-" + std::to_string(page.picture) + ".png"); !path.empty()) try {
+        std::ifstream in(std::filesystem::path(path), std::ios::binary);
+        const std::vector<uint8_t> file((std::istreambuf_iterator<char>(in)), {});
+        const auto png = DecodePng(file);
+        photo.sharpW = int(png.width), photo.sharpH = int(png.height), photo.sharp.resize(png.rgba.size() / 4);
+        std::memcpy(photo.sharp.data(), png.rgba.data(), png.rgba.size());
+    } catch (const std::exception&) { photo.sharp.clear(); } // the disc's own will do
+    return photo;
+}
+
 MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const MenuRenderState& state) {
     using namespace menu_item_flag;
     MenuFrame out;
@@ -973,7 +1124,7 @@ MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const M
         }
         list.push_back(p);
     };
-    const bool drawn = !page.cityMap && !page.townMap && !page.tunePicture && !page.licencePage && !page.homePage && !page.raceBoard && !page.baked; // else our picture has all of it
+    const bool drawn = !page.cityMap && !page.townMap && !page.tunePicture && !page.licencePage && !page.homePage && !page.raceBoard && !page.baked && !state.ownPicture; // else our picture has all of it
     if (page.cityMap) out.cityMap = page.cityMap;
     if (page.townMap) out.cityMap = page.townMap;
     if (page.tunePicture) {
@@ -985,7 +1136,7 @@ MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const M
         }
     }
     if (page.homePage) out.cityMap = page.homePage;
-    if (page.baked) out.cityMap = baked_page::kNumber + int(page.id), out.board = &page.baked->Picture(page.id);
+    if (page.baked) out.cityMap = baked_page::kNumber + int(page.id), out.board = &page.baked->Picture(page.id, [&] { return DiscPhoto(assets, page); });
     if (page.licencePage) out.cityMap = page.licencePage;
     if (page.licencePage || (page.homePage && page.id == home_page::kStatus)) {
         for (size_t l = 0; l < state.licences.size(); l++)
@@ -1087,7 +1238,7 @@ MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const M
     for (const MenuItem& it : page.items) {
         if (!it.nativeLabel.empty()) {
             // Broken at the spaces into as many lines as it takes.
-            auto label=Widen(it.nativeLabel);
+            auto label=MenuTextWriter::Said(it.nativeLabel);
             const int width=it.x1-it.x0;
             for (int y=it.y1;!label.empty();y+=20) {
                 size_t n=label.size();
@@ -1119,7 +1270,7 @@ MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const M
             if (it.Has(kEventResult) && result != 0) {
                 if (result < 0 || result > 3) {
                     std::snprintf(buf, sizeof buf, "%d", result);
-                    text.Left(Widen(buf), true, second, it.CenterX() - 4, it.CenterY() + 4, kTextColour);
+                    text.Left(MenuTextWriter::Said(buf), true, second, it.CenterX() - 4, it.CenterY() + 4, kTextColour);
                 } else {
                     CentredSprite(prims, ReadMenuTableSprite(o4, kMedalSprites + uint32_t(4 - result) * 12), it.CenterX(), it.CenterY());
                 }
@@ -1129,7 +1280,7 @@ MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const M
                     CentredSprite(prims, ReadMenuTableSprite(o4, kTrophySprite), it.CenterX(), it.CenterY(), -2, 6);
                 } else {
                     std::snprintf(buf, sizeof buf, "%d", result);
-                    text.Left(Widen(buf), true, second, it.x0, it.y1, kTextColour);
+                    text.Left(MenuTextWriter::Said(buf), true, second, it.x0, it.y1, kTextColour);
                 }
             }
             if (it.Has(kEventPrize) && info && it.Byte4B() >= 1 && it.Byte4B() <= 6)
@@ -1140,7 +1291,7 @@ MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const M
                     std::snprintf(buf, sizeof buf, DisplayPowerText(assets.String(0x801C30DCu)).c_str(), DisplayPower(info->powerLimit)); // "~%dhp"
                     s = buf;
                 }
-                text.Left(Widen(s), true, second, it.x0, it.y1, kTextColour);
+                text.Left(MenuTextWriter::Said(s), true, second, it.x0, it.y1, kTextColour);
             }
             if (it.Has(kEventLicence) && info && info->licence + 1 >= 0)
                 CentredSprite(prims, ReadMenuTableSprite(o4, kLicenceNeedSprites + uint32_t(info->licence + 1) * 12), it.CenterX(), it.CenterY());
@@ -1153,14 +1304,14 @@ MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const M
                 if (const std::optional<uint32_t> price = state.carPrice(it.CarId()))
                     text.Right(Widen(Thousands(*price)), false, second, it.x1 - 0x50, it.y1 + 0x14, 0x2808080u);
             if(state.carHasNativeCockpit && state.carHasNativeCockpit(it.CarId()))
-                text.Right(u"Cockpit", true, false, it.x1, it.y1 + 0x14, 0x80C0A0u);
+                text.Right(MenuTextWriter::Said("Cockpit"), true, false, it.x1, it.y1 + 0x14, 0x80C0A0u);
             break;
         case 0x47:
-            if (!state.currentCar.empty()) text.Left(Widen(state.currentCar), true, second, it.x0, it.y1, kTextColour); // 0x8001B818 simplified
+            if (!state.currentCar.empty()) text.Fitted(Widen(state.currentCar), second, it.x0, it.y1, MenuCanvas::kWidth - 6, kTextColour); // 0x8001B818 simplified
             break;
         case 0x4D: text.Right(Widen(state.money == 0 ? "0" : Thousands(uint32_t(state.money))), false, second, it.x1, it.y1, kTextColour); break;
         case 0x4F:
-            std::snprintf(buf, sizeof buf, "%u", state.day); // 0x80020110 "%d" (member 4 0x800242A4)
+            std::snprintf(buf, sizeof buf, lang::Current() == lang::Language::kPolish ? "%u." : "%u", state.day); // "12. DZIEŃ"; 0x80020110 "%d" (member 4 0x800242A4)
             text.Right(Widen(buf), false, second, it.x1, it.y1, kTextColour);
             break;
         default: break;

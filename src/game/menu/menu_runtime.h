@@ -160,6 +160,7 @@ public:
     virtual bool OpenAchievements() { return false; } // ours: their page, over My Home
     virtual bool OpenGameMenu() { return false; } // ours: the program's own menu, over the map
     virtual bool OpenDealer(uint32_t /*page*/) { return false; } // ours: a make's cars, GT2's and GT4's (MenuPages::DealerOf)
+    virtual bool OpenRacingLicence() { return false; } // ours: the licence centre in place of the disc's, from the map
     virtual bool OpenQuarterMile() { return false; } // ours: the quarter mile in place of the machine test's pages
     virtual bool OpenCircuits() { return false; } // ours: the GT4 course list with the current car
     virtual bool DynoReady() { return false; } // the map shows the dyno instead of the car wash
@@ -230,6 +231,8 @@ public:
     std::function<void()> onDyno;
     std::function<bool()> onCircuits;
     std::function<bool()> onQuarterMile;
+    bool OpenRacingLicence() override { return onRacingLicence && onRacingLicence(); }
+    std::function<bool()> onRacingLicence;
     bool OpenCard(bool load) override { return onCard && onCard(load); }
     std::function<bool(bool)> onCard;
     bool OpenGameMenu() override { return onGameMenu && onGameMenu(); }
@@ -316,6 +319,7 @@ public:
     void Update(const PadState& pad);
 
     const MenuPage& Page() const { return page_; }
+    int textRight = MenuCanvas::kWidth - 6; // ours: how far right the current car's name may go (menu_mode knows how wide the picture is)
     bool ToggleCockpitFilter() { return popup_==1 && garageList_ && garageList_->ToggleCockpitFilter(); }
     uint32_t PageId() const { return pageId_; }
     uint32_t BackTarget() const { return back_; }
@@ -379,6 +383,7 @@ private:
     int popup_ = 0;                  // +0x1CE: 0 page, 1 garage list, 2 used-car list, 3 wash wait
     int holdOff_ = 0;                // +0x19C
     int pageCountdown_ = 0;          // +0x1C4
+    bool started_ = false; // ours: inside Start
     uint32_t nextPage_ = 0, nextArgument_ = 0; // +0x1BC / +0x1C0
     int backAllowed_ = 1;            // +0x1F8 (bit 0): 0x800142CC goes back only when set
     int washTimer_ = 0;              // page object +0x552 / +0x554

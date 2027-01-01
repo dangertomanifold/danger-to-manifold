@@ -4,6 +4,7 @@
 #include "game/audio/mixer.h"
 #include "game/audio/turbo_sounds.h"
 #include "game/sim/drivetrain.h"
+#include <map>
 #include <algorithm>
 #include <cstring>
 #include <cmath>
@@ -29,7 +30,7 @@ int main(int argc,char** argv){try{
     const char* names[]={"off","light","strong","hard cut","light ALS","rally ALS"};const int flags[]={0,1<<1,2<<1,1,1<<3,2<<3};std::array<int,4> r[6];
     for(int i=0;i<6;i++){r[i]=run(flags[i],i==3);std::printf("%-10s lift %d, cuts %d, shift %d, idle %d\n",names[i],r[i][0],r[i][1],r[i][2],r[i][3]);Check(r[i][3]==0,"pops at idle");}
     Check(r[0]==std::array<int,4>{}&&run(0,true)==std::array<int,4>{},"a factory car pops");
-    Check(r[1][0]>=2&&r[2][0]>r[1][0]&&r[1][2]==1&&r[3][1]==5&&r[5][0]>r[4][0]&&r[4][0]>r[1][0],"how many");
+    Check(r[1][0]>=2&&r[2][0]>r[1][0]&&r[1][2]==1&&r[3][1]>=3&&r[3][1]<=9&&r[5][0]>r[4][0]&&r[4][0]>r[1][0],"how many");
     for(int f=0;f<6;f++){ExhaustPops p;for(int i=0;i<400;i++){const Pop q=p.Step({uint8_t(flags[f]),6000,i%80<20?0x1000:0,f==3&&i%7<3,i%80==10});if(q.sample>=0)Check(q.sample<kPopShots&&(q.sample>=kExhaustShots)==(f>=4),"antilag and pops have their own recordings");}}
     // A diesel's: thumps of its own, lower than the petrol shots, and they come at its lower revs.
     const auto pitch=[](const std::vector<int16_t>& w){double d=0,e=0;for(size_t i=1;i<w.size();i++){const double x=w[i]-w[i-1];d+=x*x,e+=double(w[i])*w[i];}return std::sqrt(d/e)*31183/6.2832;};
@@ -60,6 +61,8 @@ int main(int argc,char** argv){try{
     {ExhaustPops p;PopInputs in;in.flags=2<<sim::kEcuPopsShift;in.rpm=4200;in.diesel=true;in.throttle=0x1000;p.Step(in);in.throttle=0;in.surging=true;int during=0,after=0;for(int i=0;i<40;i++)during+=p.Step(in).sample>=0;in.surging=false;for(int i=0;i<50;i++)after+=p.Step(in).sample>=0;Check(during==0&&after>2,"the shots after the turbo");
      in.surging=true,in.flags|=sim::kEcuHardCut,in.throttle=0x1000,in.cutting=true;Check(p.Step(in).sample>=0,"the limiter does not wait");}
     // Carburettors pop by themselves, without a flag of an ECU: how often and how loud is the kit's, the exhaust's and the jets'.
+    {ExhaustPops p;std::map<int,int> gaps;int n=0,last=0;for(int i=0;i<3000;i++)if(p.Step({uint8_t(sim::kEcuHardCut|2<<sim::kEcuPopsShift),7400,0x1000,i%6<3,false}).sample>=0){if(n++)gaps[i-last]++;last=i;}
+     int most=0;for(const auto& [gap,count]:gaps)most=std::max(most,count);std::printf("on the limiter: %d shots in 100 s, %zu different gaps, the commonest %d times\n",n,gaps.size(),most);Check(n>200&&gaps.size()>=6&&most*2<n,"a drum on the limiter");}
     {dyno::Parts small;small.carburettor=small.original=small.computer=true;auto big=small;big.cams=true;const auto set=[](const dyno::Parts& p,int main,int turn){auto m=dyno::BaseMap(p,5);m.mainJet=main,m.distributor=turn;dyno::SetJets(m,p);return m;};
      const auto strength=[&](const dyno::Parts& p,int kit,int exhaust,int redLine,const dyno::Map& m,bool injected=false){return CarburettorPopsOf(CarburettorFitOf(p,injected,false,kit,exhaust,redLine),p,m);};
      const auto fiat=strength(small,0,0,4800,dyno::BaseMap(small,5)),twin=strength(small,0,0,7800,dyno::BaseMap(small,5)),weber=strength(big,2,1,7800,dyno::BaseMap(big,5)),race=strength(big,3,3,8500,dyno::BaseMap(big,5));

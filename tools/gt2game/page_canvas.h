@@ -10,7 +10,10 @@
 #include <vector>
 
 #include "dyno_font.h"
+#include "gt2formats/name_fit.h"
+#include "gt2formats/translate.h"
 #include "gt2formats/ui_colours.h"
+#include "polish_letters.h"
 
 namespace gt2game {
 namespace page {
@@ -70,9 +73,15 @@ struct Canvas {
                 if (a >= from && a <= to) Blend(x, y, c, std::clamp(d - r0 + .5, 0.0, 1.0) * std::clamp(r1 + .5 - d, 0.0, 1.0));
             }
     }
-    static const font::Glyph* Find(const font::Font& f, char16_t code) {
+    // The font that holds a letter: the page's own, or its Polish letters, which stand some rows higher.
+    static const font::Font& Holds(const font::Font& f, char16_t code) {
+        if (code < 0xD3 || (code > 0xD3 && code < 0xF3)) return f;
+        return &f == &font::kSmall ? font::kSmallPolish : &f == &font::kMedium ? font::kMediumPolish : font::kLargePolish;
+    }
+    static const font::Glyph* Find(const font::Font& page, char16_t code) {
+        const font::Font& f = Holds(page, code);
         for (int i = 0; i < f.count; i++) if (f.glyphs[i].code == code) return &f.glyphs[i];
-        return code == u'?' ? nullptr : Find(f, u'?');
+        return code == u'?' ? nullptr : Find(page, u'?');
     }
     // Rounded shapes: `t` = 0 filled, else a line of that width along the inside of the edge.
     void Round(int x, int y, int w, int h, double r, uint32_t c, double t = 0) {
@@ -99,6 +108,7 @@ struct Canvas {
         }
     }
     static int Width(const font::Font& f, std::string_view s) {
+        s = gt2::lang::Tr(s);
         int w = 0;
         size_t at = 0;
         while (at < s.size()) {
@@ -110,6 +120,7 @@ struct Canvas {
         return w;
     }
     void Text(const font::Font& f, int x, int y, std::string_view s, uint32_t c, int align = 0) { // align 0 left, 1 centre, 2 right
+        s = gt2::lang::Tr(s);
         if (align) x -= Width(f, s) / (align == 1 ? 2 : 1);
         size_t at = 0;
         while (at < s.size()) { // {A} and the like are the pad's buttons
@@ -127,11 +138,13 @@ struct Canvas {
         }
         return Letters(f, x, y, s, c);
     }
-    int Letters(const font::Font& f, int x, int y, std::string_view s, uint32_t c) {
+    int Letters(const font::Font& page, int x, int y, std::string_view s, uint32_t c) {
         Each(s, [&](char16_t code) {
-            const auto& g = *Find(f, code);
+            const auto& g = *Find(page, code);
+            const font::Font& f = g.code == code ? Holds(page, code) : page;
+            const int top = y + page.height - f.height;
             for (int j = 0; j < f.height; j++)
-                for (int i = 0; i < g.width; i++) Blend(x + i, y + j, c, f.coverage[g.offset + uint32_t(j * g.width + i)] / 255.0);
+                for (int i = 0; i < g.width; i++) Blend(x + i, top + j, c, f.coverage[g.offset + uint32_t(j * g.width + i)] / 255.0);
             x += g.advance;
         });
         return x;
@@ -262,6 +275,9 @@ inline void Header(Canvas& c, std::string_view title, std::string_view sub, int 
     const std::string name = Capitals(title);
     const int red = Canvas::W - Canvas::Width(font::kSmall, name) - 84;
     if (!sub.empty()) {
+        const auto fits = [&](const std::string& s) { return red - Canvas::Width(font::kSmall, s) - 40 >= 40 + w + 8; };
+        std::string fitted(sub); // a long car name stays off the page's own
+        if (!fits(fitted)) fitted = gt2::ShortName(fitted, fits), sub = fitted;
         const int x = red - Canvas::Width(font::kSmall, sub) - 40;
         c.Round(x, 15, red - x + 30, 32, 16, Grey(100)), c.Text(font::kSmall, x + 22, 18, sub, kText);
     }

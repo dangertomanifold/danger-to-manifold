@@ -235,17 +235,15 @@ double DynoVisit::Percent(const dyno::Map& map) const { // of the three maps: th
 
 double DynoVisit::Potential() const {
     // The rules (the tuner's 80, Simple's 90) count from the factory map up to the best one. On a car as it left the factory
-    // that is a horsepower or two, and "36 %" of it looks like a sick engine: there it is the share of the best power.
-    if (AsBuilt()) return 100;
-    if (!parts_.carburettor || !(parts_.Stock() || dyno::StockFuelling(parts_)) || parts_.Turbo() || bestShare_ <= 0) return run_.percent;
-    return std::clamp((stockShare_ + (bestShare_ - stockShare_) * run_.percent / 100) / bestShare_ * 100, 0.0, 100.0);
+    // that is a horsepower or two, and "36 %" of it looks like a sick engine: there it says that it is the factory's.
+    return AsBuilt() ? 100 : run_.percent;
 }
 
 bool DynoVisit::AsBuilt() const { // the maker's map on the maker's engine: nothing to compare it with
-    return !parts_.carburettor && ((!parts_.computer && !parts_.pump) || (parts_.Stock() && config_.pad82 == dyno::kNoMap && !Dirty()));
+    return (!parts_.computer && !parts_.pump) || (parts_.Stock() && !dyno::Find(config_.pad82) && !Dirty());
 }
 
-std::string DynoVisit::PotentialText() const { return AsBuilt() ? std::string("Factory map") : Format("Potential %.0f%%", Potential()); }
+std::string DynoVisit::PotentialText() const { return AsBuilt() ? std::string(parts_.Mechanical() ? "Factory setup" : "Factory map") : Format("Potential %.0f%%", Potential()); }
 
 DynoLive DynoVisit::Live(double rpm) const {
     DynoLive l;
@@ -304,7 +302,7 @@ void DynoVisit::Pull() {
                : misfires ? "Misfires: the stock coils are too weak above 1.2 bar. Fit stronger ones or lower the boost."
                : map_.sets && map_.mode == dyno::kAggressive ? "All the power, at a price: harm after 2 hard minutes, fast wear, 40% more fuel."
                : map_.hold ? "Clean, and as far as Simple goes: it stops at 90%. The rest is in Advanced."
-               : run_.percent <= 98.5 && Potential() > 95 ? AsBuilt() ? "Clean pull. This is the map it was built with." : "Clean pull. This engine has very little left to find."
+               : run_.percent <= 98.5 && Potential() > 95 ? AsBuilt() ? parts_.Mechanical() ? "Clean pull. This is the setup it was built with." : "Clean pull. This is the map it was built with." : "Clean pull. This engine has very little left to find."
                : run_.percent > 98.5 ? "Perfect. There is nothing left in these parts."
                                      : "Clean pull. There is more to find.";
 }
@@ -672,7 +670,7 @@ bool DynoVisit::TuneFor(int money, bool trial) {
         return false;
     }
     // A map with warnings that he cannot better, or his own of an earlier version (or with antilag added since): he makes it safe for nothing.
-    const bool amends = !green && (last || now >= reach - 1);
+    bool amends = !green && (last || now >= reach - 1);
     if (amends) target = std::max(1, int(std::lround(std::min(now, reach))));
     dyno::Map found = map_;
     double miss = 1e9;
@@ -685,22 +683,37 @@ bool DynoVisit::TuneFor(int money, bool trial) {
     };
     const double top = green ? peak(map_) : 0; // a map with warnings has power it must give back
     double ceiling = 1e9; // nor does he put all of it at the top: the next session has to add there too
+    double keeps = (safe.jets || parts_.pump) && now < 70 ? .97 : .996; // of the power at the top
+    double deepest = .02;
+    // Zones eased one by one leave holes: a zone far behind both of its neighbours, against his best map.
+    const auto hole = [&](const dyno::Map& map) {
+        if (safe.jets || parts_.pump) return 0.0; // one setting for all the zones
+        std::array<double, dyno::kZones> share{};
+        for (int z = 0; z < dyno::kZones; z++) share[size_t(z)] = dyno::Read(parts_, map, parts_.ZoneRpm(z), 1).multiplier / std::max(.01, dyno::Read(parts_, safe, parts_.ZoneRpm(z), 1).multiplier);
+        double worst = 1 - share[0] / std::max(.01, share[1]) - .03; // a little less at the bottom is no hole
+        for (size_t z = 1; z + 1 < share.size(); z++) worst = std::max(worst, 1 - share[z] / std::max(.01, std::min(share[z - 1], share[z + 1])));
+        return worst;
+    };
+    constexpr double kOver = 200; // of `miss`: any map under his best is a better one
     const auto consider = [&](const dyno::Map& tried, double jitter) {
         if (dyno::Warnings(parts_, tried) > allowed) return;
         const double percent = Percent(tried);
-        if (!amends && (percent <= now + .3 || (percent > kTunersBest + 1 && now > kTunersBest - 5))) return; // a step over his best is for a car that is far from it
-        const double off = percent > kTunersBest + .4 ? (amends ? 5 : 100) + percent - (amends ? target : 0) : // made safe for nothing: rather a little too good than half the power
-                                           std::abs(percent - target) + jitter;
-        if (off >= miss) return;
-        if (const double hp = peak(tried); hp > ceiling || (green && hp < top * ((safe.jets || parts_.pump) && now < 70 ? .97 : .996))) return; // paid work never costs horsepower at the top, whatever it adds elsewhere
+        // Never over his best, however far the next step under it is. Only a map that is over it already and not safe is made safe where it is,
+        // when nothing under his best will do (a rally car whose own map has nearly all there is): it gets no better than it was.
+        const bool over = percent > kTunersBest + .4;
+        if (over ? !amends || percent > now : !amends && percent <= now + .8) return;
+        const double off = over ? kOver + percent : std::abs(percent - target) + jitter;
+        if (off >= miss || hole(tried) > deepest) return;
+        if (const double hp = peak(tried); hp > ceiling || (green && hp < top * keeps)) return; // paid work never costs horsepower at the top, whatever it adds elsewhere
         miss = off, found = tried;
     };
     if (safe.jets) {
         // Whole steps of two or three settings: between two of them can be more than the share he leaves to the player. So he tries
-        // every step on the safe side of his best (richer, later) and, when all better ones are above his best, takes the lowest.
-        for (int main = 0; main <= 6; main++)
-            for (int air = 0; air <= (dyno::StockFuelling(parts_) ? 0 : 6); air++)
-                for (int late = 0; late <= 8; late++) {
+        // every step around his best, most of them on its safe side (richer, later); what knocks or runs lean he throws away.
+        const bool screw = dyno::StockFuelling(parts_);
+        for (int main = screw ? -4 : -2; main <= (screw ? 10 : 6); main++)
+            for (int air = screw ? 0 : -1; air <= (screw ? 0 : 6); air++)
+                for (int late = -4; late <= (screw ? 14 : 8); late++) {
                     dyno::Map tried = safe;
                     tried.mainJet += main, tried.airJet -= air, tried.distributor -= late;
                     dyno::SetJets(tried, parts_);
@@ -736,14 +749,36 @@ bool DynoVisit::TuneFor(int money, bool trial) {
         if (miss > .6 && !amends) { // straight to his best, always the same way: what TellNext has promised is what he finds
             target = std::max(1, int(std::lround(reach))), miss = 1e9, found = map_;
             std::minstd_rand dice{7};
-            for (int i = 0; i < 4 && miss > .6; i++) search([&] { return std::uniform_real_distribution<double>(0, 1)(dice); });
+            for (int i = 0; i < 2 && miss > .6; i++) search([&] { return std::uniform_real_distribution<double>(0, 1)(dice); });
         }
+        // Hardly a map lies between this one and his best without a loss somewhere: any mix of the zones will do then, and at last one that
+        // moves some of the power from the top down to where it is missing.
         ceiling = 1e9;
-        if (miss > .6) consider(safe, 0);
+        std::minstd_rand dice{11};
+        const auto mix = [&](auto&& from) { // each zone out of one of the maps
+            dyno::Map mixed = safe;
+            for (size_t z = 0; z < size_t(dyno::kZones); z++) {
+                const dyno::Map& m = from(z);
+                mixed.boost10[z] = m.boost10[z], mixed.ignition[z] = m.ignition[z], mixed.fuel[z] = m.fuel[z];
+            }
+            consider(mixed, 0);
+        };
+        std::vector<dyno::Map> steps; // from his best to the most careful one
+        for (int round = 0; round < 4 && miss > kOver; round++) {
+            if ((round && green && now > kTunersBest - 5) || (round == 3 && (green || amends))) break;
+            if (round == 0) for (int k = 0; k <= 12; k++) { const double u = k / 12.; steps.push_back(eased({u, u, u, u, u})); }
+            if (round == 1) deepest = .05;
+            if (round == 2) keeps = .97;
+            if (round == 3) amends = true, target = std::max(1, int(std::lround(std::min(now, reach)))); // no better one: then a safe one, for nothing
+            consider(safe, 0);
+            for (const size_t k : {0, 3, 6}) // his zones in some places, the ones it has in the others
+                for (unsigned his = 1; his + 1 < 1u << dyno::kZones && miss > .6; his++) mix([&](size_t z) -> const dyno::Map& { return his >> z & 1 ? steps[k] : map_; });
+            for (int i = 0; i < 300 && miss > .6; i++) mix([&](size_t) -> const dyno::Map& { return steps[std::uniform_int_distribution<size_t>(0, steps.size() - 1)(dice)]; });
+        }
     }
     if (miss > 1e8) {
         const std::string held = HeldBy(safe);
-        message_ = !held.empty() ? "Tuner: that's my best. " + held : now > kTunersBest - 5 ? Format("Tuner: that's my best and it is safe. The last %.0f%% is yours to find.", std::max(1.0, 100 - Potential())) : "Tuner: nothing left to improve here. No charge.";
+        message_ = !held.empty() ? "Tuner: that's my best. " + held : now > kTunersBest - 5 ? Format("Tuner: that's my best and it is safe. The last %.0f%% is yours to find.", std::max(1.0, 100 - Potential())) : Percent(safe) > kTunersBest ? "Tuner: the next step up is past my 80%. That one is yours. No charge." : "Tuner: nothing left to improve here. No charge.";
         Remark(words::kTunerBest);
         return false;
     }
@@ -758,16 +793,19 @@ bool DynoVisit::TuneFor(int money, bool trial) {
     pulled_ = dyno::Raced(map_, parts_);
     if (trial) return true;
     const std::string held = HeldBy(safe);
+    const auto advice = [&] { // the message has his next session in it already; what nobody else says is why the revs hang on the road
+        return parts_.clutchNm > 0 && run_.peakTorque > parts_.clutchNm ? std::string("The clutch slips. Fit a stronger one.") : next_;
+    };
     if (amends) {
-        message_ = Format("Tuner: safe now, at %d%%. No charge. %s", map_.tunerPercent, parts_.Mechanical() ? "Save the setup." : "Flash the ECU.");
+        message_ = Format("Tuner: safe now, at %d%%. No charge. %s", int(std::lround(run_.percent)), parts_.Mechanical() ? "Save the setup." : "Flash the ECU.");
         TellNext(held);
-        const std::string next = next_;
+        const std::string next = advice();
         Remark(words::kTunerAmends), next_ = next;
         return false;
     }
     message_ = Format("The tuner reached %d%% of the potential for $%s.", map_.tunerPercent, Thousands(price).c_str());
     TellNext(held);
-    const std::string next = next_;
+    const std::string next = advice();
     RemarkOnCar(), next_ = next;
     return true;
 }

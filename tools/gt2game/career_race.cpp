@@ -5,6 +5,7 @@
 #include "race_notes.h"
 #include "dyno_history.h"
 #include "quarter_mile.h"
+#include "racing_licence.h"
 #include "gt2formats/backyard_events.h"
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/units.h"
@@ -2011,6 +2012,10 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
         return true;
     }
 
+    if (name == kRacingLicenceRace) {
+        RunRacingLicence(disc, vol, s, data, ctx);
+        return true;
+    }
     if (name == kQuarterMileRace) {
         RunQuarterMile(disc, vol, s, data, menu, ctx);
         return true;

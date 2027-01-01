@@ -621,7 +621,7 @@ void DynoVisit::DrawTable(Canvas& c, const DynoFrame& frame) const {
         if (const int here = StepHere(); tutorial_ && here >= 0) { // what the coach says about it
             const auto step = Guide()[size_t(here)];
             c.Text(kS, kWinX + 20, kY + 82, Changed() ? "Changed. {Start} pulls again: did it get better?" : step.now, Changed() || step.state == kTodo ? kWarn : step.state == kTrouble ? kBad : kGood);
-            for (size_t k = 0; k < step.lines.size(); k++) c.Text(kS, kWinX + 20, kY + 250 + int(k) * 32, step.lines[k], kText);
+            for (size_t k = 0; k < step.lines.size() && e->row != kLaunch && e->row != kGears; k++) c.Text(kS, kWinX + 20, kY + 250 + int(k) * 32, step.lines[k], kText); // those two have their own notes below
         }
         const int gap = 14, w = std::min(300, (kWinW - 40 - gap * (e->count - 1)) / e->count);
         for (int i = 0; i < e->count; i++) {

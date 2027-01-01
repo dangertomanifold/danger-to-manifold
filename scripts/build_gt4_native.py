@@ -14,6 +14,9 @@ from gt4_native_cabins import merge_cabin,split_exterior_glazing
 # CarInfoRecord::PaintCount is five bits, so the GT2 UI can only select 32.
 # Extra GT4 colours are unreachable data and multiply the pack by their count.
 MAX_PAINTS=32
+# 2: without the unpainted body, and with every colour of an added GT4 car (repaint_gt4.py brings older sets up to date)
+PALETTE_VERSION=2
+DEFAULT_MATERIAL=[1,1,1,1]*2+[0,0,0,1]*2+[0]
 
 def car_paint_counts(directories):
     counts={}
@@ -27,40 +30,50 @@ def car_paint_counts(directories):
 
 def model_paint_limit(ids, manifest, counts):
     if not counts:return MAX_PAINTS
-    # An added GT4 car has one colour; a replacement GT2 car with no exported
-    # catalogue falls back to the safe maximum instead of dropping its paints.
-    def count(car):return counts[car] if car in counts else (1 if manifest[car].get('required') else MAX_PAINTS)
+    # GT2's list says one colour for an added GT4 car, but the game takes the
+    # colours of these cars from their own palette: all of them are wanted.
+    def count(car):return MAX_PAINTS if manifest.get(car,{}).get('required') else counts.get(car,MAX_PAINTS)
     return max(1,min(MAX_PAINTS,max(count(car) for car in ids)))
 
-def paint_delta(base, target):
+def paint_colours(base):
+    """The colours of a texture, one place of each and which one every pixel has: worked out once for all the paints."""
+    return np.unique(np.ascontiguousarray(base).view('<u4').reshape(-1),return_index=True,return_inverse=True)
+
+def paint_delta(base, target, colours=None):
     b=np.asarray(base,dtype=np.uint8);t=np.asarray(target,dtype=np.uint8)
     if b.shape!=t.shape or b.ndim!=3 or b.shape[2]!=4:raise ValueError('Paint image dimensions differ from its base')
+    if colours is not None:
+        # Nearly always a paint is the same picture with another palette. The
+        # result is the one that the general way below comes to.
+        old,first,which=colours;t32=np.ascontiguousarray(t).view('<u4').reshape(-1);new=t32[first]
+        if np.array_equal(new[which.reshape(-1)],t32):
+            pairs=np.stack((old,new),axis=1)[old!=new]
+            if not len(pairs):return None
+            payload=struct.pack('<4sII',b'GT4P',1,0)+struct.pack('<I',len(pairs))+pairs.astype('<u4').tobytes()
+            if len(payload)<1024:
+                packed=gzip.compress(payload,compresslevel=6,mtime=0)
+                return packed if len(packed)<len(payload) else payload
     changed=np.any(b!=t,axis=2)
     if not changed.any():return None
     b32=np.ascontiguousarray(b).view('<u4').reshape(-1);t32=np.ascontiguousarray(t).view('<u4').reshape(-1)
     flat=changed.reshape(-1);idx=np.flatnonzero(flat);old=b32[idx];new=t32[idx]
     def smaller(payload):
-        packed=gzip.compress(payload,compresslevel=9,mtime=0)
+        packed=gzip.compress(payload,compresslevel=6,mtime=0)
         return packed if len(packed)<len(payload) else payload
-    best=None
     # A palette remap is tiny; only valid when each old colour has one new
     # colour and no unchanged pixel would be caught by the mapping.
-    pairs=np.unique(np.stack((old,new),axis=1),axis=0)
-    if len(np.unique(pairs[:,0]))==len(pairs) and not np.isin(np.unique(b32[~flat]),pairs[:,0]).any():
+    both=np.unique(old.astype(np.uint64)<<np.uint64(32)|new);payload=None
+    pairs=np.stack((both>>np.uint64(32),both&np.uint64(0xffffffff)),axis=1).astype(np.uint32)
+    if len(np.unique(pairs[:,0]))==len(pairs) and not np.isin(b32[~flat],pairs[:,0]).any():
         pairs=pairs[np.argsort(pairs[:,0],kind='stable')]
         payload=struct.pack('<4sII',b'GT4P',1,0)+struct.pack('<I',len(pairs))+pairs.astype('<u4').tobytes()
-        best=smaller(payload)
+        if len(payload)<1024:return smaller(payload)
     ys,xs=np.nonzero(changed);x0,x1=int(xs.min()),int(xs.max())+1;y0,y1=int(ys.min()),int(ys.max())+1
     bbox=struct.pack('<4sII',b'GT4P',1,1)+struct.pack('<IIII',x0,y0,x1-x0,y1-y0)+np.ascontiguousarray(t[y0:y1,x0:x1]).tobytes()
     pixels=struct.pack('<4sII',b'GT4P',1,2)+struct.pack('<I',len(idx))+np.column_stack((idx.astype('<u4'),new.astype('<u4'))).tobytes()
     other=smaller(bbox if len(bbox)<=len(pixels) else pixels)
-    return other if best is None or len(other)<len(best) else best
-
-def paint_indices(paint_materials, old_palette, limit=MAX_PAINTS):
-    limit=max(1,min(MAX_PAINTS,limit))
-    indices=[-1]+list(range(min(limit,paint_materials)))
-    if len(indices)==1:indices=[r['sourceColor'] for r in old_palette if r['sourceColor']<limit]
-    return indices
+    remap=smaller(payload) if payload else None
+    return other if remap is None or len(other)<len(remap) else remap
 
 def write_bytes(p,data):
     p.parent.mkdir(parents=True,exist_ok=True)
@@ -79,8 +92,100 @@ def visible_material(values,kind):
     # Types 0/2/5 use packet vertex colours rather than Pat0 material fields.
     return []
 
-def build(job,a):
-    parent,e,ids,dump,limit=job;raw=dump.with_name(dump.name.removesuffix('_dump'))
+def decode_pixels(file,address,tcc):
+    # The colours of a car are all in one file, "paints.rgba@<where>".
+    name,_,at=file.name.partition('@')
+    with file.with_name(name).open('rb') as f:
+        f.seek(int(at or 0));w,h=struct.unpack("<II",f.read(8));im=np.frombuffer(f.read(w*h*4),dtype=np.uint8).reshape(h,w,4).copy()
+    im[:,:,3]=np.minimum(im[:,:,3].astype(np.uint16)*2,255).astype(np.uint8) if tcc else 255
+    u,v,loU,hiU,loV,hiV=address
+    xs=np.arange(w);ys=np.arange(h)
+    if u==2:xs=np.clip(xs,loU,hiU)
+    elif u==3:xs=(xs&loU)|hiU
+    if v==2:ys=np.clip(ys,loV,hiV)
+    elif v==3:ys=(ys&loV)|hiV
+    if xs.max()>=w or ys.max()>=h:raise ValueError("GS address exceeds allocated texture")
+    if np.array_equal(xs,np.arange(w)) and np.array_equal(ys,np.arange(h)):return im
+    return im[ys[:,None],xs[None,:]]
+
+def decode_texture(file,address,tcc):
+    return Image.fromarray(decode_pixels(file,address,tcc),"RGBA")
+
+def body_colour(draws,images):
+    """The colour that covers most of the body, for a car whose paints do not change a texture."""
+    area={}
+    for d,_ in draws:
+        if d['type']!=1 or d['texture']<0 or d['wheel']>=0 or d['blend'] or d.get('interiorOnly'):continue
+        im=images[d['texset'],d['texture']];h,w=im.shape[:2]
+        v=np.asarray(d['vertices'],dtype=np.float64);v=v[:len(v)//3*3].reshape(-1,3,v.shape[1])
+        size=np.linalg.norm(np.cross(v[:,1,:3]-v[:,0,:3],v[:,2,:3]-v[:,0,:3]),axis=1);uv=v[:,:,6:8].mean(axis=1)
+        x=np.floor(uv[:,0]*w).astype(np.int64)%w;y=np.floor(uv[:,1]*h).astype(np.int64)%h
+        for rgba,a in zip(im[y,x].tolist(),size.tolist()):
+            if rgba[3]>127 and max(rgba[:3])>4: # pure black is the underside and the shell inside
+                total=area.setdefault(tuple(c>>5 for c in rgba[:3]),[0,0,0,0]);total[0]+=a
+                for k in range(3):total[k+1]+=a*rgba[k]
+    best=max(area.values(),default=None,key=lambda t:t[0])
+    return [round(c/best[0]) for c in best[1:]] if best and best[0] else [128]*3
+
+def build_palette(parent,meta,native,dest,limit,draws,addressing,base_images,base_hashes):
+    """Write the deltas of every colour of the car and return the rows of paints.json.gz.
+
+    The file's own body is not a colour of GT4: paint 0 is the same car with its finished materials. Offering both gave
+    the game a second sample, of an unrelated colour, that changed nothing."""
+    sources=[d['material'] for d,_ in draws];kinds=[d['type'] for d,_ in draws];mats=meta['materials'][0]
+    count=min(limit,len(meta['paintMaterials']))
+    rows=[];seen=set();different={};known={};written=set();directory=dest/'paints'
+    for colour in range(count) if count else [-1]:
+        material_set=mats if colour<0 else meta['paintMaterials'][colour]
+        values=[material_set[m] if 0<=m<len(material_set) else DEFAULT_MATERIAL for m in sources]
+        images={};pictures={}
+        if colour>=0 and meta['paintImages']:
+            for name,file in meta['paintImages'][colour].items():
+                tkey=tuple(map(int,name.split('.')))
+                if tkey not in addressing:continue
+                address,tcc=addressing[tkey]
+                image=decode_pixels(native/file,address,tcc)
+                if tkey not in known:known[tkey]=paint_colours(base_images[tkey])
+                delta=paint_delta(base_images[tkey],image,known[tkey])
+                if delta is None:continue
+                # A delta is only valid against the base it was built from:
+                # remaps and pixel indices can mean something else elsewhere.
+                digest=hashlib.sha256(base_hashes[tkey].encode('ascii')+delta).hexdigest()
+                target=directory/(digest+'.delta.gz')
+                if digest not in written:
+                    # Written in place: paints.json.gz comes last, and without it every one of them is checked again.
+                    if not written:directory.mkdir(parents=True,exist_ok=True)
+                    written.add(digest)
+                    if not target.is_file() or target.read_bytes()!=delta:target.write_bytes(delta)
+                images['textures/'+name+'.png']=parent+'/paints/'+target.name
+                pictures[tkey]=image
+        signature=json.dumps([images,[visible_material(v,k) for v,k in zip(values,kinds)]],sort_keys=True,separators=(',',':'))
+        if signature in seen:continue
+        seen.add(signature)
+        for tkey,image in pictures.items():
+            pixels,plain=(np.ascontiguousarray(i).view('<u4')[:,:,0]&0xffffff for i in (image,base_images[tkey]))
+            changed=pixels!=plain
+            if changed.any():different[tkey]=different.get(tkey,False)|changed
+        rows.append(({'sourceColor':colour,'images':images,'materials':values},pictures))
+    # The sample of a colour: its texels in the places that differ between the colours, the same places for each of them.
+    places={}
+    for tkey,mask in different.items():
+        flat=np.flatnonzero(mask);places[tkey]=flat[::max(1,len(flat)//64)]
+    parts=[i for i in range(len(sources)) if len({tuple(r['materials'][i][4:7]) for r,_ in rows})>1]
+    plain=None if places or parts else body_colour(draws,base_images)
+    palette=[]
+    for row,pictures in rows:
+        if places:
+            texels=[pictures.get(k,base_images[k])[:,:,:3].reshape(-1,3)[at] for k,at in places.items()]
+            c=np.median(np.concatenate(texels),axis=0).astype(int).tolist()
+        elif parts:
+            c=[round(255*max(0,min(1,v))) for v in max((row['materials'][i][4:7] for i in parts),key=lambda q:max(q)-min(q))]
+        else:c=plain
+        palette.append({'sourceColor':row['sourceColor'],'images':row['images'],'chip':c[0]|c[1]<<8|c[2]<<16,'materials':row['materials']})
+    return palette
+
+def read_draws(a,parent,e,raw,limit):
+    """Everything the tool knows about a car: its data, the folder with its textures and its draws with their lamp states."""
     # The metadata tool writes one raw RGBA per paint colour; stop it at the
     # colours this model's GT2 cars can actually show.
     env=dict(os.environ,GT4_MAX_PAINTS=str(limit))
@@ -92,8 +197,8 @@ def build(job,a):
         if hashlib.sha256(raw.read_bytes()).hexdigest()!=cabin['sourceSha256']:raise ValueError('Reviewed cabin source changed')
     elif not raw.is_file():
         raw=a.vol/'car'/raw.parent.name/raw.name
-    native=a.output/'decode'/parent;dest=a.output/'native-v16'/parent
-    native.mkdir(parents=True,exist_ok=True);dest.mkdir(parents=True,exist_ok=True)
+    native=a.output/'decode'/parent
+    native.mkdir(parents=True,exist_ok=True)
     external=raw.with_suffix('.pat')
     if not external.is_file():external=a.vol/'car'/raw.parent.name/(raw.name+'.pat')
     cached=native/'draws.json'
@@ -145,6 +250,12 @@ def build(job,a):
     all_draws=resolve_draws(meta['states'])
     if cabin and cabin.get('glazingPackets'):
         all_draws=split_exterior_glazing(all_draws,cabin['glazingPackets'])
+    return raw,native,meta,[(d,mask) for d,mask in all_draws if d['vertices']],fallback,cabin
+
+def build(job,a):
+    parent,e,ids,dump,limit=job
+    raw,native,meta,all_draws,fallback,cabin=read_draws(a,parent,e,dump.with_name(dump.name.removesuffix('_dump')),limit)
+    dest=a.output/'native-v16'/parent;dest.mkdir(parents=True,exist_ok=True)
     # The old OBJ export's packed-position unit differs from the native parser.
     # Reuse the cross-checked scale/offset derived from the complete body.
     previous=json.loads(a.alignment.read_text());align=next(r for r in previous if r['parent']==parent)
@@ -161,17 +272,6 @@ def build(job,a):
         'materials':[],'images':[],'textures':[],'samplers':[{'wrapS':33071,'wrapT':33071}],
         'buffers':[],'bufferViews':[],'accessors':[]}
     binary=bytearray();textures={};base_images={};base_hashes={};material_sources=[];addressing={}
-    def decode(file,address,tcc):
-        data=file.read_bytes();w,h=struct.unpack("<II",data[:8]);im=np.frombuffer(data[8:],dtype=np.uint8).reshape(h,w,4).copy()
-        im[:,:,3]=np.minimum(im[:,:,3].astype(np.uint16)*2,255).astype(np.uint8) if tcc else 255
-        u,v,loU,hiU,loV,hiV=address
-        xs=np.arange(w);ys=np.arange(h)
-        if u==2:xs=np.clip(xs,loU,hiU)
-        elif u==3:xs=(xs&loU)|hiU
-        if v==2:ys=np.clip(ys,loV,hiV)
-        elif v==3:ys=(ys&loV)|hiV
-        if xs.max()>=w or ys.max()>=h:raise ValueError("GS address exceeds allocated texture")
-        return Image.fromarray(im[ys[:,None],xs[None,:]],"RGBA")
     def acc(v,width):
         at=len(binary)
         for row in v:binary.extend(struct.pack('<'+'f'*width,*row))
@@ -181,17 +281,15 @@ def build(job,a):
     # Full callback masks retain on/off material substitutions, not just shapes
     # absent in the off state. Original environment geometry remains independent.
     reflection_vertices=glass=triangles=0
-    default=[1,1,1,1]*2+[0,0,0,1]*2+[0]
     mats=meta['materials'][0]
     for d,mask in all_draws:
         v=d['vertices']
-        if not v:continue
         pbr={'baseColorFactor':[1,1,1,1],'metallicFactor':0,'roughnessFactor':1}
         if d['texture']>=0:
             tkey=d['texset'],d['texture']
             if tkey not in textures:
                 address=d['address'];tcc=d['textureAlpha'];addressing[tkey]=(address,tcc)
-                im=decode(native/f'{tkey[0]}.{tkey[1]}.rgba',address,tcc);base_images[tkey]=np.asarray(im)
+                im=decode_texture(native/f'{tkey[0]}.{tkey[1]}.rgba',address,tcc);base_images[tkey]=np.asarray(im)
                 base_hashes[tkey]=hashlib.sha256(np.ascontiguousarray(base_images[tkey]).tobytes()).hexdigest()
                 name=f'textures/{tkey[0]}.{tkey[1]}.png';(dest/'textures').mkdir(exist_ok=True)
                 base=a.pack/parent/name
@@ -207,7 +305,7 @@ def build(job,a):
                 sampler=len(gltf['samplers']);gltf['samplers'].append({'wrapS':10497 if address[0] in (0,3) else 33071,'wrapT':10497 if address[1] in (0,3) else 33071})
                 gltf['textures'].append({'source':textures[tkey],'sampler':sampler})
             pbr['baseColorTexture']={'index':textures[tkey]}
-        m=d['material'];values=mats[m] if 0<=m<len(mats) else default
+        m=d['material'];values=mats[m] if 0<=m<len(mats) else DEFAULT_MATERIAL
         native_mat={'type':d['type'],'values':values,'alphaFunc':d['alphaFunc'],'alphaRef':d['alphaRef'],
             'textureFunction':d.get('textureFunction',0),'textureAlpha':d.get('textureAlpha',0),'alphaFail':d['alphaFail'],'cull':d['cull'],'blendEquation':d['blendEquation'],'depthWrite':d['depthWrite']}
         env=d['type'] in (2,4);blend=d['blend'] and d['blendEquation']==0x44
@@ -230,54 +328,23 @@ def build(job,a):
         triangles+=len(v)//3
     gltf['buffers']=[{'uri':'body.bin.gz','byteLength':len(binary)}]
     write_bytes(dest/'body.bin.gz',gzip.compress(binary,compresslevel=6,mtime=0));write(dest/'body.gltf.gz',gltf)
-    # Texture palette entries keep their original source colour. Material-only
-    # Pat0 colours must be accessible even if the older RGB export deduplicated them.
-    old_palette=json.loads((a.paints/parent/'colors.json').read_text())['colors']
-    palettes=[];seen=set()
-    source_colors=paint_indices(len(meta['paintMaterials']), old_palette, limit)
-    for source_color in source_colors:
-        row=next((r for r in old_palette if r['sourceColor']==source_color),None)
-        material_set=mats if source_color<0 or not meta['paintMaterials'] else meta['paintMaterials'][source_color]
-        values=[material_set[m] if 0<=m<len(material_set) else default for m in material_sources]
-        images={}
-        if source_color>=0 and meta['paintImages']:
-            for name,file in meta['paintImages'][source_color].items():
-                tkey=tuple(map(int,name.split('.')));address,tcc=addressing[tkey]
-                image=decode(native/file,address,tcc)
-                delta=paint_delta(base_images[tkey],np.asarray(image))
-                if delta is None:continue
-                # A delta is only valid against the base it was built from:
-                # remaps and pixel indices can mean something else elsewhere.
-                digest=hashlib.sha256(base_hashes[tkey].encode('ascii')+delta).hexdigest()
-                directory=dest/'paints';directory.mkdir(exist_ok=True);target=directory/(digest+'.delta.gz')
-                write_bytes(target,delta)
-                images['textures/'+name+'.png']=parent+'/paints/'+target.name
-
-        signature=json.dumps([images,[visible_material(v,material['extras']['gt2pc']['nativeGt4']['type']) for v,material in zip(values,gltf['materials'])]],sort_keys=True,separators=(',',':'))
-        if signature in seen:continue
-        seen.add(signature)
-        chip=row.get('chip',0x808080) if row else 0x808080
-        if not row:
-            changed=[v[4:7] for v,base in zip(values,[mats[m] if 0<=m<len(mats) else default for m in material_sources]) if v!=base]
-            if changed:
-                color=max(changed,key=lambda c:max(c)-min(c));c=[round(255*max(0,min(1,v))) for v in color]
-                chip=c[0]|c[1]<<8|c[2]<<16
-        palettes.append({'sourceColor':source_color,'images':images,'chip':chip,'materials':values})
-    write(dest/'paints.json.gz',{'format':'gt4-native-paints','version':1,'colors':palettes})
+    palettes=build_palette(parent,meta,native,dest,limit,all_draws,addressing,base_images,base_hashes)
+    write(dest/'paints.json.gz',{'format':'gt4-native-paints','version':PALETTE_VERSION,'colors':palettes})
     return {'parent':parent,'ids':ids,'triangles':triangles,'reflectionVertices':reflection_vertices,'glassPrimitives':glass,
         'materials':len(material_sources),'paints':len(palettes),'rawSha256':hashlib.sha256(raw.read_bytes()).hexdigest(),
         'source':str(raw),'nativeScale':sc,'nativeOffset':offset,'sourceFallback':fallback,'cabinSource':cabin}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    for name in ('pack','paints','output','tool','alignment','vol'):p.add_argument('--'+name,type=Path,required=True)
+    for name in ('pack','output','tool','alignment','vol'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--paints',type=Path,help='Not used any more')
     p.add_argument('--cars',nargs='+');p.add_argument('--workers',type=int,default=4)
     p.add_argument('--gt2-catalog',nargs='+',type=Path,default=[],help='export-cars directories whose paint lists limit each model')
     p.add_argument('--cabin-sources',type=Path,default=Path(__file__).resolve().parents[1]/'db/gt4-native-interiors.json',help='Hash-bound reviewed source decisions keyed by GT4 code')
     p.add_argument('--skip-reviewed-cabins',action='store_true',help='Disc revision whose open-car sources are not hash-bound to the reviewed retail decisions')
     a=p.parse_args()
     a.cabin_sources=json.loads(a.cabin_sources.read_text())['cars'] if a.cabin_sources and not a.skip_reviewed_cabins else {}
-    for name in ('pack','paints','output','tool','alignment','vol'):setattr(a,name,getattr(a,name).resolve())
+    for name in ('pack','output','tool','alignment','vol'):setattr(a,name,getattr(a,name).resolve())
     a.gt2_catalog=[path.resolve() for path in a.gt2_catalog]
     a.tool_sha256=hashlib.sha256(a.tool.read_bytes()).hexdigest()
     if not a.output.is_relative_to(Path('work').resolve()):p.error('Output must be under work')

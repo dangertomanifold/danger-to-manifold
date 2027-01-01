@@ -17,15 +17,16 @@ Usage:
   python scripts/gt4_tex1.py decode <file> [--offset N] [--out work/exports/tex]
   python scripts/gt4_tex1.py info <file> [--offset N]
 Batch checks over the whole volume live in scripts/gt4_car4.py (batch / digest).
-No third-party dependencies (PNG is written with zlib).
+Needs numpy (PNG is written with zlib).
 """
 import argparse
 import array
-import operator
 import struct
 import sys
 import zlib
 from pathlib import Path
+
+import numpy as np
 
 MAGIC = b'Tex1'
 GS_MEM_BYTES = 4 * 1024 * 1024
@@ -130,6 +131,7 @@ def element_addresses(psm, bw, w, h):
                 base = (prow + px // pw) * page_elems
                 seg = trow[:min(pw, w - px)]
                 out.extend(seg if base == 0 else [base + t for t in seg])
+    out = np.array(out, dtype=np.int64)
     if len(_ADDR_CACHE) > 4096:
         _ADDR_CACHE.clear()
     _ADDR_CACHE[key] = out
@@ -140,12 +142,12 @@ class GSMemory:
     """4 MB GS local memory with host->local transfers and texture reads (no wrap-around beyond 4 MB)."""
 
     def __init__(self):
-        self.mem = bytearray(GS_MEM_BYTES)
-        self.words = memoryview(self.mem).cast('I')
-        self.halves = memoryview(self.mem).cast('H')
+        self.mem = np.zeros(GS_MEM_BYTES, dtype=np.uint8)
+        self.words = self.mem.view('<u4')
+        self.halves = self.mem.view('<u2')
 
     def _check(self, base, addrs, limit, what):
-        if addrs and base + max(addrs) >= limit:
+        if len(addrs) and base + int(addrs.max()) >= limit:
             raise FormatError(f'{what} outside GS memory')
 
     def upload(self, psm, bp, bw, w, h, data):
@@ -157,27 +159,16 @@ class GSMemory:
         base = bp * epb
         if psm == PSMCT32:
             self._check(base, addrs, len(self.words), 'transfer')
-            vals = struct.unpack_from(f'<{n}I', data, 0)
-            wv = self.words
-            for a, v in zip(addrs, vals):
-                wv[base + a] = v
+            self.words[base + addrs] = np.frombuffer(data, '<u4', n)
         elif psm == PSMCT24:
             self._check(base, addrs, len(self.words), 'transfer')
-            m = self.mem
-            for i, a in enumerate(addrs):
-                o = (base + a) * 4
-                m[o:o + 3] = data[i * 3:i * 3 + 3]
+            self.mem[((base + addrs) * 4)[:, None] + np.arange(3)] = np.frombuffer(data, np.uint8, n * 3).reshape(n, 3)
         elif psm == PSMCT16:
             self._check(base, addrs, len(self.halves), 'transfer')
-            vals = struct.unpack_from(f'<{n}H', data, 0)
-            hv = self.halves
-            for a, v in zip(addrs, vals):
-                hv[base + a] = v
+            self.halves[base + addrs] = np.frombuffer(data, '<u2', n)
         elif psm == PSMT8:
             self._check(base, addrs, len(self.mem), 'transfer')
-            m = self.mem
-            for a, v in zip(addrs, data[:n]):
-                m[base + a] = v
+            self.mem[base + addrs] = np.frombuffer(data, np.uint8, n)
         else:  # PSMT4, pixel i = nibble (i & 1) of byte i >> 1, low nibble first
             self._check(base, addrs, len(self.mem) * 2, 'transfer')
             m = self.mem
@@ -202,14 +193,12 @@ class GSMemory:
             src = self.halves[base:]
         elif psm == PSMT8:
             self._check(base, addrs, len(self.mem), 'texture')
-            src = memoryview(self.mem)[base:]
+            src = self.mem[base:]
         else:
             self._check(base, addrs, len(self.mem) * 2, 'texture')
-            m = self.mem
-            return [(m[(base + a) >> 1] >> (((base + a) & 1) * 4)) & 15 for a in addrs]
-        if len(addrs) == 1:
-            return [src[addrs[0]]]
-        return list(operator.itemgetter(*addrs)(src))
+            at = base + addrs
+            return ((self.mem[at >> 1] >> ((at & 1) * 4).astype(np.uint8)) & 15).tolist()
+        return src[addrs].tolist()
 
 
 def ct16_to_rgba(c):

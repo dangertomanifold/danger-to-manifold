@@ -177,6 +177,7 @@ bool GameWindow::BeginFrame() {
     desktopPad_=menuRelease_.Filter(input_.Port1(),0);
     vrPad_=vrMenuRelease_.Filter(rawVrPad_,0);
     pad_=gt2::vr::MergeMenuPads(desktopPad_,vrPad_);
+    if (pageInput_ && pad_.type == gt2::input::kTypeAnalog) pad_.buttons |= pageDirections_.Stick(pad_.analog[2], pad_.analog[3]);
     const uint16_t buttons = pad_.buttons;
     padPressed_ = uint16_t(buttons & ~padPrevious_);
     padPrevious_ = buttons;
@@ -191,6 +192,14 @@ bool GameWindow::BeginFrame() {
     menuShortcuts_.Update(buttons, KeyHeld(keys::kEscape), KeyPressed(keys::kEscape), focused_ || !script_.empty() || FakePadGiven(),DisplayTime());
     for (const auto& [bit, key] : kPadKeys)
         if ((padPressed_ & bit) && std::find(pressedNow_.begin(), pressedNow_.end(), key) == pressedNow_.end()) pressedNow_.push_back(key);
+    if (pageInput_) {
+        uint16_t held = 0;
+        for (const auto& [bit, key] : kPadKeys)
+            if ((bit & PageDirections::kAll) && Held(key)) held = uint16_t(held | bit);
+        const uint16_t again = pageDirections_.Repeat(held);
+        for (const auto& [bit, key] : kPadKeys)
+            if ((again & bit) && !Pressed(key)) pressedNow_.push_back(key);
+    }
     // Port 2: the second controller and player 2's keys (a digital pad when no controller is there).
     pad2_ = input_.Port2();
     uint16_t keys2 = 0;
@@ -240,6 +249,7 @@ void GameWindow::OpenNativeMenu() {
     BlockMenuInputUntilRelease();
 }
 void GameWindow::BlockMenuInputUntilRelease() {
+    pageDirections_.Reset();
     menuRelease_.Block(input_.Port1(),0);menuRelease_.Block(pad2_,1);
     vrMenuRelease_.Block(rawVrPad_,0);
     for(int key=1;key<256;++key)

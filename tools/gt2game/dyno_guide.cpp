@@ -443,6 +443,7 @@ bool DynoVisit::NextCell() {
 namespace {
 constexpr uint32_t kStates[] = {kGood, kWarn, kBad};
 int Wrapped(Canvas& c, int x, int y, int w, std::string_view text, uint32_t colour, int most = 99, int pitch = 26) { // returns the y after it
+    text = gt2::lang::Tr(text);
     const auto& f = font::kSmall;
     std::string row, rest(text);
     int n = 0;
@@ -494,7 +495,7 @@ void DynoVisit::DrawCellCoach(Canvas& c, int x, int y, int w, int h) const { // 
     const int next = NextStep();
     const auto& step = steps[size_t(next)];
     const std::string todo = changed ? "Changed. {Start} pulls again, then look at power and knock." : tip.path && tip.way ? WantedCell() >= 0 ? "Change this cell, then {Start} pulls. {View} jumps to the next one." : "Change this cell, then {Start} pulls again." : WantedCell() >= 0 ? "{View} jumps to the next cell to change." : next == StepHere() ? step.now : step.row < 0 ? Dirty() ? "All done here. {X} back to the list and flash the ECU." : "All done. This map is in the ECU: drive." : "{View} goes to " + step.name + ". " + step.now;
-    const int need = Rows(tw, todo) * 26 + 40;
+    const int need = Rows(tw, gt2::lang::Tr(todo)) * 26 + 40;
     ty = std::max(ty + 4, y + h - need);
     c.Box(x + 14, ty, w - 28, 1, kLine), ty += 6;
     c.Text(f, tx, ty, "Next", kMain), ty += 28;

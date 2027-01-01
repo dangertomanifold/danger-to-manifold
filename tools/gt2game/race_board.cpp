@@ -21,8 +21,9 @@ namespace rp = gt2::race_page;
 namespace {
 const font::Font &S = font::kSmall, &M = font::kMedium;
 std::string Fit(const font::Font& f, std::string s, int width) {
+    s = gt2::lang::Tr(s);
     if (Canvas::Width(f, s) <= width) return s;
-    while (!s.empty() && Canvas::Width(f, s + "...") > width) s.pop_back();
+    while (!s.empty() && (Canvas::Width(f, s + "...") > width || (uint8_t(s.back()) & 0x80))) s.pop_back();
     while (!s.empty() && s.back() == ' ') s.pop_back();
     return s + "...";
 }
@@ -35,8 +36,8 @@ const std::string kGate = "*";
 constexpr const char* kLicences[] = {"S", "IA", "IB", "IC", "A", "B"};
 constexpr uint32_t kLicenceInk[] = {Rgb(150, 150, 160), Rgb(170, 40, 50), Rgb(214, 124, 10), Rgb(24, 130, 60), Rgb(196, 20, 26), Rgb(28, 40, 170)};
 int Licence(Canvas& c, int x, int y, int licence, bool wide) { // the licence asked for, on its colour; returns its width
-    const std::string text = licence < 0 ? (wide ? "No license" : "Free") : wide ? std::string(kLicences[licence]) + " license" : kLicences[licence];
-    const int w = std::max(wide ? 0 : 56, Canvas::Width(S, text) + 20);
+    const std::string text = licence < 0 ? (wide ? "No license" : std::string(gt2::lang::TrAs("badge:", "Free"))) : wide ? std::string(kLicences[licence]) + " license" : kLicences[licence];
+    const int w = wide ? Canvas::Width(S, text) + 20 : 56; // the small ones stand side by side
     c.Round(x, y, w, 28, 6, licence < 0 ? Grey(70) : kLicenceInk[licence]);
     c.Text(S, x + w / 2, y + 1, text, licence < 0 ? kText : Grey(255), 1);
     return w;
@@ -278,7 +279,7 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
         }
         case rp::Kind::kSeries: case rp::Kind::kEndurance: {
             Licence(c, b.x + 24, b.y + 22, f.licence, true), c.Text(S, b.x + 170, b.y + 23, limit, kText);
-            c.Text(S, b.x + 24, b.y + 64, "Best place", kDim), Place(c, b.x + 142, b.y + 78, 18, now.place);
+            c.Text(S, b.x + 24, b.y + 64, "Best place", kDim), Place(c, b.x + std::max(142, 50 + Canvas::Width(S, "Best place")), b.y + 78, 18, now.place);
             c.Text(S, b.x + 24, b.y + 106, words, ink);
             buttons(known.kind == rp::Kind::kSeries ? "Start" : "Race");
             break;
@@ -368,7 +369,7 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
         const int size = std::min(96, b.h - 40);
         emblem(tile.target, b.x + 18, b.y + 18, size);
         const int x = b.x + 18 + size + 18;
-        const std::string name = to ? to->title : "";
+        const std::string name(to ? gt2::lang::Tr(to->title) : std::string_view());
         const int room = b.w - size - 60;
         const auto lines = [&](const font::Font& f) { // in one line or in two
             size_t cut = name.size();

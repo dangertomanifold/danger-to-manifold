@@ -54,7 +54,7 @@ int main(){try{
             car[14]=z; AddLampBlocker(frame,m,car);
         }
         Check(frame.blockers.front()[2]==8-fit.nose && frame.blockers.back()[2]==20-fit.nose,"nearest shadow casters");
-        Check(LampGeometry(frame,true,true,2).size()+6*kHaloSegments==kLampVertexBudget && LampGeometry(frame,false,false).empty(),"lamp vertex budget");
+        Check(LampGeometry(frame,true,true,2,true).size()+6*kHaloSegments==kLampVertexBudget && LampGeometry(frame,false,false).empty(),"lamp vertex budget");
         const auto clearBeam=LampGeometry(frame,false,true,2);
         Check(std::any_of(clearBeam.begin(),clearBeam.end(),[](const auto& v) { return v.pos[2]<-25.f; }),
               "diverging beams pass on either side of a narrow car");

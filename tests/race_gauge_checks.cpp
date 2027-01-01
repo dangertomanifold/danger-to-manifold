@@ -114,7 +114,7 @@ int main(int argc, char** argv) try {
     { // the gauges of the decades
         using namespace period;
         Require(StyleOf(0, false) == kNone && StyleOf(2000, true) == kNone && StyleOf(1969, false) == k60s && StyleOf(1970, false) == k70s && StyleOf(1989, true) == k80s && StyleOf(1990, false) == k90s && StyleOf(1999, true) == k90sVag, "the decades");
-        for (int style = k60s; style <= k90sVag; style++) for (int gauges = 0; gauges < 8; gauges++) for (int unit = 0; unit <= 3; unit++) for (int speed = 0; speed <= 400; speed += 16) for (const bool tampered : {false, true}) {
+        for (int style = k60s; style < kStyles; style++) for (int gauges = 0; gauges < 8; gauges++) for (int unit = 0; unit <= 3; unit++) for (int speed = 0; speed <= 400; speed += 16) for (const bool tampered : {false, true}) {
             GaugeState s{speed * 25, 6800, speed % 9 - 1, speed, true, speed % 3 > 0, .5, 12.5, speed % 5 == 0, speed % 7 == 0, 60 + speed / 6, true, speed / 9. - 20};
             s.engineLamp = speed % 3, s.engineMap = speed / 16 % 5, s.fuelShort = speed % 3, s.misfire = speed % 2, s.litres = 9.9, s.fuelLow = speed % 3, s.consumption = {unit, speed - 1., speed * 1., 50};
             s.tankShare = speed / 400., s.odometer = speed * 2499.77, s.tampered = tampered;
@@ -122,7 +122,7 @@ int main(int argc, char** argv) try {
             const auto quads = BuildGauges(f, s, true, true);
             Require(quads.size() * 6 < 1200, "a frame's vertices");
             for (const auto& q : quads) for (size_t i = 0; i < 4; i++)
-                Require((q.left ? q.x[i] > 8 && q.x[i] < 90 && q.y[i] > 194 && q.y[i] < 240 : q.x[i] > 176 && q.x[i] < 322 && q.y[i] > 80) && q.y[i] < 243 && q.u[i] >= 0 && q.u[i] <= kGaugeAtlas && q.v[i] >= 0 && q.v[i] <= kGaugeAtlasH, "a decade's quad leaves its place");
+                Require((q.left ? q.x[i] > 8 && q.x[i] < 90 && q.y[i] > 194 && q.y[i] < 240 : q.x[i] > (OfModel(style) ? 155 : 176) && q.x[i] < 322 && q.y[i] > (OfModel(style) ? 40 : 80)) && q.y[i] < 243 && q.u[i] >= 0 && q.u[i] <= kGaugeAtlas && q.v[i] >= 0 && q.v[i] <= kGaugeAtlasH, "a decade's quad leaves its place");
         }
     }
     std::unique_ptr<Device> device;

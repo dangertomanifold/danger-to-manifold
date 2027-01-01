@@ -430,9 +430,7 @@ GaugeFace E46FaceOf(GaugeFace f, bool metric, double topKmh, const Consumption& 
 
 GaugeFace PeriodFaceOf(GaugeFace f, int style, bool metric, double topKmh, const Consumption& c) {
     f = E46FaceOf(f, metric, topKmh, c);
-    const double top = (metric ? topKmh : topKmh / 1.609344) * 1.05; // no figures here: the scale goes as far as the car
-    const int most = metric ? 400 : 260, step = top > 260 ? 40 : 20;
-    f.speedTop = std::clamp(int(std::ceil(top / step)) * step, metric ? 120 : 80, most);
+    f.speedTop = period::SpeedTop(style, metric, (metric ? topKmh : topKmh / 1.609344) * 1.05); // no figures here: the scale goes as far as the car
     f.period = style;
     return f;
 }
@@ -583,8 +581,9 @@ std::vector<GaugeQuad> BuildGauges(const GaugeFace& f, const GaugeState& s, bool
     if (hang(0); turbo && f.boostTop && !f.digitalBoost) small(0, boostY, std::clamp(s.boost, -1.0, double(f.boostTop)), -1, f.boostTop, "%.1f", kBar, false);
     if (hang(f.boostTop ? 1 : 0); turbo && f.mixture && !f.digitalMixture) small(1, mixtureY, s.afr, f.diesel ? 14 : 10, f.diesel ? 24 : 16, "%.1f", s.knock ? kKnock : kAfr, s.knock);
     if (f.e46) for (size_t i = right; i < b.quads.size(); i++) b.quads[i].left = true;
-    const double plateX = f.period ? period::kSpeedX : f.e46 ? kSpeedX : kSideX;
-    double above = f.e46 ? kDialY - kDialR - 10 : kRevY - kRevR - 12; // left of the difference to the best lap, above the small gauges: the plates stack up from here
+    const period::Place plates = f.period ? period::Plates(f) : period::Place{f.e46 ? kSpeedX : kSideX, f.e46 ? kTachX : kRevX, f.e46 ? kDialY - kDialR - 10 : kRevY - kRevR - 12, f.e46 ? kDialY - kDialR - 10 : kRevY - kRevR - 12};
+    const double plateX = plates.left;
+    double above = plates.y; // left of the difference to the best lap, above the small gauges: the plates stack up from here
     if (revs && s.engineMap > 0 && s.engineMap <= int(std::size(kMapNames))) { // the ECU's map in its colour, always in the same place
         const double x = f.e46 ? plateX + .5 : kFuelX;
         b.Box(x - 32, above - 8, 64, 16, kPlate);
@@ -641,12 +640,12 @@ std::vector<GaugeQuad> BuildGauges(const GaugeFace& f, const GaugeState& s, bool
         const double shown = std::clamp(s.delta, -99.9, 99.9);
         char text[16];
         std::snprintf(text, sizeof text, std::abs(shown) < 9.995 ? "%+.2f" : "%+.1f", shown);
-        const double x = f.period ? period::kTachX : f.e46 ? kTachX : kRevX, y = f.e46 ? kDialY - kDialR - 10 : kRevY - kRevR - 12;
+        const double x = plates.right, y = plates.rightY;
         b.Centred(x, y, 5.2, kPlate);
         b.Figures(x, y, 5.6, text, std::abs(shown) < .005 ? kWhite : shown < 0 ? kGood : kRed);
     }
     for (GaugeQuad& q : b.quads) for (size_t i = 0; i < 4; i++) { // the whole cluster, drawn smaller into its corner
-        const double size = q.left ? kLeftSize : f.e46 ? kE46Size : kSize;
+        const double size = q.left ? kLeftSize : (f.e46 ? kE46Size : kSize) * s.size * (period::OfModel(f.period) && f.surround == 0 ? 1.12 : 1); // the dials alone may be larger
         q.x[i] = float(q.left ? kLeftEdge + double(q.x[i]) * size : kCornerX + (double(q.x[i]) - kCornerX) * size);
         q.y[i] = float(kCornerY + (double(q.y[i]) - kCornerY) * size);
     }

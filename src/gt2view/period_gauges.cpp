@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <string>
 #include <string_view>
 #include <tuple>
 
+#include "gt2formats/png_reader.h"
 #include "gt2view/period_gauge_font.h"
 #include "gt2view/race_gauges.h"
 
@@ -22,25 +24,26 @@ Rgb Mul(Rgb a, double k) { return {a.r * k, a.g * k, a.b * k}; }
 struct Font {
     struct Glyph { std::vector<uint8_t> px; int w = 0, h = 0, x0 = 0, y0 = 0; double advance = 0; };
     const period_font::Font& baked;
+    const period_font::Font* more = nullptr;
     std::map<int, Glyph> glyphs{};
     const Glyph& Get(int c) {
         auto [it, fresh] = glyphs.try_emplace(c);
-        if (fresh)
-            for (int i = 0; i < baked.count; i++)
-                if (const auto& from = baked.glyphs[i]; from.code == char(c)) {
+        if (fresh) for (const auto* part : {&baked, more})
+            for (int i = 0; part && i < part->count; i++)
+                if (const auto& from = part->glyphs[i]; from.code == char(c)) {
                     Glyph& g = it->second;
                     g.w = from.width, g.h = from.height, g.x0 = from.left, g.y0 = from.top - int(kCap), g.advance = double(from.advance);
-                    for (int k = 0; k < g.w * g.h; k++) { const char h = baked.coverage[from.offset + uint32_t(k)]; g.px.push_back(uint8_t((h <= '9' ? h - '0' : h - 'a' + 10) * 17)); }
+                    for (int k = 0; k < g.w * g.h; k++) { const char h = part->coverage[from.offset + uint32_t(k)]; g.px.push_back(uint8_t((h <= '9' ? h - '0' : h - 'a' + 10) * 17)); }
                 }
         return it->second;
     }
 };
-struct Fonts { Font geo{period_font::kGeo}, wide{period_font::kWide}, sans{period_font::kSans}, din{period_font::kDin}; };
+struct Fonts { Font geo{period_font::kGeo}, wide{period_font::kWide}, sans{period_font::kSans}, din{period_font::kDin, &period_font::kDinMore}, ital{period_font::kItal}; };
 struct Dials { double speedTop, rpmTop, redRpm; bool metric; int unit; };
 constexpr const char* kUnitNames[] = {"", "l/100 km", "UK mpg", "US mpg"};
 constexpr double kMilesPerKm = 1 / 1.609344;
 struct Painter { // premultiplied floats
-    int w, h; double k, ox = 0, oy = 0; std::vector<std::array<float, 4>> px;
+    int w, h; double k, ox = 0, oy = 0, lean = 0, stretch = 1; std::vector<std::array<float, 4>> px;
     Painter(int w_, int h_, double k_ = 1) : w(w_), h(h_), k(k_), px(size_t(w_) * size_t(h_)) {}
     template <class D, class C> void Shape(double x0, double y0, double x1, double y1, D dist, C colour, double alpha = 1) {
         const int X0 = std::max(0, int(std::floor((x0 + ox) * k - 1))), X1 = std::min(w - 1, int(std::ceil((x1 + ox) * k + 1)));
@@ -93,16 +96,31 @@ struct Painter { // premultiplied floats
     }
     static double Width(Font& f, const std::string& s, double cap, double track = 0) { double n = 0; for (unsigned char c : s) n += f.Get(c).advance * cap / kCap + track; return n - track; }
     void Text(Font& f, double cx, double cy, double cap, const std::string& s, Rgb c, double alpha = 1, double track = 0) { // centred
-        double x = cx - Width(f, s, cap, track) / 2; const double m = kCap / cap, base = cy + cap / 2;
+        double x = cx - Width(f, s, cap, track) / 2 * stretch; const double m = kCap / cap, base = cy + cap / 2, slip = std::abs(lean) * cap;
         constexpr int n = 3; // samples across
         for (unsigned char ch : s) {
-            const auto& g = f.Get(ch); const double gx = x + g.x0 / m, gy = base + g.y0 / m;
+            const auto& g = f.Get(ch); const double gx = x + g.x0 / m * stretch, gy = base + g.y0 / m;
             for (int j = std::max(0, int((gy + oy) * k) - 1); j <= std::min(h - 1, int((gy + g.h / m + oy) * k) + 1); j++)
-                for (int i = std::max(0, int((gx + ox) * k) - 1); i <= std::min(w - 1, int((gx + g.w / m + ox) * k) + 1); i++) {
-                    double a = 0; for (int q = 0; q < n * n; q++) a += Sample(g, ((i + (q % n + .5) / n) / k - ox - gx) * m, ((j + (q / n + .5) / n) / k - oy - gy) * m);
+                for (int i = std::max(0, int((gx - slip + ox) * k) - 1); i <= std::min(w - 1, int((gx + g.w / m * stretch + slip + ox) * k) + 1); i++) {
+                    double a = 0; for (int q = 0; q < n * n; q++) { const double Y = (j + (q / n + .5) / n) / k - oy; a += Sample(g, ((i + (q % n + .5) / n) / k - ox - gx - lean * (cy - Y)) * m / stretch, (Y - gy) * m); }
                     if (a > 0) Over(px[size_t(j) * w + i], c, a / (n * n) * alpha);
                 }
-            x += g.advance / m + track;
+            x += (g.advance / m + track) * stretch;
+        }
+    }
+    // Letters round a dial: at `a` degrees on the radius r, their feet to the centre, or their heads with `inward`.
+    void Turned(Font& f, double cx, double cy, double a, double r, double cap, const std::string& s, Rgb c, bool inward = false) {
+        Painter flat(int(std::ceil(Width(f, s, cap) * 2)) + 12, int(cap * 4) + 12, 2);
+        flat.Text(f, flat.w / 4., flat.h / 4., cap, s, {1, 1, 1});
+        const double turn = (a + (inward ? 180 : 0)) / kDeg, si = std::sin(turn), co = std::cos(turn), x0 = cx + std::sin(a / kDeg) * r, y0 = cy - std::cos(a / kDeg) * r, reach = std::hypot(flat.w, flat.h) / 4;
+        for (int j = std::max(0, int((y0 - reach + oy) * k)); j <= std::min(h - 1, int((y0 + reach + oy) * k)); j++) for (int i = std::max(0, int((x0 - reach + ox) * k)); i <= std::min(w - 1, int((x0 + reach + ox) * k)); i++) {
+            double sum = 0;
+            for (int q = 0; q < 4; q++) {
+                const double x = (i + (q % 2 + .5) / 2) / k - ox - x0, y = (j + (q / 2 + .5) / 2) / k - oy - y0, u = (x * co + y * si) * 2 + flat.w / 2. - .5, v = (y * co - x * si) * 2 + flat.h / 2. - .5;
+                const int U = int(std::floor(u)), V = int(std::floor(v));
+                if (U >= 0 && V >= 0 && U + 1 < flat.w && V + 1 < flat.h) for (int n = 0; n < 4; n++) sum += double(flat.px[size_t(V + n / 2) * size_t(flat.w) + size_t(U + n % 2)][3]) * (n % 2 ? u - U : 1 - u + U) * (n / 2 ? v - V : 1 - v + V);
+            }
+            if (sum > 0) Over(px[size_t(j) * w + i], c, sum / 4);
         }
     }
     void Radial(Font& f, double cx, double cy, double a, double r, double cap, const std::string& s, Rgb c) { Text(f, cx + std::sin(a / kDeg) * r, cy - std::cos(a / kDeg) * r, cap, s, c); }
@@ -346,6 +364,124 @@ void FaceVag(Painter& p, Fonts& F, const Dials& s, double solid) {
 }
 
 
+// ---- one model: the Italian hatchback and coupe of the 2000s. Three tubes under a hood, red bands, a violet display ----
+constexpr double kAlfaX[] = {232, 768}, kAlfaY = 322, kAlfaR = 158, kAlfaSmallX[] = {431, 569}, kAlfaSmallY = 162;
+constexpr Rgb kAlfaRed{.84, .16, .12}, kAlfaInk{.933, .925, .91}, kAlfaLit{1, .44, .235};
+double AlfaTurn(double v, double top) { return -180 + 270 * std::clamp(v / top, 0., 1.01); } // from the foot to the right
+void FaceAlfa(Painter& p, Fonts& F, const Dials& s, double surround) {
+    const auto at = [](double x, double y, double a, double r) { return std::array{x + std::sin(a / kDeg) * r, y - std::cos(a / kDeg) * r}; };
+    const auto line = [&](double x0, double y0, double x1, double y1, double w, Rgb c) { p.Spoke(x0, y0, std::atan2(x1 - x0, y0 - y1) * kDeg, 0, std::hypot(x1 - x0, y1 - y0), w, w, c); };
+    for (const auto& [k, c] : {std::pair{0., Rgb{.26, .247, .24}}, std::pair{3., Rgb{.15, .141, .137}}, std::pair{26., Rgb{.22, .208, .2}}, std::pair{29., Rgb{.074, .07, .07}}}) { // the hood
+        for (const auto& [x, y, r] : {std::tuple{203., 306., 200.}, std::tuple{500., 206., 204.}, std::tuple{797., 306., 200.}}) p.Ring(x, y, 0, r - k, c);
+        p.Box(203, 200, 594, 306 - k, 0, c);
+    }
+    for (auto& px : p.px) for (float& v : px) v *= float(surround);
+    const auto face = [&](double x, double y, double r) {
+        p.Ring(x, y, 0, r + 3, Rgb{.03, .03, .035}), p.Ring(x, y, 0, r, Rgb{.058, .055, .058});
+        p.Ring(x, y, r - .5, r + 3, [&](double X, double Y) { return Chrome(std::atan2(X - x, y - Y) * kDeg, std::clamp((r + 3 - std::hypot(X - x, Y - y)) / 3.5, 0., 1.)); });
+    };
+    const auto ticks = [&](double x, double y, double r, double a0, double a1, int n, int big, double white) { // `white`: the angle from which the band is white with a red line
+        const double lo = std::min(a0, a1), hi = std::max(a0, a1);
+        p.Arc(x, y, r * .915, r, lo, hi, kAlfaRed);
+        if (white < hi) p.Arc(x, y, r * .915, r, white, hi, kAlfaInk), p.Arc(x, y, r * .935, r * .975, white, hi, kAlfaRed);
+        for (int i = 0; i <= n; i++) { const bool b = i % big == 0; p.Spoke(x, y, a0 + (a1 - a0) * i / n, r * (b ? .85 : .915), r, b ? 3.2 : 1.3, b ? 3.2 : 1.3, b ? kAlfaInk : Rgb{1, .77, .72}); }
+    };
+    for (const double x : kAlfaX) face(x, kAlfaY, kAlfaR);
+    const int step = s.speedTop > 260 ? 10 : 5, label = s.speedTop > 260 ? 40 : 20;
+    ticks(kAlfaX[0], kAlfaY, kAlfaR - 14, -180, 90, int(s.speedTop) / step, 20 / step, 999);
+    for (int v = 0; v <= s.speedTop; v += label) { const auto q = at(kAlfaX[0], kAlfaY, AlfaTurn(v, s.speedTop), kAlfaR - (v >= 100 ? 52 : 47)); p.Text(F.ital, q[0], q[1], 14.5, std::to_string(v), kAlfaInk); }
+    p.Text(F.ital, kAlfaX[0], kAlfaY - 56, 9.5, s.metric ? "km/h" : "mph", kAlfaInk);
+    p.Box(kAlfaX[0] + 26, kAlfaY + 46, 96, 34, 4, Rgb{.23, .21, .24}), p.Box(kAlfaX[0] + 28, kAlfaY + 48, 92, 30, 3, Rgb{.11, .086, .157}); // the odometer's
+    p.Text(F.ital, kAlfaX[0] + 74, kAlfaY + 92, 8, s.metric ? "km" : "mi", kAlfaInk);
+    const int thousands = int(s.rpmTop / 1000), every = thousands > 12 ? 2 : 1;
+    ticks(kAlfaX[1], kAlfaY, kAlfaR - 14, -180, 90, thousands * 5, 5, AlfaTurn(s.redRpm, s.rpmTop));
+    for (int v = 0; v <= thousands; v += every) { const auto q = at(kAlfaX[1], kAlfaY, AlfaTurn(v, thousands), kAlfaR - 46); p.Text(F.ital, q[0], q[1], 18, std::to_string(v), kAlfaInk); }
+    p.Text(F.ital, kAlfaX[1], kAlfaY - 54, 10, "Giri x 1000", kAlfaInk);
+    constexpr const char* kLabels[2][3] = {{"1", "1/2", "0"}, {"130", "90", "50"}};
+    for (int i = 0; i < 2; i++) {
+        const double x = kAlfaSmallX[i], y = kAlfaSmallY, side = i ? -1 : 1;
+        face(x, y, 66), ticks(x, y, 59, 0, 180 * side, 20, 10, 999);
+        p.Text(F.ital, x + (i ? 3 : 0), y - 37, 10, kLabels[i][0], kAlfaInk), p.Text(F.ital, x + 36 * side, y, 10, kLabels[i][1], kAlfaInk), p.Text(F.ital, x + (i ? 3 : 0), y + 37, 10, kLabels[i][2], kAlfaInk);
+    }
+    p.Text(F.ital, 395, 167, 7.4, "Benzina", kAlfaInk), p.Text(F.ital, 606, 167, 7.4, "Acqua\xb0" "C", kAlfaInk);
+    p.Box(398, 185, 10, 16, 2, kAlfaInk), p.Box(400, 187, 6, 5, 0, Rgb{.058, .055, .058}); // the pump and its hose
+    line(408, 188, 412, 192, 1.6, kAlfaInk), line(412, 191.5, 412, 200, 1.6, kAlfaInk), line(407.5, 200, 412.8, 200, 1.6, kAlfaInk);
+    p.Box(599, 183, 3, 14, 1, kAlfaInk), p.Box(602, 185, 5, 2, 0, kAlfaInk), p.Box(602, 190, 5, 2, 0, kAlfaInk); // the thermometer in its water
+    for (int j = 0; j < 19; j++) line(591 + j, 201 + 1.5 * std::sin(j * .9), 592.1 + j, 201 + 1.5 * std::sin((j + 1) * .9), 1.7, kAlfaInk);
+    for (const double side : {-1., 1.}) { // the indicators, off
+        const Rgb off{.26, .25, .235};
+        p.Box(side < 0 ? 482 : 508, 239, 10, 10, 0, off);
+        const double x = 500 + side * 18, tip = 500 + side * 32;
+        if (side > 0) p.Quad({{{x, 233}, {tip, 244}, {tip, 244}, {x, 255}}}, off); else p.Quad({{{x, 255}, {tip, 244}, {tip, 244}, {x, 233}}}, off);
+    }
+    p.Box(409, 274, 182, 116, 8, Rgb{.19, .18, .19}), p.Box(411, 276, 178, 112, 7, Rgb{.02, .02, .027});
+    p.Box(417, 282, 166, 100, 0, [](double, double y) { const double j = y - 282; return Rgb{(44 - j / 6) / 255, (34 - j / 7) / 255, (66 - j / 5) / 255}; });
+    p.Text(F.ital, 452, s.unit ? 314 : 332, 10, "Marcia", kAlfaLit);
+    if (s.unit) p.Box(425, 346, 150, 1.5, 0, Mul(kAlfaLit, .45)), p.Text(F.ital, 540, 364, 9.5, kUnitNames[s.unit], kAlfaLit);
+}
+
+// ---- one model: the Japanese saloon with a chronograph. A silver dial with three small ones, the rev counter and the tank half behind it ----
+constexpr double kLexX = 508, kLexY = 268, kLexRevX = 214, kLexRevY = 288, kLexTankX = 828, kLexTankY = 222;
+constexpr double kLexSmall[3][2] = {{508, 170}, {608, 268}, {508, 366}}; // consumption, volts, coolant
+constexpr Rgb kLexInk{.886, .878, .855}, kLexNeedle{.87, .204, .133}, kLexLcd{.69, .682, .588}, kLexLcdInk{.115, .115, .095};
+double LexSpeed(double v, double top) { return -130 + 257 * std::clamp(v / top, 0., 1.02); }
+double LexRevs(double v, double top) { return -143 + 161.6 * std::clamp(v / top, 0., 1.07); }
+double LexSmall(double share) { return -152 + 124 * std::clamp(share, 0., 1.); } // from the foot, clockwise
+void FaceLexus(Painter& p, Fonts& F, const Dials& s) {
+    const Rgb dark{.13, .126, .126};
+    const auto at = [](double x, double y, double a, double r) { return std::array{x + std::sin(a / kDeg) * r, y - std::cos(a / kDeg) * r}; };
+    const auto line = [&](double x0, double y0, double x1, double y1, double w, Rgb c) { p.Spoke(x0, y0, std::atan2(x1 - x0, y0 - y1) * kDeg, 0, std::hypot(x1 - x0, y1 - y0), w, w, c); };
+    for (const double x : {kLexRevX, 792.}) p.Ring(x, kLexRevY, 0, 196, dark), p.Ring(x, kLexRevY, 193, 196, Rgb{.29, .282, .275});
+    const int thousands = int(s.rpmTop / 1000), quarters = thousands > 10 ? 2 : 4, every = thousands > 10 ? 2 : 1;
+    p.Arc(kLexRevX, kLexRevY, 168, 181, LexRevs(s.redRpm - 50, s.rpmTop), LexRevs(s.rpmTop * 1.07, s.rpmTop), {.667, .11, .086});
+    for (int i = 0; i <= thousands * quarters; i++) {
+        const double v = double(i) / quarters; const bool big = i % quarters == 0, red = v * 1000 >= s.redRpm;
+        if (big || v * 1000 < s.redRpm - 150) p.Spoke(kLexRevX, kLexRevY, LexRevs(v, thousands), big ? 164 : 170, 181, big ? 5 : 2.6, big ? 5 : 2.6, red ? Rgb{.275, .047, .04} : kLexInk);
+        if (big && i / quarters % every == 0) p.Turned(F.din, kLexRevX, kLexRevY, LexRevs(v, thousands), 144, 19, std::to_string(i / quarters), kLexInk);
+    }
+    const std::string word = "x1000 r/min";
+    for (size_t i = 0; i < word.size(); i++) p.Turned(F.sans, kLexRevX, kLexRevY, 197 - double(i) * 4.6, 170, 11.5, word.substr(i, 1), kLexInk, true);
+    const auto lcd = [&](double x, double y, double w, double h) { p.Box(x - 3, y - 3, w + 6, h + 6, 5, Rgb{.07, .07, .07}), p.Box(x, y, w, h, 3, [=](double, double Y) { return Mul(kLexLcd, 1.03 - .1 * (Y - y) / h); }); };
+    lcd(236, 366, 40, 48), lcd(782, 276, 182, 38);
+    p.Text(F.sans, 942, 300, 8, s.metric ? "km" : "mi", kLexLcdInk);
+    for (int i = 0; i <= 16; i++) { const bool b = i % 8 == 0; p.Spoke(kLexTankX, kLexTankY, -6 + 98 * i / 16., b ? 82 : 90, 102, b ? 6 : 2.4, b ? 6 : 2.4, kLexInk); }
+    p.Text(F.din, 797, 128, 17, "F", kLexInk), p.Text(F.din, 930, 250, 17, "E", kLexInk);
+    p.Box(748, 117, 15, 21, 2, kLexInk), p.Box(751, 120, 9, 7, 1, dark), line(764, 121, 769, 125, 2, kLexInk), line(769, 124.5, 769, 135, 2, kLexInk), line(769.8, 135, 764, 135, 2, kLexInk);
+    // The big dial over both: a flat foot, the figures on its rim, a knurled ring, the silver disc.
+    const auto big = [&](double r, double foot, auto colour) { p.Shape(kLexX - r, kLexY - r, kLexX + r, foot, [=](double x, double y) { return std::max(std::hypot(x - kLexX, y - kLexY) - r, y - foot); }, colour); };
+    const auto one = [](Rgb c) { return [=](double, double) { return c; }; };
+    big(258, 496, one({.07, .07, .07})), big(254, 494, one({.42, .41, .395}));
+    big(252.5, 492.5, [](double x, double y) { const double v = (50 + 20 * std::clamp((258 - std::hypot(x - kLexX, y - kLexY)) / 70, 0., 1.)) / 255; return Rgb{v + .008, v, v - .008}; });
+    p.Ring(kLexX, kLexY, 0, 197, Rgb{.094, .094, .094});
+    for (int i = 0; i < 180; i++) { const double l = (118 + 70 * std::cos((i * 2 + 35) / kDeg)) / 255; p.Spoke(kLexX, kLexY, i * 2, 178, 193, 3.4, 3.4, {l, l, l - .012}); }
+    p.Ring(kLexX, kLexY, 0, 176, Rgb{.275, .267, .26});
+    p.Ring(kLexX, kLexY, 0, 173.5, [](double x, double y) { // brushed, with a grain
+        uint32_t n = uint32_t(int(x)) * 374761393u + uint32_t(int(y)) * 668265263u; n = (n ^ (n >> 13)) * 1274126177u;
+        const double v = (214 - 34 * std::hypot(x - kLexX, y - kLexY) / 174 + double((n >> 16) % 15) - 7) / 255; return Rgb{v, v - .012, v - .035};
+    });
+    const int step = s.speedTop > 260 ? 20 : 10;
+    for (int v = 0, i = 0; v <= s.speedTop; v += step, i++) {
+        const double a = LexSpeed(v, s.speedTop); const auto q = at(kLexX, kLexY, a, i % 2 ? 227 : 206);
+        p.Ring(q[0], q[1], 0, i % 2 ? 3.6 : 2.4, kLexInk);
+        if (i % 2 == 0) p.Turned(F.din, kLexX, kLexY, a, 228, 21, std::to_string(v), kLexInk);
+    }
+    p.Turned(F.din, kLexX, kLexY, 143, 232, 14, s.metric ? "km/h" : "mph", kLexInk, true);
+    const char* labels[3][3] = {{s.unit > 1 ? "60" : "0", s.unit > 1 ? "30" : "10", s.unit > 1 ? "0" : "20"}, {"18V", "9", "0"}, {"H", "", "C"}};
+    for (int i = 0; i < 3; i++) {
+        const double x = kLexSmall[i][0], y = kLexSmall[i][1]; const int n = i ? 12 : 8, every4 = i == 0 ? 4 : i == 1 ? 6 : 12;
+        p.Ring(x, y, 0, 68, Rgb{.47, .46, .44}), p.Ring(x, y, 0, 66, Rgb{.196, .188, .18});
+        for (int k = 0; k <= n; k++) { const bool b = k % every4 == 0; p.Spoke(x, y, -28 - 124. * k / n, b ? 48 : 52, 60, b ? 3.6 : 1.8, b ? 3.6 : 1.8, i == 2 && k <= 1 ? Rgb{.886, .157, .11} : kLexInk); }
+        p.Text(F.din, x - (i == 1 ? 0 : 5), y - 49, 10.5, labels[i][0], kLexInk), p.Text(F.din, x - 5, y + 49, 10.5, labels[i][2], kLexInk);
+        if (labels[i][1][0]) p.Text(F.din, x - (i ? 34 : 31), y, 10.5, labels[i][1], kLexInk);
+        p.Ring(x, y, 0, 12, Rgb{.086, .086, .086});
+    }
+    p.Text(F.din, 540, 149, 9.5, s.unit > 1 ? "mpg" : "l/100km", kLexInk);
+    p.Box(634, 258, 28, 21, 3, kLexInk), p.Box(636.5, 260.5, 23, 16, 1.5, Rgb{.196, .188, .18}), p.Box(640, 255, 5, 4, 0, kLexInk), p.Box(651, 255, 5, 4, 0, kLexInk);
+    p.Box(640, 268, 6, 1.6, 0, kLexInk), p.Box(650, 268, 6, 1.6, 0, kLexInk), p.Box(652.2, 265.8, 1.6, 6, 0, kLexInk);
+    p.Box(540, 346, 4, 24, 1, kLexInk), p.Box(544, 349, 8, 3, 0, kLexInk), p.Box(544, 356, 8, 3, 0, kLexInk);
+    for (int j = 0; j < 24; j++) line(530 + j, 374 + 2 * std::sin(j * .9), 531.1 + j, 374 + 2 * std::sin((j + 1) * .9), 2, kLexInk);
+}
+
 // ---- the moving parts in the atlas ----
 struct Cell { int x, y, w, h; };
 constexpr int kStrip = 13, kDigitH = 36;                                  // the drums: 9, 0 .. 9, 0, 1 above each other
@@ -377,16 +513,17 @@ struct Look { // of a style: where its moving parts stand
     double drumX, drumY, drumW, drumH;                // the odometer
 };
 constexpr Look kLooks[] = {{}, {{k60X[0], k60X[1]}, k60Y, k60R + 12, k60Sweep, k60R - 26, k60X[0], k60Y + 128, 21, 32}, {{k70X[0], k70X[1]}, k70Y, k70R, k70Sweep, 150, k70X[0], k70Y + 114, 21, 32}, {{}, 0, 0, 0, 0, 505, 430, 25, 40},
-                           {{k36X[0], k36X[1]}, k36Y, k36R, k36Sweep, k36R - 18, k36X[0], k36Y, 0, 0}, {{kVagX[0], kVagX[1]}, kVagY, kVagR, kVagSweep, kVagR - 24, kVagX[0], kVagY + 118, 23, 35}};
+                           {{k36X[0], k36X[1]}, k36Y, k36R, k36Sweep, k36R - 18, k36X[0], k36Y, 0, 0}, {{kVagX[0], kVagX[1]}, kVagY, kVagR, kVagSweep, kVagR - 24, kVagX[0], kVagY + 118, 23, 35},
+                           {{kAlfaX[0], kAlfaX[1]}, kAlfaY, kAlfaR, 0, kAlfaR - 20, 0, 0, 0, 0}, {{kLexX, kLexRevX}, kLexRevY, 196, 0, 182, 0, 0, 0, 0}};
 
-void PaintParts(Style style, const Dials& s, Fonts& F, std::vector<uint32_t>& atlas, int width) {
+void PaintParts(Style style, const Dials& s, const DrumLook* drums, Fonts& F, std::vector<uint32_t>& atlas, int width) {
     const auto store = [&](const Painter& p, const Cell& c) { Store(p, atlas, width, c.x, c.y); };
-    if (style != k90s) {
-        const DrumLook l = style == k60s ? DrumLook{{.03, .03, .03}, {.96, .94, .86}, {.93, .91, .83}, {.05, .05, .05}} : style == k70s ? DrumLook{{.04, .05, .045}, {.72, 1, .82}, {.86, .34, .06}, {.04, .02, 0}}
+    const bool darkInk = style == kR34 || style == kMx5 || style == kMini || style == kImpreza || style == kImpreza2 || style == kGc8 || style == kGc8Sti; // figures on a lit display
+    if (style != k90s && (!OfModel(style) || drums)) {
+        const DrumLook l = drums ? *drums : style == k60s ? DrumLook{{.03, .03, .03}, {.96, .94, .86}, {.93, .91, .83}, {.05, .05, .05}} : style == k70s ? DrumLook{{.04, .05, .045}, {.72, 1, .82}, {.86, .34, .06}, {.04, .02, 0}}
                          : style == k80s ? DrumLook{{.05, .05, .055}, {.9, .9, .88}, {.88, .88, .86}, {.06, .06, .06}} : DrumLook{{.035, .035, .035}, {.93, .95, .9}, {.92, .93, .9}, {.8, .06, .04}};
-        Font& f = style == k60s ? F.geo : style == k90sVag ? F.din : F.sans;
-        const Look& look = kLooks[style];
-        const double cell = DrumR(look.drumH) * 36 / kDeg, cap = look.drumH * .6 * kDigitH / cell;
+        Font& f = style == k60s ? F.geo : style == k90sVag || drums ? F.din : F.sans;
+        const double cap = .6 * kDigitH / (DrumR(1) * 36 / kDeg);
         for (const bool last : {false, true}) {
             Painter p(kDrum.w, kDrum.h);
             p.Box(0, 0, kDrum.w, kDrum.h, 0, last ? l.last : l.drum);
@@ -414,8 +551,9 @@ void PaintParts(Style style, const Dials& s, Fonts& F, std::vector<uint32_t>& at
     if (style != k60s)
         for (int i = 0; i < 13; i++) {
             Painter p(SegCell(0).w, SegCell(0).h);
-            Seg7(p, kSegX, kSegY, kSegW, kSegH, "0123456789NR-"[i], {1, 1, 1}, 0);
-            if (style != k90s) p.Bloom(4, .5); // a display is lit from behind, the others shine themselves
+            if (OfModel(style) && style != kS2000) p.Text(F.din, kSegX + kSegW / 2, kSegY + kSegH / 2, kSegH, std::string(1, "0123456789NR-"[i]), {1, 1, 1});
+            else Seg7(p, kSegX, kSegY, kSegW, kSegH, "0123456789NR-"[i], {1, 1, 1}, 0);
+            if (style != k90s && style != kLexus && !darkInk) p.Bloom(4, .5); // a display is lit from behind, the others shine themselves
             store(p, SegCell(i));
         }
     else
@@ -439,33 +577,41 @@ void PaintParts(Style style, const Dials& s, Fonts& F, std::vector<uint32_t>& at
         store(fuel, kFuelBars), store(temp, kTempBars);
         return;
     }
+    if (style >= kPorsche) return; // model_gauges.inc paints its own
     // Needles point up, their shadow falls to the right below.
-    const double tip = kLooks[style].tip, small = style == k60s ? 62 : style == k70s ? 74 : style == k90s ? 54 : 60;
+    const double tip = kLooks[style].tip, small = style == k60s ? 62 : style == k70s ? 74 : style == k90s ? 54 : OfModel(style) ? 50 : 60;
     const auto needle = [&](const Cell& c, double pivot, double r, double w, bool big) {
         Painter p(c.w, c.h);
         const double x = c.w / 2.;
         const auto spoke = [&](double from, double to, double w0, double w1, Rgb colour, double alpha = 1, double dx = 0) { p.Spoke(x + dx, pivot, 0, from, to, w0, w1, colour, alpha); };
         if (style == k60s) spoke(big ? -r * .2 : 0, r - 2, w * 1.5, w * .6, {0, 0, 0}, .3, 3), spoke(big ? -r * .22 : 0, r, w * 1.5, w * .45, {.97, .96, .92});
         else if (style == k70s) spoke(0, r - 2, w, w * .7, {0, 0, 0}, .3, 3), spoke(0, r, w, w * .62, kTube), spoke(0, r, w * .25, w * .2, {1, .74, .35});
+        else if (style == kLexus && big) spoke(0, r - 2, w, w, {0, 0, 0}, .4, 3), spoke(0, r, w, w, kLexNeedle), spoke(24, r - 4, w * .28, w * .28, {1, .59, .49}), spoke(-9, 21, w * 1.15, w * 1.15, {.933, .933, .925});
+        else if (style == kLexus) spoke(-18, r - 1, w, w, {0, 0, 0}, .4, 2), spoke(-18, r, w, w, kLexInk);
+        else if (style == kAlfa) spoke(0, r - 2, w, w * .6, {0, 0, 0}, .45, 3), spoke(0, r, w, w * .85, {1, .26, .14}), spoke(0, r - 3, w * .3, w * .3, {1, .69, .59});
         else spoke(0, r - 2, w, w * .6, {0, 0, 0}, .3, 3), spoke(0, r, w, w * .5, style == k90s ? kSignal : kRedNeedle);
         store(p, c);
     };
-    needle(kNeedle, kPivot, tip, style == k60s ? 6 : style == k90s ? 9 : 10, true), needle(kSmallNeedle, kSmallPivot, small, style == k60s ? 5 : 7, false);
+    needle(kNeedle, kPivot, tip, style == kLexus ? 6.4 : style == kAlfa ? 5 : style == k60s ? 6 : style == k90s ? 9 : 10, true), needle(kSmallNeedle, kSmallPivot, small, style == kAlfa ? 3.6 : style == k60s ? 5 : 7, false);
     const auto hub = [&](const Cell& c, double r) {
         Painter p(c.w, c.h);
         const double x = c.w / 2.;
         if (style == k60s) Hub(p, x, x, r, {.18, .18, .2}, {.95, .96, 1}), Hub(p, x, x, r * .45, {.45, .45, .48}, {1, 1, 1});
+        else if (style == kLexus) p.Ring(x, x, 0, r, Rgb{.2, .21, .225}), p.Ring(x, x, 0, r - 1.8, Rgb{.066, .07, .078});
+        else if (style == kAlfa) p.Ring(x, x, 0, r, [&](double X, double Y) { const double v = .26 - .13 * std::hypot(X - x, Y - x) / r; return Rgb{v, v, v}; });
         else Hub(p, x, x, r, {.02, .02, .02}, {.21, .22, .22});
         store(p, c);
     };
-    hub(kHub, style == k60s ? 20 : style == k70s ? 30 : style == k90s ? 29 : 33), hub(kSmallHub, style == k60s ? 12 : 14);
+    hub(kHub, style == kLexus ? 21 : style == kAlfa ? 22 : style == k60s ? 20 : style == k70s ? 30 : style == k90s ? 29 : 33), hub(kSmallHub, style == kAlfa ? 15 : style == k60s ? 12 : 14);
 }
 
 using Tint = std::array<uint8_t, 3>;
 Tint Of(Rgb c) { return {uint8_t(std::lround(c.r * 255)), uint8_t(std::lround(c.g * 255)), uint8_t(std::lround(c.b * 255))}; }
 
 struct Parts { // places the pieces: cluster units in, the HUD's layout out
-    std::vector<GaugeQuad>& quads;
+    std::vector<GaugeQuad>& quads; int style;
+    double X(double x) const { return period::X(x, style); }
+    double Y(double y) const { return period::Y(y, style); }
     void Put(double x, double y, double w, double h, double u, double v, double uw, double vh, Tint c = {255, 255, 255}) {
         GaugeQuad q;
         const float x0 = float(X(x)), x1 = float(X(x + w)), y0 = float(Y(y)), y1 = float(Y(y + h)), u0 = float(u), u1 = float(u + uw), v0 = float(v), v1 = float(v + vh);
@@ -473,7 +619,7 @@ struct Parts { // places the pieces: cluster units in, the HUD's layout out
         quads.push_back(q);
     }
     void Put(double x, double y, double w, double h, const Cell& c, Tint tint = {255, 255, 255}) { Put(x, y, w, h, c.x, c.y, c.w, c.h, tint); }
-    void Needle(double x, double y, double angle, bool big) {
+    void Needle(double x, double y, double angle, bool big, bool hubToo = true) {
         const Cell& c = big ? kNeedle : kSmallNeedle;
         const double s = std::sin(angle / kDeg), k = std::cos(angle / kDeg), up = big ? kPivot : kSmallPivot, down = c.h - up, h = c.w / 2.;
         GaugeQuad q;
@@ -482,8 +628,35 @@ struct Parts { // places the pieces: cluster units in, the HUD's layout out
         const float u0 = float(c.x), u1 = float(c.x + c.w), v0 = float(c.y), v1 = float(c.y + c.h);
         q.u = {u0, u1, u1, u0}, q.v = {v0, v0, v1, v1};
         quads.push_back(q);
+        if (!hubToo) return;
         const Cell& hub = big ? kHub : kSmallHub;
         Put(x - hub.w / 2., y - hub.h / 2., hub.w, hub.h, hub);
+    }
+    // The needle on its hub, of another length: r from the hub to the tip, `wide` and `hub` = parts of the painted ones.
+    void Over(double x, double y, double angle, double r, double wide, double hub) {
+        Put(x - kHub.w * hub / 2, y - kHub.h * hub / 2, kHub.w * hub, kHub.h * hub, kHub);
+        const double s = std::sin(angle / kDeg), k = std::cos(angle / kDeg), long_ = r / 182;
+        GaugeQuad q;
+        const double cx[] = {-1, 1, 1, -1}, cy[] = {-kPivot, -kPivot, kNeedle.h - kPivot, kNeedle.h - kPivot};
+        for (size_t i = 0; i < 4; i++) { const double a = cx[i] * wide * kNeedle.w / 2., b = cy[i] * long_; q.x[i] = float(X(x + a * k - b * s)), q.y[i] = float(Y(y + a * s + b * k)); }
+        const float u0 = float(kNeedle.x), u1 = float(kNeedle.x + kNeedle.w), v0 = float(kNeedle.y), v1 = float(kNeedle.y + kNeedle.h);
+        q.u = {u0, u1, u1, u0}, q.v = {v0, v0, v1, v1};
+        quads.push_back(q);
+    }
+    void Turned(double x, double y, double angle, const Cell& c, double pivotX, double pivotY) {
+        const double s = std::sin(angle / kDeg), k = std::cos(angle / kDeg);
+        GaugeQuad q;
+        const double cx[] = {-pivotX, c.w - pivotX, c.w - pivotX, -pivotX}, cy[] = {-pivotY, -pivotY, c.h - pivotY, c.h - pivotY};
+        for (size_t i = 0; i < 4; i++) q.x[i] = float(X(x + cx[i] * k - cy[i] * s)), q.y[i] = float(Y(y + cx[i] * s + cy[i] * k));
+        const float u0 = float(c.x), u1 = float(c.x + c.w), v0 = float(c.y), v1 = float(c.y + c.h);
+        q.u = {u0, u1, u1, u0}, q.v = {v0, v0, v1, v1};
+        quads.push_back(q);
+    }
+    // In letters of `size`, as the painted ones; `side` -1 = ends at x, 0 = centred, 1 = begins there.
+    void Written(double x, double y, double size, const std::string& s, Tint tint, int side = 0, double pitch = 1.42) {
+        const double h = size * .7, w = h * .396; double wide = 0;
+        for (const char c : s) wide += w * (c == '.' ? .5 : pitch);
+        Digits(side < 0 ? x : side > 0 ? x + wide : x + wide / 2, y - h / 2, w, h, s, tint, pitch);
     }
     void Digit(double x, double y, double w, double h, char c, Tint tint) { // the figure's top left corner
         const size_t at = std::string_view("0123456789NR-").find(c);
@@ -495,7 +668,8 @@ struct Parts { // places the pieces: cluster units in, the HUD's layout out
     void Digits(double right, double y, double w, double h, const std::string& s, Tint tint, double pitch = 1.28) {
         double x = right;
         for (size_t i = s.size(); i-- > 0;) {
-            if (s[i] == '.') { Put(x - w * .02 - h * .07, y + h * .87, h * .14, h * .14, kDisc, tint), x -= w * .16; continue; }
+            const double gap = style == kS2000 ? .16 : OfModel(style) ? .5 : .16; // its figures are a font's, as wide as their pitch
+            if (s[i] == '.') { Put(OfModel(style) ? x - w * .2 - h * .07 : x - w * .02 - h * .07, y + h * .87, h * .14, h * .14, kDisc, tint), x -= w * gap; continue; }
             x -= w * pitch, Digit(x + w * (pitch - 1) * .6, y, w, h, s[i], tint);
         }
     }
@@ -519,6 +693,8 @@ struct Parts { // places the pieces: cluster units in, the HUD's layout out
         Put(x0, l.drumY - l.drumH / 2, 7 * l.drumW, l.drumH, kCylinder);
     }
 };
+
+#include "gt2view/model_gauges.inc"
 } // namespace
 
 int Year(int year) { return year <= 0 || year >= 100 ? year : year + (year < 30 ? 2000 : 1900); }
@@ -528,9 +704,27 @@ Style StyleOf(int year, bool vag) {
 }
 
 Round Tach(const GaugeFace& f) {
-    if (f.period <= kNone || f.period > k90sVag || f.period == k80s) return {};
+    if (f.period <= kNone || f.period >= kStyles || f.period == k80s) return {};
+    if (f.period >= kPorsche) { const Model& m = ModelOf(f.period); return {X(m.revs.x, f.period), Y(m.revs.y, f.period), m.revs.r * Scale(f.period)}; }
     const Look& l = kLooks[f.period];
-    return {X(l.x[1]), Y(l.y), l.r * kScale};
+    return {X(l.x[1], f.period), Y(l.y, f.period), l.r * Scale(f.period)};
+}
+
+Place Plates(const GaugeFace& f) {
+    const int s = f.period;
+    const auto at = [&](double left, double right, double y) { return Place{X(left, s), X(right, s), Y(y, s) - 10, Y(y, s) - 10}; };
+    if (s == kAlfa) return at(140, 860, 106);
+    if (s == kLexus) return at(172, 846, 92);
+    if (!OfModel(s)) return {X(212, s), X(788, s), 129, 129};
+    const Model& m = ModelOf(s); Place p = at(230, 814, m.top);
+    if (m.trip.r > 0 && f.economyUnit) p.right = X(520, s); // left of the computer
+    return p;
+}
+
+int SpeedTop(int style, bool metric, double top) {
+    const bool drawn = style >= kPorsche;
+    const int least = drawn ? int(metric ? ModelOf(style).speed.top : ModelOf(style).speed.mph) : OfModel(style) ? metric ? 240 : 160 : metric ? 120 : 80, step = !drawn && top > 260 ? 40 : 20;
+    return top <= least ? least : std::min(int(std::ceil(top / step)) * step, metric ? 400 : 260);
 }
 
 void Paint(const GaugeFace& f, std::vector<uint32_t>& atlas, int width) {
@@ -567,24 +761,124 @@ void Paint(const GaugeFace& f, std::vector<uint32_t>& atlas, int width) {
         for (int i = 0; i < kBars; i++) p.Box(442, 193 - i * 16, 42, 12, 1, Mul(i < 2 ? kHot : i < 3 ? kAmber : kLime, .15)), p.Box(565, 193 - i * 16, 42, 12, 1, Mul(i > 7 ? kHot : i > 6 ? kAmber : kTeal, .15));
         break;
     case k90s: Face36(p, F, s, kSolid), panel(k36X[0] - 74, k36Y + 76, 148, 38, {1, .56, .12}), panel(474, 366, 52, 66, {1, .56, .12}); break;
-    default:
+    case kAlfa: FaceAlfa(p, F, s, f.surround * .5); break;
+    case kLexus: FaceLexus(p, F, s); break;
+    case k90sVag:
         FaceVag(p, F, s, kSolid), window({.10, .10, .105});
         p.Box(426, 334, 148, 108, 8, Rgb{.13, .018, .012});
         if (s.unit) p.Text(F.din, 531, 418, 12, kUnitNames[s.unit], {1, .30, .10});
         break;
+    default: FaceModel(p, F, f); break;
     }
     Store(p, atlas, width, 0, kRow);
-    PaintParts(Style(f.period), s, F, atlas, width);
+    const bool drawn = f.period >= kPorsche;
+    PaintParts(Style(f.period), s, drawn && ModelOf(f.period).odo.kind == kDrums ? &ModelOf(f.period).odo.drum : nullptr, F, atlas, width);
+    if (drawn) PaintHands(f.period, f, F, atlas, width);
 }
 
+namespace {
+void BuildModel(Parts& b, const GaugeFace& f, const GaugeState& s, double fuel, double heat, double clock, char gear) {
+    const Model& m = ModelOf(f.period);
+    const double top = RevTop(m, f.thousands), revs = std::max(0, s.rpm) / 1000.;
+    char figures[16];
+    std::snprintf(figures, sizeof figures, "%06d", int(clock) % 1000000);
+    const auto lamp = [&](Rgb c) { // the gear: red when the clutch slips, dim while it is open; on a lit display the figure is dark
+        const bool dark = c.r + c.g + c.b < .8;
+        return s.slip ? Tint{uint8_t(dark ? 200 : 255), uint8_t(dark ? 0 : 60), uint8_t(dark ? 0 : 48)} : s.clutch ? Of(c) : dark ? Of(Mix(c, {.6, .65, .55}, .55)) : Of(Mul(c, .45));
+    };
+    if (f.period == kS2000) {
+        const double st = 2 * kBandEnd / kBandParts, end = -kBandEnd + std::round((BandTurn(revs, top) + kBandEnd) / st) * st, piece = st * 5;
+        if (s.rpm > 100) for (double a = -kBandEnd; a < end - 1e-6; a += piece) { // the lit part, in straight pieces
+            const double z = std::min(end, a + piece); GaugeQuad q;
+            const double corners[4][2] = {{a, kBandR + 3}, {z, kBandR + 3}, {z, kBandR - 53}, {a, kBandR - 53}};
+            for (size_t i = 0; i < 4; i++) {
+                const double x = kBandX + std::sin(corners[i][0] / kDeg) * corners[i][1], y = kBandY - std::cos(corners[i][0] / kDeg) * corners[i][1];
+                q.x[i] = float(b.X(x)), q.y[i] = float(b.Y(y)), q.u[i] = float(kBand.x + x - kBandAt[0]), q.v[i] = float(kBand.y + y - kBandAt[1]);
+            }
+            b.quads.push_back(q);
+        }
+        const std::string speed = std::to_string(std::clamp(s.speed, 0, 999));
+        b.Digits(kBoxX + kBoxW - 20, kBoxY + 11, 50, 81, speed, {255, 246, 238}, 1.38);
+        for (int i = 0; i < 6; i++) b.Digit(kBoxX + 10 + i * 21, kFootY + 19, 15, 25, figures[i], Of(m.odo.c));
+        if (s.tampered) b.Put(kBoxX + 138, kFootY + 34, 9, 9, kDisc, Of(m.odo.c));
+        b.Digit(kBoxX + kBoxW - 49, kFootY + 18, 19, 28, gear, s.slip ? Tint{140, 0, 0} : s.clutch ? Tint{255, 250, 235} : Tint{170, 74, 10});
+        for (const auto& [x, y, share] : {std::tuple{66., 293.2, heat}, std::tuple{782.7, 293.2, fuel}}) b.Put(x + 2, y + 2, 147 * share, 13, Cell{105, 457, 6, 6}, {255, 150, 24});
+    } else {
+        if (m.odo.kind == kDrums) {
+            Look l{}; l.drumX = m.odo.x, l.drumY = m.odo.y, l.drumW = m.odo.size * 6 / 7, l.drumH = m.odo.size * 1.32; // the tenths take a seventh drum in the same window
+            b.Drums(l, clock, s.tampered);
+            if (s.tampered) b.Put(m.odo.x + m.odo.size * 3, m.odo.y - 13, 26, 26, kDot);
+        } else {
+            const double wide = f.period == kImpreza || f.period == kImpreza2 || f.period == kGc8 || f.period == kGc8Sti ? 1.9 : 1.5;
+            b.Written(m.odo.x, m.odo.y, m.odo.size, figures, Of(m.odo.c), 0, wide);
+            const double end = m.odo.x + m.odo.size * .7 * .396 * wide * 3;
+            if (s.tampered && m.odo.kind == kInk) b.Put(end + 1, m.odo.y + m.odo.size * .1, 6, 6, kDisc, Of(m.odo.c));
+            else if (s.tampered) b.Put(end - 4, m.odo.y - 8, 20, 20, kDot);
+        }
+        if (f.period == kR34) b.Digit(489, 352, 23, 42, gear, lamp(m.gear.c)); else b.Written(m.gear.x, m.gear.y, m.gear.size, std::string(1, gear), lamp(m.gear.c));
+        if (f.period == kPorsche) {
+            const std::string speed = std::to_string(std::clamp(s.speed, 0, 999));
+            b.Written(462, 340, 58, speed, Of(m.gear.c));
+            if (f.economyUnit) b.Written(757, 361, 17, ConsumptionText(s.consumption.now, f.economyUnit), Of(m.gear.c), -1);
+        }
+        const auto hub = [&](double x, double y, double r, int at, double as) { const double w = as > 0 ? 66 * r / as : 0; if (w > 0) b.Put(x - w / 2, y - w / 2, w, w, HubCell(at)); };
+        const auto hand = [&](int i, double x, double y, double a) { b.Turned(x, y, a, HandCell(i), HandCell(i).w / 2., kHandPivot); };
+        const double load = std::clamp(revs / top, 0., 1.);
+        for (size_t i = 0; i < m.smalls.size(); i++) if (const Small& n = m.smalls[i]; n.r > 0) {
+            const double share = n.kind == kFuel ? fuel : n.kind == kTemp ? heat : n.kind == kOil ? s.rpm > 300 ? .25 + .55 * load : 0 : n.kind == kBoost ? std::clamp((s.boost / .933 + 1) / 2, 0., 1.) : 0;
+            hand(2 + int(i), n.x, n.y, n.a0 + (n.a1 - n.a0) * share), hub(n.x, n.y, n.hub, 2, m.smalls[0].hub);
+        }
+        hand(0, m.speed.x, m.speed.y, At(m.speed, s.speed, f.speedTop)), hub(m.speed.x, m.speed.y, m.hand.hub, 0, m.hand.hub);
+        hand(1, m.revs.x, m.revs.y, At(m.revs, revs, top)), hub(m.revs.x, m.revs.y, m.revHand.hub, 1, m.revHand.hub);
+    }
+    if (m.trip.r <= 0 || !f.economyUnit) return;
+    const double x0 = kTripX, y0 = TripY(m), k = kTripSize; const Tint c = Of(m.trip); const auto& use = s.consumption;
+    b.Put(x0, y0, kTripW * k, kTripH * k, TripCell(f.period));
+    const auto text = [&](double x, double y, double size, const std::string& t) { b.Written(x0 + x * k, y0 + y * k, size * k, t, c, -1, 1.5); };
+    char litres[16] = "--";
+    if (s.litres >= 0) std::snprintf(litres, sizeof litres, "%.1f", f.economyUnit == 3 ? s.litres / 3.785 : s.litres);
+    const double per = use.average > 0 ? use.average : use.now;
+    text(146, 63, 48, litres), text(268, 63, 48, ConsumptionText(use.now, f.economyUnit));
+    text(131, 106, 23, s.litres >= 0 && per > 0 ? std::to_string(std::clamp(int(s.litres / per * 100 * (f.metric ? 1 : kMilesPerKm)), 0, 9999)) : "--");
+    text(268, 106, 23, ConsumptionText(use.average, f.economyUnit));
+}
+} // namespace
+
 void Build(std::vector<GaugeQuad>& quads, const GaugeFace& f, const GaugeState& s) {
-    Parts b{quads};
-    const Look& l = kLooks[f.period];
+    Parts b{quads, f.period};
     const double fuel = s.tankShare < 0 ? 1 : std::clamp(s.tankShare, 0., 1.), heat = s.coolant ? std::clamp((s.coolant - 55) / 70., 0., 1.) : .5; // 90 degrees = the middle
     const double clock = std::max(0., s.odometer) * (f.metric ? 1 : kMilesPerKm), top = f.thousands * 1000.;
     const char gear = s.gear < 0 ? 'N' : s.gear == 0 ? 'R' : char('0' + std::min(s.gear, 9));
     const auto lamp = [&](Rgb c) { return s.slip ? Tint{255, 60, 48} : Of(s.clutch ? c : Mul(c, .45)); }; // the gear: as in the other gauges
     b.Put(0, 0, kW, kH, Cell{0, kRow, kW, kH});
+    if (f.period >= kPorsche) return BuildModel(b, f, s, fuel, heat, clock, gear);
+    const Look& l = kLooks[f.period];
+    if (f.period == kLexus) {
+        char figures[16];
+        std::snprintf(figures, sizeof figures, "%06d", int(clock) % 1000000);
+        const Tint ink = Of(kLexLcdInk);
+        b.Digits(916, 285, 11, 20, figures, ink, 1.7);
+        if (s.tampered) b.Put(919, 282, 6, 6, kDisc, ink);
+        b.Digit(247, 374, 13.5, 32, gear, s.slip ? Tint{200, 0, 0} : s.clutch ? ink : Tint{105, 103, 88});
+        const double litres = f.economyUnit ? s.consumption.AtNeedle() : -1;
+        const double use = litres < 0 ? 0 : f.economyUnit > 1 ? (f.economyUnit == 2 ? 282.481 : 235.215) / std::max(litres, .1) / 60 : litres / 20;
+        b.Needle(kLexSmall[0][0], kLexSmall[0][1], LexSmall(f.economyUnit > 1 ? use : 1 - use), false, false);
+        b.Needle(kLexSmall[1][0], kLexSmall[1][1], LexSmall(13.8 / 18), false, false); // the alternator charges
+        b.Needle(kLexSmall[2][0], kLexSmall[2][1], LexSmall(heat), false, false);
+        b.Over(kLexRevX, kLexRevY, LexRevs(s.rpm, top), 166, 1, .95), b.Over(kLexTankX, kLexTankY, 92 - fuel * 98, 96, 1, .95), b.Over(kLexX, kLexY, LexSpeed(s.speed, f.speedTop), 232, 1.25, 1.28);
+        return;
+    }
+    if (f.period == kAlfa) {
+        char figures[16];
+        std::snprintf(figures, sizeof figures, "%06d", int(clock) % 1000000);
+        b.Digits(332, 377, 6.1, 15.4, figures, Of(kAlfaLit), 1.7);
+        if (s.tampered) b.Put(333.5, 377.5, 16, 16, kDot);
+        if (f.economyUnit) b.Digit(525, 289, 19.8, 50, gear, lamp(kAlfaLit)), b.Digits(500, 353, 9, 22, ConsumptionText(s.consumption.now, f.economyUnit), Of(kAlfaLit), 1.6);
+        else b.Digit(520, 303, 23, 58, gear, lamp(kAlfaLit));
+        b.Needle(kAlfaSmallX[0], kAlfaSmallY, 180 - fuel * 180, false), b.Needle(kAlfaSmallX[1], kAlfaSmallY, s.coolant ? -180 + 180 * std::clamp((s.coolant - 50) / 80., 0., 1.) : -90, false);
+        b.Needle(l.x[0], l.y, AlfaTurn(s.speed, f.speedTop), true), b.Needle(l.x[1], l.y, AlfaTurn(s.rpm, top), true);
+        return;
+    }
     if (f.period != k90s) {
         b.Drums(l, clock, s.tampered);
         if (s.tampered) b.Put(l.drumX + 3.5 * l.drumW + (f.period == k80s ? 23 : 19) - 15, l.drumY - 15, 30, 30, kDot);
@@ -597,7 +891,7 @@ void Build(std::vector<GaugeQuad>& quads, const GaugeFace& f, const GaugeState& 
             const double a = FootAngle(s.consumption.AtNeedle(), f.economyUnit), si = std::sin(a / kDeg), co = -std::cos(a / kDeg);
             GaugeQuad q;
             const double at[4][2] = {{168, -2}, {168, 2}, {122, 3.5}, {122, -3.5}};
-            for (size_t i = 0; i < 4; i++) q.x[i] = float(X(k36X[1] + si * at[i][0] - co * at[i][1])), q.y[i] = float(Y(k36Y + co * at[i][0] + si * at[i][1])), q.u[i] = float(kDisc.x + 8), q.v[i] = float(kDisc.y + 8);
+            for (size_t i = 0; i < 4; i++) q.x[i] = float(b.X(k36X[1] + si * at[i][0] - co * at[i][1])), q.y[i] = float(b.Y(k36Y + co * at[i][0] + si * at[i][1])), q.u[i] = float(kDisc.x + 8), q.v[i] = float(kDisc.y + 8);
             q.color = Of(kSignal);
             quads.push_back(q);
         }

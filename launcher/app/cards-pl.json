@@ -1,0 +1,417 @@
+[
+ {
+  "Title": "Auto ustawisz w trakcie jazdy",
+  "Text": "Służy do tego krzyżak: w lewo i w prawo wybierasz ustawienie, w górę i w dół je zmieniasz. Widać tylko to, do czego auto ma części.",
+  "Pic": "tip1-pl.png"
+ },
+ {
+  "Title": "Gra mówi też po polsku",
+  "Text": "Język wybierasz przy instalacji. Później zmienisz go w F10, a żarty zmienią się razem z nim.",
+  "Pic": "tip2-pl.png"
+ },
+ {
+  "Title": "Sprzedawcy używek kłamią",
+  "Text": "Najpierw podłącz skaner, potem idź na jazdę próbną. Każda znaleziona usterka to powód, żeby dać mniej.",
+  "Pic": "tip3-pl.png"
+ },
+ {
+  "Title": "Jedno okrążenie, jedna zasada, jedna licencja",
+  "Text": "Nowe testy na licencję to całe okrążenia z jedną zasadą. Pięć medali i licencja jest Twoja. Klasyczne testy też zostały.",
+  "Pic": "tip4-pl.png"
+ },
+ {
+  "Title": "ECU mieści więcej niż jedną mapę",
+  "Text": "Aggressive daje całą moc, ale grzeje i pije. Wróć na Normal albo Eco, a silnik ostygnie.",
+  "Pic": "tip5-pl.png"
+ },
+ {
+  "Title": "W Advanced otwierasz prawdziwe mapy",
+  "Text": "Obroty w poprzek, obciążenie w dół, liczba w każdej komórce. Zmieniasz je po jednej, jak tuner z laptopem.",
+  "Pic": "tip6-pl.png"
+ },
+ {
+  "Title": "W pauzie jest tryb foto",
+  "Text": "Zatrzymaj wyścig albo powtórkę i wybierz Tryb foto. Zdjęcia lądują w folderze Obrazy\\GT2.",
+  "Pic": "tip7-pl.png"
+ },
+ {
+  "Title": "Większe turbo wstaje później",
+  "Text": "Stage 1 odpowiada od razu. Stage 4 daje najwięcej mocy, ale całą na samej górze.",
+  "Pic": "tip8-pl.png"
+ },
+ {
+  "Title": "Części się zużywają i to czuć",
+  "Text": "Opony, hamulce, skrzynia i reszta starzeją się z każdym wyścigiem. Warsztat doprowadzi je do ładu.",
+  "Pic": "tip9-pl.png"
+ },
+ {
+  "Title": "Możesz trzymać silnik w jednej komórce",
+  "Text": "W Live hamulec hamowni trzyma obroty, a gaz ustawia obciążenie. ECU czyta tylko tę komórkę. Zmień w niej liczbę i patrz na stuki.",
+  "Pic": "tip10-pl.png"
+ },
+ {
+  "Title": "Im dłuższy bok, tym lepszy bok",
+  "Text": "Zawody driftowe są w dziale TORY. Masz 90 sekund na dowolnym torze, a punkty lecą za kąt i prędkość.",
+  "Pic": "tip11-pl.png"
+ },
+ {
+  "Title": "Warsztat wie, co jest nie tak",
+  "Text": "Każda zużyta część ma tam swój pasek. Regeneracja jest tańsza, nowa część wytrzyma dłużej.",
+  "Pic": "tip12-pl.png"
+ },
+ {
+  "Title": "Tuner nigdy nie wyciśnie wszystkiego",
+  "Text": "Zapłać za bezpieczną mapę albo kręć gałkami po swojemu. Ostatnie dziesięć procent jest tylko w Advanced.",
+  "Pic": "tip13-pl.png"
+ },
+ {
+  "Title": "Strojenie ma swoją kolejność",
+  "Text": "Najpierw paliwo, potem boost, zapłon na końcu. Zmieniaj jedną rzecz naraz, bo inaczej nie dowiesz się, co pomogło.",
+  "Pic": "tip14-pl.png"
+ },
+ {
+  "Title": "Tryb awaryjny to jeszcze nie koniec wyścigu",
+  "Text": "Gdy padnie cewka, silnik traci moc i wcześniej odcina. Skasuj błąd skanerem pod krzyżakiem i jedź dalej.",
+  "Pic": "tip15-pl.png"
+ },
+ {
+  "Title": "Boost potrafi zdmuchnąć iskrę",
+  "Text": "Powyżej 1.2 bara seryjne cewki benzyniaka zaczynają gubić iskrę. Mocniejsze są w Tuningu, w dziale Zapłon.",
+  "Pic": "tip16-pl.png"
+ },
+ {
+  "Title": "Tanie auto zasługuje na tanie części",
+  "Text": "Stare graty mają w garażu stronę Garażowe patenty. Jedne działają, inne tylko tak wyglądają, a jeszcze inne kończą się źle.",
+  "Pic": "tip17-pl.png"
+ },
+ {
+  "Title": "ECU pamięta Twoją ostatnią jazdę",
+  "Text": "Przejedź wyścig, a potem otwórz log na hamowni, w Advanced. Zobaczysz, z których komórek korzystał silnik i gdzie stukał.",
+  "Pic": "tip18-pl.png"
+ },
+ {
+  "Title": "Ktoś inny może pojechać za Ciebie",
+  "Text": "Oddaj auto kierowcy B-Spec. Każdy kilometr uczy go toru i auta.",
+  "Pic": "tip19-pl.png"
+ },
+ {
+  "Title": "Rywalom też się psuje",
+  "Text": "Nie tylko Ty jeździsz na zużytych częściach. Gdy rywal zwalnia, ekran powie Ci dlaczego.",
+  "Pic": "tip20-pl.png"
+ },
+ {
+  "Title": "Auto pamięta, ile ma w baku",
+  "Text": "Co spalisz w jednym wyścigu, tego zabraknie w następnym. Zatankuj przed startem albo w boksach długiego wyścigu.",
+  "Pic": "tip21-pl.png"
+ },
+ {
+  "Title": "Lepiej za mało zapłonu niż za dużo",
+  "Text": "Większy kąt daje więcej momentu, aż silnik zacznie stukać. Wtedy traci moc i sam się niszczy.",
+  "Pic": "tip22-pl.png"
+ },
+ {
+  "Title": "Auto może samo przyjść do Ciebie",
+  "Text": "Nie ma auta, którego szukasz? Naciśnij B na GIEŁDZIE i daj ogłoszenie KUPIĘ.",
+  "Pic": "tip23-pl.png"
+ },
+ {
+  "Title": "Sklep mówi, ile zyskasz",
+  "Text": "Zanim zapłacisz, spójrz na liczby. Pierwsza to sama część, druga to część z dobrą mapą.",
+  "Pic": "tip24-pl.png"
+ },
+ {
+  "Title": "Pełny gaz, a auto czeka",
+  "Text": "Launch control trzyma obroty na starcie. Ustawisz go na hamowni, w Advanced, w aucie z ECU do strojenia.",
+  "Pic": "tip25-pl.png"
+ },
+ {
+  "Title": "Auto AFR zrobi za Ciebie nudną część",
+  "Text": "W Advanced jeden przycisk ustawia paliwo w każdej komórce. Jest za darmo i daje bezpieczny początek.",
+  "Pic": "tip26-pl.png"
+ },
+ {
+  "Title": "Wydech powie Ci, co jest nie tak",
+  "Text": "Patrz na kolor dymu za autem. Niebieski pojawia się na długo przed tym, jak część się podda.",
+  "Pic": "tip27-pl.png"
+ },
+ {
+  "Title": "Większy skręt można kupić",
+  "Text": "Angle kit daje przednim kołom 60 stopni. Bok, który kończył się bączkiem, jest teraz driftem.",
+  "Pic": "tip28-pl.png"
+ },
+ {
+  "Title": "Czekaj na zielone",
+  "Text": "Na KRESKĘ wyjedziesz solo albo z rywalem. Tabela wyników trzyma 100 najlepszych przejazdów.",
+  "Pic": "tip29-pl.png"
+ },
+ {
+  "Title": "Najlepsza mieszanka ma swoją liczbę",
+  "Text": "Benzyniak jest najmocniejszy przy ok. 12.6 części powietrza na jedną paliwa. Turbo pod pełnym gazem lubi trochę bogaciej.",
+  "Pic": "tip30-pl.png"
+ },
+ {
+  "Title": "Zegary są tak stare jak auto",
+  "Text": "Auto z lat 60. ma zegary z lat 60. Do oryginalnych zegarów wrócisz w F10.",
+  "Pic": "tip31-pl.png"
+ },
+ {
+  "Title": "Najpierw pomarańczowa, potem czerwona",
+  "Text": "Kontrolki przy zegarach mówią, ile mocy stracił zmęczony silnik albo turbo.",
+  "Pic": "tip32-pl.png"
+ },
+ {
+  "Title": "Targuj się, ale grzecznie",
+  "Text": "Daj mniej, niż chce sprzedawca. Pomaga usterka, którą umiesz nazwać. Obraza kończy rozmowę i auto przepada.",
+  "Pic": "tip33-pl.png"
+ },
+ {
+  "Title": "Każdy bieg może mieć swój boost",
+  "Text": "Na jedynce tylko dymisz? Zabierz tam trochę boostu, a całość zostaw na prostą.",
+  "Pic": "tip34-pl.png"
+ },
+ {
+  "Title": "Mechanicy zmieniają nie tylko opony",
+  "Text": "W długich wyścigach naprawią też zużyte części. Kosztuje to pieniądze i czas, ale moc wraca.",
+  "Pic": "tip35-pl.png"
+ },
+ {
+  "Title": "Zimne powietrze to mocne powietrze",
+  "Text": "Turbo grzeje powietrze, które tłoczy. Intercooler je chłodzi i tuner ma większe pole do popisu.",
+  "Pic": "tip36-pl.png"
+ },
+ {
+  "Title": "Nie ma ECU? Weź śrubokręt",
+  "Text": "Stare diesle i auta na gaźniku nie mają map. Na hamowni kręcisz śrubami i zmieniasz dysze, jedno ustawienie na całe obroty.",
+  "Pic": "tip37-pl.png"
+ },
+ {
+  "Title": "Bez wgrania nic się nie zmieni",
+  "Text": "Stroisz na ekranie. Naciśnij Wgraj do ECU i dopiero wtedy auto pojedzie na nowej mapie.",
+  "Pic": "tip38-pl.png"
+ },
+ {
+  "Title": "Bokiem można jechać na dwa sposoby",
+  "Text": "Fizyka Street pozwala trzymać bok gazem. Testy na licencję i kreska zostają przy oryginalnej.",
+  "Pic": "tip39-pl.png"
+ },
+ {
+  "Title": "Dyfer można spiąć na kilka sposobów",
+  "Text": "Luźniejszy łatwiej skręca w ciasnych zakrętach, ciaśniejszy lepiej z nich wyciąga. W sklepie jest pięć.",
+  "Pic": "tip40-pl.png"
+ },
+ {
+  "Title": "Auto z salonu może się zepsuć za darmo",
+  "Text": "Używane z salonu mają gwarancję. Auta z ogłoszeń mają za to ciekawą historię.",
+  "Pic": "tip41-pl.png"
+ },
+ {
+  "Title": "Pół gazu ma swoje liczby",
+  "Text": "Nie jedziesz cały czas w podłodze. Komórki dla wciśniętego do połowy pedału też pracują na torze.",
+  "Pic": "tip42-pl.png"
+ },
+ {
+  "Title": "Niektóre części są tylko dla oka",
+  "Text": "Lakiernia maluje auto i felgi, zmienia światła i dodatki. Moc, masa i przyczepność zostają te same.",
+  "Pic": "tip43-pl.png"
+ },
+ {
+  "Title": "Świeży olej to najtańszy tuning",
+  "Text": "Stary olej zużywa silnik coraz szybciej. Warsztat wymieni go jednym kliknięciem.",
+  "Pic": "tip44-pl.png"
+ },
+ {
+  "Title": "Prawa gałka obraca głowę",
+  "Text": "Wychyl ją w trakcie jazdy, żeby spojrzeć w bok albo do tyłu.",
+  "Pic": "tip45-pl.png"
+ },
+ {
+  "Title": "Nowa część nie zmienia mapy",
+  "Text": "ECU trzyma mapę, która była wgrana wcześniej. Załóż duże turbo, zapomnij o hamowni i ryzykujesz silnik.",
+  "Pic": "tip46-pl.png"
+ },
+ {
+  "Title": "Noga zostaje w podłodze",
+  "Text": "Z flat shiftem turbo trzyma boost między biegami. Włączysz go na hamowni, w Advanced.",
+  "Pic": "tip47-pl.png"
+ },
+ {
+  "Title": "Szersza opona nie zawsze jest lepsza",
+  "Text": "Szerokość wybierasz co 10 mm, osobno na przód i tył. Sklep pokaże przyczepność, zanim zapłacisz.",
+  "Pic": "tip48-pl.png"
+ },
+ {
+  "Title": "Niektóre silniki mają dwa charaktery",
+  "Text": "Kilka silników na górze przechodzi na ostrzejszy wałek. Z ECU do strojenia wybierasz kiedy. Za wcześnie i za późno kosztuje moment.",
+  "Pic": "tip49-pl.png"
+ },
+ {
+  "Title": "Hamownia nauczy Cię stroić",
+  "Text": "Tutorial w Advanced zaznacza komórki do poprawki i mówi dlaczego. Wyłączysz go kliknięciem prawej gałki.",
+  "Pic": "tip50-pl.png"
+ },
+ {
+  "Title": "Żółta flaga znaczy: czekaj",
+  "Text": "Gdy auto utknie, porządkowi machają żółtą flagą, aż ruszy dalej.",
+  "Pic": "tip51-pl.png"
+ },
+ {
+  "Title": "Nie ma ECU? Jest na to zaworek",
+  "Text": "W starym turbo boost ustawia MBC, ręczny zaworek. Nic nie naprawi Twoich błędów, więc podkręcaj powoli.",
+  "Pic": "tip52-pl.png"
+ },
+ {
+  "Title": "Za dużo mocy na ten wyścig?",
+  "Text": "ECU ze sklepu przytrzyma silnik na jedne zawody. Nie trzeba zdejmować części.",
+  "Pic": "tip53-pl.png"
+ },
+ {
+  "Title": "Więcej boostu chce więcej paliwa",
+  "Text": "Dodawaj po 0.1 bara i rób kolejny pomiar. Gdy wtryski są pełne, dalszy boost daje tylko ciepło.",
+  "Pic": "tip54-pl.png"
+ },
+ {
+  "Title": "Auto ustawisz w domu",
+  "Text": "Otwórz Ustawienia auta w garażu. Sprężyny, biegi i hamulce są te same, co przed wyścigiem.",
+  "Pic": "tip55-pl.png"
+ },
+ {
+  "Title": "Sprzęgło też ma swój limit",
+  "Text": "Mocny silnik nic nie da, gdy sprzęgło się ślizga. Hamownia Cię ostrzeże, a w sklepie są trzy mocniejsze.",
+  "Pic": "tip56-pl.png"
+ },
+ {
+  "Title": "Powtórki wyglądają jak w telewizji",
+  "Text": "Kamery przy torze śledzą auto i robią zbliżenia. Oryginalne kamery włączysz w F10.",
+  "Pic": "tip57-pl.png"
+ },
+ {
+  "Title": "Odcinkę można przesunąć",
+  "Text": "Kręć trochę za szczyt mocy, a następny bieg trafi tam, gdzie silnik jest mocny. Dużo wyżej tylko go zużywasz.",
+  "Pic": "tip58-pl.png"
+ },
+ {
+  "Title": "Ktoś tu liczy punkty",
+  "Text": "W Domu na mapie czekają 44 osiągnięcia. Czternaście jest tajnych, dopóki ich nie zrobisz.",
+  "Pic": "tip59-pl.png"
+ },
+ {
+  "Title": "Turbo może być słychać bardziej",
+  "Text": "Silnik, gwizd i blow-off mają osobną głośność. Podkręć jedno, resztę zostaw.",
+  "Pic": "tip60-pl.png"
+ },
+ {
+  "Title": "Ten silnik jest policzony",
+  "Text": "W trybie Liczony nie ma nagrań. Gra liczy przepływ spalin każdego silnika w trakcie jazdy.",
+  "Pic": "tip61-pl.png"
+ },
+ {
+  "Title": "Niektóre silniki przestawiają wałki",
+  "Text": "Do przodu pomaga na dole i w środku, do tyłu na górze. Na hamowni ustawiasz to w pięciu zakresach obrotów.",
+  "Pic": "tip62-pl.png"
+ },
+ {
+  "Title": "Każda opcja sama się tłumaczy",
+  "Text": "Naciśnij F10 albo obie gałki naraz. Każda opcja ma jedno proste zdanie, a do normalnej wartości zawsze możesz wrócić.",
+  "Pic": "tip63-pl.png"
+ },
+ {
+  "Title": "Jedno pociągnięcie i tył idzie bokiem",
+  "Text": "Hydrauliczny ręczny blokuje tylne koła dużo mocniej niż seryjny. Kto jeździ bokiem, ten go chce.",
+  "Pic": "tip64-pl.png"
+ },
+ {
+  "Title": "Diesel ma swoje mapy",
+  "Text": "Dawka paliwa, limiter dymu, limiter momentu. Rządzi najniższa wartość, więc najpierw sprawdź, która to.",
+  "Pic": "tip65-pl.png"
+ },
+ {
+  "Title": "To, co czujesz, jest warte pieniądze",
+  "Text": "Każda usterka z jazdy próbnej wchodzi do rozmowy o cenie. Sprzedawca słyszał już wszystko.",
+  "Pic": "tip66-pl.png"
+ },
+ {
+  "Title": "Seryjne korby mają swój limit",
+  "Text": "Kuty dół zniesie duży boost, a silnik zacznie stukać trochę później. Włóż go przed dużym turbo, nie po.",
+  "Pic": "tip67-pl.png"
+ },
+ {
+  "Title": "Gładka mapa lepiej jedzie",
+  "Text": "Duży skok między komórkami czuć pod nogą. Zaznacz komórki, a hamownia je wygładzi.",
+  "Pic": "tip68-pl.png"
+ },
+ {
+  "Title": "Możesz złożyć własną skrzynię",
+  "Text": "W pełni regulowana skrzynia pozwala ustawić każdy bieg. Jeden suwak zmienia wszystkie pod prędkość, którą chcesz.",
+  "Pic": "tip69-pl.png"
+ },
+ {
+  "Title": "Wybierasz, jak głośno jest bez gazu",
+  "Text": "Overrun opóźnia iskrę, gdy puszczasz gaz. Ustawiasz go na hamowni co pięć stopni.",
+  "Pic": "tip70-pl.png"
+ },
+ {
+  "Title": "Opona kończy się nagle",
+  "Text": "Zużyta do połowy dalej dobrze trzyma. Wszystko ucieka w ostatniej jednej trzeciej, więc zmień opony przed wyścigiem, nie po.",
+  "Pic": "tip71-pl.png"
+ },
+ {
+  "Title": "Antilag nie daje turbo zasnąć",
+  "Text": "Na hamowaniu spala paliwo w kolektorze, więc boost już czeka, gdy wracasz na gaz. Rachunek płaci turbo.",
+  "Pic": "tip72-pl.png"
+ },
+ {
+  "Title": "Moc potrzebuje paliwa",
+  "Text": "Przy dużym turbo seryjnym wtryskom brakuje wydatku i silnik chodzi na ubogo. Części do paliwa kup razem z turbo.",
+  "Pic": "tip73-pl.png"
+ },
+ {
+  "Title": "W pauzie jest cała deska rozdzielcza",
+  "Text": "Zatrzymaj wyścig i spójrz w lewy dolny róg. Te przełączniki robią to samo, co krzyżak w trakcie jazdy.",
+  "Pic": "tip74-pl.png"
+ },
+ {
+  "Title": "Ostre wałki najpierw biorą, potem dają",
+  "Text": "Przesuwają moc w górę obrotów. Tracisz trochę momentu na dole, ale małe turbo go odda.",
+  "Pic": "tip75-pl.png"
+ },
+ {
+  "Title": "Auto prowadzi własny dziennik",
+  "Text": "Każde auto w garażu pamięta swój przebieg, a jego strona porównuje je z dniem, w którym wyjechało z fabryki.",
+  "Pic": "tip76-pl.png"
+ },
+ {
+  "Title": "Dwa zegary mówią prawie wszystko",
+  "Text": "Jeden pokazuje boost, drugi mieszankę. Pilnuj, żeby drugi był zielony, a silnik przeżyje.",
+  "Pic": "tip77-pl.png"
+ },
+ {
+  "Title": "Twardsza oś puszcza pierwsza",
+  "Text": "Auto wynosi? Zmiękcz przód albo utwardź tył w Ustawieniach auta. Obraca je? Zrób odwrotnie.",
+  "Pic": "tip78-pl.png"
+ },
+ {
+  "Title": "Mniej kilogramów pomaga wszędzie",
+  "Text": "Lekkie auto lepiej rusza, hamuje i skręca. Więcej mocy pomaga tylko w tym pierwszym.",
+  "Pic": "tip79-pl.png"
+ },
+ {
+  "Title": "Mała wskazówka pokazuje spalanie",
+  "Text": "W aucie z komputerem rusza się razem z Twoją prawą nogą. W F10 wybierasz litry albo mile z galona.",
+  "Pic": "tip80-pl.png"
+ },
+ {
+  "Title": "Kumpel zamontuje za pół ceny",
+  "Text": "Domowe części czasem zawodzą. A czasem na podłodze zostają śruby.",
+  "Pic": "tip81-pl.png"
+ },
+ {
+  "Title": "Hamulcami też się skręca",
+  "Text": "Korektor hamulców ustawia osobno przód i tył. Odrobina więcej na tył pomaga wejść w zakręt.",
+  "Pic": "tip82-pl.png"
+ },
+ {
+  "Title": "Niektóre auta mają własne zegary",
+  "Text": "Kilka modeli ma zegary takie jak prawdziwe auto. Reszta dostaje styl swojej dekady.",
+  "Pic": "tip83-pl.png"
+ }
+]

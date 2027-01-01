@@ -382,7 +382,7 @@ std::vector<uint32_t> WheelShop::Draw(bool close) const {
             const int inch = smallest_ + i, x = kLeft + i * pitch;
             const bool on = inch == inches_;
             c.Round(x, y, pitch - 6, 36, 8, on ? kMain : Grey(34)), c.Round(x, y, pitch - 6, 36, 8, on ? kMain : inch == stockInches_ ? Grey(150) : Grey(66), 2);
-            if (on) c.Letters(small, x + (pitch - 6 - Canvas::Width(small, Format("%d in", inch))) / 2, y + 3, Format("%d in", inch), Grey(12));
+            if (on) c.Letters(small, x + (pitch - 6 - Canvas::Width(small, Format("%d in", inch))) / 2, y + 3, gt2::lang::Tr(Format("%d in", inch)), Grey(12));
             else c.Text(small, x + (pitch - 6) / 2, y + 3, pitch < 66 ? Format("%d", inch) : Format("%d in", inch), Grey(190), 1);
         }
     } else c.Text(small, kLeft, y + 4, Format("%d inch", now), kText);

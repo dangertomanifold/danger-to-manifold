@@ -610,7 +610,7 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
         e.cams = !vtec ? 0 : bigCam_[car] ? 1.0f : -1.0f;
         e.engine = int(car) == stalled_ ? 0 : levels_.engine / 100.0f, e.blowOff = levels_.blowOff / 100.0f;
         // The limiter only cuts the fuel: the throttle stays open and so the valve stays shut.
-        if (computed) computed_.Set(car, {std::max(0.0, e.rpm), shut ? 0 : std::clamp(body.throttle / 4096.0, 0.0, 1.0), !cut, e.pitch, e.left, e.right, e.cockpit, lifted || shut, e.engine, int(car) == stalled_ ? 0 : levels_.spool / 100.0f, e.blowOff, e.valve, bigCam_[car] ? 1.0f : 0.0f});
+        if (computed) computed_.Set(car, {std::max(0.0, e.rpm), shut ? 0 : std::clamp(body.throttle / 4096.0, 0.0, 1.0), !cut, e.pitch, e.left, e.right, e.cockpit, lifted || shut, e.engine, int(car) == stalled_ ? 0 : levels_.spool / 100.0f, e.blowOff, e.valve, bigCam_[car] ? 1.0f : 0.0f, ((body.ecuFlags & sim::kEcuHardCut) || (body.launchArmed && body.launchRpm100)) != 0, body.revLimiterActive != 0});
         else engines_.Set(car, e);
     }
     if (!player) return;
@@ -622,7 +622,12 @@ void RaceAudio::Sound(size_t car, CarSoundInputs in, const sim::CarBody& body) {
         else if (diesel_[car] && turboTurn_[car].Free() && TurboShotOf(turboFit_[car], boost).volume > 0) turboTurn_[car].Start(TurboSteps(turboFit_[car].sound)); // computed: only its pops wait for it
     }
     const bool diesel = diesel_[car];
+    const bool limited = computed && body.revLimiterActive != 0; // the engine bangs by itself there; the flames still come
     const Pop pop = lastPops_[car] = pops_[car].Step({uint8_t(body.ecuFlags | (body.launchArmed && body.launchRpm100 ? sim::kEcuHardCut : 0)) /* held for the start, every cut bangs */, body.engineRpm, body.throttle, body.revLimiterActive != 0, body.shiftTimer != 0, diesel, diesel && turboTurn_[car].Heard(), carburettorPops_[car], body.flatShift != 0, int(car) == overrunCar_ ? overrun_ : -1});
+    if (computed && !diesel && !pop.fuel && pop.sample >= 0 && pop.sample < kExhaustShots) { // out of its own pipes
+        if (!limited) computed_.Shoot(car, pop.kind, float(pop.volume) / 0x4000 * (int(car) == shutCar_ ? 0.45f : 1.0f));
+        return;
+    }
     if (pop.sample < 0 || (pop.fuel ? size_t(pop.sample) >= fuelShots_[car].size() : !loadedPops_[diesel])) return;
     InstSample sample = pop.fuel ? fuelShots_[car][size_t(pop.sample)] : popSamples_[diesel][size_t(pop.sample % loadedPops_[diesel])];
     sample.note = uint8_t(int(sample.note) + pop.tone);

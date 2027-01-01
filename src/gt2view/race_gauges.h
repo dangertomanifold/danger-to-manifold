@@ -23,6 +23,7 @@ struct GaugeFace { // what the painted faces depend on
     int economyUnit = 0;               // of the consumption's scale: Consumption::unit
     bool digitalBoost = false, digitalMixture = false; // the Tuning Shop's gauges: figures in a ring of LEDs instead of a dial
     int period = 0; // period::Style: the gauges of the car's decade in the place of the E46's (`e46` is set as well)
+    int surround = 1; // of one model's cluster: 0 = the dials alone, 1 = half of the road through what is round them, 2 = all of it solid
     bool operator==(const GaugeFace&) const = default;
 };
 
@@ -54,6 +55,7 @@ struct GaugeState { // one frame
     double tankShare = -1; // how full the tank is, below 0 = not known
     double odometer = -1;  // km on the clock, below 0 = not known
     bool tampered = false; // it was turned back once
+    double size = 1;       // of the gauges in the right corner, from F10
 };
 
 struct GaugeQuad { // corners top left, top right, bottom right, bottom left

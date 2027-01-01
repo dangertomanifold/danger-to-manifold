@@ -70,9 +70,31 @@ inline const std::map<std::string, OwnCarBody>& OwnCarBodies() {
     }();
     return cars;
 }
-inline std::string ImportedCarId(const std::string& id) { // the imported car behind one of ours, else the car itself
+// The import's list of pairs (scripts/gt4_profiles.json) was matched by the European names, and in places it dresses a car of
+// the disc in another generation or body type: the del Sol, called "CRX" there, in the old CR-X. All 388 pairs were compared
+// by shape; these are the wrong ones, with the car whose imported body is right. "" = GT4 has no such body, the disc's stays.
+// Read at run time, so an installation that is already converted needs nothing new.
+inline const std::string* CorrectedBody(const std::string& id) {
+    static const std::map<std::string, std::string> cars = {
+        {"hdegn", "hdeln"}, {"hdesn", "hdeln"}, // del Sol, were the CR-X of 1990
+        {"tsgtn", "tspon"},                     // Supra Turbo '93 is the A70, was the A80
+        {"hcvnn", "hcvrn"},                     // Civic 3 door '95 is the EK, was the EG
+        {"dcc1n", "z0679"},                     // the Charger of 1971, was that of 1970
+        {"nprin", ""},                          // Primera P11, was the P10
+        {"x2a8n", ""},                          // Alto Works of 1998, was the one before
+        {"q2trn", ""}, {"q2txn", ""},           // Mira of 1998, was the one before
+        {"n2gur", ""},                          // an R33 racing car, was an R34
+        {"effgn", ""}, {"effzn", ""}, {"fcx8n", ""}, // five doors, were three
+        {"ios4n", ""},                          // Elan coupe, was the roadster
+    };
+    const auto found = cars.find(id);
+    return found == cars.end() ? nullptr : &found->second;
+}
+inline std::string ImportedCarId(const std::string& id) { // the imported car behind one of ours or a corrected one, else the car itself
     const auto found = OwnCarBodies().find(id);
-    return found == OwnCarBodies().end() ? id : found->second.base;
+    if (found != OwnCarBodies().end()) return found->second.base;
+    const auto* corrected = CorrectedBody(id);
+    return corrected && !corrected->empty() ? *corrected : id;
 }
 
 inline const std::map<std::string, std::string>& OwnCarSounds() { // our cars on GT2 bodies with an imported car's engine sound
@@ -262,7 +284,7 @@ public:
                 for(const auto& [key,value]:doc.Require("cars").Members())materialEntries_.emplace(key,value.AsString());
                 materialsRead_=true;
             }
-            if(const auto it=materialEntries_.find(id);it!=materialEntries_.end()) {
+            if(const auto it=materialEntries_.find(ImportedCarId(id));it!=materialEntries_.end()) {
                 const auto doc=json::ReadFile(ModelSetAsset(materialsRoot,it->second).string());
                 if(doc.StringOr("format","")!="gt4-materials" || doc.IntOr("version",0)!=1)
                     throw std::runtime_error("model set: unsupported materials");
@@ -296,7 +318,7 @@ public:
                 for(const auto& [key,value]:doc.Require("cars").Members()) paintEntries_.emplace(key,value.AsString());
                 paintsRead_=true;
             }
-            if (const auto it=paintEntries_.find(id);it!=paintEntries_.end()) {
+            if (const auto it=paintEntries_.find(ImportedCarId(id));it!=paintEntries_.end()) {
                 const auto doc=json::ReadFile(ModelSetAsset(paintRoot,it->second).string());
                 if(doc.StringOr("format","")!="gt4-paints" || doc.IntOr("version",0)!=1)
                     throw std::runtime_error("model set: unsupported paint palette");
@@ -397,6 +419,13 @@ private:
         }
         for(const auto& [id,own]:OwnCarBodies())
             if(const auto base=entries.find(own.base);base!=entries.end()) { const auto copy=base->second;entries.insert_or_assign(id,copy); }
+        for(auto it=entries.begin();it!=entries.end();) { // the import's wrong pairs
+            const auto* right=CorrectedBody(it->first);
+            const auto donor=right && !right->empty()?entries.find(*right):entries.end();
+            if(!right) { ++it;continue; }
+            if(donor==entries.end()) { it=entries.erase(it);continue; } // better the disc's own body than a wrong one
+            const auto copy=donor->second;it->second=copy;++it;
+        }
         entries_=std::move(entries);
     }
     std::filesystem::path root_;

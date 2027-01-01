@@ -11,15 +11,17 @@ constexpr int kPageWidth = 1280, kPageHeight = 720;
 
 struct PageWindow { // the menus' window state around the page
     GameWindow& w;
-    bool native;
+    bool native, input;
     float clear[3];
-    explicit PageWindow(GameWindow& window) : w(window), native(w.NativeMenuEnabled()) {
+    explicit PageWindow(GameWindow& window) : w(window), native(w.NativeMenuEnabled()), input(w.PageInput()) {
         std::copy_n(w.Renderer().clearColor, 3, clear);
         w.EnableNativeMenu(false);
+        w.EnablePageInput(true);
         w.BlockMenuInputUntilRelease();
     }
     ~PageWindow() {
         w.EnableNativeMenu(native);
+        w.EnablePageInput(input);
         w.BlockMenuInputUntilRelease();
         std::copy_n(clear, 3, w.Renderer().clearColor);
         w.ResetPacing();

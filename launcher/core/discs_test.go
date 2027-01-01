@@ -43,10 +43,10 @@ func TestCheckDisc(t *testing.T) {
 	}{
 		{0, 2352, "a.bin", "SCUS_944.55", "Arcade"},
 		{0, 2352, "a.bin", "SCES_123.80", "European"},
-		{0, 2352, "a.bin", "SCUS_944.88", "wrong version"},
+		{0, 2352, "a.bin", "SCUS_944.88", "Wrong version"},
 		{0, 2048, "a.bin", "SCUS_944.88", "BIN and CUE"},
-		{0, 2048, "a.iso", "SCUS_973.28", "Gran Turismo 2 goes here"},
-		{1, 2352, "a.bin", "SCUS_944.88", "Gran Turismo 4 goes here"},
+		{0, 2048, "a.iso", "SCUS_973.28", "Choose the Gran Turismo 2"},
+		{1, 2352, "a.bin", "SCUS_944.88", "Choose Gran Turismo 4"},
 		{1, 2048, "a.iso", "SCES_517.19", "European"},
 		{1, 2048, "a.iso", "SCUS_973.28", "damaged"},
 		{1, 2048, "a.iso", "SLUS_200.01", "different game"},
@@ -59,7 +59,7 @@ func TestCheckDisc(t *testing.T) {
 	d := t.TempDir()
 	os.WriteFile(d+"/x.cue", []byte("FILE \"gone.bin\" BINARY\n"), 0o644)
 	os.WriteFile(d+"/junk.bin", make([]byte, 5000), 0o644)
-	for p, w := range map[string]string{"x.cue": "missing", "a.7z": "Unpack", "no.bin": "not there", "junk.bin": "too small"} {
+	for p, w := range map[string]string{"x.cue": "missing", "a.7z": "Extract", "no.bin": "File not found", "junk.bin": "too small"} {
 		if _, err := CheckDisc(0, d+"/"+p); err == nil || !strings.Contains(err.Error(), w) {
 			t.Error(p, err)
 		}

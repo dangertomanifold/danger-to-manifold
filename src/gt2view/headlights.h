@@ -109,7 +109,7 @@ struct BeamDetail {
 };
 constexpr BeamDetail kBeamDetails[] = {{10,5,1}, {16,10,2}, {24,16,3}};
 constexpr int kHaloSegments = 10;
-constexpr uint32_t kLampVertexBudget = 2*6*kHaloSegments + kBeamDetails[2].Vertices();
+constexpr uint32_t kLampVertexBudget = 3*6*kHaloSegments + kBeamDetails[2].Vertices();
 
 inline uint16_t TailColour(uint16_t dark, uint16_t lit) { // CLUT entries: between the lamp switched off and the brake light
     if (!(lit & 0x7FFF)) return lit;
@@ -139,11 +139,11 @@ inline void AppendTailGlow(std::vector<SceneVertex>& out,const TailFit& fit,bool
 
 // Nested light cones accumulate more scattering towards their axis. Additive
 // triangles test the same depth buffer as smoke and never write depth.
-inline std::vector<SceneVertex> LampGeometry(const HeadlightFrame& frame,bool glow,bool volume,int quality=0) {
+inline std::vector<SceneVertex> LampGeometry(const HeadlightFrame& frame,bool glow,bool volume,int quality=0,bool lens=false) {
     std::vector<SceneVertex> out;
     const auto detail=kBeamDetails[std::clamp(quality,0,2)];
     int segments=kHaloSegments;
-    out.reserve((glow?6*kHaloSegments:0)+(volume?detail.Vertices():0));
+    out.reserve((glow?6*kHaloSegments:0)+(lens?6*kHaloSegments:0)+(volume?detail.Vertices():0));
     for(int i=0;i<2;++i) {
         if(!(int(frame.lamps[3]) & (1<<i))) continue;
         const float side=i?1.f:-1.f, x=side*frame.lamps[0];
@@ -163,6 +163,11 @@ inline std::vector<SceneVertex> LampGeometry(const HeadlightFrame& frame,bool gl
         if(glow) for(int j=0;j<segments;++j) {
             out.push_back(vertex(j,0,0,.18f,1));
             for (int k : {j,j+1}) out.push_back(vertex(k,.34f,0,0,.72f));
+        }
+        // `lens`: a body without a picture of the lit lamp (GT2's own, by day) gets the light of the bulb in it.
+        if(lens) for(int j=0;j<segments;++j) {
+            out.push_back(vertex(j,0,0,1.1f,1));
+            for (int k : {j,j+1}) out.push_back(vertex(k,.15f,0,0,.6f));
         }
         if(!volume) continue;
         float length=24;

@@ -90,7 +90,7 @@ public:
     bool Changed() const;               // since the last pull
     // What a cell of the open table does. way: 1 = more, -1 = less, 0 = leave it. gain: % of torque for one step more
     struct CellTip { bool path = false; StepState state = kDone; int way = 0; double gain = 0; std::string text; gt2::dyno::Reading now, up, down; };
-    double Potential() const; // what the page shows: run_.percent, but on a stock engine the share of the best power
+    double Potential() const; // what the page shows: run_.percent, or 100 on the map or setup the car was built with
     std::string PotentialText() const;
     bool AsBuilt() const;
     CellTip TipOf(int row, int column) const;

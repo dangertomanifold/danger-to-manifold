@@ -2,6 +2,7 @@
 // in the frame and off each other, the pad reaches all of them, and the map has no car wash. argv[1] = the disc.
 #include "gt2export/png_writer.h"
 #include "gt2formats/baked_pages.h"
+#include "gt2formats/disc_pages.h"
 #include "gt2formats/gt_menu.h"
 #include "gt2vfs/disc_image.h"
 #include "gt2vfs/gtfs.h"
@@ -16,8 +17,22 @@ int main(int argc, char** argv) {
         Check(argc > 1, "arguments");
         const DiscImage disc(argv[1]);
         const GtfsVolume vol(disc);
-        const auto bytes = vol.Read("carparam/pages/pages.txt");
-        const auto newer = vol.Read("carparam/pages/salons.txt"); // the dealers without their TUNE
+        // The pack's pictures, or (a pack without them) the pages put together from the disc.
+        const bool pack = vol.Has("carparam/pages/pages.txt");
+        std::vector<uint8_t> bytes, newer; // newer: the dealers without their TUNE
+        if (pack) bytes = vol.Read("carparam/pages/pages.txt"), newer = vol.Read("carparam/pages/salons.txt");
+        else {
+            const std::string all = disc_page::List();
+            bytes.assign(all.begin(), all.end());
+            std::string dealers;
+            for (size_t at = all.find("page "); at != std::string::npos;) {
+                const size_t next = all.find("\npage ", at);
+                const std::string one = all.substr(at, next == std::string::npos ? next : next + 1 - at);
+                if (one.find("@photo") != std::string::npos) dealers += one;
+                at = next == std::string::npos ? next : next + 1;
+            }
+            newer.assign(dealers.begin(), dealers.end());
+        }
         const auto salons = baked_page::Book::Parse(std::string(newer.begin(), newer.end()));
         const auto list = baked_page::Book::Parse(std::string(bytes.begin(), bytes.end()) + '\n' + std::string(newer.begin(), newer.end()));
         const MenuPages pages = MenuPages::Load(vol);
@@ -29,6 +44,7 @@ int main(int argc, char** argv) {
             Check(page.baked != nullptr, at + "not on its picture");
             std::string key = known.picture;
             for (const auto& o : known.over) key += ' ' + o;
+            for (const auto& l : known.lay) key += ' ' + l.piece;
             if (seen.insert(key).second && seen.size() % 4 == 1) { // decoding all takes long: every fourth
                 const auto& p = page.baked->Picture(id);
                 Check(p.width == 1920 && p.height == 1080 && p.rgba.size() == size_t(1920) * 1080, at + "its picture");
@@ -54,7 +70,7 @@ int main(int argc, char** argv) {
             for (const auto* s : signs) Check(been.contains(s), at + "the pad does not reach item " + std::to_string(s - page.items.data()));
             reached += signs.size();
         }
-        Check(list.size() > 400, "pages missing");
+        Check(list.size() >= (pack ? 400u : 98u), "pages missing");
         { // nothing the player can reach leads to a make's own tuning shop (the disc has three dealers nobody can reach)
             std::set<uint32_t> been{0};
             for (std::vector<uint32_t> queue{0}; !queue.empty();) {

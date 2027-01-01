@@ -19,7 +19,7 @@ import import_gt4_models as importer
 import io
 import zlib
 from build_gt4_expansion import write_catalogue_version
-from build_gt4_native import MAX_PAINTS, car_paint_counts, model_paint_limit, paint_delta, paint_indices
+from build_gt4_native import MAX_PAINTS, build_palette, car_paint_counts, model_paint_limit, paint_delta
 
 
 class ImportChecks(unittest.TestCase):
@@ -91,10 +91,16 @@ class ImportChecks(unittest.TestCase):
 
     def test_native_paint_export_stops_at_the_gt2_limit(self):
         self.assertEqual(MAX_PAINTS,32)
-        self.assertEqual(paint_indices(40,[]),[-1]+list(range(32)))
-        self.assertEqual(paint_indices(4,[]),[-1,0,1,2,3])
-        self.assertEqual(paint_indices(40,[],5),[-1,0,1,2,3,4])
-        self.assertEqual(paint_indices(0,[{'sourceColor':-1},{'sourceColor':0},{'sourceColor':5},{'sourceColor':255}],5),[-1,0])
+        plain=[1.]*8+[0.]*9
+        draws=[({'material':0,'type':1,'texture':-1,'wheel':-1,'blend':False,'vertices':[[0.]*12]*3},63)]
+        def colours(count,limit=MAX_PAINTS):
+            paints=[[[1.]*4+[c/100,.5,.5,1.]+[0.]*9] for c in range(count)]
+            meta={'materials':[[plain]],'paintMaterials':paints,'paintImages':[]}
+            return [c['sourceColor'] for c in build_palette('car',meta,Path(),Path(),limit,draws,{},{},{})]
+        self.assertEqual(colours(40),list(range(32)))
+        self.assertEqual(colours(4),[0,1,2,3])  # the unpainted body of the file is not a colour
+        self.assertEqual(colours(40,5),[0,1,2,3,4])
+        self.assertEqual(colours(0),[-1])
 
     def test_paint_limit_uses_each_gt2_cars_real_count(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -103,7 +109,7 @@ class ImportChecks(unittest.TestCase):
             counts=car_paint_counts([root])
             self.assertEqual(counts,{'aaaaa':4,'bbbbb':11})
             self.assertEqual(model_paint_limit(['aaaaa','bbbbb'],{},counts),11)
-            self.assertEqual(model_paint_limit(['x'],{'x':{'required':True}},counts),1)
+            self.assertEqual(model_paint_limit(['x'],{'x':{'required':True}},counts),MAX_PAINTS)  # an added car: all of GT4's colours
             self.assertEqual(model_paint_limit(['x'],{'x':{}},counts),MAX_PAINTS)
             self.assertEqual(model_paint_limit(['x'],{'x':{}},{}),MAX_PAINTS)
 

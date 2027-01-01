@@ -322,7 +322,9 @@ struct Menu {
         part("Pedals and steering", "Bars that show what you do.", &H::meters, 11);
         Head("Style");
         part("Two round gauges", "Speed and revs side by side. Off shows one rev counter with figures.", &H::e46Gauges, 0);
-        part("Gauges of the car's age", "Older cars get the gauges of their decade.", &H::periodGauges, 0);
+        part("Gauges of the car's age", "Older cars get the gauges of their decade, some models their own.", &H::periodGauges, 0);
+        Pick("Body of the model's own gauges", "For cars with their own gauges. The dials alone are drawn larger.", {"Dials only", "See-through", "Full body"}, hudVisibility.gaugeSurround, 1, When::kResume).hud = 0;
+        Range("Size of the gauges", "They grow from the bottom right corner.", hudVisibility.gaugeSize, 70, 150, 5, "%", 100, When::kResume).hud = 0;
         part("Original GT2 gauges", "The rev counter of 1999 instead of ours.", &H::classicGauges, 0);
         part("Original GT2 smoke", "The simple tyre smoke of 1999.", &H::classicSmoke, -1);
         Head("Elsewhere");
@@ -387,6 +389,10 @@ struct Menu {
     }
     void BuildGame() {
         Press("Saves and backups", "Copy, restore or start a career.", [this] { done = ShowCampaignManager(window); return std::string(); });
+        {
+            Option& o = Add("Language", "The language of the whole game.");
+            o.labels = {"English", "Polski"}, o.get = [] { return int(gt2::lang::Current()); }, o.set = [](int v) { gt2::lang::Choose(gt2::lang::Language(v)); }, o.usual = 0, o.when = When::kNow;
+        }
         Head("Packs");
         {
             const bool there = gt2::Gt4ModelSetInstalled();
@@ -532,6 +538,7 @@ struct Menu {
     std::vector<uint32_t> sent;
 
     static std::vector<std::string> Lines(const font::Font& f, std::string_view text, int width) {
+        text = gt2::lang::Tr(text);
         std::vector<std::string> out;
         std::string line, word;
         const auto put = [&] {
@@ -545,8 +552,9 @@ struct Menu {
         return out;
     }
     static std::string Fitted(const font::Font& f, std::string s, int width) {
+        s = gt2::lang::Tr(s);
         if (Canvas::Width(f, s) <= width) return s;
-        while (s.size() > 1 && Canvas::Width(f, s + "...") > width) s.pop_back();
+        while (s.size() > 1 && (Canvas::Width(f, s + "...") > width || (uint8_t(s.back()) & 0x80))) s.pop_back();
         return s + "...";
     }
     void Icon(int id, double x, double y, uint32_t ink) {

@@ -26,6 +26,16 @@ func main() {
 		put(d, "simulation", "disc.raw2352")
 		put(d, "simulation", "disc.json")
 	case strings.HasPrefix(n, "powershell"):
+		if strings.Contains(strings.Join(os.Args, " "), "finish-gt4-data") { // the step after an update
+			fmt.Println("== Fitting tuning parts to the GT4 cars")
+			time.Sleep(6 * time.Second)
+			for i, a := range os.Args {
+				if a == "-Runtime" {
+					put(os.Args[i+1], "modelsets", "gt4", "parts.json")
+				}
+			}
+			return
+		}
 		d, out := "", ""
 		for i, a := range os.Args {
 			if a == "-Runtime" {
@@ -44,7 +54,7 @@ func main() {
 		}
 		fmt.Println("Model conversion: 6.0s")
 		st := out + ".preparing"
-		for _, q := range [][2]string{{"build_gt4_materials.py", "alignment/native"}, {"build_gt4_paints.py", "paints"}, {"build_gt4_native.py", "native/native-v16"}} {
+		for _, q := range [][2]string{{"build_gt4_materials.py", "alignment/native"}, {"build_gt4_native.py", "native/native-v16"}} {
 			fmt.Println(`Running: C:\x\python.exe C:\x\scripts\` + q[0] + " --pack")
 			for i := 0; i < 25; i++ { // quiet, but busy
 				put(st, q[1], fmt.Sprint(i), "x")

@@ -26,7 +26,7 @@ func TestReportHidesThePlayer(t *testing.T) {
 	g.Close()
 	os.MkdirAll(in.Saves(), 0o755)
 	os.WriteFile(in.Path("data", "saves", "career.bin"), []byte("SECRETSAVE"), 0o644)
-	r := Report{Topic: "The game closed by itself", Version: "1.0", Win: "Windows 11", GPU: "GTX & friends"}
+	r := Report{Topic: "The game closed unexpectedly", Version: "1.0", Win: "Windows 11", GPU: "GTX & friends"}
 	p, err := r.Write(in)
 	if err != nil {
 		t.Fatal(err)
@@ -44,7 +44,7 @@ func TestReportHidesThePlayer(t *testing.T) {
 		}
 	}
 	u, err := url.Parse(r.Mail("mod@example.org"))
-	if err != nil || u.Query().Get("subject") != "[Bug] The game closed by itself" || !strings.Contains(u.Query().Get("body"), "GTX & friends") || strings.Contains(u.RawQuery, "+") || len(u.String()) > 1800 {
+	if err != nil || u.Query().Get("subject") != "[Bug] The game closed unexpectedly" || !strings.Contains(u.Query().Get("body"), "GTX & friends") || strings.Contains(u.RawQuery, "+") || len(u.String()) > 1800 {
 		t.Error("mail:", u, err)
 	}
 	if u, err = url.Parse(r.Issue()); err != nil || u.Query().Get("version") != "1.0" || u.Query().Get("template") != "bug.yml" {

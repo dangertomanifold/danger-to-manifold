@@ -1,6 +1,8 @@
 #include "gt2view/hud.h"
+#include "gt2view/period_gauges.h"
 
 #include "gt2formats/generated_world.h"
+#include "gt2formats/translate.h"
 #include "gt2formats/png_reader.h"
 #include <cstring>
 #include <algorithm>
@@ -475,7 +477,19 @@ void Hud::LapBlock(const HudFrame& f, int x, int y) {
     if ((mode == 0 || mode == 2 || mode == 4 || mode == 0xB) && f.position <= 6) {
         const int p = std::clamp(f.position - 1, 0, 5);
         const gt2::HudSpriteDesc& badge = tables_.badges[size_t(p)];
-        SpriteAt(x - ((badge.w >> 1) - 0x44), y - ((badge.h >> 1) - 0xE), badge, Caption());
+        const int bx = x - ((badge.w >> 1) - 0x44), by = y - ((badge.h >> 1) - 0xE);
+        if (gt2::lang::Current() == gt2::lang::Language::kEnglish || UseArt()) {
+            SpriteAt(bx, by, badge, Caption());
+        } else { // the place without "st", "nd", "rd", "th", which start below the top of the figure and right of its foot
+            constexpr int kTop = 8, kWide = 19;
+            const int foot = p == 0 ? 15 : p < 4 ? 16 : 17;
+            gt2::HudSpriteDesc part = badge;
+            part.w = kWide, part.h = kTop;
+            SpriteAt(bx, by, part, Caption());
+            part.w = foot, part.h = badge.h - kTop, part.v += kTop;
+            SpriteAt(bx, by + kTop, part, Caption());
+            Tile(bx + foot, by + kTop, kWide - foot, badge.h - kTop, 0);
+        }
         // the draw mode is the u16 at 0x8002F6F8 + 12 p (the tpage words of the km/h, mph and strip descriptors)
         Mode(p == 0 ? tables_.unitKmh.tpage : p == 1 ? tables_.unitMph.tpage : tables_.strip[size_t(p - 2)].tpage);
     }
@@ -1141,17 +1155,28 @@ void Hud::OwnGauges(const HudFrame& f) {
     GaugeFace face = GaugeFaceOf(f.revLimitRpm, f.redlineRpm, f.turbo, f.mixture, f.diesel, f.digitalBoost, f.digitalMixture);
     if (f.visibility.periodGauges && f.periodStyle) face = PeriodFaceOf(face, f.periodStyle, f.metric, f.topKmh, f.consumption);
     else if (f.visibility.e46Gauges) face = E46FaceOf(face, f.metric, f.topKmh, f.consumption);
+    if (period::OfModel(face.period)) face.surround = std::clamp(f.visibility.gaugeSurround, 0, 2);
     if (!haveGaugeAtlas_ || !(face == gaugeFace_)) { // once a race, or when the car followed by a replay changes
         const auto atlas = PaintGaugeAtlas(face);
         renderer_.UploadExternalTexture(kGaugeTexelBase, uint32_t(atlas.size()), atlas.data());
         gaugeFace_ = face, haveGaugeAtlas_ = true;
     }
     GaugeState s;
-    s.colour = f.gaugeColour;
+    s.colour = f.gaugeColour, s.size = std::clamp(f.visibility.gaugeSize, 70, 150) / 100.;
     s.rpm = f.rpm, s.shiftRpm = f.redlineRpm, s.gear = f.neutral ? -1 : f.gear, s.clutch = f.clutchEngaged;
     s.metric = f.metric, s.speed = int(f.metric ? std::lround(double(uint16_t(f.speedReadout)) * 1.609344 / 100.0) : uint16_t(f.speedReadout) / 100);
     s.boost = f.boost / 4096.0 - 1, s.afr = f.afr, s.knock = f.knock, s.slip = f.clutchSlips, s.coolant = int(std::lround(f.coolant)), s.timed = f.timed && f.visibility.lapDelta, s.delta = f.delta, s.engineLamp = f.engineLamp, s.misfire = f.misfire, s.fuelShort = f.fuelShort, s.engineMap = f.engineMap, s.litres = f.litres, s.tankShare = f.tankShare, s.odometer = f.odometer, s.tampered = f.tampered, s.fuelLow = f.fuelLow, s.consumption = f.consumption;
-    for (const GaugeQuad& g : BuildGauges(face, s, f.visibility.gauges, f.visibility.turbo)) PutGauge(g, kGaugeTexelBase, kGaugeAtlas, kGaugeAtlasH);
+    tyreX_ = 0x128, tyreY_ = 0x7C;
+    const auto quads = BuildGauges(face, s, f.visibility.gauges, f.visibility.turbo);
+    // The tyres stand over the gauges: large ones, or a trip computer above them, push them up, and at last to the side.
+    double top = 240, left = 320;
+    for (const GaugeQuad& g : quads) if (!g.left) for (size_t i = 0; i < 4; i++) if (g.x[i] > 278 && g.y[i] < top) top = g.y[i];
+    if (top < 143) tyreY_ = std::max(0x7C - int(std::ceil(143 - top)), 0x68);
+    if (top < tyreY_ + 19) {
+        for (const GaugeQuad& g : quads) if (!g.left) for (size_t i = 0; i < 4; i++) if (g.y[i] < 143) left = std::min(left, double(g.x[i]));
+        tyreX_ = std::min(0x128, int(left) - 18), tyreY_ = 0x7C;
+    }
+    for (const GaugeQuad& g : quads) PutGauge(g, kGaugeTexelBase, kGaugeAtlas, kGaugeAtlasH);
 }
 
 void Hud::PutGauge(const GaugeQuad& g, uint32_t page, int w, int h) {
@@ -1209,7 +1234,7 @@ void Hud::ViewHud(const HudFrame& f) {
         } else {
             OwnGauges(f);
         }
-        visible_ = f.visibility.tyres; TyrePanel(f, 0x128, 0x7C);
+        visible_ = f.visibility.tyres; TyrePanel(f, ownGauges_ ? tyreX_ : 0x128, ownGauges_ ? tyreY_ : 0x7C);
         anchor_ = kAnchorLeft;
         visible_ = f.visibility.map;
         PadTag(f);

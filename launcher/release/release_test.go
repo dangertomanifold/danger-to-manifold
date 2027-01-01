@@ -249,7 +249,7 @@ func TestSetupResumes(t *testing.T) {
 	run := func() error {
 		return (&core.Setup{In: s.in, M: s.m, Log: in.OpenLog(), Show: func(p float64, _, _ string) { last = p }}).Run(ctx)
 	}
-	if err := run(); err == nil || !strings.Contains(core.Explain(err), "not there any more") {
+	if err := run(); err == nil || !strings.Contains(core.Explain(err), "File not found") {
 		t.Fatal(err)
 	}
 	// Converted before, only the last step was missed.
@@ -270,6 +270,7 @@ func TestSetupResumes(t *testing.T) {
 			t.Fatal(p)
 		}
 	}
+	in.Sweep(func() bool { return true }, func(int) {})
 	if _, err := os.Stat(filepath.Join(in.Program("1.0"), "work")); err == nil {
 		t.Fatal("leftovers")
 	}

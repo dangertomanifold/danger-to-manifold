@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"dtm/lang"
 	"fmt"
 	"os"
 	"os/exec"
@@ -206,7 +207,11 @@ func (h host) Folder(need int64) string {
 			}
 		}
 	}
-	return filepath.Join(best, "Games", appName)
+	p := filepath.Join(best, "Games", appName)
+	for i, q := 2, p; core.IsInstall(p); i++ { // a second copy next to the first one
+		p = fmt.Sprintf("%s %d", q, i)
+	}
+	return p
 }
 
 const regHome = `Software\DangerToManifold`
@@ -249,6 +254,13 @@ func (host) Finish(root string) error {
 }
 
 type ioCounters struct{ ReadOps, WriteOps, OtherOps, Read, Write, Other uint64 }
+
+func (host) Tongue() string {
+	if call(k32, "GetUserDefaultUILanguage")&0x3ff == 0x15 {
+		return "pl"
+	}
+	return "en"
+}
 
 // Slow asks Windows what kind of drive a folder is on. No administrator rights are needed for that.
 func (host) Slow(p string) string {
@@ -452,13 +464,13 @@ func (host) PickFile(title, name, pattern, dir string) string {
 	}
 	buf := make([]uint16, 4096)
 	var f []uint16
-	for _, s := range []string{name, pattern, "All files", "*.*"} {
+	for _, s := range []string{name, pattern, lang.T("All files"), "*.*"} {
 		q, _ := windows.UTF16FromString(s)
 		f = append(f, q...)
 	}
 	f = append(f, 0)
 	o := ofn{owner: wnd, filter: uintptr(unsafe.Pointer(&f[0])), index: 1, file: uintptr(unsafe.Pointer(&buf[0])), maxFile: 4096,
-		title: u(title), flags: 0x00080000 | 0x1000 | 0x800 | 0x4 | 0x8} // EXPLORER, FILE/PATHMUSTEXIST, HIDEREADONLY, NOCHANGEDIR
+		title: u(lang.T(title)), flags: 0x00080000 | 0x1000 | 0x800 | 0x4 | 0x8} // EXPLORER, FILE/PATHMUSTEXIST, HIDEREADONLY, NOCHANGEDIR
 	if dir != "" {
 		o.initial = u(dir)
 	}
@@ -479,7 +491,7 @@ func (host) PickFolder(title, dir string) string {
 		image                    int32
 	}
 	name := make([]uint16, 260)
-	b := info{owner: wnd, name: uintptr(unsafe.Pointer(&name[0])), title: u(title), flags: 0x1 | 0x40} // file system only, new look with "New folder"
+	b := info{owner: wnd, name: uintptr(unsafe.Pointer(&name[0])), title: u(lang.T(title)), flags: 0x1 | 0x40} // file system only, new look with "New folder"
 	id := call(shell, "SHBrowseForFolderW", uintptr(unsafe.Pointer(&b)))
 	if id == 0 {
 		return ""
@@ -739,7 +751,7 @@ func pad() {
 }
 
 func box(text string, flags uintptr) uintptr {
-	return call(user, "MessageBoxW", wnd, u(text), u(appName), flags)
+	return call(user, "MessageBoxW", wnd, u(lang.T(text)), u(appName), flags)
 }
 
 // uninstall removes what the installer made. Saves and their backups always stay.
@@ -751,7 +763,9 @@ func uninstall(root string) {
 	if err != nil {
 		return
 	}
-	if box("Remove Danger to Manifold from this PC?\n\nYour saves and their backups stay in\n"+root, 0x24) != 6 {
+	l, _ := lang.Load(in.Saves())
+	lang.Set(l)
+	if box("Remove Danger to Manifold from this PC?\n\nYour saves and backups will be kept in\n"+root, 0x24) != 6 {
 		return
 	}
 	bad := false
@@ -779,9 +793,9 @@ func uninstall(root string) {
 	registry.DeleteKey(registry.CURRENT_USER, regUninstall)
 	registry.DeleteKey(registry.CURRENT_USER, regHome)
 	if bad {
-		box("Almost done. A few files were in use. Close the game and delete the folder yourself:\n"+root, 0x40)
+		box("Some files are in use and were not deleted. Close the game and delete this folder manually:\n"+root, 0x40)
 	} else {
-		box("Danger to Manifold is removed. Drive safe.", 0x40)
+		box("Danger to Manifold has been removed.", 0x40)
 	}
 }
 
@@ -819,7 +833,15 @@ func main() {
 	windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED)
 	hand, arrow = call(user, "LoadCursorW", 0, 32649), call(user, "LoadCursorW", 0, 32512)
 	trial(self)
-	c = ctl.New(host{}, self, remembered())
+	known := remembered()
+	if len(os.Args) > 1 && os.Args[1] == "--new" { // install once more, whatever is on this PC already
+		if core.IsInstall(known) {
+			if in, err := core.Open(known); err != nil || in.Conf().Done["setup"] { // an unfinished one is continued
+				known = ""
+			}
+		}
+	}
+	c = ctl.New(host{}, self, known)
 
 	inst := call(k32, "GetModuleHandleW", 0)
 	wc := struct {

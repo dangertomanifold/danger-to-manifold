@@ -107,12 +107,13 @@ public:
         gt4Enabled_ = enabled;
         if (enabled) for (size_t i = 0; i < slots_.size(); ++i) LoadGt4(int(i));
     }
-    // `mask`: the headlamps that shine (1 left, 2 right). `lights`: the driver's switch, which also lights the tail lamps, by day too.
+    // `mask`: the headlamps that shine (1 left, 2 right). `lights`: the driver's switch, which lights the headlamps and the tail lamps, by day too.
     void SetPlayerLampMask(int slot, int mask, bool overrideLights, bool lights = false) {
-        const int front = overrideLights || (courseNight_ && mask!=3) ? mask : courseNight_ ? 3 : 0;
+        const int front = overrideLights || lights || (courseNight_ && mask!=3) ? mask : courseNight_ ? 3 : 0;
         playerLampSlot_=slot;
         playerLampMask_=front | (lights || (courseNight_ && !overrideLights) ? kTailLamps : 0);
     }
+    bool NightCourse() const { return courseNight_; }
     // Ours: the Body Shop lights the lamps to show the colour of their bulbs.
     bool LampsTried(int slot) const { const Slot& s=slots_[size_t(slot)]; return s.stylingLit && gt2::styling::ValueOf(s.styling,gt2::styling::Kind::kLampColour); }
     bool TailLit(int slot) const { return slot==playerLampSlot_ && playerLampMask_>=0 && (playerLampMask_ & kTailLamps); }

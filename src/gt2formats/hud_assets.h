@@ -122,6 +122,9 @@ public:
     // 0x8009313C: the START / countdown font of 0x8002A19C (large race-font glyphs, tpage 6, CLUT 0x001A).
     static constexpr uint32_t kSmallFont = 0x80093124u, kLargeFont = 0x80093130u, kStartFont = 0x8009313Cu;
     static constexpr uint32_t kCentre = 0x100, kRightAlign = 0x200;
+    static constexpr uint32_t kMarkShift = 12; // ours: the mark of a Polish letter over the plain one (translate.h, Mark)
+    // Ours: the characters of `s` in the language in use, each with its mark. All the text below goes through it.
+    static std::vector<uint32_t> Codes(const std::string& s);
 
     uint8_t cell = 8, gap = 1;
     uint16_t tpage = 6, clutBase = 0x18; // 0x8007DC40(-1): page = *0x80093148 (6 in the race), CLUT = (page & 15) * 4 + (page & 0x10) * 0x400
@@ -129,6 +132,7 @@ public:
     // 0x8007DD3C: the sprites of character `code & 0xFF` with the flags of `code`, pen at x, baseline y.
     void Glyph(uint32_t code, int x, int y, std::vector<HudFontSprite>& out) const;
     int Advance(uint8_t a, uint8_t b) const; // 0x8007DC78
+    int Step(const std::vector<uint32_t>& codes, size_t i) const; // Advance, a stroked letter a little wider
 
     int Text(const std::string& s, int x, int y, int spacing, std::vector<HudFontSprite>& out) const;          // 0x8006AC90
     int TextWidth(const std::string& s, int spacing) const;                                                     // 0x8006AD3C
@@ -144,6 +148,7 @@ public:
 
 private:
     uint32_t GlyphWord(uint8_t c, int word) const;
+    void Marked(uint32_t code, const HudFontSprite& letter, int baseline, std::vector<HudFontSprite>& out) const;
     uint32_t Word(uint32_t address) const;
     uint32_t glyphTable_ = 0, kerningTable_ = 0, base_ = 0;
     std::vector<uint8_t> bytes_; // a copy of the executable's font tables

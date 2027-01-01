@@ -2,6 +2,7 @@
 import json, struct, math, hashlib
 from array import array
 from pathlib import Path
+import numpy as np
 import gt4_mdls as mdls
 import gt4_tex1 as tex
 import gt4_course_source as crs
@@ -35,6 +36,52 @@ def conservative_visibility(visibility, meshes, access):
     visibility['cells']=[sorted(set(cell)|retained) if cell else [] for cell in visibility['cells']]
     visibility['retainedLandscapeModels']=sorted(retained)
     return visibility
+
+class _FaceGrid:
+    """Faces by their 2D bounds, in cells about as big as each face: finds the few that may overlap another one."""
+    def __init__(self,faces,axes):
+        self.faces,self.axes,self.levels=faces,axes,{}
+        for i,face in enumerate(faces):
+            low,high,size=self.bounds(face[1])
+            level=max(math.frexp(size)[1],-10);cells=self.levels.setdefault(level,{})
+            for cell in self.cells(low,high,level):cells.setdefault(cell,[]).append(i)
+    def bounds(self,points):
+        low=[min(p[k] for p in points) for k in self.axes];high=[max(p[k] for p in points) for k in self.axes]
+        # A little wider than the exact test that follows, which works with rounded differences.
+        low=[v-1e-6 for v in low];high=[v+1e-6 for v in high]
+        return low,high,max(high[0]-low[0],high[1]-low[1])
+    def cells(self,low,high,level):
+        x0,y0,x1,y1=(math.floor(math.ldexp(v,-level)) for v in (*low,*high))
+        return [(x,y) for x in range(x0,x1+1) for y in range(y0,y1+1)]
+    def near(self,points):
+        low,high,size=self.bounds(points);found=set()
+        for level,cells in self.levels.items():
+            if (math.ldexp(size,-level)+2)**2>len(cells):  # a big face over small ones
+                x0,y0,x1,y1=(math.floor(math.ldexp(v,-level)) for v in (*low,*high))
+                for (x,y),ids in cells.items():
+                    if x0<=x<=x1 and y0<=y<=y1:found.update(ids)
+            else:
+                for cell in self.cells(low,high,level):found.update(cells.get(cell,()))
+        return [self.faces[i] for i in sorted(found)]
+
+
+def _close_pairs(faces,others,axes):
+    """For each face the other-side faces that may lie on it, in the authored order. Rough and quick, with a margin:
+    the exact tests decide."""
+    def arrays(group):
+        points=np.array([f[1] for f in group]);flat=points[:,:,axes]
+        return points,np.array([f[2] for f in group]),flat.min(1)-1e-6,flat.max(1)+1e-6
+    p,n,low,high=arrays(faces);op,on,olow,ohigh=arrays(others);result=[()]*len(faces);step=max(1,1000000//len(others))
+    for first in range(0,len(faces),step):
+        part=slice(first,first+step)
+        i,j=np.nonzero((low[part,None,0]<=ohigh[None,:,0])&(olow[None,:,0]<=high[part,None,0])&(low[part,None,1]<=ohigh[None,:,1])&(olow[None,:,1]<=high[part,None,1]))
+        i+=first;keep=(n[i]*on[j]).sum(1)<=-.9999;i,j=i[keep],j[keep]
+        keep=np.abs((n[i]*(op[j,0]-p[i,0])).sum(1))<=1e-6;i,j=i[keep],j[keep]
+        if len(i):
+            starts=np.flatnonzero(np.r_[True,i[1:]!=i[:-1]]);j=j.tolist()
+            for a,b,at in zip(starts.tolist(),[*starts[1:].tolist(),len(j)],i[starts].tolist()):result[at]=[others[k] for k in j[a:b]]
+    return result
+
 
 def _covered_opposite_faces(rows):
     # Authored quads can use opposite diagonals for their front and back.
@@ -70,15 +117,24 @@ def _covered_opposite_faces(rows):
     for face in faces:
         normal=face[2];axis=max(range(3),key=lambda k:abs(normal[k]))
         directions.setdefault((axis,normal[axis]>0),[]).append(face)
-    covered=set()
+    close={};covered=set()
+    for key,group in directions.items():
+        others=directions.get((key[0],not key[1]))
+        if not others:continue
+        axes=[k for k in range(3) if k!=key[0]]
+        if len(group)*len(others)<=30000000:pairs=_close_pairs(group,others,axes)
+        else:
+            grid=_FaceGrid(others,axes);pairs=[grid.near(face[1]) for face in group]
+        for face,found in zip(group,pairs):
+            if found:close[face[0]]=found
     for offset,points,normal in faces:
+        if offset not in close:continue
         axis=max(range(3),key=lambda k:abs(normal[k]))
-        opposite=directions.get((axis,normal[axis]<0),[])
-        if not opposite:continue
         axes=[k for k in range(3) if k!=axis]
         project=lambda p:(p[axes[0]]-points[0][axes[0]],p[axes[1]]-points[0][axes[1]])
         polygon=list(map(project,points));total=area(polygon);remaining=[polygon]
-        for other,op,on in opposite:
+        # Only faces whose bounds touch; in the authored order, so the result is the same as with all of them.
+        for other,op,on in close[offset]:
             if other==offset or sum(a*b for a,b in zip(normal,on))>-.999999:continue
             if any(abs(sum(normal[k]*(p[k]-points[0][k]) for k in range(3)))>1e-9 for p in op):continue
             clip=list(map(project,op))
@@ -126,13 +182,14 @@ def split_paired_course_faces(groups, materials, paired_materials):
 
 def export(raw, out):
     out=Path(out);out.parent.mkdir(parents=True,exist_ok=True)
-    pack=crs.parse_pack(raw);blob=bytearray(); views=[];access=[];images=[];textures=[];materials=[];primitives=[]
-    def buf(values,components,kind='f'):
+    pack=crs.parse_pack(raw);blob=bytearray(); views=[];access=[];images=[];textures=[];materials=[];primitives=[];digests={}
+    def buf(values,components):
         while len(blob)%4:blob.append(0)
-        start=len(blob);blob.extend(struct.pack('<'+kind*len(values),*values))
+        start=len(blob);blob.extend(values.astype('<f4').tobytes())
         vi=len(views);views.append(dict(buffer=0,byteOffset=start,byteLength=len(blob)-start))
-        ai=len(access);a=dict(bufferView=vi,componentType=5126 if kind=='f' else 5125,count=len(values)//components,type={1:'SCALAR',2:'VEC2',3:'VEC3',4:'VEC4'}[components])
-        if components==3 and kind=='f':a.update(min=[min(values[k::3]) for k in range(3)],max=[max(values[k::3]) for k in range(3)])
+        ai=len(access);a=dict(bufferView=vi,componentType=5126,count=len(values),type={1:'SCALAR',2:'VEC2',3:'VEC3',4:'VEC4'}[components])
+        if components==3:
+            columns=values.T.tolist();a.update(min=[min(c) for c in columns],max=[max(c) for c in columns])
         access.append(a);return ai
     env=pack['by_slot'].get(32)
     gain=1.0; light=(0,1,0); ambient=(1,1,1); diffuse=(0,0,0)
@@ -179,12 +236,13 @@ def export(raw, out):
                     ch=min(h,c['maxv']+1) if c['wmt']==2 else h
                     uv_scales[key]=(w/cw,h/ch)
                     tcc=tex.tex0_fields(t0)['tcc']
-                    px=array('I',((px[y*w+x]&0xffffff)|((min(255,(px[y*w+x]>>24)*2) if tcc else 255)<<24) for y in range(ch) for x in range(cw)))
+                    part=np.frombuffer(px,dtype=np.uint32).reshape(h,w)[:ch,:cw]
+                    px=array('I',((part&0xffffff)|((np.minimum(255,(part>>24)*2) if tcc else np.uint32(255))<<24)).astype(np.uint32).tobytes())
                     w,h=cw,ch
                     if not tcc:m['alphaMode']='OPAQUE'
                     sampler=len(samplers)
                     samplers.append(dict(wrapS=33071 if c['wms'] in (1,2) else 10497,wrapT=33071 if c['wmt'] in (1,2) else 10497,magFilter=9729,minFilter=9729))
-                    fn=f'{out.stem}_s{slot}_t{si}_{ti}.png';(out.parent/fn).write_bytes(tex.png_bytes(w,h,px,scale_alpha=False))
+                    fn=f'{out.stem}_s{slot}_t{si}_{ti}.png';png=tex.png_bytes(w,h,px,scale_alpha=False);(out.parent/fn).write_bytes(png);digests[fn]=hashlib.sha256(png).digest()
                     image=len(images);images.append(dict(uri=fn));textures.append(dict(source=image,sampler=sampler))
                     m['pbrMetallicRoughness']['baseColorTexture']={'index':len(textures)-1}
             mode,af,ref,hasfog,failure,power,equation,rgb_only,cull=state
@@ -215,7 +273,7 @@ def export(raw, out):
                         for v in vs:
                             if v['pos'] is not None:v['pos']=[sum(v['pos'][k]*m[k*4+j] for k in range(3))+m[12+j] for j in range(3)]
                             if v['nrm'] is not None:v['nrm']=[sum(v['nrm'][k]*m[k*4+j] for k in range(3)) for j in range(3)]
-                    if any(not math.isfinite(x) or abs(x)>1e6 for v in vs for x in v['pos']):raise ValueError(f'Invalid course position slot {slot} model {mi} shape {d["shape"]}')
+                    if not all(-1e6<=x<=1e6 for v in vs for x in v['pos']):raise ValueError(f'Invalid course position slot {slot} model {mi} shape {d["shape"]}')
                     af,ref=d['alpha_func'] or (6,32)
                     hasfog=bool(prim&0x20) and slot!=21
                     if not d['depth_mask'] and d['alpha_fail']==3:af=-1
@@ -223,25 +281,27 @@ def export(raw, out):
                     state=(not d['depth_mask'],af if d['alpha_test'] else -1,ref,hasfog,False,power,equation if prim&0x40 else 0,d['color_mask']==0xff000000,d['cull'] is True)
                     rows=groups.setdefault(material(key,state),[])
                     failure_rows=groups.setdefault(material(key,(True,af,ref,hasfog,True,power,equation if prim&0x40 else 0,True,d['cull'] is True)),[]) if d['depth_mask'] and d['alpha_test'] and d['alpha_fail']==3 else None
-                    for tri in mdls.strip_triangles(pk.strips):
-                        for i in tri:
-                            v=vs[i];col=v['col'];normal=v['nrm']
-                            rgb=[c/128 for c in col[:3]] if col else [1,1,1]
-                            if normal and sh.vertex_type!=4:
-                                length=math.sqrt(sum(x*x for x in normal))
-                                lambert=max(0,sum(normal[k]*light[k] for k in range(3))/length) if length else 0
-                                rgb=[min(255/128,(ambient[k]+diffuse[k]*lambert)*(255/128 if key is None else 1)) for k in range(3)]
-                            scale=(1 if slot in (9,50) else gain)*(128/255 if key is None else 1)
-                            uv=v['uv'] or (0,0);us=uv_scales.get(key,(1,1))
-                            row=(*v['pos'],uv[0]*us[0],uv[1]*us[1],*(c*scale for c in rgb),127/128 if power else col[3]/128 if col else 1,*(normal or (0,1,0)))
-                            rows.append(row)
-                            if failure_rows is not None:failure_rows.append(row)
-                        triangles+=1
+                    corners=[]
+                    for v in vs:
+                        col=v['col'];normal=v['nrm']
+                        rgb=[c/128 for c in col[:3]] if col else [1,1,1]
+                        if normal and sh.vertex_type!=4:
+                            length=math.sqrt(sum(x*x for x in normal))
+                            lambert=max(0,sum(normal[k]*light[k] for k in range(3))/length) if length else 0
+                            rgb=[min(255/128,(ambient[k]+diffuse[k]*lambert)*(255/128 if key is None else 1)) for k in range(3)]
+                        scale=(1 if slot in (9,50) else gain)*(128/255 if key is None else 1)
+                        uv=v['uv'] or (0,0);us=uv_scales.get(key,(1,1))
+                        row=(*v['pos'],uv[0]*us[0],uv[1]*us[1],*(c*scale for c in rgb),127/128 if power else col[3]/128 if col else 1,*(normal or (0,1,0)))
+                        corners.append(row)
+                    triangles_here=mdls.strip_triangles(pk.strips);triangles+=len(triangles_here)
+                    strip=[corners[i] for tri in triangles_here for i in tri]
+                    rows.extend(strip)
+                    if failure_rows is not None:failure_rows.extend(strip)
             split_paired_course_faces(groups, materials, paired_materials)
             for mat,rows in groups.items():
                 if not rows:continue
-                pos=buf([v for r in rows for v in r[:3]],3);uv=buf([v for r in rows for v in r[3:5]],2);color=buf([v for r in rows for v in r[5:9]],4)
-                normal=buf([v for r in rows for v in r[9:12]],3)
+                values=np.array(rows,dtype=float)
+                pos=buf(values[:,:3],3);uv=buf(values[:,3:5],2);color=buf(values[:,5:9],4);normal=buf(values[:,9:12],3)
                 primitives.append(dict(attributes=dict(POSITION=pos,TEXCOORD_0=uv,COLOR_0=color,NORMAL=normal),material=mat,mode=4,extras=dict(gt4CourseSlot=slot,gt4CourseModel=mi)))
         if len(primitives)>first_primitive:
             nodes.append(dict(mesh=len(meshes),name='GT4Sky' if slot in (21,50) else 'GT4Slot'+str(slot)))
@@ -269,7 +329,7 @@ def export(raw, out):
             visibility=dict(nx=g['nx'],nz=g['nz'],origin=g['origin'],scale=g['inv'],models=models,cells=cells)
     unique=[];lookup={};remap={}
     for i,img in enumerate(images):
-        digest=hashlib.sha256((out.parent/img['uri']).read_bytes()).digest()
+        digest=digests[img['uri']]
         if digest not in lookup:lookup[digest]=len(unique);unique.append(img)
         remap[i]=lookup[digest]
     for t in textures:t['source']=remap[t['source']]

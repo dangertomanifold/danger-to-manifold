@@ -59,6 +59,7 @@ private:
     int cough_ = 0; // coughs still to come
     int coast_ = -1, shut_ = 0; // steps since the throttle was let go (-1: it was not), and since it was last shut
     bool cutting_ = false, shifting_ = false;
+    int limited_ = 0; // steps since the limiter last cut, counted down
 };
 
 std::vector<int16_t> PopWave(int sample, bool diesel = false);  // 31183 Hz

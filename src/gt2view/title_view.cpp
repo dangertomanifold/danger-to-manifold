@@ -1,5 +1,7 @@
 #include "gt2view/title_view.h"
 #include "gt2view/hd_picture.h"
+#include "gt2view/title_labels_pl.h"
+#include "gt2formats/translate.h"
 
 #include "gt2formats/generated_world.h"
 #include "gt2formats/png_reader.h"
@@ -31,9 +33,29 @@ std::vector<uint32_t> LeaveGame(const std::vector<uint32_t>& labels, int width, 
 } // namespace
 
 
+void TitleView::PolishLabels() {
+    const bool polish = gt2::lang::Current() == gt2::lang::Language::kPolish;
+    if (polish == polishLabels_) return;
+    polishLabels_ = polish;
+    haveTitleLabels_ = false; // the English ones come again with the next upload
+    if (!polish) return;
+    try {
+        const auto image = gt2::DecodePng(kTitleLabelsPl);
+        std::vector<uint32_t> pixels(size_t(image.width) * size_t(image.height));
+        std::memcpy(pixels.data(), image.rgba.data(), image.rgba.size());
+        renderer_.UploadExternalTexture(SceneRenderer::kTitleLabelBase, 1024 * 252, pixels.data());
+        leaveLabel_.assign(kLeaveWidth * kLeaveHeight, 0);
+        for (int y = 0; y < kLeaveHeight; y++) std::copy_n(pixels.begin() + (252 + y) * 1024, kLeaveWidth, leaveLabel_.begin() + y * kLeaveWidth);
+    } catch (const std::exception& error) {
+        polishLabels_ = false;
+        std::fprintf(stderr, "Title lettering: %s\n", error.what());
+    }
+}
+
 void TitleView::UploadVram(const gt2::MenuVram& vram) {
+    PolishLabels();
     const auto path = gt2::generated::root / "_hud" / "title-labels.png";
-    if (!haveTitleLabels_ && std::filesystem::is_regular_file(path)) {
+    if (!polishLabels_ && !haveTitleLabels_ && std::filesystem::is_regular_file(path)) {
         try {
             const auto image = gt2::ReadPngFile(path.string());
             if (image.width == 1024 && image.height == 256) {
@@ -88,7 +110,13 @@ void TitleView::Emit(const gt2::MenuPrim& p, int frameWidth) {
             q.page=SceneRenderer::kHdMenuTexelBase; q.clut=hdSize_; q.flags=kTextured|kExternalTexture;
         }
 
-        if (p.titleLabel == kLeaveLabel && haveTitleLabels_ && gt2::generated::Enabled()) {
+        const bool labels = polishLabels_ || (haveTitleLabels_ && gt2::generated::Enabled());
+        if (polishLabels_ && p.titleLabel >= 0) // one size for all, not the disc's word's
+            for (int k = 0; k < 4; ++k) {
+                q.x[k] = float(p.x[0]) + float(p.w) * .5f + (k == 1 || k == 2 ? 46.f : -46.f) * (p.titleLabel == kLeaveLabel ? 560.f / 512.f : 1.f);
+                q.y[k] = float(p.y[0]) + float(p.h) * .5f + (k >= 2 ? 12.5f : -12.5f);
+            }
+        if (p.titleLabel == kLeaveLabel && labels) {
             renderer_.UploadExternalTexture(kLeaveTexels, uint32_t(leaveLabel_.size()), leaveLabel_.data()); // a movie may have been there
             for (int k = 0; k < 4; ++k) {
                 q.u[k] = k == 1 || k == 2 ? kLeaveWidth - .5f : .5f;
@@ -102,7 +130,7 @@ void TitleView::Emit(const gt2::MenuPrim& p, int frameWidth) {
             quads_.push_back(q);
             return;
         }
-        if (p.titleLabel >= 0 && p.titleLabel < 6 && haveTitleLabels_ && gt2::generated::Enabled()) {
+        if (p.titleLabel >= 0 && p.titleLabel < 6 && labels) {
             const int left = (p.titleLabel % 2) * 512, top = (p.titleLabel / 2) * 84;
             for (int k = 0; k < 4; ++k) {
                 q.u[k] = float(left) + (k == 1 || k == 2 ? 511.5f : .5f);
@@ -215,6 +243,7 @@ void TitleView::Build(const std::vector<gt2::MenuPrim>& prims, int frameWidth, f
         hdGeneration_=gt2::hd::Generation(); hdSize_=UploadHdPicture(renderer_,"title.png",352,480);
         hdPictureRevision_ = renderer_.HdPictureRevision();
     }
+    PolishLabels();
     quads_.clear();
     size_t splitQuad=0;
     for (size_t i=0;i<prims.size();++i) {

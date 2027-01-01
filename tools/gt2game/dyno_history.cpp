@@ -46,6 +46,7 @@ std::string Place(int n) {
     return std::to_string(n) + (tens / 10 == 1 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th");
 }
 std::string Short(const font::Font& f, std::string s, int width) {
+    s = gt2::lang::Tr(s);
     if (Canvas::Width(f, s) <= width) return s;
     while (!s.empty() && Canvas::Width(f, s + "...") > width) {
         while (s.size() > 1 && (uint8_t(s.back()) & 0xC0) == 0x80) s.pop_back();
@@ -231,11 +232,11 @@ std::vector<uint32_t> DynoHistory::Draw(int money) const {
         if (before.power > 0) c.Text(medium, kCol[3], kY + 88, Format("%+.0f%%", gain / before.power * 100), kDim);
     }
     std::string parts;
-    const auto list = [&](const std::vector<int>& kinds, const char* sign) { for (int k : kinds) parts += (parts.empty() ? "" : ",  ") + std::string(sign) + partName_(k); };
+    const auto list = [&](const std::vector<int>& kinds, const char* sign) { for (int k : kinds) parts += (parts.empty() ? "" : ",  ") + std::string(sign) + std::string(gt2::lang::Tr(partName_(k))); };
     list(NewParts(), "+ "), list(Removed(), "- ");
     if (parts.empty()) parts = before_ == after_ ? "" : "Same parts, only the map is different.";
     int y = kY + 126;
-    for (std::string_view s = parts; !s.empty() && y < kY + kLowH - small.height;) {
+    for (std::string_view s = gt2::lang::Tr(parts); !s.empty() && y < kY + kLowH - small.height;) {
         size_t end = s.size();
         while (end != std::string_view::npos && end > 0 && Canvas::Width(small, s.substr(0, end)) > kW - 32) end = s.rfind(' ', end - 1);
         if (end == std::string_view::npos || end == 0) end = s.size();

@@ -28,6 +28,7 @@ wear::Wear Mended(wear::Wear w, int kind, bool fresh) {
     return w;
 }
 int Wrapped(Canvas& c, const font::Font& f, int x, int y, int width, std::string_view s, uint32_t colour) {
+    s = gt2::lang::Tr(s);
     while (!s.empty()) {
         size_t end = s.size();
         while (end != std::string_view::npos && end > 0 && Canvas::Width(f, s.substr(0, end)) > width) end = s.rfind(' ', end - 1);

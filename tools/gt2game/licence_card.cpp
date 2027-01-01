@@ -43,6 +43,10 @@ void Badge(Canvas& c, int licence, int picture, int toX, int toY, double scale) 
         }
 }
 std::vector<std::string> Wrap(const std::vector<std::string>& lines, int width) { // the disc's text, broken for its narrow frame, as one paragraph
+    if (std::string whole; gt2::lang::Current() != gt2::lang::Language::kEnglish) { // a translation is one text, not the disc's lines
+        for (const std::string& line : lines) whole += (whole.empty() || line.empty() ? "" : " ") + line;
+        if (const std::string said(gt2::lang::Tr(whole)); said != whole) return Wrap({said}, width);
+    }
     std::vector<std::string> out{""};
     for (const std::string& line : lines)
         for (size_t at = 0; at < line.size();) {
@@ -56,11 +60,14 @@ std::vector<std::string> Wrap(const std::vector<std::string>& lines, int width) 
         }
     return out;
 }
-void Medal(Canvas& c, int result, int cx, int cy, double scale) {
+} // namespace
+void licence_art::Medal(Canvas& c, int result, int cx, int cy, double scale) {
     if (result < 1 || result > 4) return;
     const auto& s = lp::kStamps[result - 1];
     Paint(c, lp::Stamps(), s.x, s.y, s.w, s.h, cx - int(s.w * scale / 2), cy - int(s.h * scale / 2), scale);
 }
+namespace {
+using licence_art::Medal;
 void Ground(Canvas& c, uint32_t tint) { // the licence's light on black, under the fine grid of the disc's page
     for (int y = 0; y < Canvas::H; y++)
         for (int x = 0; x < Canvas::W; x++) {
@@ -100,10 +107,10 @@ std::vector<uint32_t> DrawLicenceCard(const LicenceCard& card) {
     Canvas c;
     Ground(c, lic.tint);
     // The head, as page::Header but its line in the licence's colour.
-    const int titleW = Canvas::Width(font::kLarge, "License Test") + 40;
-    c.Text(font::kLarge, 40, 2, "License Test", Grey(226));
+    const int titleW = Canvas::Width(font::kLarge, "Classic Tests") + 40;
+    c.Text(font::kLarge, 40, 2, "Classic Tests", Grey(226));
     c.Line(0, 64, 48 + titleW, 64, bright, 3), c.Line(48 + titleW, 64, 26 + titleW, 42, bright, 3);
-    c.Round(1106, 15, 400, 32, 16, kTag), c.Text(font::kSmall, 1128, 18, "LICENSE", kText);
+    c.Round(1106, 15, 400, 32, 16, kTag), c.Text(font::kSmall, 1128, 18, "LICENCE", kText);
 
     // Left: the badge, the test's number (the selector), the rows.
     const auto page = std::find(std::begin(lp::kPages), std::end(lp::kPages), lic.page);
@@ -137,7 +144,7 @@ std::vector<uint32_t> DrawLicenceCard(const LicenceCard& card) {
     }
     constexpr int half = 380;
     const auto field = [&](int x, int w, const char* name, uint32_t colour) { c.Round(x, 238, w, 146, 10, Grey(16)), c.Round(x, 238, w, 146, 10, Grey(70), 1.5), Tag(c, x + 8, 246, w - 16, name, colour); };
-    field(left, half, "CAR INFO", Rgb(206, 34, 40)), field(left + half + 20, half, "LICENSE INFO", Rgb(40, 96, 180));
+    field(left, half, "CAR INFO", Rgb(206, 34, 40)), field(left + half + 20, half, "TEST INFO", Rgb(40, 96, 180));
     const char* drive = s.carDrive == 0 ? "FR" : s.carDrive == 2 ? "4WD" : s.carDrive == 3 ? "MR" : s.carDrive == 4 ? "RR" : "FF";
     c.Text(Canvas::Width(font::kMedium, s.carName) > half - 32 ? font::kSmall : font::kMedium, left + 18, 286, s.carName, kText);
     c.Text(font::kMedium, left + 18, 332, drive, kDim);

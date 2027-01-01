@@ -133,6 +133,7 @@ struct MenuPrim {
     // Drawing area of a separate draw environment (E3 / E4, inclusive; clipX1 < clipX0 = the whole frame): polygons,
     // lines and tiles are clipped to it (the menus' car view: 0x8008034C with the viewport).
     int16_t clipX0 = 0, clipY0 = 0, clipX1 = -1, clipY1 = -1;
+    float fit[4] = {}; // ours, sprites: x, y, w, h it is drawn at when w > 0 (a glyph made smaller)
     int8_t titleLabel = -1; // English main-title artwork, indexed by action.
     bool Clipped(int px, int py) const { return clipX1 >= clipX0 && (px < clipX0 || px > clipX1 || py < clipY0 || py > clipY1); }
 };
@@ -141,6 +142,7 @@ struct MenuPrim {
 // as the original draws it for a new game (nothing, or "----").
 struct MenuRenderState {
     licence_page::Results licences{}; // ours: the medals on our pages of the licence centre
+    bool ownPicture = false;     // ours: the caller puts a picture of the whole page in the frame, the disc's tiles stay out
     int32_t money = 10000;       // 0x801D1568 (new game)
     uint32_t day = 1;            // 0x801C99D8
     std::string currentCar;      // type 0x47 (0x8001B818); empty = no current car (nothing drawn)
@@ -181,7 +183,11 @@ public:
     int Width(const std::u16string& text, bool eightBit, bool secondFont) const;
     int Right(const std::u16string& t, bool eightBit, bool second, int x, int y, uint32_t c) { return Draw(t, eightBit, second, x - Width(t, eightBit, second), y, c); }
     int Left(const std::u16string& t, bool eightBit, bool second, int x, int y, uint32_t c) { return Draw(t, eightBit, second, x, y, c); }
+    // Ours: a wide text that stays left of `right`. As it is when it fits; else narrower; else smaller on two lines around the same
+    // middle; else shortened (ShortName). Returns the right edge of what was drawn.
+    int Fitted(const std::u16string& text, bool second, int x, int y, int right, uint32_t colour);
     static std::u16string Widen(const std::string& s);
+    static std::u16string Said(const std::string& s); // ... in the language in use, a Polish letter as the plain one with its mark
 private:
     static int Index(const MenuFont& f, char16_t c, bool eightBit, bool second);
     const MenuFonts& fonts_;
@@ -257,6 +263,7 @@ struct MenuFrame {
     std::vector<std::string> notes;
 };
 // The VRAM a page needs (section "VRAM layout" above); `backgroundRows` / `pageRows` get the rows filled.
+inline constexpr uint32_t kDriveSprites = 0x8005093Cu; // the drive-train icons
 void PaintMenuVram(const MenuAssets& assets, MenuVram& vram); // ours: a composed page's arrow in white, its signs in the mod's colours
 void ComposeMenuVram(const MenuAssets& assets, const MenuPage& page, MenuVram& vram, int* backgroundRows = nullptr, int* pageRows = nullptr);
 // ... its part without the fonts, the cursor and the icons: the background and the page's own picture.

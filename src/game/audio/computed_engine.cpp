@@ -9,6 +9,8 @@ namespace {
 constexpr double kPi = 3.14159265358979323846;
 constexpr float kGamma = 1.33f;
 constexpr std::array<double, 4> kLevelAt = {0.4, 0.6, 0.8, 0.95}; // Level(): parts of the rev limit, at full throttle
+constexpr float kCrack = 0.8f; // bar, a limiter's bang in the pipe
+constexpr float kPopPipe = 0.10f; // bar, of the ECU's shots
 constexpr double kTurboLevel = 53; // the M54's own multiplier
 constexpr std::array<double, 4> kLoudness = {0.114, 0.156, 0.194, 0.22}; // beside the exhaust's pops as loud as the recorded engines
 
@@ -82,7 +84,76 @@ float Engine::Volume(double angle) const {
     return volume_[size_t(i)] + (volume_[size_t(i) + 1] - volume_[size_t(i)]) * float(angle - i);
 }
 
+// The rev limiter of a petrol engine takes the spark away for a few firings and gives it back, many times a second and never twice
+// alike: brrrap. The first charge that burns again lights what the dead ones have left in the exhaust.
+bool Engine::Spark(double rpm) {
+    if (sparks_-- <= 0) {
+        dead_ = !dead_;
+        static constexpr double kDead[2][2] = {{.020, .022}, {.034, .030}}, kLit[2][2] = {{.012, .022}, {.012, .016}}; // as sold, a tuner's
+        const auto& times = dead_ ? kDead[hardCut] : kLit[hardCut];
+        const double seconds = times[0] + times[1] * std::abs(Random());
+        sparks_ = std::max(1, int(std::lround(seconds * rpm / 120 * double(cylinders_.size())))) - 1;
+        if (!dead_ && !hardCut) crack_ = 0.25f + 0.75f * std::abs(Random()), crackRise_ = 1;
+        if (!dead_ && hardCut) { // all the fuel that went through unburnt goes off, in more than one place
+            float at = 0, size = 1.9f * (0.62f + 0.38f * std::abs(Random()));
+            const int n = 1 + int(2 * std::abs(Random()) + 0.5f);
+            for (int k = 0; k < n; k++) {
+                bangs_[nextBang_++ % bangs_.size()] = {at * float(kRate), size * (Random() < 0 ? -1.0f : 1.0f), 0, 0.0032f * (0.8f + 0.5f * std::abs(Random())) * float(kRate), 2.4f};
+                at += 0.004f + 0.009f * std::abs(Random()), size *= 0.45f + 0.35f * std::abs(Random());
+            }
+        }
+    }
+    return !dead_;
+}
+
+// No two alike, and never one even burst of noise: that is a snare drum. A few cracks of a millisecond or two, wide and close by
+// turns, any of them the loudest; what rumbles after them is the car's own pipes.
+void Engine::Shoot(int kind, float volume) {
+    static constexpr float kFront[3] = {.0006f, .0010f, .0021f}, kSharp[3] = {2.6f, 2.0f, 1.4f}, kSize[3] = {1.0f, 1.25f, 1.7f}, kApart[3] = {.011f, .015f, .013f};
+    kind = std::clamp(kind, 0, 2);
+    float at = 0.033f * std::abs(Random()); // the game counts in thirtieths of a second, a flame does not
+    const int n = 1 + kind + int(3.99f * std::abs(Random()));
+    for (int k = 0; k < n; k++) {
+        const float r = std::abs(Random());
+        const float size = volume * kSize[kind] * (kind == 2 && k == 0 ? 1.0f : 0.22f + 0.78f * r * r);
+        bangs_[nextBang_++ % bangs_.size()] = {at * float(kRate), size * (Random() < 0 ? -1.0f : 1.0f), 0, kFront[kind] * (0.7f + 0.9f * std::abs(Random())) * float(kRate), kSharp[kind], true};
+        at += 0.0025f - kApart[kind] * std::log(1 - 0.95f * std::abs(Random()));
+    }
+}
+
+// Behind the tailpipe, so that no silencer eats them: a pressure front that falls below the air's and comes back, torn by turbulence.
+float Engine::Bangs() {
+    float sum = 0, low = 0, pipe = 0;
+    const float torn = Random();
+    for (Bang& b : bangs_) {
+        if (b.size == 0) continue;
+        if (b.wait > 0) { b.wait--; continue; }
+        const float t = b.age++ / b.length, fall = std::exp(-t);
+        const float up = std::min(1.0f, b.age / 14.0f); // a third of a millisecond
+        const float front = b.size * up * (1 - t) * fall;
+        low += front;
+        if (b.pipe) pipe += std::abs(b.size) * up * fall;
+        sum += b.size * up * torn * b.crack * std::exp(-t * 0.42f);
+        if (t > 14) b.size = 0;
+    }
+    bangPipe_ = pipe;
+    bangMid_ += 0.60f * (sum - bangMid_);
+    bangLow_ += 0.16f * (low * 1.35f - bangLow_);
+    const float x = (bangLow_ + 0.95f * bangMid_) * (1 + 0.5f * torn * std::abs(bangLow_));
+    bangWall_ += 0.13f * (x - bangWall_);
+    const float heard = x + cockpit * (0.8f * bangWall_ - x);
+    return 1.12f * std::tanh(1.5f * heard) * (0.45f + 0.55f * valve);
+}
+
 void Engine::Sample(double rpm, float throttle, bool fuel, float& out) {
+    if (d_.diesel || throttle < 0.3f) limiting_ = 0;
+    else if (!fuel && limited) {
+        if (limiting_ == 0) dead_ = false, sparks_ = 0;
+        limiting_ = int(0.25 * kRate); // the game's limiter lets go for longer than a real one: it is still the same row of cuts
+    } else if (limiting_ > 0) limiting_--;
+    const bool limiting = limiting_ > 0;
+    fuel = fuel || limiting;
+    hush_ += 0.006f * ((limiting && hardCut ? dead_ ? 0.16f : 0.75f : 1.0f) - hush_); // without a spark only air goes through: the bangs stand alone
     const double step = rpm * 6 / kRate; // degrees
     // The manifold's pressure follows the throttle; an engine that turns slowly fills it with little air.
     const float load = throttle + (1 - throttle) * float(0.06 * std::exp(-(rpm - d_.idle) / 700));
@@ -110,7 +181,7 @@ void Engine::Sample(double rpm, float throttle, bool fuel, float& out) {
         if (c.phase >= 720) { // fires
             c.phase -= 720;
             const float rough = float(d_.rough), spread = throttle > 0.3f ? rough : rough + 0.13f * std::exp(-float(rpm - d_.idle) / 900);
-            c.burn = fuel && !overrun ? c.wear * dose * (1 + spread * (Random() + Random())) : 0.0f;
+            c.burn = fuel && !overrun && (!limiting || Spark(rpm)) ? c.wear * dose * (1 + spread * (Random() + Random())) : 0.0f;
             if (!d_.diesel && c.burn == 0 && warm_ > 0.25f && Random() > 0.965f) c.burn = 0.5f + 1.3f * std::abs(Random()); // a late one: a pop
             if (d_.overrun > 0 && overrun && fuel) c.burn = Random() < float(2 * d_.overrun - 1) ? 0.10f + 0.45f * std::abs(Random()) : 0.0f; // carburettors: most turns miss, some do not
             // A diesel's charge lights all at once: the block is hit hard, relatively hardest when idling cold and lean.
@@ -177,6 +248,17 @@ void Engine::Sample(double rpm, float throttle, bool fuel, float& out) {
         tail_.forth.data[(tail_.forth.at - 1) & tail_.forth.mask] += fire[1][fireAt];
         fireAt++;
     }
+    if (bangPipe_ > 1e-4f) {
+        front_[0].forth.data[(front_[0].forth.at - 1) & front_[0].forth.mask] += kPopPipe * bangPipe_;
+        tail_.forth.data[(tail_.forth.at - 1) & tail_.forth.mask] += 0.3f * kPopPipe * bangPipe_;
+    }
+    if (crack_ > 1e-4f) {
+        crackRise_ *= 0.93f, crack_ *= 0.9935f; // up in a third of a millisecond, gone in ten
+        crackRough_ += 0.35f * (Random() - crackRough_);
+        const float bang = kCrack * crack_ * (1 - crackRise_) * (1 + 2.2f * crackRough_);
+        front_[0].forth.data[(front_[0].forth.at - 1) & front_[0].forth.mask] += bang * 0.7f;
+        tail_.forth.data[(tail_.forth.at - 1) & tail_.forth.mask] += bang * 0.3f;
+    }
     // The open end: low notes turn back inside out, the rest leaves; what is heard is the change of the flow.
     tailZ_ += 0.30f * (tail_.out - tailZ_);
     tail_.back.Write(-0.8f * tailZ_);
@@ -233,7 +315,7 @@ void Engine::Sample(double rpm, float throttle, bool fuel, float& out) {
     // Without fire there is little left to hear: only the air that is pumped through. An idling engine does fire.
     const float coasting = float(std::clamp((rpm - 1.3 * d_.idle) / (0.25 * d_.limit), 0.0, 1.0)) * (fuel ? 1 - std::min(1.0f, throttle * 2.5f) : 1.0f);
     if (valve < 1) exhaust = muffler_(exhaust, valve, mufflerCut_);
-    const float dry = (exhaust + intake * (1 + 0.8f * cockpit) + block * (1 + cockpit)) * (1 - float(d_.coasting) * coasting) * engineLevel + turbo;
+    const float dry = (exhaust + intake * (1 + 0.8f * cockpit) + block * (1 + cockpit)) * (1 - float(d_.coasting) * coasting) * engineLevel * hush_ + turbo + Bangs() * engineLevel / std::max(levelNow_, 0.01f);
     // Outdoors: the ground and a few things around send a little back, duller.
     static constexpr uint32_t kTap[6] = {97, 331, 613, 1129, 1787, 2903};
     static constexpr float kGain[6] = {.38f, .17f, -.13f, .10f, -.08f, .06f};
@@ -260,6 +342,7 @@ void Engine::Render(double rpm, double throttle, bool fuel, float* mono, size_t 
         rpm_ += dr, throttle_ += dt;
         if (i % 64 == 0) wander_ += 0.02 * (Random() * 1.0 - wander_ * 0.25);
         const double loose = 1 + wander_ * 0.05 * std::exp(-(rpm_ - d_.idle) / 600);
+        levelNow_ = level + step;
         Sample(std::clamp(rpm_ * loose * pitch, 150.0, 22000.0), float(throttle_), fuel, mono[i]);
         mono[i] *= level += step;
     }

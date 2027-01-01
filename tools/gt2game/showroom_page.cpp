@@ -32,6 +32,7 @@ constexpr int kMakeX = 40, kMakeW = 230;
 constexpr int kCards = 6, kCardW = 190, kCardGap = 12, kCardY = 514, kCardH = 138; // the hall's makes
 
 std::string Fit(const font::Font& f, std::string s, int width) {
+    s = gt2::lang::Tr(s);
     if (Canvas::Width(f, s) <= width) return s;
     while (!s.empty() && Canvas::Width(f, s + "...") > width) {
         s.pop_back();

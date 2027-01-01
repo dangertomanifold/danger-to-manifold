@@ -23,12 +23,15 @@ type Conf struct {
 	Owned    string    // when the player confirmed owning original copies
 	Done     map[string]bool
 	Windowed bool
+	After    string // the step for the converted data that was done, see After
 }
 
 type Install struct {
 	Root string
 	mu   sync.Mutex
 	conf Conf
+
+	tools sync.Mutex // held by whoever uses or deletes the converter's folder
 }
 
 const confName = "install.json"

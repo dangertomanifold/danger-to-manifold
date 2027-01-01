@@ -2,6 +2,7 @@
 Physics geometry is converted independently of the drawable MDLS scenery.
 """
 import argparse
+import gc
 import hashlib
 import json
 import math
@@ -243,27 +244,47 @@ def make_race_lines(points,distances,length):
     return [None,lanes[0],lanes[1],line,grid_line,[[0,*p[1:3],0,p[4]] for p in line],line]
 
 
-def read_iso(iso,names,rooted=False,optional=False):
+def find_in_iso(iso,names,rooted=False,optional=False):
+    """Where the files lie on the disc: name -> its directory entry."""
     import gt4_iso
-    with iso.open('rb') as f:
-        inv=gt4_iso.inventory(f)
-        expected=json.loads(Path(__file__).with_name('gt4_profiles.json').read_text())['discTocSha256']
-        if inv['toc_fingerprint_sha256']!=expected: raise ValueError('Unsupported GT4 disc revision')
-        result={}
-        for name in names:
-            e=next((e for e in inv['entries'] if e['path']==(name if rooted else 'crs/'+name) and e['kind']),None)
-            if not e:
-                if optional:continue
-                raise ValueError('Missing course '+name)
-            if max(e['stored_size'],e['size'])>64*1024*1024: raise ValueError('Course exceeds size limit')
-            data=gt4_iso.read_at(f,e['offset'],e['stored_size'])
-            if e['kind']==2:
-                if data[:4]!=bytes.fromhex('c5eef7ff'): raise ValueError('Bad compressed header')
-                dec=zlib.decompressobj(-15); data=dec.decompress(data[8:],e['size']+1)
-                if dec.unconsumed_tail: raise ValueError('Expanded course too large')
-            if len(data)!=e['size']: raise ValueError('Course size mismatch')
-            result[name]=data
-        return result
+    with iso.open('rb') as f:inv=gt4_iso.inventory(f)
+    expected=json.loads(Path(__file__).with_name('gt4_profiles.json').read_text())['discTocSha256']
+    if inv['toc_fingerprint_sha256']!=expected: raise ValueError('Unsupported GT4 disc revision')
+    files={}
+    for e in inv['entries']:
+        if e['kind']:files.setdefault(e['path'],e)
+    result={}
+    for name in names:
+        e=files.get(name if rooted else 'crs/'+name)
+        if not e:
+            if optional:continue
+            raise ValueError('Missing course '+name)
+        if max(e['stored_size'],e['size'])>64*1024*1024: raise ValueError('Course exceeds size limit')
+        result[name]=e
+    return result
+
+
+def read_entry(f,e):
+    import gt4_iso
+    data=gt4_iso.read_at(f,e['offset'],e['stored_size'])
+    if e['kind']==2:
+        if data[:4]!=bytes.fromhex('c5eef7ff'): raise ValueError('Bad compressed header')
+        dec=zlib.decompressobj(-15); data=dec.decompress(data[8:],e['size']+1)
+        if dec.unconsumed_tail: raise ValueError('Expanded course too large')
+    if len(data)!=e['size']: raise ValueError('Course size mismatch')
+    return data
+
+
+def read_iso(iso,names,rooted=False,optional=False):
+    found=find_in_iso(iso,names,rooted,optional)
+    with iso.open('rb') as f:return {name:read_entry(f,e) for name,e in found.items()}
+
+
+def read_course(name,source_path,entries):
+    """One course and its .ad file. Read where it is converted: all of them at once take gigabytes."""
+    path=Path(source_path)
+    if not entries:return (path/name).read_bytes(),(path/(name+'.ad')).read_bytes()
+    with path.open('rb') as f:return tuple(read_entry(f,e) for e in entries)
 
 
 def export_driver_data(root, name, raw, ai, sections):
@@ -278,7 +299,15 @@ def export_driver_data(root, name, raw, ai, sections):
 
 
 def export_course(task):
-    name,raw,ai,output,chunk_metres,physics_only,*native=task
+    # Millions of small lists and no cycles: looking for garbage among them takes a quarter of the time.
+    gc.disable()
+    try:return _export_course(task)
+    finally:gc.enable()
+
+
+def _export_course(task):
+    name,source_path,entries,output,chunk_metres,physics_only,*native=task
+    raw,ai=read_course(name,source_path,entries)
     output=Path(output)
     pack=source.parse_pack(raw)
     course=make_course(name,pack['rnw4'],chunk_metres,source.parse_ad(ai))
@@ -310,7 +339,10 @@ def main():
     if any(not n.isascii() or not n.replace('_','').isalnum() for n in args.tracks): p.error('Invalid course identifier')
     if args.output.exists(): p.error('Output must be a new directory')
     names=args.tracks+[n+'.ad' for n in args.tracks]
-    data=read_iso(args.iso,names) if args.iso else {n:(args.source_dir/n).read_bytes() for n in names}
+    found=find_in_iso(args.iso,names) if args.iso else {}
+    if not args.iso:
+        for n in names:
+            if not (args.source_dir/n).is_file(): p.error('Missing course '+n)
     final_output=args.output
     args.output=final_output.with_name(final_output.name+'.preparing')
     if args.output.exists(): p.error('Staging directory already exists; choose a new output')
@@ -320,29 +352,36 @@ def main():
         args.native_output.mkdir()
         for folder in ('surfaces','environments','vol/crs'):
             (args.native_output/folder).mkdir(parents=True)
-    tasks=[(name,data[name],data[name+'.ad'],str(args.output),args.chunk_metres,args.physics_only,args.native_output) for name in args.tracks]
+    tasks=[(name,str(args.iso or args.source_dir),(found[name],found[name+'.ad']) if found else None,str(args.output),args.chunk_metres,args.physics_only,args.native_output) for name in args.tracks]
     report=[]
     if args.workers==1:
         for task in tasks:
             report.append(export_course(task))
             print('Course exported:',task[0],len(report),'/',len(tasks),flush=True)
     else:
-        from concurrent.futures import ProcessPoolExecutor
+        from concurrent.futures import ProcessPoolExecutor,as_completed
+        size=lambda task:found[task[0]]['size'] if found else (args.source_dir/task[0]).stat().st_size
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            for task,row in zip(tasks,pool.map(export_course,tasks)):
-                report.append(row)
-                print('Course exported:',task[0],len(report),'/',len(tasks),flush=True)
+            # The longest first, so that the last one does not run alone.
+            jobs={pool.submit(export_course,task):task[0] for task in sorted(tasks,key=size,reverse=True)};done={}
+            try:
+                for job in as_completed(jobs):
+                    done[jobs[job]]=job.result()
+                    print('Course exported:',jobs[job],len(done),'/',len(tasks),flush=True)
+            except BaseException:
+                pool.shutdown(cancel_futures=True);raise
+        report=[done[task[0]] for task in tasks]
     if not args.physics_only:
         from build_gt4_track_menu import build_ui,base
         ui_names=['projects/arcade/US/CourseRoot.gpb']+['piece/crs_pict/'+n+'.img' for n in sorted(set(args.tracks+[base(n) for n in args.tracks]+[base(n).split('_')[0] for n in args.tracks]))]
         if args.iso:
             ui_files=read_iso(args.iso,ui_names,rooted=True,optional=True)
-            build_ui(args.output,lambda name:ui_files.get(name),args.preview_dir)
+            build_ui(args.output,lambda name:ui_files.get(name),args.preview_dir,workers=args.workers)
         else:
             def load_ui(name):
                 path=args.source_dir.parent/name
                 return path.read_bytes() if path.exists() else None
-            build_ui(args.output,load_ui,args.preview_dir)
+            build_ui(args.output,load_ui,args.preview_dir,workers=args.workers)
     (args.output/'IMPORT.json').write_text(json.dumps(dict(status='development-physics' if args.physics_only else 'development-playable',tracks=report,entryCounts={n:json.loads(Path(__file__).with_name('gt4_course_catalog.json').read_text())['entryCounts'].get(n,6) for n in args.tracks}),indent=2))
     args.output.rename(final_output)
     print(json.dumps(report,indent=2))

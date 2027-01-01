@@ -8,6 +8,8 @@
 #include "gt2view/race_menu_views.h"
 
 namespace gt2game {
+namespace page { struct Canvas; }
+namespace licence_art { void Medal(page::Canvas& c, int result, int cx, int cy, double scale); } // 1 passed, 2 bronze, 3 silver, 4 gold
 struct LicenceCard {
     gt2::screens::LicenceMenuState info;
     std::array<bool, gt2::screens::kLicenceRows> rows{};

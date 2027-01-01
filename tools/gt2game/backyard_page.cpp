@@ -73,6 +73,7 @@ const PngImage& Drawing(const std::string& name) {
 const uint32_t kCard = Rgb(196, 156, 106), kCardDark = Rgb(158, 121, 78), kInk = Rgb(34, 30, 30), kInkDim = Rgb(92, 70, 48), kPen = Rgb(180, 34, 22), kGreenPen = Rgb(26, 96, 44);
 
 int Wrapped(Canvas& c, const font::Font& f, int x, int y, int width, std::string_view s, uint32_t colour) {
+    s = gt2::lang::Tr(s);
     while (!s.empty()) {
         size_t end = s.size();
         while (end != std::string_view::npos && end > 0 && Canvas::Width(f, s.substr(0, end)) > width) end = s.rfind(' ', end - 1);

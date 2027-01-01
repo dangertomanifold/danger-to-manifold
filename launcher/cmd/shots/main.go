@@ -2,6 +2,7 @@
 package main
 
 import (
+	"dtm/lang"
 	"image/png"
 	"math"
 	"os"
@@ -21,10 +22,13 @@ func main() {
 	v0 := app.Release{Version: "1.0", Date: "2 January 2027", Installed: true, Notes: []string{"Tuning shop, dyno and ECU maps", "Used cars with hidden faults and an OBD scanner", "Street physics for those who like to slide", "Photo mode, achievements and a new city map"}}
 	s := app.State{Version: "1.1", Releases: []app.Release{v1, v0}, Update: &app.Release{Version: "1.2"}, UpdSize: "24 MB download", Backup: "Today, 19:40",
 		Backups: []string{"31 December 2026, 19:40", "30 December 2026, 21:12"}, Folder: `C:\Games\Danger to Manifold`, Free: "212 GB", NeedStr: "18 GB", Down: "1.6 GB",
-		Options: []app.Option{{Key: "a", Name: "Window", Help: "Full screen looks best on a TV.", Labels: []string{"Full screen"}}, {Key: "b", Name: "Smooth edges", Help: "Lower it if the game feels slow.", Labels: []string{"4x"}}}}
+		Options: []app.Option{{Key: "a", Name: "Display mode", Help: "Full screen looks best on a TV.", Labels: []string{"Full screen"}}, {Key: "b", Name: "Anti-aliasing", Help: "Choose a lower resolution if the game runs slowly.", Labels: []string{"4x"}}}}
 	s.Discs = [2]app.Disc{{Name: "Gran Turismo 2", Need: "Simulation disc, USA v1.2. Files: BIN and CUE", Path: `D:\Discs\GT2 Simulation (USA) (v1.2).bin`, State: "ok"},
 		{Name: "Gran Turismo 4", Need: "USA v1.01. File: ISO", Path: `D:\Discs\GT4 (USA) (v1.01).iso`, State: "ok"}}
 	s.Owned = true
+	if os.Getenv("DTM_LANG") != "" {
+		lang.Set(os.Getenv("DTM_LANG"))
+	}
 	c := ui.New()
 	shot := func(n string, q app.Screen, focus string) {
 		s.Screen, s.Focus = q, focus
@@ -50,7 +54,7 @@ func main() {
 	s.Slow = "a hard disk"
 	shot("inst-2-folder", app.Place, "")
 	shot("inst-2-notice", app.Notice, "go")
-	s.Progress, s.Step, s.Left = .69, "Finishing the car bodies and interiors", "Step 3 of 4, the longest one. 120 of 640 cars done. Your antivirus checks every new file, so it can take a while."
+	s.Progress, s.Step, s.Left = .69, "Converting car bodies, colours and interiors", "Step 3 of 4. Cars: 120 of 640. This step takes the longest. Antivirus scanning can slow it down."
 	s.Ran = 41 * time.Minute
 	for i := 0; i < 40; i++ {
 		s.Pulse = append(s.Pulse, .5+.4*math.Sin(float64(i)*.7))
