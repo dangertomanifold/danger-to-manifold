@@ -457,7 +457,7 @@ struct Menu {
             Option& o = Press(name, help, [number] { return ApplySimulationCheat(number); });
             o.locked = only, o.confirm = true;
         };
-        cheat("Gold in all licences", "Changes your save. It cannot be taken back.", 0);
+        cheat("Gold in all licences", "Also adds the prize cars you do not have. It changes your save and cannot be taken back.", 0);
         cheat("$99,999,999", "Changes your save. It cannot be taken back.", 1);
         const auto pick = [&](const char* name, const char* help, bool gt4) {
             Option& o = Press(name, help, [this, gt4]() -> std::string {

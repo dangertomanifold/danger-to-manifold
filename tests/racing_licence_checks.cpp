@@ -50,6 +50,20 @@ void Laps(const char* disc_, const std::string& only, double ease, bool free) {
         std::printf("prize %s\n", car.c_str());
         Check(none.empty() && !car.empty() && again.empty() && int(won->garage.count) == before + 1, std::string(rl::GradeOf(grade).mark) + ": one prize car, " + car);
     }
+    if (only.empty()) { // the cheat, on a save that had it before: five records of each licence say the car was given
+        const auto data = career::CareerData::Load(disc, vol);
+        auto save = std::make_unique<career::CareerState>();
+        for (auto& licence : save->licences) for (auto& test : licence) test.passed = 4;
+        rl::AllGold(*save);
+        const auto first = licence::MissingPrizeCars(vol, *save, data, 1), again = licence::MissingPrizeCars(vol, *save, data, 1);
+        Check(first.added == 6 && first.left == 0 && save->garage.count == 6 && again.added == 0 && again.left == 0, "the cheat adds the six prize cars, and none twice");
+        career::RemoveCar(save->garage, 2);
+        Check(licence::MissingPrizeCars(vol, *save, data, 1).added == 1 && save->garage.count == 6, "... and the one that is missing");
+        save->garage.count = int16_t(career::GaragePurchaseCapacity() - 2);
+        for (int i = 0; i < save->garage.count; i++) career::GarageCarAt(save->garage, i).carId = 1;
+        const auto full = licence::MissingPrizeCars(vol, *save, data, 1);
+        Check(full.added == 2 && full.left == 4 && save->garage.count == career::GaragePurchaseCapacity(), "... as many as the garage takes");
+    }
     const auto pedals = PedalTable(disc);
     for (const rl::GoldLap& gold : rl::GoldLaps()) { // the laps to watch: raced again from their pads they still earn the gold, to the millisecond
         const rl::Test& t = *rl::TestOf(gold.grade, gold.number);

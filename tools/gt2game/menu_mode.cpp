@@ -346,7 +346,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
     const auto fieldTime = std::chrono::nanoseconds(16'683'333); // the menus run one view update per field (NTSC 59.94 Hz)
     window.ResetPacing();
     for (;;) {
-        gt2game::SetSimulationCheatContext(&save, &data.career, options.saveOut, &newGameDefaults);
+        gt2game::SetSimulationCheatContext(&save, &data.career, options.saveOut, &newGameDefaults, &vol);
         const bool keepRunning = window.BeginFrame();
         gt2game::SetSimulationCheatContext(nullptr, nullptr);
         // Leave all menu/garage caches behind. The title owns this same live save.

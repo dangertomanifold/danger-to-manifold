@@ -1,5 +1,6 @@
 // The lap itself: the car as its rule asks for it, what the judge sees of it, and the board at the top of the display.
 #include <cmath>
+#include <optional>
 #include <string_view>
 
 #include "game/career/career_state.h"
@@ -189,20 +190,41 @@ std::vector<uint32_t> Lap::Board() const {
     return BannerPixels(c);
 }
 
-std::string WinPrizeCar(const gt2::GtfsVolume& vol, gt2::career::CareerState& s, const gt2::career::CareerData& data, int grade, uint32_t seed) {
+namespace {
+// As the disc does it: the row of the licence's first test names the car.
+std::optional<gt2::career::GarageCar> PrizeCarOf(const gt2::GtfsVolume& vol, const gt2::career::CareerData& data, int grade, uint32_t seed) {
     using namespace gt2;
-    if (!rl::PrizeDue(s, grade)) return {};
-    // As the disc does it: the row of the licence's first test names the car.
     const LicenseData tests = LicenseData::Load(vol);
     const LicenseTest first = tests.Test(LicenseTestName(std::string(rl::GradeOf(grade).mark) + "-1"));
     career::PrizeBlock prizes{};
     const auto sheet = std::make_unique<career::TuneSheet>();
     std::vector<uint8_t> scratch(0x400, 0);
     career::PreparePrizes(prizes, ParseRaceEvent(first.bytes, tests.Names(), first.row), seed, data, *sheet, career::BuildScratch{scratch.data()});
-    const career::GarageCar& car = prizes.prizeCars[0];
-    if (prizes.prizeCarCount == 0 || career::AddPreparedCar(s.garage, car) == 0) return {};
+    if (prizes.prizeCarCount == 0) return {};
+    return prizes.prizeCars[0];
+}
+} // namespace
+
+std::string WinPrizeCar(const gt2::GtfsVolume& vol, gt2::career::CareerState& s, const gt2::career::CareerData& data, int grade, uint32_t seed) {
+    if (!rl::PrizeDue(s, grade)) return {};
+    const auto car = PrizeCarOf(vol, data, grade, seed);
+    if (!car || gt2::career::AddPreparedCar(s.garage, *car) == 0) return {};
     rl::PrizeGiven(s, grade);
-    const CarInfoRecord* info = data.cars.Find(car.modelId);
-    return info ? info->name : UnpackCarId(car.modelId);
+    const gt2::CarInfoRecord* info = data.cars.Find(car->modelId);
+    return info ? info->name : gt2::UnpackCarId(car->modelId);
+}
+
+PrizeCars MissingPrizeCars(const gt2::GtfsVolume& vol, gt2::career::CareerState& s, const gt2::career::CareerData& data, uint32_t seed) {
+    PrizeCars cars;
+    for (int grade = 0; grade < rl::kGrades; grade++) {
+        const auto car = PrizeCarOf(vol, data, grade, seed);
+        if (!car) continue;
+        bool owned = false;
+        for (int i = 0; i < s.garage.count && !owned; i++) owned = gt2::career::GarageCarAt(s.garage, i).carId == car->carId;
+        if (owned) continue;
+        if (gt2::career::AddPreparedCar(s.garage, *car)) cars.added++;
+        else cars.left++;
+    }
+    return cars;
 }
 } // namespace gt2game::licence

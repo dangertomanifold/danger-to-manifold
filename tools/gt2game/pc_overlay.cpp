@@ -42,6 +42,7 @@
 #include "graphics_options.h"
 #include "game/pc_features.h"
 #include "game/audio/pause.h"
+#include "racing_licence.h"
 #include "game/career/cheats.h"
 #include "game/career/campaign_storage.h"
 #include "campaign_confirmation.h"
@@ -741,6 +742,7 @@ void Panel(GameWindow& window, const std::string& title, const std::vector<std::
 }
 gt2::career::CareerSave* cheatSave = nullptr;
 const gt2::career::CareerData* cheatData = nullptr;
+const gt2::GtfsVolume* cheatVolume = nullptr;
 std::string cheatPath;
 std::function<std::string()> arcadeGarageCheat;
 const gt2::career::NewGameDefaults* campaignDefaults = nullptr;
@@ -755,9 +757,13 @@ std::string ApplySimulationCheat(int action, size_t carIndex = 0) {
     try {
         auto candidate = *cheatSave;
         ApplyCheat(candidate, cheatData, action == 0 ? Cheat::GoldLicences : action == 1 ? Cheat::MaxCredits : action == 3 ? Cheat::AddAllCars : Cheat::AddCar, carIndex);
+        gt2game::licence::PrizeCars won; // used again it adds what is missing
+        if (action == 0 && cheatVolume) won = gt2game::licence::MissingPrizeCars(*cheatVolume, candidate.state, *cheatData, 1);
         SaveCheat(cheatPath, *cheatSave, candidate);
         *cheatSave = std::move(candidate);
         if (action == 3) return "Missing catalogue cars added. Garage: " + std::to_string(cheatSave->state.garage.count) + " / 4096. Saved.";
+        if (won.left) return "All licences: GOLD. Garage full, prize cars left out: " + std::to_string(won.left) + ". Make room and use this again.";
+        if (won.added) return "All licences: GOLD. Prize cars added: " + std::to_string(won.added) + ". Saved.";
         return action == 0 ? "All licences: GOLD. Saved." : action == 1 ? "$99,999,999. Saved." : "Car added to garage. Saved.";
     } catch (const std::exception& e) { return std::string("Cheat failed: ") + e.what(); }
 }
@@ -2144,8 +2150,8 @@ void SetRacePhysicsContext(std::function<std::string()> label, std::function<std
 }
 void SetArcadeGarageCheatContext(std::function<std::string()> action) {arcadeGarageCheat=std::move(action);}
 
-void SetSimulationCheatContext(gt2::career::CareerSave* save, const gt2::career::CareerData* data, const std::string& path, const gt2::career::NewGameDefaults* defaults) {
-    cheatSave = save; cheatData = data; cheatPath = path;
+void SetSimulationCheatContext(gt2::career::CareerSave* save, const gt2::career::CareerData* data, const std::string& path, const gt2::career::NewGameDefaults* defaults, const gt2::GtfsVolume* volume) {
+    cheatVolume = volume; cheatSave = save; cheatData = data; cheatPath = path;
     campaignDefaults = defaults;
 }
 void PrepareNativeUi(gt2view::SceneRenderer& renderer) { UploadFont(renderer); }
