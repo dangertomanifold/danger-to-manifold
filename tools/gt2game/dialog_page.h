@@ -86,19 +86,19 @@ inline const gt2::city_map::Image* Picture(const gt2::MenuPage& page) {
         rest.remove_prefix(end + 1);
     }
     Canvas c;
-    std::fill(c.px.begin(), c.px.end(), Grey(0));
+    std::fill(c.px.begin(), c.px.end(), kText);
     const auto X = [](double x) { return int(std::lround(160 + x * 1.875)); };
     const auto Y = [](double y) { return int(std::lround(y * 1.5)); };
-    const auto text = [&](double y, const std::string& s) { c.Text(font::kMedium, X(256), Y(y) - font::kMedium.height / 2, s, kText, 1); };
+    const auto text = [&](double y, const std::string& s) { c.Text(font::kMedium, X(256), Y(y) - font::kMedium.height / 2, s, kWhite, 1); };
     if (page.id == 808) {
         text(158, lines[0]), text(258, lines[1]);
         c.Round(X(147), Y(183), X(371) - X(147), Y(236) - Y(183), 8, kMain, 2.5);
-        c.Arc(X(170), Y(209.5), 0, 28, -181, 181, kMain), c.Text(font::kMedium, X(170), Y(209.5) - 20, "$", Grey(255), 1);
+        c.Arc(X(170), Y(209.5), 0, 28, -181, 181, kCoin), c.Text(font::kMedium, X(170), Y(209.5) - 20, "$", kText, 1);
     } else if (boxAfter >= 0) {
         text(186, lines[0]);
         c.Round(X(155), Y(209), X(352) - X(155), Y(259) - Y(209), 8, kMain, 2.5);
-        for (int k = -9; k <= 9; k++) c.Box(X(254) + 2, Y(234) + k, 11 - std::abs(k), 1, kDim);
-        c.Box(X(254) - 12, Y(234) - 3, 15, 7, kDim);
+        for (int k = -9; k <= 9; k++) c.Box(X(254) + 2, Y(234) + k, 11 - std::abs(k), 1, Raw(170));
+        c.Box(X(254) - 12, Y(234) - 3, 15, 7, Raw(170));
     } else
         for (size_t i = 0; i < lines.size(); i++) text(231 + 34.0 * double(i), lines[i]);
     for (const gt2::MenuItem& it : page.items) { // the buttons, by what they do
@@ -106,8 +106,7 @@ inline const gt2::city_map::Image* Picture(const gt2::MenuPage& page) {
         const bool yes = type == 0x02, no = type == 0x03;
         if (!yes && !no && type != 0x10 && type > 1) continue;
         const int cx = X(yes ? 182 : no ? 328 : 255), cy = Y(335);
-        if (yes || no) c.Arc(cx, cy, 51, 57, -181, 181, kMain), c.Text(font::kMedium, cx, cy - 20, said(yes ? "YES" : "NO"), Grey(240), 1);
-        else c.Arc(cx, cy, 0, 54, -181, 181, kMain), c.Text(font::kMedium, cx, cy - 20, "OK", Grey(255), 1);
+        c.Plate(cx - 74, cy - 34, 148, 68, yes ? kMain : no ? kTag : kMain, 6, 0), c.Text(font::kMedium, cx, cy - 20, yes || no ? std::string(said(yes ? "YES" : "NO")) : "OK", kWhite, 1);
     }
     image.width = Canvas::W, image.height = Canvas::H, image.rgba = std::move(c.px);
     return &image;

@@ -187,8 +187,8 @@ void SwitchPanel::Paint() {
     }
     const auto& f = page::font::kSmall;
     const int foot = Px(440);
-    board.Text(f, W / 2, foot + 4, s.says, s.warning ? page::kWarn : page::kMain, 1);
-    board.Text(f, W / 2, H - f.height - 5, "{S}choose     {U}change     {A} back to the menu", page::kText, 1);
+    board.Text(f, W / 2, foot + 4, s.says, s.warning ? page::kCoin : page::kWhite, 1);
+    board.Text(f, W / 2, H - f.height - 5, "{S}choose     {U}change     {A} back to the menu", page::Raw(190), 1);
     picture_.resize(size_t(W) * H);
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
         const double r = 22, dx = std::max(x + .5 - (W - r), 0.), dy = std::max(r - y - .5, 0.); // the one corner that stands free

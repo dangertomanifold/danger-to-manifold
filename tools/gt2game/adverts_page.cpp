@@ -401,7 +401,7 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
         c.Text(small, kX + 14, y + 4, Fit(small, FullCarName(a.carId, a.name), a.since ? 520 : 460), kText);
         if (a.answer) c.Text(small, right - 110, y + 4, "WANTED", kMain, 2);
         else if (!a.since) c.Text(small, right - 110, y + 4, "NEW", kGood, 2);
-        c.Text(small, right, y + 4, sold ? "SOLD" : gone ? "HUNG UP" : "$" + Thousands(a.price), sold ? kGood : gone ? kBad : a.price <= garage_.money ? kText : Rgb(196, 116, 100), 2);
+        c.Text(small, right, y + 4, sold ? "SOLD" : gone ? "HUNG UP" : "$" + Thousands(a.price), sold ? kGood : gone ? kBad : a.price <= garage_.money ? kText : kBad, 2);
         const int mods = int(a.parts.size());
         c.Text(small, kX + 14, y + 30, (a.year ? std::to_string(a.year) + "    " : std::string()) + Thousands(a.km) + " km    " + std::to_string(DisplayPower(a.power)) + " " + PowerWord(), kDim);
         const int yard = int(a.backyard.size());
@@ -419,7 +419,7 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
     }
     if (const int count = int(list_.size()); count > kRows) {
         const int height = kRow * kRows - 6, bar = std::max(24, height * kRows / count);
-        c.Box(kX + kW - 4, kTop, 4, height, kMainDark), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kRows), 4, bar, Grey(90));
+        c.Box(kX + kW - 4, kTop, 4, height, kLine), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kRows), 4, bar, kMain);
     }
 
     ShowroomStand(c, kCarH);
@@ -486,7 +486,7 @@ void AdvertsPage::DrawWanted(Canvas& c) const {
     }
     if (count > kLines) {
         const int height = kRow * kLines - 4, bar = std::max(24, height * kLines / count);
-        c.Box(kX + kW - 4, kTop, 4, height, kMainDark), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kLines), 4, bar, Grey(90));
+        c.Box(kX + kW - 4, kTop, 4, height, kLine), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kLines), 4, bar, kMain);
     }
     ShowroomStand(c, kCarH);
     int y = Showroom::kCarY + kCarH + 8;

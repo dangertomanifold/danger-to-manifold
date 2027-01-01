@@ -28,6 +28,7 @@ void SetOverlayGaugeColour(int colour);
 struct CarGauges { int kind = 0, body = 1, size = 80, colour = 0; bool operator==(const CarGauges&) const = default; }; // kind: GaugeKind of period_cars.h
 void TakeCarGauges(const std::string& id); // this car is driven now
 CarGauges OverlayCarGauges();
+CarGauges CarGaugesOf(const std::string& id); // what is kept for a car, without driving it: the split screen has two
 void SetOverlayCarGauges(CarGauges gauges); // of the car that is driven; the caller saves with KeepCarGauges
 void KeepCarGauges();
 bool OverlayHeadlights(); // as the player left them

@@ -70,8 +70,8 @@ std::vector<uint32_t> Contest::Board() const {
     const auto& f = font::kSmall;
     Canvas c;
     const int left = std::max(0, int(std::ceil(judge.Left())));
-    c.Text(f, 16, 5, "TIME", kDim), c.Text(f, 16, 34, Format("%d:%02d", left / 60, left % 60), left <= 10 ? kBad : kText);
-    c.Text(f, w - 16, 5, "TOTAL", kDim, 2), c.Text(f, w - 16, 34, Points(judge.Total().points), kText, 2);
+    c.Text(f, 24, 5, "TIME", kDim), c.Text(f, 24, 34, Format("%d:%02d", left / 60, left % 60), left <= 10 ? kBad : kText);
+    c.Text(f, w - 24, 5, "TOTAL", kDim, 2), c.Text(f, w - 24, 34, Points(judge.Total().points), kText, 2);
     std::string first, second;
     uint32_t colour = kMain;
     if (judge.Done()) first = "TIME UP", second = record > 0 && judge.Total().points > record ? "A new course record" : "";

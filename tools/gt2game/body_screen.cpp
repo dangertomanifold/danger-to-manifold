@@ -57,7 +57,7 @@ void RunBodyShop(GameWindow& window, gt2::career::CareerState& state, const gt2:
         try {
             const auto& config = gt2::career::GarageCarAt(state.garage, slot).config;
             shown = carView->Use(model, true, look, true);
-            if (shown) shop.SetStylingKinds(model, carView->StylingKinds()), dirty = true;
+            if (shown) shop.SetStylingKinds(model, carView->StylingKinds()), shop.SetTakesIconic(model, carView->TakesSpecial()), dirty = true;
             carView->SetStance(gt2::CarStanceOf(data.tables, config));
             const uint32_t word = config.word00;
             const bool ours = gt2::rims::Ours(word);
@@ -80,6 +80,7 @@ void RunBodyShop(GameWindow& window, gt2::career::CareerState& state, const gt2:
         hold = now && now == held ? hold + 1 : 0;
         held = now;
         if (now && (hold == 0 || (hold >= 20 && hold % 5 == 0)) && shop.Move(moves[now - 1].dx, moves[now - 1].dy)) sound.effect(menu::kSoundListMove), dirty = true;
+        if (const int turn = press('E', ps::kR1) ? 1 : press('Q', ps::kL1) ? -1 : 0; turn && shop.TurnTab(turn)) sound.effect(menu::kSoundListMove), dirty = true;
         if (LeavePressed(window)) {
             sound.effect(menu::kSoundBack);
             if (!shop.Leave()) break;

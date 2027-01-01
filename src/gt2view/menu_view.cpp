@@ -337,6 +337,7 @@ void MenuCarView::LoadMenuReflection() {
     envRowBase_ = SceneRenderer::kMenuReflectionRow;
 }
 
+bool MenuCarView::TakesSpecial() const { return slot_ >= 0 && Assets()->TakesSpecial(slot_); }
 uint32_t MenuCarView::StylingKinds() const { return slot_ >= 0 ? Assets()->StylingKinds(slot_) : 0; }
 
 bool MenuCarView::Use(uint32_t modelId, bool wheels, uint32_t look, bool study) {

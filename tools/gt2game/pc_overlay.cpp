@@ -581,12 +581,16 @@ void SetOverlayCarGauges(CarGauges g) {
     gaugeKind = g.kind, hudVisibility.gaugeSurround = g.body, hudVisibility.gaugeSize = g.size, gaugeColour = g.colour;
     if (!gaugesCar.empty()) carGauges[gaugesCar] = g;
 }
-void TakeCarGauges(const std::string& id) {
-    if (id == gaugesCar) return;
-    gaugesCar = id;
+CarGauges CarGaugesOf(const std::string& id) {
+    if (const auto found = carGauges.find(id); found != carGauges.end()) return found->second;
     CarGauges g = OverlayCarGauges();
     g.kind = 0, g.size = CarGauges{}.size; // every car starts with the same size, whatever the last one had
-    if (const auto found = carGauges.find(id); found != carGauges.end()) g = found->second;
+    return g;
+}
+void TakeCarGauges(const std::string& id) {
+    if (id == gaugesCar) return;
+    const CarGauges g = CarGaugesOf(id);
+    gaugesCar = id;
     SetOverlayCarGauges(g);
 }
 void KeepCarGauges() { Save(); }

@@ -506,6 +506,38 @@ std::vector<uint32_t> PaintGaugeAtlas(const GaugeFace& f) {
     return std::move(p.px);
 }
 
+std::vector<uint32_t> HalfGaugeAtlas(const std::vector<uint32_t>& atlas) { // the mean of the texels under each, weighted by their alpha
+    constexpr double step = double(kGaugeAtlas) / kHalfGaugeAtlas;
+    std::vector<uint32_t> out(size_t(kHalfGaugeAtlas) * kHalfGaugeAtlasH);
+    for (int y = 0; y < kHalfGaugeAtlasH; y++) for (int x = 0; x < kHalfGaugeAtlas; x++) {
+        const double x0 = x * step, x1 = x0 + step, y0 = y * step, y1 = y0 + step;
+        double sum[3]{}, alpha = 0;
+        for (int v = int(y0); v < y1 && v < kGaugeAtlasH; v++) for (int u = int(x0); u < x1 && u < kGaugeAtlas; u++) {
+            const double part = (std::min(x1, u + 1.0) - std::max(x0, double(u))) * (std::min(y1, v + 1.0) - std::max(y0, double(v)));
+            const uint32_t p = atlas[size_t(v) * kGaugeAtlas + size_t(u)];
+            const double a = part * (p >> 24);
+            for (int k = 0; k < 3; k++) sum[k] += a * (p >> (8 * k) & 255);
+            alpha += a;
+        }
+        if (alpha <= 0) continue;
+        uint32_t p = uint32_t(std::lround(std::min(255.0, alpha / (step * step)))) << 24;
+        for (int k = 0; k < 3; k++) p |= uint32_t(std::lround(std::min(255.0, sum[k] / alpha))) << (8 * k);
+        out[size_t(y) * kHalfGaugeAtlas + size_t(x)] = p;
+    }
+    return out;
+}
+
+std::vector<GaugeQuad> HalfGauges(std::vector<GaugeQuad> quads, int view) {
+    constexpr double kShare = .76, kTexel = double(kHalfGaugeAtlas) / kGaugeAtlas;
+    const double foot = view ? kCornerY : kCornerY - 121; // the upper half ends at line 119
+    for (GaugeQuad& q : quads) for (size_t i = 0; i < 4; i++) {
+        const double corner = q.left ? kLeftEdge : kCornerX;
+        q.x[i] = float(corner + (q.x[i] - corner) * kShare), q.y[i] = float(foot + (q.y[i] - kCornerY) * kShare);
+        q.u[i] = float(q.u[i] * kTexel), q.v[i] = float(q.v[i] * kTexel);
+    }
+    return quads;
+}
+
 std::vector<GaugeQuad> BuildGauges(const GaugeFace& f, const GaugeState& s, bool revs, bool turbo) {
     Builder b;
     const Cell glow{kSmall * 2, kSmallRow, kSmall, kSmall};

@@ -10,6 +10,7 @@
 #include "game/menu/menu_car.h"
 #include "game/menu/menu_runtime.h"
 #include "gt2export/fitted_rims.h"
+#include "gt2formats/special_paint.h"
 #include "gt2formats/car_params.h"
 #include "gt2formats/styling.h"
 #include "gt2formats/gtmode_tables.h"
@@ -28,7 +29,7 @@ void RunCarSheet(GameWindow& window, const gt2::career::CareerState& state, cons
     namespace menu = gt2::menu;
     const auto& car = gt2::career::GarageCarAt(state.garage, index);
     const auto* body = data.cars.Find(car.modelId);
-    const int paint = body ? std::max(0, int(body->PaintIndex(uint8_t(car.paint)))) : 0;
+    const int paint = body ? int(body->ShownPaint(car.paint)) : 0;
 
     CarSheet sheet;
     sheet.id = car.carId, sheet.place = "My garage";
@@ -56,7 +57,8 @@ void RunCarSheet(GameWindow& window, const gt2::career::CareerState& state, cons
     } catch (const std::exception& e) {
         std::printf("car sheet: texts: %s\n", e.what());
     }
-    if (body && size_t(paint) < body->chipColors.size()) sheet.chips = {body->chipColors[size_t(paint)]};
+    if (const uint32_t iconic = gt2::special::IndexNumber(uint32_t(paint))) sheet.chips = {gt2::special::Chip(gt2::special::Of(iconic).rgb)}, sheet.paintName = gt2::special::Of(iconic).name;
+    else if (body && size_t(paint) < body->chipColors.size()) sheet.chips = {body->chipColors[size_t(paint)]};
     if (const auto stock = gt2::CatalogueCarConfig(data.tables, car.carId))
         if (auto figures = FiguresOf(data, *stock, &texts)) sheet.factory = std::move(*figures);
     sheet.mine = FiguresOf(data, car.config, &texts);

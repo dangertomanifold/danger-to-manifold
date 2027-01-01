@@ -1,6 +1,5 @@
 #include "gt2formats/disc_pages.h"
 #include "gt2formats/png_reader.h"
-#include "gt2formats/ui_colours.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -21,15 +20,13 @@ const Piece* Find(const std::string& name) {
     return nullptr;
 }
 
-const Pixels& Drawn(const Piece& p) { // in the mod's colours; most pages share them
+const Pixels& Drawn(const Piece& p) { // most pages share them
     static std::map<const Piece*, Pixels> kept;
     if (const auto found = kept.find(&p); found != kept.end()) return found->second;
     const auto png = DecodePng(std::span(reinterpret_cast<const uint8_t*>(kPng) + p.at, p.size));
     Pixels out{int(png.width), int(png.height), {}};
     out.px.resize(size_t(out.w) * size_t(out.h));
     std::memcpy(out.px.data(), png.rgba.data(), out.px.size() * 4);
-    const ui::Region whole[] = {{0, 0, out.w, out.h, true}}; // of a sign also the orange in shadow
-    ui::Paint(out.px, out.w, out.h, ui::Picture::kPhoto, std::strstr(p.name, "sign-") ? std::span<const ui::Region>(whole) : std::span<const ui::Region>());
     if (std::strstr(p.name, "story-")) { static Pixels last; last = std::move(out); return last; } // one page's only
     return kept[&p] = std::move(out);
 }

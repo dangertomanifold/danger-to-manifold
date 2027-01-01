@@ -33,7 +33,7 @@ double Noise(int x, int y) {
 Cell BuildCell(const std::vector<double>& axles) { // the driven ones
     using V = DynoVisit;
     Cell cell;
-    cell.still.assign(size_t(V::kCarW) * V::kCarH, kBack);
+    cell.still.assign(size_t(V::kCarW) * V::kCarH, Raw(6));
     const auto view = menu::MenuCarLinear(DynoView(1, 1));
     double m[3][3], inverse[3][3];
     for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) m[i][j] = double(view.rows[i][j]);
@@ -63,16 +63,16 @@ Cell BuildCell(const std::vector<double>& axles) { // the driven ones
             if (t == ty && d[1] < 0) { // floor
                 const double light = std::exp(-(x * x / 7 + z * z / 11));
                 double v = 30 + 62 * light + 7 * Noise(int(std::floor(x * 60)), int(std::floor(z * 60)));
-                c = Grey(int(v));
+                c = Raw(int(v));
                 const double ax = std::abs(x);
                 double axle = 99;
                 for (double a : axles) if (std::abs(z - a) < std::abs(z - axle)) axle = a;
                 const bool plate = std::abs(z - axle) < .62 && ax < 1.5;
-                if (std::abs(ax - 1.75) < .045 && std::abs(z) < 3.4) c = Mix(kBack, kMain, .25 + .6 * light);
+                if (std::abs(ax - 1.75) < .045 && std::abs(z) < 3.4) c = Mix(Raw(10), kMain, .25 + .6 * light);
                 if (plate) {
-                    c = Grey(int(46 + 74 * light));
+                    c = Raw(int(46 + 74 * light));
                     const double edge = std::max(std::abs(z - axle) - .54, ax - 1.42);
-                    if (edge > 0) c = std::fmod(x + z + 20, .24) < .12 ? Mix(kBack, kMain, .3 + .6 * light) : Grey(14);
+                    if (edge > 0) c = std::fmod(x + z + 20, .24) < .12 ? Mix(Raw(10), kMain, .3 + .6 * light) : Raw(14);
                     for (double centre : {axle - .26, axle + .26}) {
                         const double u = (z - centre) / kRoller;
                         if (std::abs(u) < 1 && ax > .42 && ax < 1.24) {
@@ -82,30 +82,30 @@ Cell BuildCell(const std::vector<double>& axles) { // the driven ones
                     }
                 }
             } else if (t == ty) { // ceiling
-                c = Grey(14);
+                c = Raw(14);
             } else {
                 const double along = t == tx ? z : x, shade = std::exp(-(along * along) / 22) * (.45 + .55 * std::exp(-(y - 1.9) * (y - 1.9) / 1.6));
                 const double panel = std::fmod(along + 40, .5);
                 double v = 26 + 60 * shade;
                 if (panel < .03) v *= .45;
                 else v *= .86 + .14 * std::sin(panel * 88); // acoustic foam
-                c = Grey(int(v));
-                if (std::abs(y - .62) < .05) c = Mix(kBack, kMain, .2 + .7 * shade);
-                if (y < .5) c = Grey(int(12 + 16 * shade));
+                c = Raw(int(v));
+                if (std::abs(y - .62) < .05) c = Mix(Raw(10), kMain, .2 + .7 * shade);
+                if (y < .5) c = Raw(int(12 + 16 * shade));
                 const double strip = std::abs(y - 2.3);
                 if (strip < .04 && std::fmod(along + 40, 2.0) > .3) c = Rgb(255, 244, 224);
                 else if (strip < .5) c = Mix(c, Rgb(255, 236, 200), .45 * std::exp(-strip * 6));
                 if (t == tx) { // the extractor fan in the side wall
                     const double r = std::hypot(z - .5, y - 1.8) * 1.75;
-                    if (r < 1.02) c = Grey(r > .95 ? 92 : 24);
-                    if (r < .98 && std::abs(std::fmod(r, .19)) < .016) c = Grey(70); // the guard before the blades
+                    if (r < 1.02) c = Raw(r > .95 ? 92 : 24);
+                    if (r < .98 && std::abs(std::fmod(r, .19)) < .016) c = Raw(70); // the guard before the blades
                     else if (r < .92 && r > .2) cell.moving.push_back({at, float(58 * (.5 + .5 * shade)), float(std::atan2(y - 1.8, z - .5)), 7});
-                    else if (r <= .2) c = Grey(80);
+                    else if (r <= .2) c = Raw(80);
                 }
             }
             // darker towards the edges of the picture
             const double ex = (i + .5) / V::kCarW * 2 - 1, ey = (j + .5) / V::kCarH * 2 - 1;
-            cell.still[at] = Mix(c, kBack, .5 * std::pow(ex * ex + ey * ey, 1.5) / 2.8);
+            cell.still[at] = Mix(c, Raw(6), .5 * std::pow(ex * ex + ey * ey, 1.5) / 2.8);
         }
     return cell;
 }
@@ -120,7 +120,7 @@ void DrawCell(Canvas& c, const std::vector<double>& axles, double turn) {
     for (const auto& p : cell.moving) {
         const double wave = std::sin(double(p.angle) * double(p.spokes) + turn * double(p.spokes));
         const int v = int(double(p.light) * (.62 + .38 * std::clamp(wave * 3, -1.0, 1.0)));
-        c.px[size_t(V::kCarY + int(p.at) / V::kCarW) * V::kWidth + size_t(V::kCarX + int(p.at) % V::kCarW)] = Grey(v);
+        c.px[size_t(V::kCarY + int(p.at) / V::kCarW) * V::kWidth + size_t(V::kCarX + int(p.at) % V::kCarW)] = Raw(v);
     }
 }
 
@@ -133,8 +133,8 @@ struct Dial {
 };
 
 void DrawDial(Canvas& c, const Dial& g, std::string_view label, std::vector<std::array<double, 2>> zones, std::vector<uint32_t> colours) {
-    c.Arc(g.cx, g.cy, 0, g.r, -181, 181, Grey(12));
-    c.Arc(g.cx, g.cy, g.r - 3, g.r, -181, 181, Grey(96));
+    c.Arc(g.cx, g.cy, 0, g.r, -181, 181, Grey(50));
+    c.Arc(g.cx, g.cy, g.r - 3, g.r, -181, 181, kText);
     for (size_t i = 0; i < zones.size(); i++) c.Arc(g.cx, g.cy, g.r - 10, g.r - 5, g.Angle(zones[i][0]), g.Angle(zones[i][1]), colours[i]);
     auto tick = [&](double v, double inner, uint32_t colour, double width) {
         const double a = g.Angle(v) / 57.29578, s = std::sin(a), k = -std::cos(a);
@@ -151,10 +151,12 @@ void DrawDial(Canvas& c, const Dial& g, std::string_view label, std::vector<std:
 
 void DrawNeedle(Canvas& c, const Dial& g, double v) {
     const double a = g.Angle(v) / 57.29578, s = std::sin(a), k = -std::cos(a);
-    c.Line(g.cx - s * g.r * .16, g.cy - k * g.r * .16, g.cx + s * (g.r - 14), g.cy + k * (g.r - 14), kMain, 4);
-    c.Arc(g.cx, g.cy, 0, g.r * .1, -181, 181, Grey(70));
+    c.Line(g.cx - s * g.r * .16, g.cy - k * g.r * .16, g.cx + s * (g.r - 14), g.cy + k * (g.r - 14), kTag, 4);
+    c.Arc(g.cx, g.cy, 0, g.r * .1, -181, 181, kText);
 }
 // ---------------------------------------------------------------- writing the map into the computer
+
+constexpr uint32_t kScreen = Rgb(70, 214, 130); // letters on a laptop
 
 struct FlashStep { double from; const char* text; };
 constexpr FlashStep kFlash[] = {{0, "Connecting to the ECU..."}, {.13, "Erasing the old map..."}, {.27, "Writing"}, {.78, "Verifying the checksum..."}, {.92, "Flash complete. Safe to start the engine."}};
@@ -173,8 +175,8 @@ void DrawScrew(Canvas& c, double x, double y, double r, double degrees, uint32_t
 // Nothing to flash: a screwdriver turns the screw, then the lock nut holds it.
 void DrawWrench(Canvas& c, const dyno::Parts& parts, double t) {
     constexpr int X = 340, Y = 170, W = 600, H = 340;
-    for (auto& p : c.px) p = Mix(p, kBack, .72);
-    c.Round(X, Y, W, H, 14, Grey(26)), c.Round(X, Y, W, H, 14, kMain, 2);
+    for (auto& p : c.px) p = Mix(p, kText, .6);
+    Panel(c, X, Y, W, H);
     c.Text(font::kMedium, X + 26, Y + 14, "Set the screws", kMain);
     const double turned = std::clamp(t / .6, 0.0, 1.0), locked = std::clamp((t - .65) / .25, 0.0, 1.0);
     const double wrist = turned * 4, angle = (std::floor(wrist) + std::min(1.0, (wrist - std::floor(wrist)) * 1.6)) * 80; // a turn, a new grip
@@ -182,18 +184,18 @@ void DrawWrench(Canvas& c, const dyno::Parts& parts, double t) {
     const double nut = locked * 60 * 3.14159265 / 180;
     for (int i = 0; i < 6; i++) { // the lock nut
         const double a = nut + i * 1.0471976, b = a + 1.0471976;
-        c.Line(cx + std::cos(a) * 82, cy + std::sin(a) * 82, cx + std::cos(b) * 82, cy + std::sin(b) * 82, Grey(120), 16);
+        c.Line(cx + std::cos(a) * 82, cy + std::sin(a) * 82, cx + std::cos(b) * 82, cy + std::sin(b) * 82, Raw(120), 16);
     }
-    DrawScrew(c, cx, cy, 58, angle - 60, Grey(170), Grey(40));
+    DrawScrew(c, cx, cy, 58, angle - 60, Raw(170), Raw(40));
     c.Text(font::kSmall, X + W / 2, Y + 284, t >= .9 ? "Setup saved to the car." : locked > 0 ? "Lock nut tight." : parts.pump ? "Fuel screw and pump timing..." : "Mixture and distributor...", kText, 1);
-    c.Box(X + 40, Y + H - 22, W - 80, 6, Grey(60)), c.Box(X + 40, Y + H - 22, int((W - 80) * std::min(1.0, t / .9)), 6, kMain);
+    c.Box(X + 40, Y + H - 22, W - 80, 6, kLine), c.Box(X + 40, Y + H - 22, int((W - 80) * std::min(1.0, t / .9)), 6, kMain);
 }
 
 void DrawFlash(Canvas& c, const std::vector<uint8_t>& bytes, const std::string& file, double t) {
     const auto &small = font::kSmall, &medium = font::kMedium;
     constexpr int X = 190, Y = 132, W = 900, H = 430;
-    for (auto& p : c.px) p = Mix(p, kBack, .72);
-    c.Round(X, Y, W, H, 14, Grey(26)), c.Round(X, Y, W, H, 14, kMain, 2);
+    for (auto& p : c.px) p = Mix(p, kText, .6);
+    Panel(c, X, Y, W, H);
     c.Text(medium, X + 26, Y + 14, "Flash ECU", kMain);
     const int phase = FlashPhase(t);
     const auto part = [&](int i) { return std::clamp((t - kFlash[i].from) / ((i < 4 ? kFlash[i + 1].from : 1) - kFlash[i].from), 0.0, 1.0); };
@@ -202,35 +204,35 @@ void DrawFlash(Canvas& c, const std::vector<uint8_t>& bytes, const std::string& 
 
     // The laptop with the file: the bytes scroll as they leave.
     constexpr int lx = X + 36, ly = Y + 66, lw = 296, lh = 216;
-    c.Round(lx, ly, lw, lh, 10, Grey(88)), c.Box(lx + 10, ly + 10, lw - 20, lh - 20, Rgb(8, 16, 12));
-    c.Round(lx - 18, ly + lh + 2, lw + 36, 16, 7, Grey(110)), c.Box(lx + lw / 2 - 34, ly + lh + 2, 68, 5, Grey(70));
-    c.Box(lx + 10, ly + 10, lw - 20, 26, Rgb(24, 60, 36)), c.Text(small, lx + 18, ly + 12, file, kText);
+    c.Round(lx, ly, lw, lh, 10, Raw(88)), c.Box(lx + 10, ly + 10, lw - 20, lh - 20, Rgb(8, 16, 12));
+    c.Round(lx - 18, ly + lh + 2, lw + 36, 16, 7, Raw(110)), c.Box(lx + lw / 2 - 34, ly + lh + 2, 68, 5, Raw(70));
+    c.Box(lx + 10, ly + 10, lw - 20, 26, Rgb(24, 60, 36)), c.Text(small, lx + 18, ly + 12, file, kWhite);
     constexpr int kAcross = 8, kLines = 6;
     const int total = int(bytes.size()), sent = int(written * total), line = std::max(0, sent / kAcross - 2);
     for (int r = 0; r < kLines; r++)
         for (int i = 0; i < kAcross; i++) {
             const int at = (line + r) * kAcross + i;
-            if (at < total) c.Text(small, lx + 36 + i * 32, ly + 42 + r * 26, Format("%02X", int(bytes[size_t(at)])), at < sent ? Rgb(70, 110, 80) : at < sent + 3 && phase == 2 ? kMain : kGood, 1);
+            if (at < total) c.Text(small, lx + 36 + i * 32, ly + 42 + r * 26, Format("%02X", int(bytes[size_t(at)])), at < sent ? Rgb(70, 110, 80) : at < sent + 3 && phase == 2 ? kWhite : kScreen, 1);
         }
 
     // The computer: a finned box, its plug, a lamp and the memory chip, one square for each block.
     constexpr int ex = X + 570, ey = Y + 66, ew = 294, eh = 234;
-    c.Round(ex, ey, ew, eh, 12, Grey(120)), c.Round(ex + 5, ey + 5, ew - 10, eh - 10, 9, Grey(66));
-    for (int i = 0; i < 9; i++) c.Box(ex + 22 + i * 29, ey + 10, 14, 24, Grey(90)), c.Box(ex + 22 + i * 29, ey + 10, 3, 24, Grey(128));
-    c.Round(ex - 24, ey + 88, 34, 74, 6, Grey(40));
+    c.Round(ex, ey, ew, eh, 12, Raw(120)), c.Round(ex + 5, ey + 5, ew - 10, eh - 10, 9, Raw(66));
+    for (int i = 0; i < 9; i++) c.Box(ex + 22 + i * 29, ey + 10, 14, 24, Raw(90)), c.Box(ex + 22 + i * 29, ey + 10, 3, 24, Raw(128));
+    c.Round(ex - 24, ey + 88, 34, 74, 6, Raw(40));
     for (int i = 0; i < 6; i++) c.Box(ex - 17, ey + 96 + i * 10, 16, 4, Rgb(190, 160, 80));
     constexpr int kWide = 16, kHigh = 8, kCells = kWide * kHigh, gx = ex + 31, gy = ey + 62;
-    c.Box(gx - 9, gy - 9, kWide * 15 + 15, kHigh * 15 + 15, Grey(14));
+    c.Box(gx - 9, gy - 9, kWide * 15 + 15, kHigh * 15 + 15, Raw(14));
     for (int i = 0; i < kCells; i++) {
         const double at = (i + .5) / kCells;
         uint32_t colour = Mix(kSteel, kBack, .35 + .3 * Noise(i, 7)); // the old map
-        if (erased >= at) colour = Grey(34);
+        if (erased >= at) colour = Raw(34);
         if (written >= at) colour = written - at < .03 && phase == 2 ? kText : Mix(kMain, kBack, .3 * Noise(i, 3));
         if (checked >= at) colour = Mix(kGood, kBack, .3 * Noise(i, 3));
         c.Box(gx + i % kWide * 15, gy + i / kWide * 15, 12, 12, colour);
     }
-    c.Text(small, ex + 22, ey + eh - 36, "ECU", kText);
-    c.Arc(ex + ew - 34, ey + eh - 24, 0, 8, -181, 181, phase == 4 ? kGood : blink ? kMain : Grey(40));
+    c.Text(small, ex + 22, ey + eh - 36, "ECU", kWhite);
+    c.Arc(ex + ew - 34, ey + eh - 24, 0, 8, -181, 181, phase == 4 ? kGood : blink ? kMain : Raw(40));
 
     // The cable, and the blocks of the file on their way through it.
     constexpr double x0 = lx + lw + 4, y0 = ly + lh - 30, x1 = ex - 24, y1 = ey + 125;
@@ -240,14 +242,14 @@ void DrawFlash(Canvas& c, const std::vector<uint8_t>& bytes, const std::string& 
     };
     for (int i = 0; i < 40; i++) {
         const auto a = wire(i / 40.), b = wire((i + 1) / 40.);
-        c.Line(a[0], a[1], b[0], b[1], Grey(104), 9), c.Line(a[0], a[1] - 2, b[0], b[1] - 2, Grey(136), 2);
+        c.Line(a[0], a[1], b[0], b[1], Raw(104), 9), c.Line(a[0], a[1] - 2, b[0], b[1] - 2, Raw(136), 2);
     }
     if (phase == 2)
         for (int i = 0; i < 6; i++) {
             const double u = std::fmod(t * 9 + i / 6., 1);
             const auto p = wire(u);
             c.Round(int(p[0]) - 11, int(p[1]) - 14, 22, 28, 4, kMain);
-            for (int k = 0; k < 3; k++) c.Box(int(p[0]) - 6, int(p[1]) - 7 + k * 6, 12, 2, kBack);
+            for (int k = 0; k < 3; k++) c.Box(int(p[0]) - 6, int(p[1]) - 7 + k * 6, 12, 2, kWhite);
         }
     else if (phase < 4) { // questions out, answers back
         const double u = std::fmod(t * 14, 2);
@@ -258,7 +260,7 @@ void DrawFlash(Canvas& c, const std::vector<uint8_t>& bytes, const std::string& 
     const double all = phase == 4 ? 1 : std::clamp(t / kFlash[4].from, 0.0, 1.0);
     c.Text(small, X + 36, Y + 324, phase == 2 ? Format("Writing block %d of %d...  Do not switch off the ignition!", std::min(kCells, 1 + int(written * kCells)), kCells) : std::string(kFlash[phase].text), phase == 4 ? kGood : kText);
     c.Text(small, X + W - 36, Y + 324, Format("%.0f%%", all * 100), phase == 4 ? kGood : kText, 2);
-    c.Box(X + 36, Y + 356, W - 72, 22, Grey(12)), c.Box(X + 36, Y + 356, int((W - 72) * all), 22, phase == 4 ? kGood : kMain);
+    c.Box(X + 36, Y + 356, W - 72, 22, kLine), c.Box(X + 36, Y + 356, int((W - 72) * all), 22, phase == 4 ? kGood : kMain);
     c.Text(small, X + W - 36, Y + 390, "{A}skip", kDim, 2);
 }
 
@@ -269,8 +271,8 @@ constexpr FlashStep kLoad[] = {{0, "Connecting to the map server..."}, {.14, "Se
 void DrawDownload(Canvas& c, const std::vector<uint8_t>& bytes, const std::string& name, const std::vector<std::string>& parts, double t) {
     const auto &small = font::kSmall, &medium = font::kMedium;
     constexpr int X = 190, Y = 132, W = 900, H = 430;
-    for (auto& p : c.px) p = Mix(p, kBack, .72);
-    c.Round(X, Y, W, H, 14, Grey(26)), c.Round(X, Y, W, H, 14, kMain, 2);
+    for (auto& p : c.px) p = Mix(p, kText, .6);
+    Panel(c, X, Y, W, H);
     c.Text(medium, X + 26, Y + 14, "Load base map", kMain);
     int phase = 0;
     for (int i = 1; i < 5; i++) if (t >= kLoad[i].from) phase = i;
@@ -279,44 +281,44 @@ void DrawDownload(Canvas& c, const std::vector<uint8_t>& bytes, const std::strin
 
     // The server: a rack of drives, their lamps busy while it works.
     constexpr int sx = X + 44, sy = Y + 66, sw = 214, sh = 236;
-    c.Round(sx, sy, sw, sh, 8, Grey(100)), c.Box(sx + 6, sy + 6, sw - 12, sh - 12, Grey(18));
+    c.Round(sx, sy, sw, sh, 8, Raw(100)), c.Box(sx + 6, sy + 6, sw - 12, sh - 12, Raw(18));
     for (int i = 0; i < 6; i++) {
         const int y = sy + 14 + i * 35;
-        c.Round(sx + 13, y, sw - 26, 29, 4, Grey(58));
-        for (int k = 0; k < 9; k++) c.Box(sx + 22 + k * 11, y + 7, 6, 15, Grey(30));
+        c.Round(sx + 13, y, sw - 26, 29, 4, Raw(58));
+        for (int k = 0; k < 9; k++) c.Box(sx + 22 + k * 11, y + 7, 6, 15, Raw(30));
         for (int k = 0; k < 4; k++) {
             const bool on = phase == 4 || (phase > 0 && Noise(tick / 3 + i * 7, k + 3) > (phase == 2 ? .3 : .6));
-            c.Arc(sx + sw - 72 + k * 15, y + 14.5, 0, 4.5, -181, 181, on ? k == 3 && phase == 3 ? kMain : kGood : Grey(26));
+            c.Arc(sx + sw - 72 + k * 15, y + 14.5, 0, 4.5, -181, 181, on ? k == 3 && phase == 3 ? kMain : kGood : Raw(26));
         }
     }
 
     // The laptop: the parts it sends, then the map that comes.
     constexpr int lx = X + W - 44 - 330, ly = Y + 66, lw = 330, lh = 216;
-    c.Round(lx, ly, lw, lh, 10, Grey(88)), c.Box(lx + 10, ly + 10, lw - 20, lh - 20, Rgb(8, 16, 12));
-    c.Round(lx - 18, ly + lh + 2, lw + 36, 16, 7, Grey(110)), c.Box(lx + lw / 2 - 34, ly + lh + 2, 68, 5, Grey(70));
-    c.Box(lx + 10, ly + 10, lw - 20, 26, Rgb(24, 60, 36)), c.Text(small, lx + 18, ly + 12, phase < 3 ? "Parts on the car" : name, kText);
+    c.Round(lx, ly, lw, lh, 10, Raw(88)), c.Box(lx + 10, ly + 10, lw - 20, lh - 20, Rgb(8, 16, 12));
+    c.Round(lx - 18, ly + lh + 2, lw + 36, 16, 7, Raw(110)), c.Box(lx + lw / 2 - 34, ly + lh + 2, 68, 5, Raw(70));
+    c.Box(lx + 10, ly + 10, lw - 20, 26, Rgb(24, 60, 36)), c.Text(small, lx + 18, ly + 12, phase < 3 ? "Parts on the car" : name, kWhite);
     const double sent = part(1), come = part(3);
     if (phase < 3) {
         const int lines = std::min(int(parts.size()), 6);
         for (int i = 0; i < lines; i++) {
             const bool gone = sent >= (i + 1.) / lines;
-            c.Text(small, lx + 24, ly + 42 + i * 26, parts[size_t(i)], gone ? kGood : kText);
-            if (gone) c.Text(small, lx + lw - 24, ly + 42 + i * 26, "OK", kGood, 2);
+            c.Text(small, lx + 24, ly + 42 + i * 26, parts[size_t(i)], gone ? kScreen : kWhite);
+            if (gone) c.Text(small, lx + lw - 24, ly + 42 + i * 26, "OK", kScreen, 2);
         }
     } else {
         constexpr int kAcross = 9, kLines = 6;
         const int total = int(bytes.size()), here = int(come * total), line = std::max(0, here / kAcross - kLines + 1);
         for (int k = 0; k < kLines; k++)
             for (int i = 0; i < kAcross; i++)
-                if (const int at = (line + k) * kAcross + i; at < here && at < total) c.Text(small, lx + 36 + i * 32, ly + 42 + k * 26, Format("%02X", int(bytes[size_t(at)])), at >= here - 3 && phase == 3 ? kMain : kGood, 1);
+                if (const int at = (line + k) * kAcross + i; at < here && at < total) c.Text(small, lx + 36 + i * 32, ly + 42 + k * 26, Format("%02X", int(bytes[size_t(at)])), at >= here - 3 && phase == 3 ? kWhite : kScreen, 1);
     }
 
     // The net between them: hops, and what travels over them.
     constexpr double x0 = sx + sw + 10, x1 = lx - 14, mid = Y + 184;
     const auto way = [&](double u) { return std::array<double, 2>{x0 + (x1 - x0) * u, mid - 46 * std::sin(u * 3.14159265)}; };
-    for (int i = 0; i < 24; i++) { const auto a = way((i + .15) / 24), b = way((i + .7) / 24); c.Line(a[0], a[1], b[0], b[1], Grey(120), 3); }
-    for (const double u : {.33, .67}) { const auto p = way(u); c.Arc(p[0], p[1], 0, 9, -181, 181, Grey(70)), c.Arc(p[0], p[1], 0, 5, -181, 181, phase ? kGood : Grey(40)); }
-    const auto packet = [&](double u, uint32_t colour) { const auto p = way(u); c.Round(int(p[0]) - 10, int(p[1]) - 12, 20, 24, 4, colour); for (int k = 0; k < 3; k++) c.Box(int(p[0]) - 6, int(p[1]) - 6 + k * 5, 12, 2, kBack); };
+    for (int i = 0; i < 24; i++) { const auto a = way((i + .15) / 24), b = way((i + .7) / 24); c.Line(a[0], a[1], b[0], b[1], Raw(120), 3); }
+    for (const double u : {.33, .67}) { const auto p = way(u); c.Arc(p[0], p[1], 0, 9, -181, 181, Raw(70)), c.Arc(p[0], p[1], 0, 5, -181, 181, phase ? kGood : Raw(40)); }
+    const auto packet = [&](double u, uint32_t colour) { const auto p = way(u); c.Round(int(p[0]) - 10, int(p[1]) - 12, 20, 24, 4, colour); for (int k = 0; k < 3; k++) c.Box(int(p[0]) - 6, int(p[1]) - 6 + k * 5, 12, 2, kWhite); };
     if (phase == 1) for (int i = 0; i < 2; i++) packet(1 - std::fmod(t * 7 + i / 2., 1), kSteel);
     else if (phase == 3) for (int i = 0; i < 4; i++) packet(std::fmod(t * 7 + i / 4., 1), kMain);
     else if (phase == 0) { const double u = std::fmod(t * 14, 2); const auto p = way(u < 1 ? 1 - u : u - 1); c.Arc(p[0], p[1], 0, 8, -181, 181, kSteel); }
@@ -324,7 +326,7 @@ void DrawDownload(Canvas& c, const std::vector<uint8_t>& bytes, const std::strin
     const double all = phase == 4 ? 1 : std::clamp(t / kLoad[4].from, 0.0, 1.0);
     c.Text(small, X + 36, Y + 324, phase == 3 ? Format("Downloading %d of %d bytes...", int(come * double(bytes.size())), int(bytes.size())) : std::string(kLoad[phase].text), phase == 4 ? kGood : kText);
     c.Text(small, X + W - 36, Y + 324, Format("%.0f%%", all * 100), phase == 4 ? kGood : kText, 2);
-    c.Box(X + 36, Y + 356, W - 72, 22, Grey(12)), c.Box(X + 36, Y + 356, int((W - 72) * all), 22, phase == 4 ? kGood : kMain);
+    c.Box(X + 36, Y + 356, W - 72, 22, kLine), c.Box(X + 36, Y + 356, int((W - 72) * all), 22, phase == 4 ? kGood : kMain);
     c.Text(small, X + W - 36, Y + 390, "{A}skip", kDim, 2);
 }
 } // namespace
@@ -591,10 +593,18 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
         Pill(c, x, 638, wide, 40, buttons[i], selected, (i == kSave && !Dirty() && (Flashed() || !map_.sets)) || (i == kTuner && !tables && !TiredParts().empty()) || (i == kMaps && !dyno::ModesFit(parts_)));
     }
     const bool cellsOpen = screen_ == kTable && OpenTable() >= 0;
-    const bool roomy = !cellsOpen || Canvas::Width(small, message_) < 520; // the hints of an open table are long
-    c.Text(small, 40, 686, pulling ? "Pulling...   {A}skip" : cellsOpen && message_.empty() ? "Hold {A}and move: mark cells" : roomy ? message_ : std::string(), kText);
-    c.Text(small, 1240, 686, screen_ == kList ? OnButtons() ? "{A}confirm   {X}exit" : showDrive_ ? "{A}open   {Y}last pull   {Start} pull   {X}exit" : "{A}open   {Y}last drive   {Start} pull   {X}exit" : cellsOpen && live_ ? "{LB}{RB} change   {LT} smooth   {RT} to base   {Y}release   {X}list"
-                             : cellsOpen ? "{LB}{RB} change   {LT} smooth   {RT} to base   {Y}live   {Start} pull   {X}list" : screen_ == kTable ? "{LB}{RB} change   {Start} pull   {X}list" : "{LB}{RB} change   {A}confirm   {X}exit", kDim, 2);
+    const std::string hints = screen_ == kList ? OnButtons() ? "{A}confirm   {X}exit" : showDrive_ ? "{A}open   {Y}last pull   {Start} pull   {X}exit" : "{A}open   {Y}last drive   {Start} pull   {X}exit" : cellsOpen && live_ ? "{LB}{RB} change   {LT} smooth   {RT} to base   {Y}release   {X}list"
+                             : cellsOpen ? "{LB}{RB} change   {LT} smooth   {RT} to base   {Y}live   {Start} pull   {X}list" : screen_ == kTable ? "{LB}{RB} change   {Start} pull   {X}list" : "{LB}{RB} change   {A}confirm   {X}exit";
+    std::string said(gt2::lang::Tr(message_)); // as many of its sentences as the hints leave room for
+    const int room = 1240 - Canvas::Width(small, hints) - 24 - 40;
+    while (Canvas::Width(small, said) > room) {
+        const size_t end = said.size() > 2 ? said.rfind(". ", said.size() - 3) : std::string::npos;
+        if (end == std::string::npos) break;
+        said.resize(end + 1);
+    }
+    if (cellsOpen && Canvas::Width(small, said) > room) said.clear(); // the hints of an open table are long
+    c.Text(small, 40, 686, pulling ? "Pulling...   {A}skip" : cellsOpen && message_.empty() ? std::string("Hold {A}and move: mark cells") : said, kText);
+    c.Text(small, 1240, 686, hints, kDim, 2);
     if (screen_ == kChooser) DrawChooser(c, money);
     else if (tables) c.Text(small, 900, 18, tutorial_ ? "{View} next step   {R3} tutorial: on" : "{R3} tutorial: off", kText, 2);
     if (frame.load >= 0) DrawDownload(c, FlashBytes(), FlashFile(), PartsList(), frame.load);

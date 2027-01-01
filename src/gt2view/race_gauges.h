@@ -83,6 +83,11 @@ GaugeFace PeriodFaceOf(GaugeFace face, int style, bool metric, double topKmh, co
 std::vector<uint32_t> PaintGaugeAtlas(const GaugeFace& face); // RGBA8, straight alpha
 std::vector<GaugeQuad> BuildGauges(const GaugeFace& face, const GaugeState& state, bool revs, bool turbo);
 
+// A view of the split screen: the same gauges smaller, in the corners of the upper (0) or lower (1) half, from an atlas made smaller once.
+constexpr int kHalfGaugeAtlas = 752, kHalfGaugeAtlasH = (kGaugeAtlasH * kHalfGaugeAtlas + kGaugeAtlas - 1) / kGaugeAtlas;
+std::vector<uint32_t> HalfGaugeAtlas(const std::vector<uint32_t>& atlas);
+std::vector<GaugeQuad> HalfGauges(std::vector<GaugeQuad> quads, int view); // BuildGauges' quads, moved and with the small atlas' texels
+
 // The course from above in the bottom left corner: painted once a race, a frame places the picture and a dot per car.
 constexpr int kMapTexelsW = 512, kMapTexelsH = 512; // the dots' cells in the last 64 rows
 struct CourseMapPicture {

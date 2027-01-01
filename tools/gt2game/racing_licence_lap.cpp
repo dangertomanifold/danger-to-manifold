@@ -145,14 +145,14 @@ std::vector<uint32_t> Lap::Board() const {
     if (points) {
         const int have = done ? judge.Time() : slides.Total().points;
         const int next = have >= target[1] ? 0 : have >= target[2] ? 1 : 2; // the medal still to be had
-        c.Text(f, 16, 5, "POINTS", kDim), c.Text(f, 16, 34, Thousands(have), kText);
-        c.Text(f, w - 16, 5, MedalName(3 - next), Mix(MedalColour(3 - next), Grey(255), .35), 2), c.Text(f, w - 16, 34, Thousands(target[size_t(next)]), kText, 2);
+        c.Text(f, 24, 5, "POINTS", kDim), c.Text(f, 24, 34, Thousands(have), kText);
+        c.Text(f, w - 24, 5, MedalName(3 - next), Mix(MedalColour(3 - next), Grey(255), .35), 2), c.Text(f, w - 24, 34, Thousands(target[size_t(next)]), kText, 2);
     } else {
         const int now = done ? judge.Time() : ms_;
         const int still = now <= target[0] ? 0 : now <= target[1] ? 1 : now <= target[2] ? 2 : 3; // the medal that can still be had
-        c.Text(f, 16, 5, test_->Laps() > 1 ? Format("LAP %d / %d", std::clamp(lap_, 1, 2), 2) : "LAP", kDim), c.Text(f, 16, 34, done ? clock(now) : Format("%d:%02d", now / 60000, now / 1000 % 60), kText);
-        c.Text(f, w - 16, 5, still < 3 ? MedalName(3 - still) : "TOO SLOW", still < 3 ? Mix(MedalColour(3 - still), Grey(255), .35) : kBad, 2);
-        c.Text(f, w - 16, 34, clock(target[size_t(std::min(still, 2))]), kText, 2);
+        c.Text(f, 24, 5, test_->Laps() > 1 ? Format("LAP %d / %d", std::clamp(lap_, 1, 2), 2) : "LAP", kDim), c.Text(f, 24, 34, done ? clock(now) : Format("%d:%02d", now / 60000, now / 1000 % 60), kText);
+        c.Text(f, w - 24, 5, still < 3 ? MedalName(3 - still) : "TOO SLOW", still < 3 ? Mix(MedalColour(3 - still), Grey(255), .35) : kBad, 2);
+        c.Text(f, w - 24, 34, clock(target[size_t(std::min(still, 2))]), kText, 2);
     }
     std::string first = test_->chip, second = test_->name;
     uint32_t colour = kMain;

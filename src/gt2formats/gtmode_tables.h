@@ -54,6 +54,9 @@ struct CarInfoRecord {
     bool AvailableIn(uint8_t language) const;
     // Index of `paintId` in paintIds, -1 when the car has no such paint.
     int PaintIndex(uint8_t paintId) const;
+    // Ours: the index the 3D views take for a garage car's `paint` (special_paint.h): its factory paint, 0 when the car has no such,
+    // with the iconic colour over it. A plain letter gives the plain index.
+    uint32_t ShownPaint(uint32_t paint) const;
 };
 
 class CarInfoDirectory {

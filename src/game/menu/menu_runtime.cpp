@@ -10,6 +10,7 @@
 #include "game/career/car_history.h"
 #include "game/career/results.h"
 #include "game/career/tuning.h"
+#include "gt2formats/special_paint.h"
 #include "gt2formats/styling.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/overlay_data.h"
@@ -846,8 +847,7 @@ void MenuRuntime::Back() { // 0x800142CC
 int MenuRuntime::PaintIndexOf(uint32_t carId, uint32_t paintId) const { // 0x80018350
     const CarInfoRecord* r = data_.career.cars.Find(carId);
     if (!r) return 0;
-    const int i = r->PaintIndex(uint8_t(paintId));
-    return i < 0 ? 0 : i;
+    return int(r->ShownPaint(paintId));
 }
 
 std::optional<CarCatalogueRow> MenuRuntime::Catalogue(uint32_t carId) const {
@@ -1117,8 +1117,8 @@ bool MenuRuntime::Action(int index, bool cross) { // 0x80014380
         // 0x8001A454: the paint of the displayed car ('-' = 0x2D when none).
         transaction_.paint = 0x2D;
         if (car_.shown)
-            if (const CarInfoRecord* r = data_.career.cars.Find(car_.carId); r && car_.paintIndex < int(r->paintIds.size()))
-                transaction_.paint = r->paintIds[size_t(car_.paintIndex)];
+            if (const CarInfoRecord* r = data_.career.cars.Find(car_.carId); r && special::FactoryIndex(uint32_t(car_.paintIndex)) < r->paintIds.size())
+                transaction_.paint = special::With(r->paintIds[special::FactoryIndex(uint32_t(car_.paintIndex))], special::IndexNumber(uint32_t(car_.paintIndex)));
         uint32_t page = actions_.RunTransaction(transaction_);
         if (page == 0) {
             backAllowed_ = 1;
@@ -1361,7 +1361,8 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
         }
         return true;
     case 0x07: // 0x8001A4AC: the colour name of the displayed paint (right-aligned, wide)
-        if (car_.shown && data_.colours) {
+        if (const uint32_t iconic = special::IndexNumber(uint32_t(car_.paintIndex)); car_.shown && iconic) rightWide(special::Of(iconic).name);
+        else if (car_.shown && data_.colours) {
             const int32_t ci = data_.career.cars.IndexOf(car_.carId);
             const CarInfoRecord* r = data_.career.cars.Find(car_.carId);
             if (ci >= 0 && r) {
@@ -1423,7 +1424,7 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
             back.colour[0] = 0;
             out.push_back(back);
             // 0x8007E738: 5-point polyline around it, bright for the displayed paint
-            const uint32_t grey = int(i) == car_.paintIndex ? 0xB4u : 0x46u;
+            const uint32_t grey = int(i) == car_.paintIndex /* none under an iconic colour */ ? 0xB4u : 0x46u;
             const int px[5] = {x - 13, x - 2, x - 2, x - 13, x - 13}, py[5] = {y - 1, y - 1, y + 8, y + 8, y - 1};
             for (int k = 0; k < 4; k++) {
                 MenuPrim line;
@@ -1516,7 +1517,7 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
             bar.kind = MenuPrim::kTile;
             bar.x[0] = hp::kBarX0, bar.y[0] = hp::kBarY0, bar.h = hp::kBarY1 - hp::kBarY0;
             bar.w = int16_t(std::clamp((hp::kBarX1 - hp::kBarX0) * v / 10000, 1, hp::kBarX1 - hp::kBarX0));
-            bar.colour[0] = 0x1EA0F0;
+            bar.colour[0] = 0x1FC5FF;
             out.push_back(bar);
         }
         right8(Format(ReadAscii(o4, kFormatFraction), v / 100, v % 100));

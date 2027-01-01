@@ -2957,7 +2957,7 @@ ACTIVE, THE CAR IS ON IT NOW
 ACTIVE
   AKTYWNA
 NOT ACTIVE: tune it here and flash the ECU
-  NIEAKTYWNA: wystrój ją tutaj i wgraj do ECU
+  NIEAKTYWNA: wystrój i wgraj do ECU
 NOT ACTIVE: press Flash ECU
   NIEAKTYWNA: naciśnij Wgraj do ECU
 The screws hold one setup: Normal.
@@ -3037,7 +3037,7 @@ Raise it once the smoke limiter is no longer in the way.
 Your Normal map. Flash the ECU to start on it.
   Twoja mapa Normal. Wgraj do ECU, żeby od niej zaczynać.
 Your Simple map as full tables. Pick one and open it. From here it is yours, up to 100%.
-  Twoja mapa Simple jako pełne tabele. Wybierz jedną i otwórz. Od teraz jest Twoja, do 100%.
+  Mapa Simple jako pełne tabele. Otwórz jedną. Teraz do 100%.
 Your Advanced map. Pick a table and open it. Flash the ECU to start on it.
   Twoja mapa Advanced. Wybierz tabelę i otwórz. Wgraj do ECU, żeby od niej zaczynać.
 Injection
@@ -3205,7 +3205,7 @@ For all of the power, and to learn real tuning.
 Every map is a full table: rpm across, load down.
   Każda mapa to pełna tabela obrotów i obciążenia.
 No tuner. You set the cells, the tutorial shows which.
-  Bez tunera. Komórki ustawiasz po kolei, tutorial pokazuje które.
+  Bez tunera. Komórki ustawiasz po kolei, z tutorialem.
 No limit: 100%, and safe if you tune it well.
   Bez limitu: 100%, a przy dobrym strojeniu bezpiecznie.
 You tune only Advanced. The Simple maps stay as they are.
@@ -3374,8 +3374,8 @@ The mixture screw moves the whole range. Find the middle, it will not be perfect
   Śruba mieszanki rusza cały zakres. Znajdź środek, wszędzie idealnie nie będzie.
 First the main jet for the whole range, then the air jet for high revs.
   Najpierw dysza główna na cały zakres, potem powietrzna na wysokie obroty.
-Auto AFR does this for you. By hand: change the grey cells in Target AFR, more load is richer.
-  Auto AFR zrobi to za Ciebie. Ręcznie: zmieniaj szare komórki w Docelowym AFR, większe obciążenie to bogaciej.
+Auto AFR does this for you. By hand: change the green cells in Target AFR, more load is richer.
+  Auto AFR zrobi to za Ciebie. Ręcznie: zmieniaj zielone komórki w Docelowym AFR, większe obciążenie to bogaciej.
 Add fuel in the zones that are lean, take some out where it is very rich.
   Dodaj paliwa tam, gdzie jest ubogo, ujmij tam, gdzie jest bardzo bogato.
 Not enough fuel gets in at # rpm. Less boost, or bigger injectors from Fuel.
@@ -3606,11 +3606,11 @@ Across: engine speed. Down: load. 1000 mbar is no boost, 2000 is 1 bar.
   W poziomie: obroty. W pionie: obciążenie. 1000 mbar to zero boostu, 2000 mbar to 1 bar.
 Across: engine speed. Down: load. 1000 mbar is flat out.
   W poziomie: obroty. W pionie: obciążenie. 1000 mbar to pełny gaz.
-Lighter cells: where you drove.
-  Jaśniejsze komórki: tu była jazda.
-Lighter cells: where the engine ran in the pull. Change those.
-  Jaśniejsze: tu silnik był w pomiarze. Te zmieniaj.
-No arrows: this table is right.
+Green cells: where you drove.
+  Zielone komórki: tu była jazda.
+Green cells: where the engine ran in the pull. Change those.
+  Zielone: tu silnik był w pomiarze. Te zmieniaj.
+No arrows: it is right.
   Bez strzałek: dobrze.
 take out
   ujmij
@@ -11158,6 +11158,8 @@ ACEIVE, THE CAR IS ON IT NOW, # HP
   # [komórka zniesie|komórki zniosą|komórek zniesie] #° więcej bez stuków. Idź za strzałkami.
 HOME
   DOM
+THE LOCK-UP
+  DZIUPLA
 Locked
   Zablokowane
 RACING
@@ -11761,7 +11763,7 @@ GRADE
 DAY
   DZIEŃ
 RACES / WINS
-  START / WYGR.
+  START/WYGR.
 CLEAN LAPS
   CZYSTE OKR.
 LEARNER
@@ -16120,8 +16122,14 @@ They were there first. Use the other side.
 == tools/gt2game/two_players_page.cpp
 2 Players
   2 graczy
-Your cars, just for fun
-  Auta z garażu, tylko dla zabawy
+Any car, just for fun
+  Dowolne auta, tylko dla zabawy
+Free, this race only
+  Za darmo, tylko na ten wyścig
+Your own car
+  Auto z garażu
+These two cars do not fit in one race. Change one of them.
+  Te dwa auta nie zmieszczą się w jednym wyścigu. Zmień jedno z nich.
 PLAYER #
   GRACZ #
 Top half of the screen
@@ -16150,8 +16158,8 @@ Choose another car
   {A} Biorę to auto
 Enter: take this car
   Enter: biorę to auto
-{D} Choose     {A} Join, take the car     {X} Back
-  {D} Wybór     {A} Dołącz, weź auto     {X} Wstecz
+{S} Garage or make     {D} Car     {A} Join, take the car     {X} Back
+  {S} Garaż lub marka     {D} Auto     {A} Dołącz, weź auto     {X} Wstecz
 {D} Choose     {A} Start     {X} Back to the cars
   {D} Wybór     {A} Start     {X} Wróć do aut
 {S} Choose     {A} Go
@@ -17463,3 +17471,160 @@ Absolutely Bad Stopping
   Bez ABS ani rusz
 The pedal is not a switch: 3 lock-ups, then the grass
   Pedał to nie włącznik: 3 blokady kół i na trawę
+
+Factory colours
+  Kolory fabryczne
+Iconic colours
+  Kultowe lakiery
+# factory, # iconic
+  # fabrycznych, # kultowych
+This body came in one paint only, and keeps it.
+  To nadwozie było tylko w jednym malowaniu i przy nim zostaje.
+{D}colour     {LB}{RB}factory or iconic     {A}respray     {X}back
+  {D}kolor     {LB}{RB}fabryczne lub kultowe     {A}lakieruj     {X}wróć
+{S}factory or iconic     {U}colours     {X}back
+  {S}fabryczne lub kultowe     {U}kolory     {X}wróć
+Named after the test track in the south of Italy. It looks like polished primer.
+  Nazwa od toru testowego na południu Włoch. Wygląda jak wypolerowany podkład.
+Dark as cooled lava, with a fine pearl in it.
+  Ciemny jak zastygła lawa, z drobną perłą.
+The light blue of the Dutch airliners. A favourite of the Volkswagen scene.
+  Jasny błękit holenderskich samolotów. Ulubieniec sceny Volkswagena.
+Between white and grey. It started a whole fashion for flat colours.
+  Między bielą a szarością. Od niego zaczęła się moda na lakiery bez metalika.
+The bright blue of the last air-cooled cars from Stuttgart, 1994 to 1996.
+  Jaskrawy błękit ostatnich aut ze Stuttgartu chłodzonych powietrzem, 1994-1996.
+Named after the American track. Made famous by the BMW M3 E46.
+  Nazwa od amerykańskiego toru. Rozsławiło go BMW M3 E46.
+The pale blue that won at Le Mans in 1968 and 1969.
+  Blady błękit, który wygrał w Le Mans w 1968 i 1969 roku.
+The colour of the Sierra RS Cosworth.
+  Kolor Sierry RS Cosworth.
+The colour of the Skyline GT-R R34.
+  Kolor Skyline'a GT-R R34.
+The blue of the Impreza. Gold wheels go with it.
+  Niebieski Imprezy. Do kompletu pasują złote felgi.
+Named after the track in Portugal. The BMW M3 E36 wore it.
+  Nazwa od toru w Portugalii. Nosiło go BMW M3 E36.
+The deep blue of the BMW M5 E39.
+  Głęboki granat BMW M5 E39.
+A pastel of the early nineties. Few had the courage to order it.
+  Pastel z początku lat 90. Mało kto miał odwagę go zamówić.
+A loud green of the seventies.
+  Głośna zieleń z lat 70.
+Bright lime from Italy, made for cars with doors that open upwards.
+  Jaskrawa limonka z Włoch, do aut z drzwiami otwieranymi w górę.
+Named after the island of the motorcycle races.
+  Nazwa od wyspy wyścigów motocyklowych.
+The colour of British racing cars since the beginning of the sport.
+  Kolor brytyjskich wyścigówek od początków tego sportu.
+The warm yellow of the BMW M3 E36.
+  Ciepły żółty z BMW M3 E36.
+The colour of a warning sign. Nobody overlooks it.
+  Kolor znaku ostrzegawczego. Nikt go nie przeoczy.
+A yellow that turns gold in the sun. From the BMW M3 E46.
+  Żółty, który w słońcu robi się złoty. Z BMW M3 E46.
+The pearl yellow of the fastest Renaults.
+  Perłowy żółty najszybszych Renault.
+The colour of the BMW 2002 in the seventies.
+  Kolor BMW 2002 z lat 70.
+An orange that glows like its name.
+  Pomarańcz, który żarzy się jak jego nazwa.
+The red of the eighties: big wing, wide arches.
+  Czerwień lat 80.: duże skrzydło, szerokie błotniki.
+Italy's racing red.
+  Wyścigowa czerwień Włoch.
+The red of the Golf GTI.
+  Czerwień Golfa GTI.
+Named after the track in Italy. A dark, serious red from BMW.
+  Nazwa od toru we Włoszech. Ciemna, poważna czerwień BMW.
+Mazda's deep red, as if it was lit from inside.
+  Głęboka czerwień Mazdy, jakby świeciła od środka.
+They call it red. Everybody can see that it is pink.
+  Mówią, że czerwony. Każdy widzi, że różowy.
+Black in the shade, purple in the sun. From the Skyline GT-R R33.
+  W cieniu czarny, w słońcu fioletowy. Ze Skyline'a GT-R R33.
+A violet of the nineties from the BMW M3 E36.
+  Fiolet lat 90. z BMW M3 E36.
+Purple of the American muscle cars, 1970.
+  Fiolet amerykańskich muscle carów, rok 1970.
+Honda's warm racing white. Every Type R should have it.
+  Ciepła, wyścigowa biel Hondy. Każdy Type R powinien ją mieć.
+Clean, cold white from BMW.
+  Czysta, zimna biel BMW.
+The silver of the most famous secret agent's car.
+  Srebro z auta najsłynniejszego tajnego agenta.
+Plain black without a grain of metal. Keep a cloth at hand.
+  Zwykła czerń bez grama metalika. Miej szmatkę pod ręką.
+Nardo Grey
+  Nardo Grey
+Lava Grey
+  Lava Grey
+KLM Blue
+  KLM Blue
+Chalk
+  Chalk
+Riviera Blue
+  Riviera Blue
+Laguna Seca Blue
+  Laguna Seca Blue
+Gulf Blue
+  Gulf Blue
+Moonstone Blue
+  Moonstone Blue
+Bayside Blue
+  Bayside Blue
+World Rally Blue
+  World Rally Blue
+Estoril Blue
+  Estoril Blue
+Le Mans Blue
+  Le Mans Blue
+Mint Green
+  Mint Green
+Viper Green
+  Viper Green
+Verde Ithaca
+  Verde Ithaca
+Isle of Man Green
+  Isle of Man Green
+British Racing Green
+  British Racing Green
+Dakar Yellow
+  Dakar Yellow
+Speed Yellow
+  Speed Yellow
+Phoenix Yellow
+  Phoenix Yellow
+Liquid Yellow
+  Liquid Yellow
+Inka Orange
+  Inka Orange
+Lava Orange
+  Lava Orange
+Guards Red
+  Guards Red
+Rosso Corsa
+  Rosso Corsa
+Tornado Red
+  Tornado Red
+Imola Red
+  Imola Red
+Soul Red
+  Soul Red
+Rubystone Red
+  Rubystone Red
+Midnight Purple
+  Midnight Purple
+Techno Violet
+  Techno Violet
+Plum Crazy
+  Plum Crazy
+Championship White
+  Championship White
+Alpine White
+  Alpine White
+Silver Birch
+  Silver Birch
+Brilliant Black
+  Brilliant Black

@@ -9,6 +9,7 @@
 #include "gt2formats/car_info.h"
 #include "gt2formats/gt_menu.h"
 #include "gt2formats/gt_menu_images.h"
+#include "gt2formats/home_pages.h"
 #include "gt2formats/licence_pages.h"
 #include "gt2formats/track.h"
 #include "gt2formats/units.h"
@@ -30,7 +31,7 @@ std::string Fit(const font::Font& f, std::string s, int width) {
 std::string Hp(int ps) { return std::to_string(gt2::DisplayPower(ps)) + " " + gt2::PowerWord(); }
 std::string Dollars(int v) { return "$" + Thousands(v); }
 void Card(Canvas& c, const rp::Box& b) {
-    c.Round(b.x, b.y, b.w, b.h, 10, Grey(20)), c.Round(b.x, b.y, b.w, b.h, 10, Grey(66), 1.5);
+    c.Round(b.x, b.y, b.w, b.h, 9, kText), c.Round(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 7, kPanel);
 }
 const std::string kGate = "*";
 constexpr const char* kLicences[] = {"S", "IA", "IB", "IC", "A", "B"};
@@ -39,14 +40,14 @@ int Licence(Canvas& c, int x, int y, int licence, bool wide) { // the licence as
     const std::string text = licence < 0 ? (wide ? "No license" : std::string(gt2::lang::TrAs("badge:", "Free"))) : wide ? std::string(kLicences[licence]) + " license" : kLicences[licence];
     const int w = wide ? Canvas::Width(S, text) + 20 : 56; // the small ones stand side by side
     c.Round(x, y, w, 28, 6, licence < 0 ? Grey(70) : kLicenceInk[licence]);
-    c.Text(S, x + w / 2, y + 1, text, licence < 0 ? kText : Grey(255), 1);
+    c.Text(S, x + w / 2, y + 1, text, licence < 0 ? kText : kWhite, 1);
     return w;
 }
 constexpr uint32_t kMedals[] = {Rgb(248, 200, 60), Rgb(200, 206, 214), Rgb(206, 128, 66)};
 void Place(Canvas& c, int cx, int cy, int r, int place) { // the best place so far: a medal, a number, or an empty ring
     if (place >= 1 && place <= 3) {
-        c.Arc(cx, cy, 0, r, -181, 181, kMedals[place - 1]), c.Arc(cx, cy, r - 3, r - 1.5, -181, 181, Mix(kMedals[place - 1], Grey(0), .35));
-        c.Text(S, cx, cy - 14, std::to_string(place), Grey(20), 1);
+        c.Arc(cx, cy, 0, r, -181, 181, kMedals[place - 1]), c.Arc(cx, cy, r - 3, r - 1.5, -181, 181, Mix(kMedals[place - 1], kText, .5));
+        c.Text(S, cx, cy - 14, std::to_string(place), kText, 1);
     } else {
         c.Arc(cx, cy, r - 2, r, -181, 181, Grey(place ? 130 : 74));
         if (place > 0) c.Text(S, cx, cy - 14, std::to_string(place), kText, 1);
@@ -63,16 +64,19 @@ std::pair<std::string, uint32_t> EntryWords(int entry, const RaceFacts& f) {
     default: return {"Your car cannot enter", kDim};
     }
 }
-void Button(Canvas& c, int x, int y, int w, int h, std::string_view text, bool strong) {
-    for (int j = 0; j < h; j++) c.Box(x, y + j, w, 1, strong ? Mix(Rgb(30, 70, 130), Rgb(14, 36, 72), double(j) / h) : Mix(Grey(78), Grey(46), double(j) / h));
-    c.Box(x, y, w, 1, strong ? Rgb(90, 150, 230) : Grey(112)), c.Box(x, y, 4, h, kMain);
-    c.Text(strong ? M : S, x + w / 2 + 2, y + (h - (strong ? M : S).height) / 2, text, Grey(255), 1);
+void Button(Canvas& c, int x, int y, int w, int h, std::string_view text, bool strong) { // Picture() turns the lit one blue
+    c.Box(x, y, w, h, kText), c.Box(x + 2, y + 2, w - 4, h - 4, kPanel);
+    c.Text(strong ? M : S, x + w / 2, y + (h - (strong ? M : S).height) / 2, text, kText, 1);
 }
 void Prizes(Canvas& c, int x, int y, int step, const std::array<int, 6>& prizes, int column) {
     for (int i = 0; i < 6; i++) {
         const int px = x + i / 3 * (column + 26), py = y + i % 3 * step;
-        c.Text(S, px, py, std::to_string(i + 1), i < 3 ? kMedals[i] : kDim), c.Text(S, px + column, py, Dollars(prizes[size_t(i)]), i ? kText : Grey(255), 2);
+        c.Text(S, px, py, std::to_string(i + 1), i < 3 ? Mix(kMedals[i], kText, .3) : kDim), c.Text(S, px + column, py, Dollars(prizes[size_t(i)]), kText, 2);
     }
+}
+std::string WayName(const rp::Layout& layout, const auto& way, const gt2::MenuPage& page) { // where the sign at the foot leads
+    const rp::Page* to = rp::Find(page.items[size_t(way.item)].Target());
+    return layout.page->kind == rp::Kind::kEntry ? (way.next ? "More races" : "First races") : to ? to->title : way.next ? "Next" : "Back";
 }
 } // namespace
 
@@ -157,15 +161,8 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
     const rp::Layout& layout = *page.raceBoard;
     const rp::Page& known = *layout.page;
     Canvas c;
-    for (int y = 0; y < Canvas::H; y++)
-        for (int x = 0; x < Canvas::W; x++) {
-            const double light = std::max(0.0, 1 - std::hypot((x - 640) / 760.0, (y - 300) / 330.0));
-            uint32_t p = Mix(Grey(6), Rgb(24, 66, 130), light * light * .5);
-            if (x % 20 == 0 || y % 20 == 0) p = Mix(p, Grey(255), .035);
-            c.px[size_t(y) * Canvas::W + size_t(x)] = p;
-        }
-    { // the buttons at the top and the bar at the foot, as on the pages of the licence centre
-        const auto& from = gt2::city_map::Picture(gt2::licence_page::kFirstPicture);
+    { // the buttons at the top and the bar at the foot, as on the page of My Home
+        const auto& from = gt2::city_map::Picture(gt2::home_page::kFirstPicture);
         const auto copy = [&](int x0, int y0, int x1, int y1) {
             for (int y = y0; y < y1; y++)
                 for (int x = x0; x < x1; x++) { // two of ours for three of its texels
@@ -177,20 +174,20 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
                     c.px[size_t(y) * Canvas::W + size_t(x)] = Rgb(sum[0] / 4, sum[1] / 4, sum[2] / 4);
                 }
         };
-        for (int i = 0; i < 4; i++) copy(175 + i * 56, 25, 221 + i * 56, 75);
+        for (int i = 0; i < 4; i++) copy(174 + i * 56, 23, 226 + i * 56, 80);
         copy(0, 643, Canvas::W, Canvas::H);
     }
     { // the page's name and where we are
-        c.Text(font::kLarge, 424, 14, known.title, Grey(214));
+        c.Text(font::kLarge, 424, 20, known.title, kText);
         const int end = 424 + Canvas::Width(font::kLarge, known.title) + 24;
-        c.Line(0, 84, end, 84, kMain, 3), c.Line(end, 84, end - 20, 64, kMain, 3);
+        c.Slab(-20, 72, end + 20, 6, kTeal), c.Slab(-20, 78, end, 5, kSteel);
         const int red = Canvas::W - Canvas::Width(S, known.tag) - 70;
         if (!layout.rows.empty() && known.kind != rp::Kind::kMake && known.kind != rp::Kind::kGenerator) { // who may enter
             const std::string& cars = Facts(layout.rows[0].event).cars;
             c.Text(S, Canvas::W - 40, 64, cars, kWarn, 2);
         }
-        if (known.kind == rp::Kind::kMake && red > end + 120) c.Round(red - 106, 27, 140, 34, 17, Grey(90)), c.Text(S, red - 86, 31, "Event", kText);
-        c.Round(red - 3, 24, 400, 40, 20, kBack), c.Round(red, 27, 400, 34, 17, kTag), c.Text(S, red + 24, 31, known.tag, Grey(255));
+        if (known.kind == rp::Kind::kMake && red > end + 120) c.Plate(red - 106, 27, 118, 34, kPanel, 3, 4), c.Text(S, red - 86, 31, "Event", kText);
+        c.Plate(red, 27, 400, 34, kTag, 3, 4), c.Text(S, red + 24, 31, known.tag, kWhite);
     }
     // A part of the disc's page, larger: the event's emblem (round ones without their corners) or its photograph.
     const auto part = [&](uint32_t id, double fx, double fy, double fw, double fh, int x, int y, int w, int h, bool round, double radius) {
@@ -262,7 +259,7 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
             const std::string name = layout.rows.size() == 4 ? kLevels[i] : row.event;
             const int mid = b.y + b.h / 2;
             c.Text(M, b.x + 30, mid - 22, name, kText);
-            for (size_t k = 0; k < 4; k++) c.Box(b.x + 190 + int(k) * 34, mid - 10, 26, 20, k <= i ? Mix(kMain, kTag, double(i) / 3) : Grey(44));
+            for (size_t k = 0; k < 4; k++) c.Box(b.x + 190 + int(k) * 34, mid - 10, 26, 20, k <= i ? Mix(kMain, kTag, double(i) / 3) : kLine);
             c.Text(S, b.x + 380, mid - 14, i == 3 ? "A championship made up for your car" : "A race made up for your car", kDim);
             buttons("Race");
             break;
@@ -336,7 +333,7 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
         c.Text(S, money.x + 20, money.y + 18, "Prizes", kDim);
         for (int i = 0; i < 6; i++) {
             const int y = money.y + 60 + i * 50;
-            c.Text(M, money.x + 20, y, std::to_string(i + 1), i < 3 ? kMedals[i] : kDim), c.Text(M, money.x + money.w - 20, y, Dollars(f.prizes[size_t(i)]), i ? kText : Grey(255), 2);
+            c.Text(M, money.x + 20, y, std::to_string(i + 1), i < 3 ? Mix(kMedals[i], kText, .3) : kDim), c.Text(M, money.x + money.w - 20, y, Dollars(f.prizes[size_t(i)]), kText, 2);
         }
     }
     if (known.kind == rp::Kind::kMake) {
@@ -396,10 +393,9 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
     for (const auto& way : layout.ways) {
         const auto& it = page.items[size_t(way.item)];
         const int x = way.next ? 820 : 180, y = 590, w = 280, h = 42;
-        const rp::Page* to = rp::Find(it.Target());
         const bool shut = it.Has(gt2::menu_item_flag::kLicenceGated) && !standing(kGate).entry;
-        c.Round(x, y, w, h, h / 2.0, kBack), c.Round(x, y, w, h, h / 2.0, kMainDark, 3);
-        const std::string name = known.kind == rp::Kind::kEntry ? (way.next ? "More races" : "First races") : to ? to->title : way.next ? "Next" : "Back";
+        c.Plate(x, y, w, h, kPanel, 3, 0);
+        const std::string name = WayName(layout, way, page);
         if (shut) c.Text(S, x + w + 16, y + 8, "Locked", kDim);
         c.Text(S, x + w / 2, y + 8, name, shut ? kDim : kText, 1);
         const int tip = way.next ? x + w - 18 : x + 18, d = way.next ? -9 : 9;
@@ -428,24 +424,24 @@ const gt2::city_map::Image& RaceBoard::Picture(const gt2::MenuPage& page, int li
         const auto px = [](int x) { return int(std::lround((x + 256 / 3.0) * 15 / 8)); };
         for (int y = it.y0 * 3 / 2; y < it.y1 * 3 / 2; y++)
             for (int x = px(it.x0); x < px(it.x1); x++) {
-                const uint32_t p = c.px[size_t(y) * Canvas::W + size_t(x)];
-                const int bright = std::min(int(p & 255), std::min(int(p >> 8 & 255), int(p >> 16 & 255)));
-                if (bright < 150) c.Blend(x, y, kMain, .62); // not the letters
+                if (y < it.y0 * 3 / 2 + 2 || y >= it.y1 * 3 / 2 - 2 || x < px(it.x0) + 2 || x >= px(it.x1) - 2) continue; // the border
+                uint32_t& p = c.px[size_t(y) * Canvas::W + size_t(x)];
+                p = Mix(kWhite, kMain, (int(p >> 8 & 255) - 20) / 235.0); // white letters on blue
             }
     };
     for (size_t i = 0; i < layout.rows.size(); i++) {
         const auto& row = layout.rows[i];
         if (lit < 0 || (lit != row.go && lit != row.demo)) continue;
         const rp::Box b = rp::RowBox(layout.page->kind, int(i), int(layout.rows.size()));
-        c.Round(b.x, b.y, b.w, b.h, 10, kMain, 3), light(lit);
+        c.Round(b.x, b.y, b.w, b.h, 9, kMain, 4), light(lit);
     }
     for (size_t i = 0; i < layout.tiles.size(); i++) {
         if (lit != layout.tiles[i].item) continue;
         const rp::Box b = rp::RowBox(layout.page->kind, int(i), int(layout.tiles.size()));
         for (int y = b.y + 3; y < b.y + b.h - 3; y++) for (int x = b.x + 3; x < b.x + b.w - 3; x++) c.Blend(x, y, kMain, .1);
-        c.Round(b.x, b.y, b.w, b.h, 10, kMain, 3);
+        c.Round(b.x, b.y, b.w, b.h, 9, kMain, 4);
     }
-    for (const auto& way : layout.ways) if (lit == way.item) c.Round(way.next ? 820 : 180, 590, 280, 42, 21, kMain, 3);
+    for (const auto& way : layout.ways) if (lit == way.item) c.Slab(way.next ? 823 : 183, 593, 274, 36, kMain), c.Text(S, (way.next ? 820 : 180) + 140, 598, WayName(layout, way, page), kWhite, 1);
     image_.width = Canvas::W, image_.height = Canvas::H, image_.rgba = std::move(c.px);
     return image_;
 }

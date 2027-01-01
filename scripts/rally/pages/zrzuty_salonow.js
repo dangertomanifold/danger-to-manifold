@@ -1,0 +1,3 @@
+// zrzuty_salonow.js <folder> [names]: each .html -> .png 1920 x 1080, clear where nothing is drawn
+const{chromium}=require('playwright'),fs=require('fs');(async()=>{const d=fs.realpathSync(process.argv[2]),only=process.argv.slice(3),all=(only.length?only:JSON.parse(fs.readFileSync(d+'/names.json')));const b=await chromium.launch();
+await Promise.all([0,1,2].map(async()=>{const p=await b.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});for(let n;n=all.shift();){await p.goto(`file://${d}/${n}.html`);const z=await p.evaluate(async()=>{await document.fonts.ready;return typeof go=='function'?go():0});if(z&&z<21)console.log(n,z);await p.screenshot({path:`${d}/${n}.png`,omitBackground:true})}}));await b.close()})()

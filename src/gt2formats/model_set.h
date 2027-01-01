@@ -118,6 +118,7 @@ struct ModelSetCar {
     GltfMesh exterior, cockpit, lamps, reflections, attachments;
     std::array<std::vector<std::string>,2> imageNames;
     std::vector<std::map<std::string,std::filesystem::path>> paints;
+    std::vector<uint32_t> paintChips; // the sample colour of each paint, red lowest
     std::vector<std::vector<std::array<float,17>>> nativePaintMaterials;
     std::vector<GltfMaterial> nativeMaterials;
     bool nativeInterior = false;
@@ -261,7 +262,7 @@ public:
                 for(size_t i=0;i<colors.Size();++i) {
                     std::map<std::string,std::filesystem::path> images;
                     for(const auto& [name,file]:colors.At(i).Require("images").Members())images.emplace(name,ModelSetAsset(bodyRoot,file.AsString()));
-                    car.paints.push_back(std::move(images));
+                    car.paints.push_back(std::move(images));car.paintChips.push_back(uint32_t(colors.At(i).IntOr("chip",0)));
                     const auto& values=colors.At(i).Require("materials");
                     if(values.Size()!=car.nativeMaterials.size())throw std::runtime_error("model set: native paint material count");
                     std::vector<std::array<float,17>> rows;
@@ -328,7 +329,7 @@ public:
                     std::map<std::string,std::filesystem::path> images;
                     for(const auto& [name,file]:colors.At(i).Require("images").Members())
                         images.emplace(name,ModelSetAsset(paintRoot,file.AsString()));
-                    car.paints.push_back(std::move(images));
+                    car.paints.push_back(std::move(images));car.paintChips.push_back(uint32_t(colors.At(i).IntOr("chip",0)));
                 }
                 for(size_t m=0;m<(cockpit?2u:1u);++m) {
                     const auto mesh=json::ReadFile(ModelSetAsset(root_,entry.Require(m?"cockpitMesh":"mesh").AsString()).string());

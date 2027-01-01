@@ -68,19 +68,8 @@ void licence_art::Medal(Canvas& c, int result, int cx, int cy, double scale) {
 }
 namespace {
 using licence_art::Medal;
-void Ground(Canvas& c, uint32_t tint) { // the licence's light on black, under the fine grid of the disc's page
-    for (int y = 0; y < Canvas::H; y++)
-        for (int x = 0; x < Canvas::W; x++) {
-            const double dx = (x - 330) / 520.0, dy = (y - 300) / 330.0, light = std::max(0.0, 1 - std::hypot(dx, dy));
-            uint32_t p = Mix(Grey(8), tint, light * light * .42);
-            if (x % 20 == 0 || y % 20 == 0) p = Mix(p, Grey(255), (x % 20 < 3 || x % 20 > 17) && (y % 20 < 3 || y % 20 > 17) ? .13 : .045);
-            c.px[size_t(y) * Canvas::W + size_t(x)] = p;
-        }
-}
-void Tag(Canvas& c, int x, int y, int w, std::string_view text, uint32_t colour) { // a heading: a band that fades to the right
-    for (int j = 0; j < 30; j++)
-        for (int i = 0; i < w; i++) c.Blend(x + i, y + j, colour, std::pow(1 - double(i) / w, .7));
-    c.Text(font::kSmall, x + 12, y + 2, text, Grey(255));
+void Tag(Canvas& c, int x, int y, std::string_view text, uint32_t colour) { // a heading: a leaning sign
+    c.Slab(x + 4, y, Canvas::Width(font::kSmall, text) + 24, 28, colour), c.Text(font::kSmall, x + 16, y + 1, text, kWhite);
 }
 } // namespace
 
@@ -103,20 +92,15 @@ std::vector<uint32_t> DrawLicenceCard(const LicenceCard& card) {
     using namespace gt2::screens;
     const LicenceMenuState& s = card.info;
     const Licence& lic = kLicences[std::clamp(s.licence, 0, 5)];
-    const uint32_t bright = Mix(lic.tint, Grey(255), .22);
+    const uint32_t bright = Mix(lic.tint, kText, .22);
     Canvas c;
-    Ground(c, lic.tint);
-    // The head, as page::Header but its line in the licence's colour.
-    const int titleW = Canvas::Width(font::kLarge, "Classic Tests") + 40;
-    c.Text(font::kLarge, 40, 2, "Classic Tests", Grey(226));
-    c.Line(0, 64, 48 + titleW, 64, bright, 3), c.Line(48 + titleW, 64, 26 + titleW, 42, bright, 3);
-    c.Round(1106, 15, 400, 32, 16, kTag), c.Text(font::kSmall, 1128, 18, "LICENCE", kText);
+    Header(c, "Classic Tests", "", -1);
 
     // Left: the badge, the test's number (the selector), the rows.
     const auto page = std::find(std::begin(lp::kPages), std::end(lp::kPages), lic.page);
     Badge(c, s.licence, lp::kFirstPicture + int(page - std::begin(lp::kPages)), 40, 100, .6);
     const bool choosing = card.selected == kLicenceTestSelect;
-    c.Round(290, 104, 136, 136, 12, Grey(10)), c.Round(290, 104, 136, 136, 12, choosing ? kMain : Mix(bright, Grey(0), .25), 3);
+    c.Round(290, 104, 136, 136, 12, kText), c.Round(293, 107, 130, 130, 9, choosing ? kCell : kPanel);
     c.Text(font::kLarge, 358, 114, lic.label, bright, 1), c.Text(font::kLarge, 358, 172, Format("%d", s.test + 1), kText, 1);
     if (choosing)
         for (int side : {-1, 1})
@@ -125,11 +109,7 @@ std::vector<uint32_t> DrawLicenceCard(const LicenceCard& card) {
     for (int row = 1; row < kLicenceRows; row++) {
         const int y = 270 + (row - 1) * 60;
         const bool on = row == card.selected;
-        for (int j = 0; j < 52; j++)
-            for (int x = 40; x < 426; x++) c.Blend(x, y + j, on ? Mix(kMain, Rgb(24, 66, 130), j / 52.0) : Mix(Grey(78), Grey(46), j / 52.0), on ? 1 : .94);
-        c.Box(40, y, 386, 1, on ? Rgb(170, 208, 255) : Grey(112)), c.Box(40, y, 5, 52, on ? Grey(255) : Mix(lic.tint, Grey(0), .15));
-        c.Text(font::kMedium, 62, y + 5, kNames[row], card.rows[size_t(row)] ? on ? Grey(255) : kText : Grey(112));
-        if (on) c.cursor[0] = 392, c.cursor[1] = y + 24;
+        MenuRow(c, font::kMedium, 40, y, 386, 52, kNames[row], on, card.rows[size_t(row)]);
     }
 
     // Right: the test's name, the ten tests, the car, the times, what to do.
@@ -138,13 +118,13 @@ std::vector<uint32_t> DrawLicenceCard(const LicenceCard& card) {
     for (int i = 0; i < 10; i++) {
         const int x = left + i * 78 + 2;
         const bool on = i == s.test;
-        c.Round(x, 144, 72, 78, 9, on ? Mix(Grey(20), lic.tint, .45) : Grey(14)), c.Round(x, 144, 72, 78, 9, on ? Grey(255) : Mix(lic.tint, Grey(0), .3), on ? 3 : 2);
+        c.Round(x, 144, 72, 78, 9, kText), c.Round(x + 2, 146, 68, 74, 7, on ? kCell : kPanel);
         c.Text(font::kSmall, x + 8, 146, Format("%d", i + 1), on ? Grey(255) : bright);
         Medal(c, s.medals[size_t(i)], x + 42, 186, .8);
     }
     constexpr int half = 380;
-    const auto field = [&](int x, int w, const char* name, uint32_t colour) { c.Round(x, 238, w, 146, 10, Grey(16)), c.Round(x, 238, w, 146, 10, Grey(70), 1.5), Tag(c, x + 8, 246, w - 16, name, colour); };
-    field(left, half, "CAR INFO", Rgb(206, 34, 40)), field(left + half + 20, half, "TEST INFO", Rgb(40, 96, 180));
+    const auto field = [&](int x, int w, const char* name, uint32_t colour) { c.Round(x, 238, w, 146, 9, kText), c.Round(x + 2, 240, w - 4, 142, 7, kPanel), Tag(c, x + 8, 246, name, colour); };
+    field(left, half, "CAR INFO", kTag), field(left + half + 20, half, "TEST INFO", kMain);
     const char* drive = s.carDrive == 0 ? "FR" : s.carDrive == 2 ? "4WD" : s.carDrive == 3 ? "MR" : s.carDrive == 4 ? "RR" : "FF";
     c.Text(Canvas::Width(font::kMedium, s.carName) > half - 32 ? font::kSmall : font::kMedium, left + 18, 286, s.carName, kText);
     c.Text(font::kMedium, left + 18, 332, drive, kDim);
@@ -155,15 +135,15 @@ std::vector<uint32_t> DrawLicenceCard(const LicenceCard& card) {
         const int x = left + half + 30 + m * 120;
         Medal(c, 4 - m, x + 18, 346, .72), c.Text(font::kSmall, x + 40, 335, gt2::FormatRaceTime(s.medalTimes[size_t(m)]), kText);
     }
-    c.Round(left, 400, right - left, 244, 10, Grey(16)), c.Round(left, 400, right - left, 244, 10, Grey(70), 1.5);
+    c.Round(left, 400, right - left, 244, 9, kText), c.Round(left + 2, 402, right - left - 4, 240, 7, kPanel);
     c.Box(left + 12, 412, 5, 220, lic.tint);
     const std::vector<std::string> text = Wrap(s.description, right - left - 60);
     const int step = text.size() > 6 ? 30 : 36;
-    for (size_t i = 0; i < text.size(); i++) c.Text(font::kSmall, left + 34, 416 + int(i) * step, text[i], Rgb(214, 220, 226));
+    for (size_t i = 0; i < text.size(); i++) c.Text(font::kSmall, left + 34, 416 + int(i) * step, text[i], kText);
     if (s.bestTime > 0) c.Text(font::kSmall, left + 34, 599, "YOUR BEST", bright), c.Text(font::kMedium, left + 160, 592, gt2::FormatRaceTime(uint32_t(s.bestTime)), Grey(255));
 
     if (card.transmission >= 0) { // the choice after Start
-        for (uint32_t& p : c.px) p = Mix(p, Grey(0), .62);
+        for (uint32_t& p : c.px) p = Mix(p, kText, .55);
         constexpr int x = 430, y = 270;
         Panel(c, x, y, 420, 176, true);
         c.Text(font::kMedium, x + 210, y + 16, "TRANSMISSION", kText, 1);

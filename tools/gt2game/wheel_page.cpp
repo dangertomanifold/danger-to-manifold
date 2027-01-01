@@ -8,6 +8,7 @@
 #include "game/career/tuning.h"
 #include "game/sim/car_setup.h"
 #include "gt2formats/gtmode_tables.h"
+#include "gt2formats/special_paint.h"
 #include "gt2formats/tyre_width.h"
 #include "page_canvas.h"
 #include "rim_styles.h"
@@ -30,19 +31,19 @@ void Stage(Canvas& c) {
             const double u = (x - w / 2.0) / (w / 2.0), v = double(y) / h, horizon = .5;
             double light = v < horizon ? 14 + 30 * v / horizon * (1 - .65 * u * u) : 48 - 40 * (v - horizon);
             if (v >= horizon) light += 40 * std::exp(-(u * u * 2.4 + (v - .76) * (v - .76) * 22));
-            c.px[size_t(WheelShop::kStageY + y) * Canvas::W + size_t(WheelShop::kStageX + x)] = Grey(int(light));
+            c.px[size_t(WheelShop::kStageY + y) * Canvas::W + size_t(WheelShop::kStageX + x)] = Raw(int(light));
         }
 }
 
 // The lit board behind a rim, so that the black ones show as well.
 void Tile(Canvas& c, int x, int y, bool on) {
-    c.Round(x, y, kTile, kTileH, 10, on ? Grey(62) : Grey(34));
+    c.Round(x, y, kTile, kTileH, 10, on ? kCell : Grey(50));
     for (int j = 4; j < kTileH - 30; j++)
         for (int i = 4; i < kTile - 4; i++) {
             const double u = (i - kTile / 2.0) / 62, v = (j - 62) / 62.0;
-            c.Blend(x + i, y + j, Grey(150), .42 * std::exp(-(u * u + v * v) * 1.5));
+            c.Blend(x + i, y + j, Raw(on ? 255 : 198), .5 * std::exp(-(u * u + v * v) * 1.5));
         }
-    c.Round(x, y, kTile, kTileH, 10, on ? kMain : Grey(66), on ? 3 : 1.5);
+    c.Round(x, y, kTile, kTileH, 10, on ? kText : Grey(66), on ? 3 : 1.5);
 }
 
 void Picture(Canvas& c, int x, int y, const std::vector<uint32_t>& px) { // on a tile
@@ -62,9 +63,9 @@ void Ball(Canvas& c, int x, int y, uint32_t rgb, bool matte) {
             const double u = i / kRadius, v = j / kRadius, r = std::hypot(u, v);
             if (r > 1.03) continue;
             const double z = std::sqrt(std::max(0.0, 1 - r * r)), light = std::clamp(-.45 * u - .55 * v + .7 * z, 0.0, 1.0);
-            const uint32_t body = Mix(Grey(0), rgb | 0xFF000000u, matte ? .4 + .55 * light : .3 + .75 * light);
+            const uint32_t body = Mix(Raw(0), rgb | 0xFF000000u, matte ? .4 + .55 * light : .3 + .75 * light);
             const double spot = matte ? 0 : .75 * std::exp(-(std::pow(u + .33, 2) + std::pow(v + .4, 2)) * 26);
-            c.Blend(x + i, y + j, Mix(body, Grey(255), spot), std::clamp((1.02 - r) * 40, 0.0, 1.0));
+            c.Blend(x + i, y + j, Mix(body, Raw(255), spot), std::clamp((1.02 - r) * 40, 0.0, 1.0));
         }
 }
 } // namespace
@@ -104,10 +105,11 @@ WheelShop::WheelShop(career::GarageBlock& garage, int slot, const career::Career
     tones_.push_back({0, "Original", 0});
     if (const auto* info = data_.cars.Find(owned.carId))
         for (size_t i = 0; i < info->paintIds.size() && i < info->chipColors.size(); i++)
-            if (info->paintIds[i] == owned.paint) {
+            if (info->paintIds[i] == uint8_t(owned.paint)) {
                 const uint16_t chip = info->chipColors[i];
                 uint32_t rgb = 0;
                 for (int k = 0; k < 3; k++) rgb |= uint32_t((chip >> k * 5 & 31) * 255 / 31) << k * 8;
+                if (const uint32_t iconic = special::NumberOf(owned.paint)) rgb = special::kSpecials[iconic - 1].rgb;
                 const uint32_t number = rims::PaintNear(rgb);
                 tones_.push_back({number, "Car colour", rims::PaintColourOf(rims::PaintCode(number, false))});
                 break;
@@ -319,7 +321,7 @@ void WheelShop::Shelf(Canvas& c, int first) const {
                 c.Text(small, middle, y + kTileH - 30, label, on ? kText : Grey(190), 1);
             }
         }
-        if (fitted) c.Box(x + 8, y + kTileH - 30, kTile - 16, 24, Rgb(34, 74, 34)), c.Text(small, middle, y + kTileH - 31, "On the car", kGood, 1);
+        if (fitted) c.Box(x + 8, y + kTileH - 30, kTile - 16, 24, Rgb(214, 242, 224)), c.Text(small, middle, y + kTileH - 31, "On the car", kGood, 1);
         if (on) c.cursor[0] = x + kTile - 26, c.cursor[1] = y + kTileH - 48;
     }
 }
@@ -344,7 +346,7 @@ void WheelShop::Colours(Canvas& c, int first) const {
             if (const auto* px = pictures_ ? pictures_(Selected(), paint) : nullptr) Picture(c, x, y, *px);
         } else if (i == 0) c.Text(medium, middle, y + 40, "Stock", on ? kText : Grey(190), 1);
         else Ball(c, middle, y + 60, tone.rgb, matte_);
-        if (paint == onCar) c.Box(x + 8, y + kTileH - 30, kTile - 16, 24, Rgb(34, 74, 34)), c.Text(small, middle, y + kTileH - 31, "On the car", kGood, 1);
+        if (paint == onCar) c.Box(x + 8, y + kTileH - 30, kTile - 16, 24, Rgb(214, 242, 224)), c.Text(small, middle, y + kTileH - 31, "On the car", kGood, 1);
         else c.Text(small, middle, y + kTileH - 30, tone.name, on ? kText : Grey(190), 1);
         if (on) c.cursor[0] = x + kTile - 26, c.cursor[1] = y + kTileH - 48;
     }
@@ -381,8 +383,8 @@ std::vector<uint32_t> WheelShop::Draw(bool close) const {
         for (int i = 0; i < sizes; i++) {
             const int inch = smallest_ + i, x = kLeft + i * pitch;
             const bool on = inch == inches_;
-            c.Round(x, y, pitch - 6, 36, 8, on ? kMain : Grey(34)), c.Round(x, y, pitch - 6, 36, 8, on ? kMain : inch == stockInches_ ? Grey(150) : Grey(66), 2);
-            if (on) c.Letters(small, x + (pitch - 6 - Canvas::Width(small, Format("%d in", inch))) / 2, y + 3, gt2::lang::Tr(Format("%d in", inch)), Grey(12));
+            c.Round(x, y, pitch - 6, 36, 8, on ? kMain : Grey(50)), c.Round(x, y, pitch - 6, 36, 8, on ? kMain : inch == stockInches_ ? Grey(150) : Grey(66), 2);
+            if (on) c.Letters(small, x + (pitch - 6 - Canvas::Width(small, Format("%d in", inch))) / 2, y + 3, gt2::lang::Tr(Format("%d in", inch)), kWhite);
             else c.Text(small, x + (pitch - 6) / 2, y + 3, pitch < 66 ? Format("%d", inch) : Format("%d in", inch), Grey(190), 1);
         }
     } else c.Text(small, kLeft, y + 4, Format("%d inch", now), kText);

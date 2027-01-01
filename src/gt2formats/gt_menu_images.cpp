@@ -739,7 +739,6 @@ GtmpPicture MenuAssets::Background(uint32_t entry) const {
 
 namespace city_map {
 namespace {
-void Painted(Image& p, ui::Picture kind, std::span<const ui::Region> regions = {}) { ui::Paint(p.rgba, p.width, p.height, kind, regions); }
 #include "gt2formats/city_map_picture.inc"
 #include "gt2formats/town_maps.inc"
 #include "gt2formats/tuning_pages.inc"
@@ -834,7 +833,21 @@ const Image& Town(size_t index) {
 }
 constexpr File kPhotos[tuning_page::kPages] = {{kPhoto0Png, kPhoto0Bytes}, {kPhoto1Png, kPhoto1Bytes}, {kPhoto2Png, kPhoto2Bytes}, {kPhoto3Png, kPhoto3Bytes}, {kPhoto4Png, kPhoto4Bytes},
                                              {kPhoto5Png, kPhoto5Bytes}, {kPhoto6Png, kPhoto6Bytes}, {kPhoto7Png, kPhoto7Bytes}, {kPhoto8Png, kPhoto8Bytes}};
-// The photograph, the light around the chosen sign, the signs.
+void InBlue(Image& p) { // a grey photograph printed in the style's blue
+    static const std::array<uint32_t, 256> inks = [] {
+        constexpr int kStops[][4] = {{0, 13, 24, 92}, {90, 20, 89, 230}, {200, 190, 214, 255}, {255, 255, 255, 255}};
+        std::array<uint32_t, 256> out{};
+        for (int v = 0, s = 0; v < 256; v++) {
+            if (v > kStops[s + 1][0]) s++;
+            const auto &a = kStops[s], &b = kStops[s + 1];
+            const auto mix = [&](int k) { return uint32_t(a[k] + (b[k] - a[k]) * (v - a[0]) / (b[0] - a[0])); };
+            out[size_t(v)] = mix(1) | mix(2) << 8 | mix(3) << 16 | 0xFF000000u;
+        }
+        return out;
+    }();
+    for (uint32_t& c : p.rgba) c = inks[c & 255];
+}
+// The photograph, then the signs over it.
 const Image& Tuning(int number) {
     using namespace tuning_page;
     static constexpr File kSigns[kPages] = {{kSigns0Png, kSigns0Bytes}, {kSigns1Png, kSigns1Bytes}, {kSigns2Png, kSigns2Bytes}, {kSigns3Png, kSigns3Bytes}, {kSigns4Png, kSigns4Bytes},
@@ -846,40 +859,20 @@ const Image& Tuning(int number) {
     if (number == shown) return picture;
     const int index = number % 100 - kFirstPicture, lit = number / 100 - 1;
     if (index != loaded)
-        photo = Decode(kPhotos[index].words, kPhotos[index].bytes, tuning_page::kWidth, tuning_page::kHeight), signs = Decode(kSigns[index].words, kSigns[index].bytes, tuning_page::kWidth, tuning_page::kHeight), Painted(signs, ui::Picture::kDrawn), loaded = index;
+        photo = Decode(kPhotos[index].words, kPhotos[index].bytes, tuning_page::kWidth, tuning_page::kHeight), signs = Decode(kSigns[index].words, kSigns[index].bytes, tuning_page::kWidth, tuning_page::kHeight), InBlue(photo), loaded = index;
     picture = photo;
-    const ui::Colour bar = ui::Old() ? ui::Colour{242, 118, 0} : ui::kMain, glow = ui::Old() ? ui::Colour{255, 190, 60} : ui::Colour{120, 184, 255};
-    if (lit >= 0 && lit < int(std::size(tuning_page::kPlaces))) {
-        const Box& b = tuning_page::kPlaces[lit].box;
-        constexpr int kGlow = 22;
-        for (int y = std::max(0, b.y0 - kGlow); y < std::min(picture.height, b.y1 + kGlow); y++)
-            for (int x = std::max(0, b.x0 - kGlow); x < std::min(picture.width, b.x1 + kGlow); x++) {
-                uint32_t& d = picture.rgba[size_t(y) * size_t(picture.width) + size_t(x)];
-                if (!b.radius) { // a bar that fades out to the right
-                    if (x < b.x0 || x >= b.x1 || y < b.y0 || y >= b.y1) continue;
-                    const double t = double(x - b.x0) / (b.x1 - b.x0), start = std::min(1.0, (x - b.x0 + 1) / 24.0);
-                    d = Over(d, bar.r, bar.g, bar.b, (y < b.y0 + 3 || y >= b.y1 - 3 ? .95 : .5) * (1 - t) * start);
-                    continue;
-                }
-                const double dx = std::max({b.x0 + b.radius - (x + .5), x + .5 - (b.x1 - b.radius), 0.0}), dy = std::max({b.y0 + b.radius - (y + .5), y + .5 - (b.y1 - b.radius), 0.0});
-                const double away = std::hypot(dx, dy) - b.radius;
-                if (away > 0) d = Over(d, glow.r, glow.g, glow.b, .85 * std::pow(std::clamp(1 - away / kGlow, 0.0, 1.0), 2));
-            }
-    }
     for (size_t i = 0; i < picture.rgba.size(); i++) {
         const uint32_t s = signs.rgba[i], a = s >> 24;
         if (a == 255) picture.rgba[i] = s;
         else if (a) picture.rgba[i] = Over(picture.rgba[i], int(s & 255), int(s >> 8 & 255), int(s >> 16 & 255), a / 255.0);
     }
-    if (lit >= 0 && lit < int(std::size(tuning_page::kPlaces)) && tuning_page::kPlaces[lit].box.radius) { // its white edge, over the sign's dark one
+    if (lit >= 0 && lit < int(std::size(tuning_page::kPlaces))) { // the chosen sign: its white turns yellow
         const Box& b = tuning_page::kPlaces[lit].box;
-        for (int y = b.y0 - 7; y < b.y1 + 7; y++)
-            for (int x = b.x0 - 7; x < b.x1 + 7; x++) {
-                if (x < 0 || y < 0 || x >= picture.width || y >= picture.height) continue;
-                const double dx = std::max({b.x0 + b.radius - (x + .5), x + .5 - (b.x1 - b.radius), 0.0}), dy = std::max({b.y0 + b.radius - (y + .5), y + .5 - (b.y1 - b.radius), 0.0});
-                const double away = dx > 0 || dy > 0 ? std::hypot(dx, dy) - b.radius : -double(b.radius);
-                uint32_t& d = picture.rgba[size_t(y) * size_t(picture.width) + size_t(x)];
-                d = Over(d, 255, 255, 255, std::clamp(3.0 - std::abs(away - 2.5), 0.0, 1.0));
+        for (int y = std::max<int>(0, b.y0); y < std::min<int>(picture.height, b.y1); y++)
+            for (int x = std::max<int>(0, b.x0); x < std::min<int>(picture.width, b.x1); x++) {
+                const size_t at = size_t(y) * size_t(picture.width) + size_t(x);
+                const int r = int(signs.rgba[at] & 255), g = int(signs.rgba[at] >> 8 & 255), blue = int(signs.rgba[at] >> 16 & 255);
+                if (signs.rgba[at] >> 24 == 255 && std::max({r, g, blue}) - std::min({r, g, blue}) < 30) picture.rgba[at] = Over(0, r, g * 200 / 255, blue * 31 / 255, 1);
             }
     }
     BarDollar(picture), shown = number;
@@ -900,9 +893,6 @@ const Image& Home(size_t index) {
     static int spoken = -1;
     if (Turned(spoken) || index != shown) {
         picture = Decode(kHomeFiles[index].first, kHomeFiles[index].second, home_page::kWidth, home_page::kHeight);
-        static constexpr ui::Region kMedals[] = {{1180, 680, 1300, 940, false}}, kStage[] = {{325, 370, 1600, 945, true}}; // the garage's dim frame
-        const uint32_t page = home_page::kPages[index];
-        Painted(picture, ui::Picture::kPhoto, page == home_page::kStatus ? std::span<const ui::Region>(kMedals) : page == 0x397 ? std::span<const ui::Region>(kStage) : std::span<const ui::Region>());
         BarDollar(picture), shown = index;
         if (home_page::kPages[index] == home_page::kStatus) Dollar(picture, 736, 402, 29), Dollar(picture, 734, 899, 25); // the prizes, the value of the cars
     }
@@ -1136,6 +1126,17 @@ static baked_page::Photo DiscPhoto(const MenuAssets& assets, const MenuPage& pag
     return photo;
 }
 
+static void Framed(std::vector<MenuPrim>& list, int x0, int y0, int x1, int y1) { // the chosen sign: a yellow frame around it
+    constexpr int kSide = 3, kEdge = 4; // menu pixels are 2.8 x 2.25 of the picture's
+    for (const auto& [x, y, w, h] : {std::array{x0, y0, x1 - x0, kEdge}, {x0, y1 - kEdge, x1 - x0, kEdge}, {x0, y0 + kEdge, kSide, y1 - y0 - 2 * kEdge}, {x1 - kSide, y0 + kEdge, kSide, y1 - y0 - 2 * kEdge}}) {
+        MenuPrim p;
+        p.kind = MenuPrim::kTile;
+        p.x[0] = int16_t(x), p.y[0] = int16_t(y), p.w = int16_t(w), p.h = int16_t(h);
+        p.colour[0] = 0x1FC5FFu;
+        list.push_back(p);
+    }
+}
+
 MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const MenuRenderState& state) {
     using namespace menu_item_flag;
     MenuFrame out;
@@ -1364,7 +1365,8 @@ MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const M
         const MenuItem* at = state.cursorAt ? nullptr : page.DefaultItem();
         for (const MenuItem& it : page.items)
             if (state.cursorAt && MenuItemSelectable(it) && it.x0 <= (*state.cursorAt)[0] && (*state.cursorAt)[0] < it.x1 && it.y0 <= (*state.cursorAt)[1] && (*state.cursorAt)[1] < it.y1) at = &it;
-        if (at && (page.licencePage || at->Type() <= 1) && at->y0 > 50 && at->x1 - at->x0 > 60) {
+        if (at && (page.licencePage || at->Type() <= 1) && at->y0 > 50 && at->x1 - at->x0 > 60 && page.homePage) Framed(list, at->x0, at->y0, at->x1, at->y1);
+        else if (at && page.licencePage && at->y0 > 50 && at->x1 - at->x0 > 60) {
             MenuPrim p;
             p.kind = MenuPrim::kTile;
             p.semi = true, p.tpage = 0x20; // added to the picture
@@ -1381,12 +1383,7 @@ MenuFrame BuildMenuFrame(const MenuAssets& assets, const MenuPage& page, const M
         const size_t index = at ? size_t(at - page.items.data()) : page.items.size();
         if (index < page.bakedLights.size() && page.bakedLights[index].x1 > page.bakedLights[index].x0) {
             const auto& b = page.bakedLights[index];
-            MenuPrim p;
-            p.kind = MenuPrim::kTile;
-            p.semi = true, p.tpage = 0x20; // added to the picture
-            p.x[0] = b.x0, p.y[0] = b.y0, p.w = int16_t(b.x1 - b.x0), p.h = int16_t(b.y1 - b.y0);
-            p.colour[0] = 0x001828u;
-            list.push_back(p);
+            Framed(list, b.x0, b.y0, b.x1, b.y1);
         }
     }
     if (state.cursor) { // 0x8001E924 + 0x8001EA24: the arrow's tip at the item centre

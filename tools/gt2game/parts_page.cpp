@@ -292,34 +292,18 @@ int DepartmentOf(int kind) { // whose photograph (tuning_pages.h)
     }
 }
 
-void Backdrop(Canvas& c, int department) { // darker than on the menu's page: text stands on it
+void Backdrop(Canvas& c, int department) { // paler than on the menu's page: text stands on it
     const auto& photo = tuning_page::Photograph(department, Canvas::W, Canvas::H);
     for (int y = 0; y < Canvas::H; y++) {
-        const double shade = .42 * std::clamp((y - 30) / 90.0, 0.0, 1.0) * std::clamp((700 - y) / 60.0, 0.0, 1.0);
+        const double shade = .2 * std::clamp((y - 30) / 90.0, 0.0, 1.0) * std::clamp((700 - y) / 60.0, 0.0, 1.0);
         for (int x = 0; x < Canvas::W; x++) c.px[size_t(y) * Canvas::W + size_t(x)] = Mix(kBack, photo[size_t(y) * Canvas::W + size_t(x)], shade);
     }
 }
 
-// A rounded panel that lets the photograph through, lighter at its top; `lit` = the chosen one, orange from the left.
+// A white plate on the photograph; `lit` = the chosen one, yellow with a hard shadow.
 void Glass(Canvas& c, int x, int y, int w, int h, double r, bool lit) {
-    const auto inside = [&](double px, double py) {
-        const double dx = std::max({r - px, px - (w - r), 0.0}), dy = std::max({r - py, py - (h - r), 0.0});
-        return dx > 0 && dy > 0 ? r - std::hypot(dx, dy) : std::min({px, py, w - px, h - py});
-    };
-    const int glow = lit ? 12 : 0;
-    for (int j = -glow; j < h + glow; j++)
-        for (int i = -glow; i < w + glow; i++) {
-            const double in = inside(i + .5, j + .5);
-            if (in < -.5) {
-                if (lit) c.Blend(x + i, y + j, kMain, .4 * std::pow(std::clamp(1 + in / glow, 0.0, 1.0), 2));
-                continue;
-            }
-            const uint32_t body = Mix(Grey(lit ? 86 : 62), Grey(lit ? 50 : 34), double(j) / h);
-            const double cover = std::clamp(in + .5, 0.0, 1.0);
-            c.Blend(x + i, y + j, lit ? Mix(body, Rgb(24, 66, 130), .75 * std::pow(1 - double(std::clamp(i, 0, w)) / w, 1.5)) : body, .86 * cover);
-            const double edge = lit ? 2.5 : 1.2; // the line along the edge
-            c.Blend(x + i, y + j, lit ? kMain : Grey(112), (lit ? 1 : .55) * cover * std::clamp(edge + .5 - in, 0.0, 1.0));
-        }
+    if (lit) c.Round(x + 4, y + 4, w, h, r, kText);
+    c.Round(x, y, w, h, r, kText), c.Round(x + (lit ? 3 : 2), y + (lit ? 3 : 2), w - (lit ? 6 : 4), h - (lit ? 6 : 4), std::max(1.0, r - 2), lit ? kCell : kPanel);
 }
 
 // The part's picture in a frame of the shops' tiles, its corners rounded.
@@ -327,7 +311,7 @@ void Framed(Canvas& c, const PartPicture& p, int x, int y, int w, int h) {
     constexpr double r = 16;
     std::vector<uint32_t> under;
     for (int j = 0; j < h; j++) under.insert(under.end(), c.px.begin() + ptrdiff_t(y + j) * Canvas::W + x, c.px.begin() + ptrdiff_t(y + j) * Canvas::W + x + w);
-    c.Box(x, y, w, h, Grey(6));
+    c.Box(x, y, w, h, Raw(6));
     const int fit = std::min(w, p.height > 1 ? h * p.width / p.height : w); // in its own proportions
     Paint(c, p, x + (w - fit) / 2, y, fit, h);
     if (fit < w && p.width > 1) // its edges run out into the dark
@@ -335,14 +319,14 @@ void Framed(Canvas& c, const PartPicture& p, int x, int y, int w, int h) {
             for (int side = 0; side < 2; side++) {
                 const int room = (w - fit) / 2, from = side ? x + room + fit - 1 : x + room;
                 const uint32_t edge = c.px[size_t(y + j) * Canvas::W + size_t(from)];
-                for (int i = 1; i <= room; i++) c.px[size_t(y + j) * Canvas::W + size_t(side ? std::min(from + i, x + w - 1) : from - i)] = Mix(edge, Grey(6), double(i) / room);
+                for (int i = 1; i <= room; i++) c.px[size_t(y + j) * Canvas::W + size_t(side ? std::min(from + i, x + w - 1) : from - i)] = Mix(edge, Raw(6), double(i) / room);
             }
     for (int j = 0; j < h; j++)
         for (int i = 0; i < w; i++) {
             const double dx = std::max({r - (i + .5), i + .5 - (w - r), 0.0}), dy = std::max({r - (j + .5), j + .5 - (h - r), 0.0});
             if (dx > 0 && dy > 0) c.Blend(x + i, y + j, under[size_t(j) * size_t(w) + size_t(i)], std::clamp(std::hypot(dx, dy) - r + .5, 0.0, 1.0));
         }
-    c.Round(x, y, w, h, r, kMain, 3);
+    c.Round(x, y, w, h, r, kText, 3);
 }
 } // namespace
 
@@ -866,11 +850,11 @@ void PartsShop::DrawFigures(Canvas& c, const Part& part, int x, int y0, int widt
             pair(x + width - 160, y, DisplayTorque(from.nm), DisplayTorque(to.nm), TorqueWord());
         };
         // What sharp cams take from the bottom, and what a turbo gives back there: a third line.
-        const int family = IsFuel(part.kind) || IsExtra(part.kind) ? -1 : int(career::PartTuneStage(part.kind).kind), step = family < 0 ? 26 : family == career::kTuneNaTune || family == career::kTuneTurbo ? 24 : 26;
-        if (step == 24) y0 -= 10;
+        const int family = IsFuel(part.kind) || IsExtra(part.kind) ? -1 : int(career::PartTuneStage(part.kind).kind), step = family < 0 ? 26 : family == career::kTuneNaTune || family == career::kTuneTurbo ? 22 : 26;
+        if (step == 22) y0 -= 16;
         line(g.tunable ? y0 : y0 + 12, "Just fitted", g.now, g.fitted);
         if (g.tunable) line(y0 + step, g.needsComputer ? "With ECU, tuned" : "Fully tuned", g.nowTuned, g.tuned);
-        if (step == 24) {
+        if (step == 22) {
             const int y = g.tunable ? y0 + 2 * step : y0 + 12 + step;
             c.Text(small, x, y, "Low revs, " + std::to_string(career::PartGain::kLowRpm) + " rpm", kDim);
             pair(x + width - 160, y, DisplayTorque((g.tunable ? g.nowTuned : g.now).lowNm), DisplayTorque((g.tunable ? g.tuned : g.fitted).lowNm), TorqueWord());
@@ -937,10 +921,10 @@ std::vector<uint32_t> PartsShop::DrawAll() {
         const bool on = int(i) == group_;
         const int y = kTop + int(i) * step;
         c.Box(40, y, kGroupW, step - 3, on ? kMain : kPanel);
-        c.Text(small, 50, y + (step - 3 - small.height) / 2, g.name, on ? Grey(8) : Grey(205));
+        c.Text(small, 50, y + (step - 3 - small.height) / 2, g.name, on ? kWhite : kText);
         int fitted = 0;
         for (const Part& p : g.parts) fitted += p.fitted;
-        if (fitted) c.Box(40 + kGroupW - 18, y + (step - 3) / 2 - 3, 9, 9, on ? Grey(8) : kGood); // something of the group is on the car
+        if (fitted) c.Box(40 + kGroupW - 18, y + (step - 3) / 2 - 3, 9, 9, on ? kWhite : kGood); // something of the group is on the car
     }
     GripFigures now, after;
     const bool grip = GripOf(parts_[size_t(selected_)], now, after); // it takes the lower part of the picture

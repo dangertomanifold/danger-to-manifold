@@ -48,8 +48,8 @@ std::vector<uint32_t> UnitsPage::Draw() const {
         for (int i = 0; i < row.count; i++) {
             const int x = kUnitsX + i * w;
             const bool chosen = i == Chosen(r);
-            c.Round(x + 6, y + 12, w - 12, kPill, kPill / 2, chosen ? Mix(kBack, kMain, .34) : kBack), c.Round(x + 6, y + 12, w - 12, kPill, kPill / 2, chosen ? kMain : kMainDark, chosen ? 3 : 2);
-            c.Text(small, x + w / 2, y + 12 + (kPill - small.height) / 2, row.units[size_t(i)], chosen ? kText : kDim, 1);
+            c.Plate(x + 9, y + 12, w - 18, kPill, chosen ? kMain : kPanel, 2, 0);
+            c.Text(small, x + w / 2, y + 12 + (kPill - small.height) / 2, row.units[size_t(i)], chosen ? kWhite : kDim, 1);
             if (chosen && on) c.cursor[0] = x + w - 30, c.cursor[1] = y + 46;
         }
     }

@@ -23,7 +23,7 @@ namespace {
 constexpr const char* kDrives[] = {"FR", "FF", "4WD", "MR", "RR"};
 constexpr int kStoryX = 40, kStoryY = 498, kStoryW = 804, kStoryH = 156, kIn = 20;
 constexpr int kSideX = 868, kSideW = 372, kDataY = 72, kDataH = 414;
-constexpr uint32_t kMine = Rgb(78, 156, 255);
+constexpr uint32_t kMine = kMain;
 
 std::string Shorten(const font::Font& f, std::string s, int width) {
     s = gt2::lang::Tr(s);
@@ -36,14 +36,8 @@ std::string Shorten(const font::Font& f, std::string s, int width) {
     return s + "...";
 }
 
-void Glass(Canvas& c, int x, int y, int w, int h, double dark) {
-    constexpr double r = 14;
-    for (int j = 0; j < h; j++)
-        for (int i = 0; i < w; i++) {
-            const double dx = std::max({r - i - .5, i + .5 - (w - r), 0.0}), dy = std::max({r - j - .5, j + .5 - (h - r), 0.0});
-            c.Blend(x + i, y + j, Rgb(8, 9, 11), dark * std::clamp(r - std::hypot(dx, dy) + .5, 0.0, 1.0));
-        }
-    c.Round(x, y, w, h, r, kMainDark, 2);
+void Glass(Canvas& c, int x, int y, int w, int h, double) { // a white plate with its dark border and hard shadow
+    c.Round(x + 5, y + 5, w, h, 9, kText), c.Round(x, y, w, h, 9, kText), c.Round(x + 3, y + 3, w - 6, h - 6, 6, kPanel);
 }
 
 uint32_t Chip(uint16_t v) {
@@ -158,27 +152,21 @@ std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
     c.px = studio.pixels;
     c.money = s.money;
     const auto &small = font::kSmall, &medium = font::kMedium, &large = font::kLarge;
-    for (int y = 0; y < 110; y++) // the name stands on a darker wall
-        for (int x = 0; x < 860; x++) c.Blend(x, y, kBack, .62 * std::min(1.0, (110 - y) / 40.0) * std::min(1.0, (860 - x) / 260.0));
-    for (int y = 640; y < Canvas::H; y++)
-        for (int x = 0; x < Canvas::W; x++) c.Blend(x, y, kBack, .85 * std::min(1.0, (y - 640) / 30.0));
-
     // Its name, and where we are.
-    c.Box(40, 18, 5, 74, kMain);
-    c.Text(small, 58, 13, Capitals(s.make), kMain);
-    if (s.gt4) {
-        const int x = 58 + Canvas::Width(small, Capitals(s.make)) + 14;
-        c.Round(x, 18, 46, 20, 5, Rgb(40, 110, 220)), c.Text(small, x + 23, 15, "GT4", Grey(250), 1);
-    }
-    const auto& f = Canvas::Width(large, s.name) <= 760 ? large : medium;
-    c.Text(f, 57, 66 - f.height / 2, Shorten(f, s.name, 770), kText);
+    const auto& f = Canvas::Width(large, s.name) <= 700 ? large : medium;
+    const std::string name = Shorten(f, s.name, 740), make = Capitals(s.make);
+    const int wide = std::max(200, Canvas::Width(f, name) + 62);
+    c.Plate(-20, 42, 20 + wide + 14, 50, Grey(50), 3, 5), c.Text(f, 40, 67 - f.height / 2 - 1, name, kText);
+    const int under = Canvas::Width(small, make) + 62;
+    c.Plate(-20, 12, 20 + under, 34, kMain, 3, 0), c.Text(small, 40, 15, make, kWhite);
+    if (s.gt4) c.Plate(under + 8, 15, 60, 28, kCoin, 3, 0), c.Text(small, under + 38, 15, "GT4", kText, 1);
     const std::string tag = Capitals(s.place), year = s.year ? std::to_string(s.year) : "";
     const int red = Canvas::W - Canvas::Width(small, tag) - 60;
     if (!year.empty()) {
         const int x = red - Canvas::Width(small, year) - 40;
-        c.Round(x, 15, red - x + 30, 32, 16, Grey(100)), c.Text(small, x + 20, 18, year, kText);
+        c.Plate(x, 14, red - x + 12, 34, Grey(50), 3, 4), c.Text(small, x + 20, 18, year, kText);
     }
-    c.Round(red - 3, 12, 400, 38, 19, kBack), c.Round(red, 15, 400, 32, 16, kTag), c.Text(small, red + 20, 18, tag, kText);
+    c.Plate(red, 14, 400, 34, kTag, 3, 4), c.Text(small, red + 20, 18, tag, kWhite);
 
     // The data.
     const CarFigures &a = s.factory, &b = s.mine ? *s.mine : s.factory;
@@ -273,12 +261,8 @@ std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
         c.Text(small, left, kStoryY + 84, "New", kDim), c.Text(small, right, kStoryY + 84, "$" + Thousands(s.price), Grey(205), 2);
         c.Text(small, left, kStoryY + 114, "Yours is worth", kDim), c.Text(small, right, kStoryY + 114, "$" + Thousands(s.worth), kGood, 2);
     } else {
-        const int cy = kStoryY + 108, cx = right - 32;
-        c.Arc(cx, cy, 31, 38, -181, 60, kMain), c.Arc(cx, cy, 31, 38, 120, 181, kMain);
-        c.Text(medium, cx + 2, cy - 19, "BUY", kText, 1);
-        c.Line(left, cy + 30, cx - 58, cy + 30, kMain, 3), c.Line(cx - 58, cy + 30, cx - 34, cy + 12, kMain, 3), c.Line(left, cy + 30, left, cy - 2, kMain, 3);
-        c.Arc(left + 24, cy + 8, 0, 15, -181, 181, kMain), c.Text(small, left + 24, cy - 5, "$", Grey(16), 1);
-        c.Text(medium, cx - 60, cy - 12, Thousands(s.price), s.afford ? kText : kBad, 2);
+        const int cy = kStoryY + 108;
+        Buy(c, left, right, cy, Thousands(s.price), s.afford ? kText : kBad);
         if (s.message.empty()) c.Text(small, left, cy - 36, s.used ? "Used, new $" + Thousands(s.newPrice) : s.owned ? s.owned == 1 ? "One is in your garage" : std::to_string(s.owned) + " are in your garage" : "", s.used ? kDim : kGood);
     }
     Footer(c, s.hints);

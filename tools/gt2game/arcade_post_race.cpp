@@ -17,6 +17,7 @@
 #include "game_window.h"
 #include "panel.h"
 #include "gt2export/png_writer.h"
+#include "gt2formats/special_paint.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/car_texture.h"
 #include "gt2formats/course_map.h"
@@ -404,7 +405,9 @@ ArcadePostRaceInput BattlePostRaceInputFromRam(const DiscImage& disc, const Gtfs
     for (size_t i = 0; i < 2; i++) {
         std::memcpy(&cars[i], block + 0x5C + i * 0xD0, 4);
         try { // the slot's paint code (+4) -> the index of that paint in the car's .cdp list (race_common.cpp)
-            paints[i] = std::max(0, ParseCarTexture(vol.Read("carobj/" + UnpackCarId(cars[i]) + ".cdp")).PaintIndex(block[0x5C + i * 0xD0 + 4]));
+            uint32_t paint;
+            std::memcpy(&paint, block + 0x5C + i * 0xD0 + 4, 4);
+            paints[i] = int(special::Index(uint32_t(std::max(0, ParseCarTexture(vol.Read("carobj/" + UnpackCarId(cars[i]) + ".cdp")).PaintIndex(uint8_t(paint)))), special::NumberOf(paint)));
         } catch (const std::exception&) {
             paints[i] = 0;
         }

@@ -30,6 +30,8 @@
 #include "gt2view/visual_damage.h"
 #include "gt2view/headlights.h"
 #include "gt2view/car_looks.h"
+#include "gt2view/repaint.h"
+#include "gt2formats/special_paint.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -78,6 +80,7 @@ using namespace gt2;
 // Owns what the native renderer needs on the GPU: the current course with its backdrop, the cars seen so far,
 // the overlay.
 class SceneAssets {
+    struct Slot;
 public:
     static constexpr uint32_t kCarSlots = SceneRenderer::kRaceCarSlots, kCarVertexBase = 700'000, kCarVertexStride = 32'768;
     // Course vertices: static chunk shapes + scenery models below kTrackVertexLimit, this frame's billboards after.
@@ -855,10 +858,27 @@ public:
         }
         return hd;
     }
+    static void RepaintTexels(std::vector<uint32_t>& texels, const std::vector<std::vector<uint32_t>>& lessons, std::span<const repaint::Rgb> body, const repaint::Rgb& wanted) {
+        if (lessons.size() < 2) return;
+        std::array<repaint::Rgb, repaint::kMostPaints> seen;
+        for (size_t i = 0; i < texels.size(); i++) {
+            bool same = true;
+            for (size_t p = 1; p < lessons.size(); p++) same = same && !((lessons[p][i] ^ lessons[0][i]) & 0xFFFFFF);
+            if (same) continue;
+            for (size_t p = 0; p < lessons.size(); p++) seen[p] = repaint::Colour(lessons[p][i]);
+            const auto fit = repaint::Learn(std::span(seen).first(lessons.size()), body);
+            if (!fit.painted) continue;
+            const auto now = repaint::Paint(fit, wanted);
+            texels[i] = (texels[i] & 0xFF000000u) | uint32_t(now[0] * 255 + .5f) | uint32_t(now[1] * 255 + .5f) << 8 | uint32_t(now[2] * 255 + .5f) << 16;
+        }
+    }
     void UpdateHdPaint(int slot, uint32_t paint) const {
         const Slot& s = slots_[size_t(slot)];
         if (!s.hdTexels || s.hdPaint == paint) return;
         s.hdPaint = paint;
+        const uint32_t number = BodyColours(s).empty() ? 0 : gt2::special::IndexNumber(paint);
+        paint = gt2::special::FactoryIndex(paint);
+        if (paint >= s.texture.paints.size()) paint = 0;
         std::vector<uint8_t> like;
         std::string id = s.hdId;
         if (!s.restored && vol_.Has(HdLikePath(id))) {
@@ -867,14 +887,26 @@ public:
             id = std::string(reinterpret_cast<const char*>(&like[4]), 5);
         }
         const auto name = [&](uint32_t p) { return s.restored ? RestoredPaintPath(id, p) : HdBodyPath(id, p); };
-        const std::string path = name(vol_.Has(name(paint)) ? paint : 0);
-        const std::vector<uint8_t> file = vol_.Read(path);
         constexpr size_t kPixels = size_t(kHdBodySide) * kHdBodySide;
-        if (file.size() != 8 + 1024 + kPixels || std::memcmp(file.data(), "GHD1", 4) != 0) throw std::runtime_error("bad " + path);
-        std::array<uint32_t, 256> palette;
-        std::memcpy(palette.data(), file.data() + 8, 1024);
-        std::vector<uint32_t> texels(kPixels);
-        for (size_t i = 0; i < kPixels; i++) texels[i] = palette[file[1032 + i]];
+        const auto read = [&](uint32_t p) {
+            const std::string path = name(p);
+            const std::vector<uint8_t> file = vol_.Read(path);
+            if (file.size() != 8 + 1024 + kPixels || std::memcmp(file.data(), "GHD1", 4) != 0) throw std::runtime_error("bad " + path);
+            std::array<uint32_t, 256> palette;
+            std::memcpy(palette.data(), file.data() + 8, 1024);
+            std::vector<uint32_t> out(kPixels);
+            for (size_t i = 0; i < kPixels; i++) out[i] = palette[file[1032 + i]];
+            return out;
+        };
+        std::vector<uint32_t> texels = read(vol_.Has(name(paint)) ? paint : 0);
+        if (number) {
+            std::vector<repaint::Rgb> have, body;
+            std::vector<uint32_t> which;
+            for (uint32_t p = 0; p < s.bodyColours->size(); p++) if (vol_.Has(name(p))) have.push_back((*s.bodyColours)[p]), which.push_back(p);
+            std::vector<std::vector<uint32_t>> lessons;
+            for (const size_t t : repaint::Teachers(have)) body.push_back(have[t]), lessons.push_back(read(which[t]));
+            RepaintTexels(texels, lessons, body, UnderShine(repaint::Colour(gt2::special::Of(number).rgb)));
+        }
         if (!like.empty()) PutBadge(like, texels);
         renderer_.UploadExternalTexture(s.hdTexels, uint32_t(kPixels), texels.data());
     }
@@ -1354,6 +1386,7 @@ public:
         if (slot < 0 || size_t(slot) >= slots_.size()) return;
         const CarTexture& texture = slots_[size_t(slot)].texture;
         const size_t s = size_t(slot);
+        ForgetSpecialRow(slots_[s]);
         if (image.empty()) { // restore: the texels of the region the wheels cover and CLUT 0
             for (size_t y = 0; y < 48 && y < size_t(CarTexture::kHeight); y++)
                 for (size_t x = 0; x < 48; x++) {
@@ -1840,9 +1873,89 @@ public:
     // the frame (steer, camber, rolling angle, suspension); without it each wheel stands at its rest centre, not turned.
     // Imported models may have more colours than their original GT2 donor.
     // A saved colour survives switching model sets; never sample an unuploaded CLUT.
+    // Ours: an iconic colour (special_paint.h) has a row of its own behind the car's paints, or takes the place of its factory paint.
     uint32_t StockPaint(int slot, uint32_t paint) const {
-        const auto count=std::min(size_t(16),slots_.at(size_t(slot)).texture.paints.size());
-        return paint<count?paint:0;
+        const auto count=uint32_t(std::min(size_t(16),slots_.at(size_t(slot)).texture.paints.size()));
+        const uint32_t factory=gt2::special::FactoryIndex(paint)<count?gt2::special::FactoryIndex(paint):0;
+        return gt2::special::IndexNumber(paint)?SpecialRow(slot,factory,gt2::special::IndexNumber(paint)):factory;
+    }
+    // The colour of a GT2 body under each of its paints: that of its largest painted area. Empty: one paint only.
+    const std::vector<repaint::Rgb>& BodyColours(const Slot& s) const {
+        if (s.bodyColours) return *s.bodyColours;
+        auto& out = s.bodyColours.emplace();
+        const auto& paints = s.texture.paints;
+        if (paints.size() < 2 || s.texture.indices.size() != size_t(CarTexture::kWidth) * CarTexture::kHeight) return out;
+        std::array<std::array<float, 16>, 16> area{};
+        CarMeshOptions bare;
+        bare.wheels = false;
+        const auto mesh = BuildCarMesh(s.model, bare);
+        for (size_t i = 0; i + 2 < mesh.size(); i += 3) {
+            const CarMeshVertex* t = &mesh[i];
+            if (!t->textured || t->lamp) continue;
+            float e[2][3], n[3];
+            for (int k = 0; k < 3; k++) e[0][k] = t[1].pos[k] - t[0].pos[k], e[1][k] = t[2].pos[k] - t[0].pos[k];
+            for (int k = 0; k < 3; k++) n[k] = e[0][(k + 1) % 3] * e[1][(k + 2) % 3] - e[0][(k + 2) % 3] * e[1][(k + 1) % 3];
+            for (int part = 0; part < 4; part++) { // the middle, and halfway to each corner
+                float u = 0, v = 0;
+                for (int k = 0; k < 3; k++) {
+                    const float w = part == 3 ? 1.f / 3 : k == part ? 2.f / 3 : 1.f / 6;
+                    u += t[k].texel[0] * w, v += t[k].texel[1] * w;
+                }
+                const uint8_t index = s.texture.indices[size_t(std::clamp(int(v), 0, CarTexture::kHeight - 1)) * CarTexture::kWidth + size_t(std::clamp(int(u), 0, CarTexture::kWidth - 1))];
+                area[t->palette & 15][index & 15] += std::hypot(n[0], n[1], n[2]);
+            }
+        }
+        float most = 0;
+        size_t c = 0, k = 0;
+        for (size_t a = 0; a < 16; a++) for (size_t b = 0; b < 16; b++) {
+            float change = 0;
+            for (const auto& p : paints) change = std::max(change, repaint::Distance(Words(p.cluts[a][b]), Words(paints[0].cluts[a][b])));
+            if (change > .1f && area[a][b] > most) most = area[a][b], c = a, k = b;
+        }
+        if (most > 0) for (const auto& p : paints) out.push_back(Words(p.cluts[c][k]));
+        return out;
+    }
+    static repaint::Rgb Words(uint16_t w) { return {float(w & 31) / 31, float(w >> 5 & 31) / 31, float(w >> 10 & 31) / 31}; }
+    // The shine over a GT2 body lifts what its texture has, the middle tones most.
+    static repaint::Rgb UnderShine(repaint::Rgb c) {
+        c = repaint::Deeper(c, .25f);
+        for (float& k : c) k = std::max(0.f, std::pow(k, 1.2f) - .05f);
+        return c;
+    }
+    uint32_t SpecialRow(int slot, uint32_t factory, uint32_t number) const {
+        const Slot& s = slots_.at(size_t(slot));
+        const auto& paints = s.texture.paints;
+        const auto& body = BodyColours(s);
+        if (body.empty()) return factory;
+        const uint32_t count = uint32_t(std::min<size_t>(16, paints.size())), row = count < 16 ? count : factory, key = number << 8 | factory;
+        if (s.specialShown == key) return row;
+        const auto at = [&](uint32_t p) { return &ownRows_[(kCarClutRow - kOwnRowsBase + size_t(slot) * 16 + p) * 1024]; };
+        const auto groups = [](auto&& f) { for (const size_t first : {size_t(0), size_t(kCockpitGlazingPalette)}) for (size_t c = 0; c < 16; c++) f((first + c) * 16, c); };
+        if (!s.specialKept.empty()) { // all sixteen rows are the car's own: the last one painted over comes back first
+            uint16_t* was = at(s.specialShown & 0xFF);
+            groups([&](size_t to, size_t) { std::copy_n(&s.specialKept[to], 16, was + to); });
+            s.specialKept.clear();
+        }
+        uint16_t* to = at(row);
+        if (row == factory) s.specialKept.assign(to, to + 1024);
+        else std::copy_n(at(factory), 1024, to);
+        const repaint::Rgb wanted = UnderShine(repaint::Colour(gt2::special::Of(number).rgb));
+        std::vector<repaint::Rgb> seen(paints.size());
+        groups([&](size_t first, size_t c) {
+            for (size_t k = 0; k < 16; k++) {
+                if (!to[first + k]) continue; // cut out
+                for (size_t p = 0; p < paints.size(); p++) seen[p] = Words(paints[p].cluts[c][k]);
+                const auto fit = repaint::Learn(seen, body);
+                if (!fit.painted) continue;
+                const auto now = repaint::Paint(fit, wanted);
+                uint16_t word = uint16_t(int(now[0] * 31 + .5f) | int(now[1] * 31 + .5f) << 5 | int(now[2] * 31 + .5f) << 10);
+                if (!word) word = 0x0421;
+                to[first + k] = uint16_t((to[first + k] & 0x8000) | word);
+            }
+        });
+        s.specialShown = key;
+        renderer_.UploadVram(kOwnRowsBase, 512, ownRows_.data());
+        return row;
     }
     // Ours: the driver of a car seen from outside, before the car's own items (AppendCarItems). A GT2 body has its windows painted
     // on: its glass is drawn first as the dark cabin, pushed back behind him, and then once more over him, half clear, at its own
@@ -1941,7 +2054,7 @@ public:
             item.brakeLit = brakeLit ? kBrakeLit : tail ? kTailLit : 0;
             std::copy(mvp, mvp + 16, item.mvp);
             if (s.hdTexels && !UsesGt4(slot)) { // dark, lit and half lit brake lamps are three meshes
-                UpdateHdPaint(slot, item.paint);
+                UpdateHdPaint(slot, paint);
                 item.vertexCount = s.hdLamps[0] + (brakeLit || tail ? 0 : s.hdLamps[1]);
                 items.push_back(item);
                 if ((brakeLit || tail) && s.hdLamps[1]) {
@@ -1993,6 +2106,7 @@ public:
     // The colour that covers most of the car's painted bodywork: its driver's suit, and a rival's helmet.
     std::array<float, 3> DriverColour(int slot, uint32_t paint) const {
         const Slot& s = slots_.at(size_t(slot));
+        if (const uint32_t number = gt2::special::IndexNumber(paint); number && (UsesGt4(slot) ? gt4Cars_[size_t(slot)].paints.size() > 1 : !BodyColours(s).empty())) return repaint::Colour(gt2::special::Of(number).rgb);
         if (s.driverColour && s.driverColour->first == paint) return s.driverColour->second;
         std::array<float, 3> colour{.60f, .60f, .62f};
         std::map<uint32_t, std::array<float, 4>> shares;
@@ -2276,7 +2390,9 @@ public:
     // The 3D rim of a wheel word (fitted_rims.h) in place of the flat picture; any other word takes it off again. 0 = the factory wheel,
     // which only restored cars have in 3D.
     // The rims' colours on the car's own flat picture (its CLUT) or in the 3D rim: a painted word (rim_paint.h).
+    static void ForgetSpecialRow(Slot& s) { if (s.specialKept.empty()) s.specialShown = 0; } // a copy has the wheels' colours too
     void PaintOwnRims(size_t slot, uint32_t paint) {
+        ForgetSpecialRow(slots_[slot]);
         const CarTexture& texture = slots_[slot].texture;
         std::array<float, 16> used{};
         for (int y = 0; y < 48; y++)
@@ -2364,6 +2480,8 @@ public:
     }
     // Ours: look for every loose part of the cars loaded from now on, for the Body Shop's list.
     bool studyLooks = false;
+    // Whether the loaded body can show an iconic colour: one that came in a single paint does not tell what its paint covers.
+    bool TakesSpecial(int slot) const { return UsesGt4(slot) ? gt4Cars_[size_t(slot)].paints.size() > 1 : !BodyColours(slots_.at(size_t(slot))).empty(); }
     uint32_t StylingKinds(int slot) const { return slots_.at(size_t(slot)).stylingKinds; }
     // Ours: the Styling parts on the car (StylingBits). `lit`: their lamps are on even without the car's lights.
     void SetCarStyling(int slot, uint16_t fitted, bool lit = false) {
@@ -2840,6 +2958,7 @@ private:
         struct PaintTexture {uint32_t base;PngImage original;std::string name;};
         std::vector<PaintTexture> paintTextures;
         std::vector<std::map<std::string,std::filesystem::path>> paints;
+        std::vector<uint32_t> paintChips; // ours: the sample colour of each
         std::vector<std::vector<std::array<float,17>>> nativePaintMaterials;
         std::vector<GltfMaterial> nativeMaterials;
         bool carbonBonnet = false; // ours: weight reduction stage 3
@@ -3039,16 +3158,85 @@ private:
     }
     static constexpr uint32_t kDriverGlassPalette = kCockpitLiningPalette + 16, kDriverGlassPalettes = 15; // the row ends at 64; 15 is the brake lamps'
 
+    // The screen shows a GT4 paint lighter than its picture, the middle tones most: the colour `c` is light * c ^ 1.35 in the file.
+    // `light` is what the body's own white has there; without a white one, what most bodies have.
+    static repaint::Rgb Coat(repaint::Rgb c,float light) {
+        c=repaint::Deeper(c,.1f);
+        repaint::Rgb out;
+        for(size_t k=0;k<3;++k)out[k]=std::min(1.f,light*std::pow(c[k],1.35f));
+        return out;
+    }
+    template <class Pixels>
+    static void RepaintGt4(const Gt4Car& state,const std::vector<size_t>& teachers,const std::vector<repaint::Rgb>& chips,const repaint::Rgb& wantedChip,
+            const Pixels& pixelsOf,std::vector<std::pair<uint32_t,std::vector<uint32_t>>>& uploads,std::vector<std::array<float,17>>& materials) {
+        constexpr float kLight=.84f;
+        std::vector<std::vector<std::vector<uint32_t>>> lessons; // of every picture, of every teacher
+        for(const auto& texture:state.paintTextures) {
+            auto& of=lessons.emplace_back();
+            for(const size_t t:teachers)of.push_back(pixelsOf(texture,t));
+        }
+        // The body's colour in the pictures: the middle of what changes in the one that changes most.
+        size_t most=0,which=0;
+        const auto changes=[&](size_t n,size_t i) {
+            int d=0;
+            for(const auto& other:lessons[n])for(int k=0;k<24;k+=8)d=std::max(d,std::abs(int(other[i]>>k&255)-int(lessons[n][0][i]>>k&255)));
+            return d>24;
+        };
+        for(size_t n=0;n<lessons.size();++n) {
+            size_t count=0;
+            for(size_t i=0;i<lessons[n][0].size();++i)count+=changes(n,i);
+            if(count>most)most=count,which=n;
+        }
+        if(most) {
+            std::vector<repaint::Rgb> body;
+            for(const auto& lesson:lessons[which]) {
+                std::array<std::vector<uint8_t>,3> values;
+                for(size_t i=0;i<lesson.size();++i)if(changes(which,i))for(size_t k=0;k<3;++k)values[k].push_back(uint8_t(lesson[i]>>k*8));
+                repaint::Rgb middle;
+                for(size_t k=0;k<3;++k) {
+                    std::nth_element(values[k].begin(),values[k].begin()+std::ptrdiff_t(most/2),values[k].end());
+                    middle[k]=float(values[k][most/2])/255;
+                }
+                body.push_back(middle);
+            }
+            const auto& white=body.front(); // the lightest of the paints
+            const float low=std::min({white[0],white[1],white[2]}),high=std::max({white[0],white[1],white[2]});
+            const auto wanted=Coat(wantedChip,low>.5f && high-low<.1f?(white[0]+white[1]+white[2])/3/.91f:kLight);
+            for(size_t n=0;n<lessons.size();++n)RepaintTexels(uploads[n].second,lessons[n],body,wanted);
+        }
+        // Bodies whose colour is in their materials: ambient and diffuse.
+        std::vector<repaint::Rgb> samples;
+        for(const size_t t:teachers)samples.push_back(chips[t]);
+        const auto coat=Coat(wantedChip,kLight);
+        std::array<repaint::Rgb,repaint::kMostPaints> seen;
+        for(size_t m=0;m<materials.size();++m)for(const size_t part:{size_t(0),size_t(4)}) {
+            for(size_t t=0;t<teachers.size();++t)for(size_t k=0;k<3;++k)seen[t][k]=state.nativePaintMaterials[teachers[t]][m][part+k];
+            const auto fit=repaint::Learn(std::span(seen).first(teachers.size()),samples);
+            if(!fit.painted)continue;
+            for(size_t k=0;k<3;++k)materials[m][part+k]=std::max(0.f,fit.gain*coat[k]+fit.shine);
+        }
+    }
     void UpdateGt4Paint(int slot,uint32_t paint) const {
         auto& state=gt4Cars_.at(size_t(slot));
         if (!UsesGt4(slot) || state.paints.size()<2) return;
-        const uint32_t selected=paint%uint32_t(state.paints.size());
-        if (selected==state.selectedPaint) return;
+        const uint32_t number=gt2::special::IndexNumber(paint); // ours: an iconic colour
+        uint32_t selected=(number?gt2::special::FactoryIndex(paint):paint)%uint32_t(state.paints.size());
+        const uint32_t key=gt2::special::Index(selected,number);
+        if (key==state.selectedPaint) return;
+        std::vector<size_t> teachers;
+        std::vector<repaint::Rgb> chips;
+        std::optional<repaint::Rgb> wantedChip;
+        if(number && state.paintChips.size()==state.paints.size()) {
+            for(const uint32_t chip:state.paintChips)chips.push_back(repaint::Colour(chip));
+            wantedChip=repaint::Colour(gt2::special::Of(number).rgb);
+            teachers=repaint::Teachers(chips);
+            selected=uint32_t(repaint::Nearest(chips,*wantedChip)); // its gloss, and whatever else does not follow the colour
+        }
         // Decode and validate every replacement before changing any GPU texture.
         std::vector<std::pair<uint32_t,std::vector<uint32_t>>> uploads;
-        for(const auto& texture:state.paintTextures) {
+        const auto pixelsOf=[&](const Gt4Car::PaintTexture& texture,size_t which) {
             PngImage image=texture.original;
-            if(const auto it=state.paints[selected].find(texture.name);it!=state.paints[selected].end()) image=ReadPaintVariant(texture.original,it->second.string());
+            if(const auto it=state.paints[which].find(texture.name);it!=state.paints[which].end()) image=ReadPaintVariant(texture.original,it->second.string());
             if(image.width>texture.original.width || image.height>texture.original.height || image.width<=0 || image.height<=0 || image.rgba.size()!=size_t(image.width)*image.height*4)
                 throw std::runtime_error("GT4 paint texture size mismatch");
             const auto& original=texture.original;
@@ -3060,16 +3248,19 @@ private:
                 // carried its own mask. Native GS coverage remains authoritative.
                 pixels[i]=uint32_t(p[0])|uint32_t(p[1])<<8|uint32_t(p[2])<<16|uint32_t(state.nativeMaterials.empty()?original.rgba[i*4+3]:p[3])<<24;
             }
-            uploads.emplace_back(texture.base,std::move(pixels));
-        }
+            return pixels;
+        };
+        for(const auto& texture:state.paintTextures)uploads.emplace_back(texture.base,pixelsOf(texture,selected));
+        auto materials=state.nativePaintMaterials.empty()?std::vector<std::array<float,17>>{}:state.nativePaintMaterials.at(selected);
+        if(teachers.size()>1)RepaintGt4(state,teachers,chips,*wantedChip,pixelsOf,uploads,materials);
         state.driverColours.clear(); // ours: a few of the painted texels for DriverColour
         for(const auto& [base,pixels]:uploads) for(size_t i=0;i<pixels.size();i+=std::max<size_t>(1,pixels.size()/997))
             state.driverColours.push_back({{float(pixels[i]&255)/255,float(pixels[i]>>8&255)/255,float(pixels[i]>>16&255)/255},float(pixels.size())});
         slots_[size_t(slot)].driverColour.reset();
         for(const auto& [base,pixels]:uploads) renderer_.UploadExternalTexture(base,uint32_t(pixels.size()),pixels.data());
         if(!state.nativePaintMaterials.empty())renderer_.SetNativeModelMaterials(uint32_t(slot)*SceneRenderer::kNativeMaterialsPerSlot,
-            NativeMaterials(state.nativeMaterials,&state.nativePaintMaterials.at(selected)));
-        state.selectedPaint=selected;
+            NativeMaterials(state.nativeMaterials,&materials));
+        state.selectedPaint=key;
     }
     void LoadAuthoredCar(int slot,const std::filesystem::path& manifest) {
         auto& state=gt4Cars_.at(size_t(slot));
@@ -4815,7 +5006,7 @@ private:
             if(car.nativeMaterials.size()>SceneRenderer::kNativeMaterialsPerSlot)throw std::runtime_error("native material budget");
             renderer_.SetNativeModelMaterials(uint32_t(slot)*SceneRenderer::kNativeMaterialsPerSlot,NativeMaterials(car.nativeMaterials));
             gt4TexelsUsed_=cursor;gt4Images_=std::move(imageCache);
-            state.paintTextures=std::move(paintTextures);state.paints=std::move(car.paints);state.selectedPaint=0;
+            state.paintTextures=std::move(paintTextures);state.paints=std::move(car.paints);state.paintChips=std::move(car.paintChips);state.selectedPaint=0;
             state.nativeMaterials=std::move(car.nativeMaterials);state.nativePaintMaterials=std::move(car.nativePaintMaterials);
             state.bodyScale=scale;state.bodyOffset=offset;
             state.pipes=FindPipeCards(pipeCorners);
@@ -5331,6 +5522,9 @@ private:
         std::array<uint32_t, 2> hdLamps{};     // the brake lamps' first vertex and count; the lit ones follow
         std::string hdId;                      // the car of its files
         mutable uint32_t hdPaint = UINT32_MAX; // the uploaded paint
+        mutable std::optional<std::vector<repaint::Rgb>> bodyColours; // ours: BodyColours
+        mutable uint32_t specialShown = 0;       // SpecialRow: the iconic colour in the car's rows, over which factory paint
+        mutable std::vector<uint16_t> specialKept; // the row it took the place of
         uint16_t styling = 0;                    // ours: SetCarStyling
         bool stylingLit = false;
         mutable bool stylingBuilt = false;
@@ -5546,7 +5740,7 @@ private:
 
     SceneRenderer& renderer_;
     const GtfsVolume& vol_;
-    std::vector<uint16_t> ownRows_;
+    mutable std::vector<uint16_t> ownRows_; // SpecialRow paints a row when it is first drawn
     bool loadCockpit_ = true;
     bool keepDamageMeshes_ = false;
     bool originalOpponentModels_ = false;

@@ -72,6 +72,23 @@ int main(int argc, char** argv) try {
             for (size_t i = 0; i < plates.size(); i++) for (size_t j = 0; j < i; j++) Require(plates[i][1] <= plates[j][0] + .01 || plates[j][1] <= plates[i][0] + .01, "a plate covers another");
         }
     }
+    { // the split screen: every cluster stays in its half, clear of the tyres above it, with the texels of its small atlas
+        for (int style = 0; style < period::kStyles; style++) for (const int surround : {0, 1, 2}) for (const int view : {0, 1}) {
+            GaugeFace car = GaugeFaceOf(7300, 6800, 0x1400, false, false, style % 2);
+            car = style ? PeriodFaceOf(car, style, true, 250, {}) : surround ? E46FaceOf(car, true, 250, {}) : car;
+            if (period::OfModel(car.period)) car.surround = surround;
+            GaugeState s{7000, 6800, 3, 128};
+            s.size = .8;
+            const double foot = view ? 240 : 119, tyres = (view ? 0x8C : 0x1C) + 20;
+            for (const auto& q : HalfGauges(BuildGauges(car, s, true, true), view)) for (size_t i = 0; i < 4; i++) {
+                if (!(q.x[i] >= 0 && q.x[i] <= 320 && q.y[i] <= foot && (q.y[i] >= tyres || q.x[i] < 270))) throw std::runtime_error("split screen: style " + std::to_string(style) + " at " + std::to_string(q.x[i]) + " " + std::to_string(q.y[i]) + ", view " + std::to_string(view));
+                Require(q.x[i] < 130 || q.x[i] > 190, "a split screen's gauge in the middle");
+                Require(q.u[i] >= 0 && q.u[i] <= kHalfGaugeAtlas && q.v[i] >= 0 && q.v[i] <= kHalfGaugeAtlasH, "a texel beyond the small atlas");
+            }
+        }
+        const auto atlas = HalfGaugeAtlas(std::vector<uint32_t>(size_t(kGaugeAtlas) * kGaugeAtlasH, 0x80FF4020u));
+        Require(atlas.size() == size_t(kHalfGaugeAtlas) * kHalfGaugeAtlasH && atlas.front() == 0x80FF4020u && atlas[atlas.size() / 2] == 0x80FF4020u, "the small atlas keeps the colours");
+    }
     const GaugeState cruise{5200, 6800, 3, 128, true, true, 1.1, 12.3, false, false, 91, true, -.34}, limit{7300, 6800, 4, 196, true, true, 1.4, 13.6, true, false, 117, true, 12.38};
     for (int digital = 0; digital < 4; digital++) for (int limitRpm = 3000; limitRpm <= 14000; limitRpm += 500)
         for (int rpm = 0; rpm <= limitRpm + 500; rpm += 50) {

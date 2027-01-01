@@ -1,8 +1,11 @@
 Wygląd naklejek rajdowych mają teraz też pozostałe nasze strony, salony i sklepy
-W grze pojawiają się kultowe teksty z filmów. Wyłączysz je w F10
+W grze pojawiają się kultowe teksty z filmów. Wyłączysz je w F10, dział Wyścig
 Marki części i ECU mają żartobliwe nazwy, na przykład Borshch i Bembro
-Mój dom nazywa się teraz Dziupla i ma rząd garaży
-Okienka osiągnięć mają nowy wygląd
+Lakiernia: 36 kultowych lakierów znanych z aut
+Nowa część, NoShift: blokuje redukcję, która zniszczyłaby silnik
+Wsteczny w trakcie jazdy źle się kończy dla ręcznej skrzyni
+Nowe osiągnięcia, a ich okienka mają nowy wygląd
+Kod na licencje daje też auta z nagród. Był już użyty? Użyj go jeszcze raz
 Dwóch graczy: obaj mają nasze zegary, a czarna belka przed startem zniknęła
-Wybrany znak w salonach i w Dziupli ma żółtą ramkę
+Mój dom nazywa się teraz Dziupla i ma rząd garaży
 Zapisy działają jak dotąd. Twoje części zostają, zmieniają się tylko ich nazwy

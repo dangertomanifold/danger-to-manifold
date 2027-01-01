@@ -6,13 +6,16 @@ A free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning. The game, l
 
 Already have the game? Open the launcher and press **Update**. Your saves stay.
 
-- The rally sticker look now covers our other menu pages, dealers and shops too
-- Famous film lines pop up in the game. Turn them off in F10
+- The rally sticker look now covers our other pages, dealers and shops too
+- Famous film lines pop up in the game. Turn them off in F10, Race
 - Part and ECU brands now have joke names, such as Borshch and Bembro
-- My Home is now called The Lock-Up, with a row of garages
-- Achievement pop-ups have the new look
+- Body Shop: 36 iconic paints from famous cars
+- New part, NoShift: it blocks a downshift that would wreck the engine
+- Reverse at speed now ends badly for a manual gearbox
+- New achievements, and their pop-ups have the new look
+- The cheat for licences also gives the prize cars. Used it before? Use it once more
 - Two players: both get our gauges, and the black bar before the start is gone
-- The selected sign in dealers and in The Lock-Up has a yellow frame
+- My Home is now called The Lock-Up, with a row of garages
 - Saves work as before. Parts you own stay yours, only their names change
 
 **Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. The redrawn screens, two players and steering wheels need your eyes most. Save regularly, and if something breaks, use **Report a bug** in the launcher.

@@ -66,7 +66,7 @@ std::vector<DynoVisit::GuideStep> DynoVisit::Guide() const {
     } else {
         fuel = {"Fuel", {turbo ? "Get the mixture safe before you ask for power. Flat out aim for AFR 11.8 to 12.6." : "Flat out an engine without a turbo likes AFR 12.4 to 13.0.", "Richer (a lower number) cools the engine and holds off knock, but too rich loses power. Leaner than 13.3 is hot.",
                          carb ? dyno::StockFuelling(parts_) ? "The mixture screw moves the whole range. Find the middle, it will not be perfect everywhere." : "First the main jet for the whole range, then the air jet for high revs."
-                              : Advanced() ? "Auto AFR does this for you. By hand: change the grey cells in Target AFR, more load is richer." : "Add fuel in the zones that are lean, take some out where it is very rich."}, "", kDone, kFuel, dyno::kMixtureTable};
+                              : Advanced() ? "Auto AFR does this for you. By hand: change the green cells in Target AFR, more load is richer." : "Add fuel in the zones that are lean, take some out where it is very rich."}, "", kDone, kFuel, dyno::kMixtureTable};
         if (z[busy].injectorDuty > 1) fuel.zone = int(busy), fuel.now = Phrase("Not enough fuel gets in at %d rpm. Less boost, or bigger injectors from Fuel.", rpm(busy)), fuel.state = kTrouble;
         else if (z[lean].afr > dyno::kLeanAfr + .05) fuel.zone = int(lean), fuel.now = Phrase("AFR %.1f at %d rpm: too lean. Add fuel there.", z[lean].afr, rpm(lean)), fuel.state = z[lean].afr > 14 ? kTrouble : kTodo;
         else if (z[rich].afr < dyno::kRichAfr - .05) fuel.zone = int(rich), fuel.now = Phrase("AFR %.1f at %d rpm: richer than it has to be. Power is left there.", z[rich].afr, rpm(rich)), fuel.state = kTodo;
@@ -486,9 +486,9 @@ void DynoVisit::DrawCellCoach(Canvas& c, int x, int y, int w, int h) const { // 
     ty += 6, c.Box(x + 14, ty, w - 28, 1, kLine), ty += 6;
     c.Text(f, tx, ty, "The table", kMain), ty += 28;
     ty = Wrapped(c, tx, ty, tw, rows.size() == 1 ? "One number for each engine speed." : pedal ? "Across: engine speed. Down: the pedal, flat out is the top row." : parts_.Turbo() ? "Across: engine speed. Down: load. 1000 mbar is no boost, 2000 is 1 bar." : "Across: engine speed. Down: load. 1000 mbar is flat out.", kText);
-    ty = Wrapped(c, tx, ty, tw, showDrive_ ? "Lighter cells: where you drove." : "Lighter cells: where the engine ran in the pull. Change those.", kText) + 2;
+    ty = Wrapped(c, tx, ty, tw, showDrive_ ? "Green cells: where you drove." : "Green cells: where the engine ran in the pull. Change those.", kText) + 2;
     const auto arrow = [&](int ax, int ay, bool up, uint32_t colour) { for (int k = 0; k < 8; k++) c.Box(ax + 6 - (up ? k : 7 - k) * 6 / 7, ay + k, (up ? k : 7 - k) * 12 / 7 + 1, 1, colour); };
-    if (!showDrive_ && !changed && WantedCell() < 0 && !tip.way) c.Text(f, tx, ty, "No arrows: this table is right.", kGood), ty += 28;
+    if (!showDrive_ && !changed && WantedCell() < 0 && !tip.way) c.Text(f, tx, ty, "No arrows: it is right.", kGood), ty += 28;
     else arrow(tx, ty + 9, true, kGood), c.Text(f, tx + 20, ty, "add", kText), arrow(tx + 78, ty + 9, false, kWarn), c.Text(f, tx + 98, ty, "take out", kText), ty += 28;
     // What to do after this, at the foot.
     const auto steps = Guide();

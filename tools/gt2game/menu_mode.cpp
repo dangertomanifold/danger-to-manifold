@@ -485,8 +485,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
             }
             int paint = 0;
             if (const CarInfoRecord* info = data.career.cars.Find(tuned.modelId))
-                for (size_t k = 0; k < info->paintIds.size(); k++)
-                    if (info->paintIds[k] == tuned.paint) paint = int(k);
+                paint = int(info->ShownPaint(tuned.paint));
             if (menuAudio) menuAudio->StopMusic();
             menuAudio.reset(); // one output at a time: the dyno has the car's own engine instead of the music
             std::unique_ptr<audio::RaceAudio> engine;

@@ -35,21 +35,21 @@ void Put(Canvas& c, const Art& a, int x, int y) {
             c.Blend(x + i, y + j, Rgb(p[0], p[1], p[2]), p[3] / 255.0);
         }
 }
-void Ground(Canvas& c, double cx, double cy) { // a blue light on black under a fine grid, as the licence pages
-    for (int y = 0; y < Canvas::H; y++)
-        for (int x = 0; x < Canvas::W; x++) {
-            const double light = std::max(0.0, 1 - std::hypot((x - cx) / 620, (y - cy) / 380));
-            uint32_t p = Mix(kBack, kMain, light * light * .26);
-            if (x % 20 == 0 || y % 20 == 0) p = Mix(p, Grey(255), (x % 20 < 3 || x % 20 > 17) && (y % 20 < 3 || y % 20 > 17) ? .11 : .035);
-            c.px[size_t(y) * Canvas::W + size_t(x)] = p;
+void PutStamp(Canvas& c, const Art& a, int x, int y) { // on white: its ink alone, without the dark ground of the card
+    for (int j = 0; j < a.h; j++)
+        for (int i = 0; i < a.w; i++) {
+            const uint8_t* p = &a.rgba[(size_t(j) * size_t(a.w) + size_t(i)) * 4];
+            const int most = std::max({p[0], p[1], p[2]}), least = std::min({p[0], p[1], p[2]});
+            c.Blend(x + i, y + j, Rgb(p[0] * 3 / 4, p[1] * 3 / 4, p[2] * 3 / 4), p[3] / 255.0 * std::clamp((most - least - 40) / 70.0, 0.0, 1.0));
         }
 }
-constexpr uint32_t kFaint = Rgb(147, 160, 180), kLit = Rgb(18, 48, 92), kField = Rgb(12, 14, 20);
-constexpr uint32_t kMedals[4] = {Grey(0), Rgb(168, 92, 36), Rgb(168, 176, 188), Rgb(230, 170, 10)};
+constexpr uint32_t kFaint = kDim, kField = kPanel;
+constexpr uint32_t kMedals[4] = {kLine, Rgb(168, 92, 36), Rgb(168, 176, 188), Rgb(230, 170, 10)};
 constexpr const char* kMedalNames[4] = {"NO MEDAL", "BRONZE", "SILVER", "GOLD"};
 
 void Field(Canvas& c, int x, int y, int w, int h, bool on = false) {
-    c.Round(x, y, w, h, 10, on ? kLit : kField), c.Round(x, y, w, h, 10, on ? kMain : Grey(58), on ? 3 : 1.5);
+    if (on) c.Round(x + 4, y + 4, w, h, 9, kText);
+    c.Round(x, y, w, h, 9, kText), c.Round(x + 2, y + 2, w - 4, h - 4, 7, on ? kCell : kField);
     if (on) c.cursor[0] = x + w - 12, c.cursor[1] = y + h / 2 + 6;
 }
 void Dot(Canvas& c, int cx, int cy, int medal) {
@@ -59,8 +59,7 @@ void Medal(Canvas& c, int medal, int cx, int cy, double scale) { if (medal) lice
 int Chip(Canvas& c, int x, int y, std::string_view text, bool strong) {
     const uint32_t colour = strong ? kTag : kMain;
     const int w = Canvas::Width(font::kSmall, text) + 34;
-    c.Round(x, y, w, 36, 18, Mix(kBack, colour, .24)), c.Round(x, y, w, 36, 18, colour, 2);
-    c.Text(font::kSmall, x + 17, y + 5, text, Grey(255));
+    c.Plate(x, y, w, 34, colour, 2, 0), c.Text(font::kSmall, x + 17, y + 4, text, kWhite);
     return w;
 }
 std::string Fit(const font::Font& f, std::string s, int width) {
@@ -78,8 +77,8 @@ std::vector<rl::RuleName> RulesOf(const rl::Test& t) {
 }
 std::string Result(const rl::Test& t, int n) { return t.Points() ? Thousands(n) + " pts" : Clock(n); }
 void Button(Canvas& c, int x, int y, int w, std::string_view text, bool on, bool off = false) {
-    c.Round(x, y, w, 50, 8, on ? kMain : Rgb(50, 53, 60)), c.Round(x, y, w, 50, 8, on ? Mix(kMain, Grey(255), .6) : Grey(86), 1.5);
-    c.Text(font::kSmall, x + w / 2, y + 12, text, off ? Grey(120) : on ? Rgb(6, 12, 24) : kText, 1);
+    c.Plate(x + 4, y, w - 8, 50, on ? kMain : kPanel, 3, on ? 5 : 0);
+    c.Text(font::kSmall, x + w / 2, y + 12, text, off ? Grey(120) : on ? kWhite : kText, 1);
     if (on) c.cursor[0] = x + w - 20, c.cursor[1] = y + 28;
 }
 void Of(Canvas& c, const rl::Test& t) { // which test, under the head at the right
@@ -95,19 +94,19 @@ void PutCard(Canvas& c, const Centre& s, int kX, int kY) { // the driver's card,
     const auto &small = font::kSmall, &medium = font::kMedium;
     Put(c, EmptyCard(), kX, kY);
     const auto field = [&](int x, int y, std::string_view name, const std::string& value, int width) {
-        c.Text(small, kX + x, kY + y, name, kFaint);
+        c.Text(small, kX + x, kY + y, name, Raw(176));
         // A name too long for its place is set in the small letters rather than cut.
         const std::string said(gt2::lang::Tr(value));
-        if (page::Canvas::Width(medium, said) <= width) c.Text(medium, kX + x, kY + y + 22, said, Grey(255));
-        else c.Text(small, kX + x, kY + y + 28, Fit(small, said, width), Grey(255));
+        if (page::Canvas::Width(medium, said) <= width) c.Text(medium, kX + x, kY + y + 22, said, kWhite);
+        else c.Text(small, kX + x, kY + y + 28, Fit(small, said, width), kWhite);
     };
     field(198, 72, "DRIVER", s.driver, 200);
     field(198, 140, "GRADE", s.grade < 0 ? "LEARNER" : Capitals(rl::GradeOf(s.grade).name), 220);
     field(198, 208, "LICENCE No.", s.number, 190);
     field(426, 140, "DAY", s.issued, 130), field(426, 208, "RACES / WINS", std::to_string(s.races) + " / " + std::to_string(s.wins), 130);
     if (s.grade >= 0) Put(c, valid, kX + 396, kY + 62);
-    for (int i = 0; i < 3; i++) Medal(c, 3 - i, kX + 46 + i * 86, kY + 322, .95), c.Text(medium, kX + 74 + i * 86, kY + 302, std::to_string(s.medals[i]), Grey(255));
-    c.Text(small, kX + 540, kY + 290, "CLEAN LAPS", kFaint, 2), c.Text(medium, kX + 540, kY + 314, std::to_string(s.clean), Grey(255), 2);
+    for (int i = 0; i < 3; i++) Medal(c, 3 - i, kX + 46 + i * 86, kY + 322, .95), c.Text(medium, kX + 74 + i * 86, kY + 302, std::to_string(s.medals[i]), kWhite);
+    c.Text(small, kX + 540, kY + 290, "CLEAN LAPS", Raw(176), 2), c.Text(medium, kX + 540, kY + 314, std::to_string(s.clean), kWhite, 2);
 }
 } // namespace
 
@@ -130,14 +129,13 @@ Sprite CardSprite(const Centre& s) {
 std::vector<uint32_t> Draw(const Centre& s) {
     const auto &small = font::kSmall, &medium = font::kMedium;
     Canvas c;
-    Ground(c, 330, 280);
     Header(c, "Racing Licence", "", s.money);
 
     constexpr int kX = 40, kY = 86;
     PutCard(c, s, kX, kY);
 
     constexpr int kNextY = 466;
-    c.Round(kX, kNextY, 566, 176, 10, kField), c.Round(kX, kNextY, 566, 176, 10, kMain, 1.5);
+    Field(c, kX, kNextY, 566, 176);
     c.Text(small, kX + 22, kNextY + 16, "NEXT TEST", kMain);
     c.Text(medium, kX + 22, kNextY + 48, s.next, Grey(255));
     c.Text(small, kX + 22, kNextY + 94, s.nextInfo, kDim);
@@ -159,7 +157,7 @@ std::vector<uint32_t> Draw(const Centre& s) {
         else if (r.ready) c.Text(medium, right, y + 15, Format("%d / 5", int(std::count_if(std::begin(r.medals), std::end(r.medals), [](int m) { return m > 0; }))), Grey(255), 2);
     }
     c.Text(small, 664, 582, "Five medals earn the licence and open the next one.", kDim);
-    c.Text(small, 664, 610, "Five golds win a car.", MedalColour(3));
+    c.Text(small, 664, 610, "Five golds win a car.", Mix(MedalColour(3), kText, .3));
     Footer(c, "{U}Choose     {A}Select     {X}Back");
     return std::move(c.px);
 }
@@ -168,10 +166,9 @@ std::vector<uint32_t> Draw(const Tests& s) {
     const auto &small = font::kSmall, &medium = font::kMedium;
     const auto& g = rl::GradeOf(s.grade);
     Canvas c;
-    Ground(c, 180, 260);
     Header(c, "Racing Licence", g.name, s.money);
-    c.Round(40, 96, 250, 170, 18, Rgb(16, 22, 34)), c.Round(40, 96, 250, 170, 18, kMain, 3);
-    c.Arc(165, 226, 88, 104, -90, 90, Rgb(34, 52, 82));
+    c.Round(45, 101, 250, 170, 14, kText), c.Round(40, 96, 250, 170, 14, kText), c.Round(43, 99, 244, 164, 11, kPanel);
+    c.Arc(165, 226, 88, 104, -90, 90, kLine);
     int done = 0;
     for (const auto& m : s.marks) done += m.medal > 0;
     if (done) c.Arc(165, 226, 88, 104, -90, -90 + 36 * done, kMain); // as far as the grade has come
@@ -201,7 +198,6 @@ std::vector<uint32_t> Draw(const Before& s) {
     const auto &small = font::kSmall, &medium = font::kMedium;
     const rl::Test& t = *s.test;
     Canvas c;
-    Ground(c, 330, 320);
     Header(c, "Racing Licence", rl::GradeOf(t.grade).name, -1);
     Of(c, t);
     Field(c, 40, 146, 566, 424);
@@ -243,7 +239,6 @@ std::vector<uint32_t> Draw(const After& s) {
     const rl::Test& t = *s.test;
     const bool finished = s.why == rl::Judge::Why::kNone;
     Canvas c;
-    Ground(c, 300, 320);
     Header(c, "Racing Licence", rl::GradeOf(t.grade).name, -1);
     Of(c, t);
 
@@ -256,7 +251,7 @@ std::vector<uint32_t> Draw(const After& s) {
         c.Text(font::kLarge, 172, 204, t.Points() ? Thousands(s.ms) : Clock(s.ms), Grey(255));
         c.Text(small, 176, 270, s.kept.won ? "" : s.kept.better ? "New medal" : s.kept.quicker ? "Your best lap" : "Your best  " + Result(t, s.best), s.kept.better || s.kept.quicker ? kGood : kDim);
     } else {
-        Put(c, over, 77, 160);
+        PutStamp(c, over, 77, 160);
         c.Text(small, 227, 274, rl::Verdict(s.why), kBad, 1);
     }
     c.Box(60, 318, 334, 1, Grey(70));
@@ -287,17 +282,17 @@ std::vector<uint32_t> Draw(const After& s) {
     const int down = rules.size() > 2 ? 18 : 0; // three rules leave no room beside them for the stamp
     for (const auto& rule : rules) {
         const bool broken = !finished && s.why == rule.broken;
-        c.Arc(at + 15, 412 + down, 0, 15, -181, 181, broken ? kTag : finished ? Rgb(47, 174, 60) : Grey(84));
-        if (broken) c.Line(at + 9, 406 + down, at + 21, 418 + down, Grey(255), 3), c.Line(at + 9, 418 + down, at + 21, 406 + down, Grey(255), 3);
-        else if (finished) c.Line(at + 8, 412 + down, at + 13, 418 + down, Grey(255), 3), c.Line(at + 13, 418 + down, at + 23, 405 + down, Grey(255), 3);
+        c.Arc(at + 15, 412 + down, 0, 15, -181, 181, broken ? kTag : finished ? kGood : kLine);
+        if (broken) c.Line(at + 9, 406 + down, at + 21, 418 + down, kWhite, 3), c.Line(at + 9, 418 + down, at + 21, 406 + down, kWhite, 3);
+        else if (finished) c.Line(at + 8, 412 + down, at + 13, 418 + down, kWhite, 3), c.Line(at + 13, 418 + down, at + 23, 405 + down, kWhite, 3);
         c.Text(small, at + 38, 399 + down, rule.name, kText);
         at += 38 + Canvas::Width(small, rule.name) + 28;
     }
-    if (finished && s.clean) Put(c, clean, x + w - 288, down ? 308 : 334);
+    if (finished && s.clean) PutStamp(c, clean, x + w - 288, down ? 308 : 334);
     Field(c, x, 470, w, 100);
     c.Box(x, 480, 5, 80, kTag);
     const bool prize = !s.prize.empty();
-    c.Text(small, x + 24, 482, prize ? "PRIZE CAR" : s.kept.won ? "LICENCE EARNED" : "INSTRUCTOR", prize || s.kept.won ? kGood : Rgb(255, 106, 92));
+    c.Text(small, x + 24, 482, prize ? "PRIZE CAR" : s.kept.won ? "LICENCE EARNED" : "INSTRUCTOR", prize || s.kept.won ? kGood : kTag);
     c.Text(medium, x + 24, 514, Fit(medium, prize ? s.prize + " is in your garage." : s.kept.won ? std::string(rl::GradeOf(t.grade).name) + " is yours. Drive carefully." : s.comment, w - 50), kText);
 
     Button(c, 40, 588, 386, "Try Again", s.selected == 0);

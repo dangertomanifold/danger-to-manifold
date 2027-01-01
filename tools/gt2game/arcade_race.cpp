@@ -72,7 +72,7 @@ Drawn DrawOpponent(const ArcadeData& ad, const RaceEvent& event, const CarInfoDi
     return d;
 }
 
-uint32_t PaintIndexOfId(const CarInfoDirectory& cars, uint32_t carId, char paint) {
+uint32_t PaintIndexOfId(const CarInfoDirectory& cars, uint32_t carId, uint32_t paint) {
     const CarInfoRecord* info = cars.Find(carId);
     const int index = info ? info->PaintIndex(uint8_t(paint)) : -1;
     return index < 0 ? 0u : uint32_t(index);
@@ -296,7 +296,7 @@ size_t LoadRaceBlock(const DiscImage& disc, const GtfsVolume& vol, std::span<con
         const bool gtEntry = arcade && (e[8 + 0x7A] & 0x40) != 0;
         static std::optional<CarParamTables> gtTables; // the GT-mode tables of the disc, loaded once
         if (gtEntry && !gtTables) gtTables.emplace(CarParamTables::Load(vol));
-        AddCarRecord(vol, gtEntry ? *gtTables : tables, carId, config, PaintIndexOfId(cars, carId, char(e[4])), data);
+        AddCarRecord(vol, gtEntry ? *gtTables : tables, carId, config, PaintIndexOfId(cars, carId, uint32_t(e[4]) | uint32_t(e[5]) << 8 | uint32_t(e[6]) << 16 | uint32_t(e[7]) << 24), data);
         // 0x80012CD4: in game mode 6 every car of a circuit starts on grid slot 2 (sim::GridSlotOfEntry).
         data.gridSlots.push_back(sim::GridSlotOfEntry(e[0x8D], block[0x0A], data.shell.pointToPoint ? 0x20 : 0));
         data.entryKinds.push_back(e[0x8E]);

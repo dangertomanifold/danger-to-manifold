@@ -27,7 +27,7 @@ std::vector<uint32_t> DrawRaceNotes(const std::string& car, const gt2::wear::Wea
         const double left = std::clamp(1 - worn, 0.0, 1.0) * 100, change = (was - worn) * 100;
         const uint32_t colour = left >= 60 ? kGood : left >= 30 ? kWarn : kBad;
         c.Text(small, x, at, what, kText);
-        c.Box(bar, at + 9, kBarW, 10, kCell), c.Box(bar, at + 9, int(kBarW * left / 100), 10, colour);
+        c.Box(bar, at + 9, kBarW, 10, kLine), c.Box(bar, at + 9, int(kBarW * left / 100), 10, colour);
         if (change < 0) c.Box(bar + int(kBarW * left / 100), at + 9, std::max(2, int(-change * kBarW / 100)), 10, kBad); // what this race took
         c.Text(small, x + 330, at, std::to_string(int(left + 1e-6)) + "%", colour, 2);
         c.Text(small, x + 424, at, change > .05 ? "mended" : change < -.05 ? Format("-%.1f%%", -change) : "-", change > .05 ? kGood : change < -5 ? kBad : change < -2 ? kWarn : kDim, 2);

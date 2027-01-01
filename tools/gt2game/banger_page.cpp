@@ -35,23 +35,14 @@ void Tick(Canvas& c, int x, int y, bool ok) { // by hand, with a felt pen
     if (ok) c.Line(x, y + 11, x + 8, y + 19, kGreenPen, 4), c.Line(x + 8, y + 19, x + 23, y, kGreenPen, 4);
     else c.Line(x + 1, y + 1, x + 20, y + 19, kPen, 4), c.Line(x + 20, y, x + 1, y + 19, kPen, 4);
 }
-void Button(Canvas& c, int x, int y, int w, int h, std::string_view text, bool on, bool off = false) {
-    for (int j = 0; j < h; j++) c.Box(x, y + j, w, 1, off ? Grey(44) : on ? Mix(kMain, Rgb(24, 66, 130), double(j) / h) : Mix(Grey(78), Grey(46), double(j) / h));
-    c.Box(x, y, w, 1, on && !off ? Rgb(170, 208, 255) : Grey(112)), c.Box(x, y, 5, h, on ? Grey(255) : kMain);
-    const auto& f = Canvas::Width(kMedium, text) > w - 60 ? kSmall : kMedium;
-    c.Text(f, x + 24, y + (h - f.height) / 2, text, off ? Grey(120) : on ? Grey(255) : kText);
-    if (on) c.cursor[0] = x + w - 34, c.cursor[1] = y + h / 2 - 4;
-}
-void Dark(Canvas& c, int x, int y, int w, int h, std::string_view name) {
-    c.Round(x, y, w, h, 10, Rgb(20, 16, 13)), c.Round(x, y, w, h, 10, Rgb(104, 82, 58), 1.5);
-    c.Text(kSmall, x + 18, y + 8, name, kCard);
-}
+void Button(Canvas& c, int x, int y, int w, int h, std::string_view text, bool on, bool off = false) { MenuRow(c, Canvas::Width(kMedium, text) > w - 60 ? kSmall : kMedium, x, y, w, h, text, on, !off); }
+void Plain(Canvas& c, int x, int y, int w, int h, std::string_view name) { NamedField(c, x, y, w, h, name); }
 } // namespace
 
 std::vector<uint32_t> BangerPage::Draw() const {
     Canvas c;
     Shed(c);
-    Header(c, "Banger Cup", car, money);
+    Header(c, "Banger Cup", car, money, true);
 
     // The two classes, the car's own in light.
     for (int i = 0; i < 2; i++) {
@@ -59,7 +50,7 @@ std::vector<uint32_t> BangerPage::Draw() const {
         const bool mine = i == group;
         const std::string who = Format(i ? "over %d hp" : "up to %d hp", gt2::DisplayPower(g.power)), shown = gt2::lang::Tr(who).data();
         const int x = 40 + i * 300, w = 288;
-        Cardboard(c, x, 80, w, 104, mine ? Rgb(232, 194, 132) : Mix(kCardDark, Grey(30), .12));
+        Cardboard(c, x, 80, w, 104, mine ? Rgb(232, 194, 132) : Mix(kCardDark, kInk, .12));
         if (mine) c.Frame(x - 2, 78, w + 4, 108, kMain, 3);
         Ink(c, kSmall, x + 16, 88, g.name, kInk), Ink(c, kSmall, x + 16, 118, shown.substr(0, shown.size() - 2) + gt2::PowerWord(), mine ? kInkDim : kInk);
         Ink(c, kSmall, x + 16, 148, mine ? "Your car runs here" : g.course, mine ? kGreenPen : kInk);
@@ -91,21 +82,21 @@ std::vector<uint32_t> BangerPage::Draw() const {
     // The course, the field, the money.
     constexpr int kR = 652, kRw = 588;
     const auto& g = groups[size_t(group)];
-    Dark(c, kR, 80, kRw, 250, g.course);
+    Plain(c, kR, 80, kRw, 250, g.course);
     DrawCourse(c, race, kR + 26, 130, 330, 178);
     const auto fact = [&](int y, const char* name, const std::string& value) { c.Text(kSmall, kR + 400, y, name, kDim), c.Text(kMedium, kR + 400, y + 24, value, kText); };
     fact(112, "Laps", std::to_string(g.laps)), fact(184, "In all", Format("%.1f km", race.lapKm * g.laps));
     c.Text(kSmall, kR + 400, 258, "Parts wear out", kDim), c.Text(kSmall, kR + 400, 284, "much faster", kWarn);
-    Dark(c, kR, 342, kRw / 2 + 40, 302, "Against");
+    Plain(c, kR, 342, kRw / 2 + 40, 302, "Against");
     for (size_t i = 1; i < std::min<size_t>(race.field.size(), 6); i++) {
         const int y = 382 + int(i - 1) * 50;
         c.Text(kSmall, kR + 18, y, Fit(kSmall, race.field[i].name, 292), kText), c.Text(kSmall, kR + 18, y + 22, Hp(race.field[i].power), kDim);
     }
     const int mx = kR + kRw / 2 + 52, mw = kRw / 2 - 52;
-    Dark(c, mx, 342, mw, 196, "Prizes");
+    Plain(c, mx, 342, mw, 196, "Prizes");
     for (int i = 0; i < 6; i++) {
-        static constexpr uint32_t kMedals[] = {Rgb(248, 200, 60), Rgb(200, 206, 214), Rgb(206, 128, 66)};
-        c.Text(kSmall, mx + 18, 376 + i * 26, std::to_string(i + 1), i < 3 ? kMedals[i] : kDim), c.Text(kSmall, mx + mw - 18, 376 + i * 26, "$" + Thousands(race.prizes[size_t(i)]), i ? kText : Grey(255), 2);
+        static constexpr uint32_t kMedals[] = {Rgb(206, 150, 0), Rgb(112, 122, 141), Rgb(176, 96, 36)};
+        c.Text(kSmall, mx + 18, 376 + i * 26, std::to_string(i + 1), i < 3 ? kMedals[i] : kDim), c.Text(kSmall, mx + mw - 18, 376 + i * 26, "$" + Thousands(race.prizes[size_t(i)]), kText, 2);
     }
     Cardboard(c, mx, 550, mw, 94, kCard);
     Ink(c, kSmall, mx + mw / 2, 562, "Still runs at the finish", kInk, 1), Ink(c, kMedium, mx + mw / 2, 590, Format("+$%d", home), kGreenPen, 1);
@@ -116,7 +107,7 @@ std::vector<uint32_t> BangerPage::Draw() const {
 std::vector<uint32_t> BangerResult::Draw() const {
     Canvas c;
     Shed(c);
-    Header(c, "Banger Cup", car, money);
+    Header(c, "Banger Cup", car, money, true);
     const bool there = place > 0;
     static constexpr const char* kPlaces[] = {"", "1st", "2nd", "3rd", "4th", "5th", "6th"};
     Cardboard(c, 40, 80, 400, 300, kCard);
@@ -126,10 +117,10 @@ std::vector<uint32_t> BangerResult::Draw() const {
     line(226, "Prize", prize), line(256, "Still runs at the finish", home);
     c.Box(64, 290, 352, 2, kInkDim), line(302, "Total", prize + home);
 
-    Dark(c, 460, 80, 780, 300, "What happened");
+    Plain(c, 460, 80, 780, 300, "What happened");
     for (size_t i = 0; i < std::min<size_t>(events.size(), 5); i++) {
         const int y = 130 + int(i) * 52;
-        c.Round(478, y - 2, 92, 30, 15, events[i].bad ? kTag : Grey(70)), c.Text(kSmall, 524, y + 2, Format("lap %d", events[i].lap), kText, 1);
+        c.Plate(478, y - 2, 92, 30, events[i].bad ? kTag : kMain, 2, 0), c.Text(kSmall, 524, y, Format("lap %d", events[i].lap), kWhite, 1);
         c.Text(kSmall, 588, y - 8, events[i].what, kText), c.Text(kSmall, 588, y + 15, events[i].effect, kDim);
     }
 

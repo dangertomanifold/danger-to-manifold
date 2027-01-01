@@ -402,9 +402,9 @@ void DynoVisit::FindTrouble() { // the cells the last pull went through, and wha
 
 // ---------------------------------------------------------------- the pictures
 
-// The question at the door: what each mode does, and under it the maps it answers for, with their state, in the colours they have over the gauges (race_gauges.cpp).
+// The question at the door: what each mode does, and under it the maps it answers for, with their state, in the colours they have over the gauges, darker for the light page (race_gauges.cpp).
 void DynoVisit::DrawChooser(Canvas& c, int money) const {
-    static constexpr uint32_t kColours[dyno::kModes] = {page::Rgb(196, 128, 255), page::Rgb(90, 170, 255), page::Rgb(90, 220, 100), page::Rgb(255, 70, 54)};
+    static constexpr uint32_t kColours[dyno::kModes] = {page::Rgb(132, 62, 214), page::Rgb(20, 104, 224), page::Rgb(10, 138, 62), page::Rgb(222, 40, 36)};
     for (auto& p : c.px) p = kBack;
     Header(c, "Dyno", name_, money), Money(c, 560, 12, money);
     c.Text(kM, 640, 70, "How do you want to tune?", kText, 1);
@@ -659,9 +659,10 @@ void DynoVisit::DrawTable(Canvas& c, const DynoFrame& frame) const {
     std::vector<std::array<double, 2>> path;
     for (const auto& [zone, load] : trace_) if (frame.reveal >= 1 || (2500 + 1000 * zone) * parts_.revScale100 / 100 <= frame.rpm) path.push_back({X(zone), Y(ByPedal(t) ? 100 : load)});
     std::vector<uint8_t> passed(cells.size());
-    const auto shade = [&](int cell) { // the longer the engine ran there, the lighter
-        if (showDrive_) { const double s = logged_[size_t(t)][size_t(cell)].Seconds(); return s <= 0 ? Grey(34) : Grey(int(64 + 76 * std::min(1.0, std::sqrt(s / 8)))); }
-        return passed[size_t(cell)] ? Grey(96) : Grey(34);
+    constexpr uint32_t kRan = page::Rgb(184, 232, 228);
+    const auto shade = [&](int cell) { // the longer the engine ran there, the stronger
+        if (showDrive_) { const double s = logged_[size_t(t)][size_t(cell)].Seconds(); return s <= 0 ? Grey(34) : Mix(Grey(34), kRan, .5 + .5 * std::min(1.0, std::sqrt(s / 8))); }
+        return passed[size_t(cell)] ? kRan : Grey(34);
     };
     for (const auto& p : path) {
         const int k = std::clamp(int((p[0] - left) / cw), 0, kColumns - 1), r = std::clamp(int((p[1] - top) / kPitch), 0, R - 1);

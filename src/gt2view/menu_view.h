@@ -126,6 +126,7 @@ public:
     void SetStance(const gt2::CarStance& stance) { drop_ = stance.drop, wheelStance_ = stance.wheels, styling_ = stance.styling; }
     // Ours: the Styling parts of the car alone, and their lamps switched on (the Body Shop).
     uint32_t StylingKinds() const; // the Styling parts the model of the car can take (styling.h, Bit)
+    bool TakesSpecial() const; // the car can show the iconic colours (special_paint.h)
     void SetStyling(uint16_t fitted, bool lit = false) { styling_ = fitted, stylingLit_ = lit; }
     bool HasNativeInterior(int which=-1) const;
     // Appends the car's items: `projection` = the car's camera (menu::MenuCarProject with the yaw).
