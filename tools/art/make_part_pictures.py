@@ -2,8 +2,9 @@
 import bpy, sys, math
 from mathutils import Vector, Matrix
 from math import pi, sin, cos, radians as rad
+import os; SAMPLES = int(os.environ.get('SAMPLES', 48))
 OUT, NAMES = sys.argv[1], sys.argv[2:]
-MAT = {}
+MAT = {}; BENCH = [] # not empty: the picture stands on the steel bench
 def mat(name, col, metal, rough, bump=0, scale=60, aniso=0, emit=0):
     if name in MAT: return MAT[name]
     m = bpy.data.materials.new(name); m.use_nodes = True; n = m.node_tree; b = n.nodes['Principled BSDF']
@@ -104,12 +105,12 @@ def group(before, loc=(0, 0, 0), rot=(0, 0, 0), scale=1):
     e.location, e.rotation_euler, e.scale = loc, rot, (scale,) * 3; return e
 now = lambda: set(bpy.context.scene.objects)
 def studio(target, dist, az, el, lens=70):
-    s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = 48; s.cycles.use_denoising = True; s.cycles.max_bounces = 6; s.cycles.device = 'CPU'; s.render.threads_mode = 'FIXED'; s.render.threads = 4
+    s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = SAMPLES; s.cycles.use_denoising = True; s.cycles.max_bounces = 6; s.cycles.device = 'CPU'; s.render.threads_mode = 'FIXED'; s.render.threads = 4
     s.render.resolution_x, s.render.resolution_y = 600, 450; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = .55
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.02, .028, .045, 1)
     T = Vector(target); a, e = rad(az), rad(el); C = T + dist * Vector((cos(e) * sin(a), -cos(e) * cos(a), sin(e)))
     c = bpy.data.cameras.new('c'); c.lens = lens; o = bpy.data.objects.new('c', c); s.collection.objects.link(o); o.location = C; o.rotation_euler = (T - C).to_track_quat('-Z', 'Y').to_euler(); s.camera = o
-    c.dof.use_dof = True; c.dof.focus_distance = dist * .97; c.dof.aperture_fstop = 5.6
+    c.dof.use_dof = True; c.dof.focus_distance = dist * .97; c.dof.aperture_fstop = 16 if BENCH else 5.6
     R = Matrix.Rotation(a, 3, 'Z')
     def area(p, size, power, col, sy=None):
         l = bpy.data.lights.new('l', 'AREA'); l.energy = power; l.color = col; l.size = size; l.shape = 'RECTANGLE'; l.size_y = sy or size
@@ -120,7 +121,7 @@ def studio(target, dist, az, el, lens=70):
     prof = [(-9, 0), (3.0, 0)] + [(3.0 + 2.5 * sin(t * pi / 2 / P), 2.5 - 2.5 * cos(t * pi / 2 / P)) for t in range(1, P + 1)] + [(5.5, 12)]
     for y, z in prof: v += [tuple(R @ Vector((x, y, z))) for x in (-16, 16)]
     f = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(prof) - 1)]
-    d = bpy.data.meshes.new('f'); d.from_pydata(v, [], f); fl = bpy.data.objects.new('floor', d); s.collection.objects.link(fl); d.materials.append(mat('floor', (.035, .045, .065), .0, .33)); [setattr(p, 'use_smooth', True) for p in d.polygons]
+    d = bpy.data.meshes.new('f'); d.from_pydata(v, [], f); fl = bpy.data.objects.new('floor', d); s.collection.objects.link(fl); d.materials.append(bench() if BENCH else mat('floor', (.035, .045, .065), .0, .33)); [setattr(p, 'use_smooth', True) for p in d.polygons]
     l = bpy.data.lights.new('sp', 'SPOT'); l.energy = 900; l.spot_size = rad(75); l.spot_blend = 1; l.color = (.4, .55, .85); q = bpy.data.objects.new('sp', l); s.collection.objects.link(q); q.location = R @ Vector((0, 1.5, 6)); q.rotation_euler = (R @ Vector((0, 5.4, 1.4)) - q.location).to_track_quat('-Z', 'Y').to_euler()
 
 def turned(r, b, h=0): return (r * cos(b), r * sin(b), h)
@@ -382,67 +383,206 @@ def conefilter():
     cyl((-1.0, 0, .3), (-1.0, 0, .52), .09, ALU); bolt((-.25, .0, .47), (0, 1, 0), .05)
     group(b, (.2, 0, .84), (0, 0, rad(-24))); return (.0, .2, .72), 8.2, 8, 20
 def throttlebody():
+    BENCH.append(1)
     b = now(); ring((0, 0, 0), (0, .8, 0), .74, .62, ALU, .02); ring((0, -.16, 0), (0, .02, 0), .8, .62, ALU, .02)
     v = (1.72, .14, 1.72); q = box((0, .84, 0), v, ALU, bev=.05); c = cyl((0, .5, 0), (0, 1.2, 0), .62, ALU, bev=0); x = q.modifiers.new('h', 'BOOLEAN'); x.object = c; x.operation = 'DIFFERENCE'; c.hide_render = True
     cyl((0, .36, 0), (0, .385, 0), .61, GOLD).rotation_euler = (pi / 2 - rad(34), 0, 0); cyl((-.98, .37, 0), (1.02, .37, 0), .055, STEEL); [bolt((x, .36, 0), (0, -1, .6), .045, DARK) for x in (-.2, .2)]
     for x in (-.7, .7):
         for z in (-.7, .7): bolt((x, .77, z), (0, -1, 0), .075, STEEL)
     box((.98, .37, 0), (.26, .5, .66), BLACK, bev=.05); box((1.0, .37, .42), (.16, .3, .24), GREY, bev=.03); cyl((-.92, .37, 0), (-1.0, .37, 0), .34, STEEL); ring((-1.0, .37, 0), (-1.06, .37, 0), .36, .2, DARK, .01); bolt((-1.0, .37, 0), (-1, 0, 0), .09, STEEL)
-    pipe([(-.95, .2, .3), (-.98, .0, .55), (-1.1, -.5, .5), (-1.5, -1.0, .0), (-2.1, -1.2, -.72)], .035, RUBBER)
-    group(b, (0, 0, .87), (0, 0, rad(-26))); return (-.1, 0, .82), 6.4, 0, 15
-def belt(wheels, w, y, thick, m, every=0, links=None): # round pulleys (x, z, r), seen from the front
-    pts = [(x + r * cos(t * pi / 90), z + r * sin(t * pi / 90)) for x, z, r in wheels for t in range(180)]; pts = sorted(set(pts)); h = []
-    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-    for run in (pts, pts[::-1]):
-        k = []
-        for q in run:
-            while len(k) > 1 and cross(k[-2], k[-1], q) <= 0: k.pop()
-            k.append(q)
-        h += k[:-1]
-    path = [] # evenly, for the teeth
-    for i, a in enumerate(h):
-        b = h[(i + 1) % len(h)]; L = math.dist(a, b); n = max(1, round(L / .03)); path += [(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n) for j in range(n)]
-    N = len(path); v, f = [], []
-    if links is not None: links += path[::every]
-    for i, q in enumerate(path):
-        a, b = path[i - 1], path[(i + 1) % N]; d = math.dist(a, b) or 1; nx, nz = (b[1] - a[1]) / d, -(b[0] - a[0]) / d
-        v += [(q[0], y, q[1]), (q[0] + nx * thick, y, q[1] + nz * thick), (q[0] + nx * thick, y + w, q[1] + nz * thick), (q[0], y + w, q[1])]
-    for i in range(N):
-        j = (i + 1) % N; f += [(4 * i + k, 4 * i + (k + 1) % 4, 4 * j + (k + 1) % 4, 4 * j + k) for k in range(4)]
-    o = mesh(v, f, m, bev=0); o.rotation_euler = (0, 0, 0); return o
+    pipe([(-.95, .2, .3), (-.98, .0, .55), (-1.12, -.42, .55), (-1.35, -.85, .1), (-1.45, -1.0, -.55), (-1.15, -1.25, -.83), (-.6, -1.35, -.83), (-.1, -1.15, -.83), (.1, -.85, -.83)], .035, RUBBER); cyl((.1, -.85, -.83), (.13, -.78, -.83), .05, STEEL)
+    group(b, (0, 0, .87), (0, 0, rad(-26))); return (-.14, 0, .82), 6.8, 0, 15
+def extrude(poly, h, m, bev=.02, at=(0, 0, 0), axis=(0, 0, 1), seg=3): # a plate of any outline, its thickness along +z
+    k = len(poly); v = [(x, y, 0) for x, y in poly] + [(x, y, h) for x, y in poly]
+    f = [tuple(range(k))[::-1], tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
+    o = mesh(v, f, m, at, axis, bev); 
+    if bev: o.modifiers[0].segments = seg
+    if tuple(axis) == (0, 0, 1): o.rotation_euler = (0, 0, 0) # the tracker turns this one half round
+    return o
+def rounded(poly, r, n=6): # its corners rounded; r = one radius or one for each corner
+    out = []; k = len(poly)
+    for i, q in enumerate(poly):
+        R = r[i] if isinstance(r, (list, tuple)) else r; q = Vector(q); a = Vector(poly[i - 1]) - q; b = Vector(poly[(i + 1) % k]) - q
+        if not R: out.append(tuple(q)); continue
+        R = min(R, a.length * .49, b.length * .49); a, b = q + a.normalized() * R, q + b.normalized() * R
+        out += [tuple((1 - t) ** 2 * a + 2 * t * (1 - t) * q + t * t * b) for t in (j / n for j in range(n + 1))]
+    return out
+def cut(o, *tools): # holes; the tools are not drawn
+    for c in tools:
+        x = o.modifiers.new('h', 'BOOLEAN'); x.object = c; x.operation = 'DIFFERENCE'; x.solver = 'EXACT'; c.hide_render = True
+        while o.modifiers.find(x.name) > 0: bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_move_up(modifier=x.name)
+    return o
+def rest(e): # lower or lift the group until it lies on the bench
+    bpy.context.view_layer.update(); g = bpy.context.evaluated_depsgraph_get(); low = 9
+    for o in e.children_recursive:
+        if o.type == 'MESH' and not o.hide_render: q = o.evaluated_get(g); low = min([low] + [(q.matrix_world @ v.co).z for v in q.data.vertices])
+    e.location.z -= low; return e
+def loop(points, step): # a smooth closed line through the points, in even steps, with its normals to the inside
+    k = len(points); fine = []
+    for i in range(k):
+        a, b, c, d = (Vector(points[(i + j) % k]) for j in (-1, 0, 1, 2))
+        for s in range(200):
+            t = s / 200; fine.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    at = [0.]
+    for i in range(len(fine)): at.append(at[-1] + (fine[(i + 1) % len(fine)] - fine[i]).length)
+    n = round(at[-1] / step); out = []; j = 0
+    for i in range(n):
+        s = i * at[-1] / n
+        while at[j + 1] < s: j += 1
+        p, q = fine[j], fine[(j + 1) % len(fine)]; out.append(p.lerp(q, (s - at[j]) / (at[j + 1] - at[j])))
+    area = sum(out[i - 1].x * out[i].y - out[i].x * out[i - 1].y for i in range(n)); sign = 1 if area > 0 else -1
+    return [(p, Vector((-(out[(i + 1) % n] - out[i - 1]).y, (out[(i + 1) % n] - out[i - 1]).x)).normalized() * sign) for i, p in enumerate(out)]
+def toothbelt(points, width, pitch=.16, thick=.035, tooth=.06): # stands on its edge: round teeth inside, smooth and printed outside
+    step = pitch / 10; line = loop(points, step); line = line[:len(line) // 10 * 10]; n = len(line); v, f = [], []
+    shape = (0, 0, 0, .45, .9, 1, 1, .9, .45, 0)
+    for i, (p, q) in enumerate(line):
+        a, b = p - q * thick, p + q * tooth * shape[i % 10]
+        v += [(a.x, a.y, 0), (b.x, b.y, 0), (b.x, b.y, width), (a.x, a.y, width)]
+    for i in range(n): j = (i + 1) % n; f += [(4 * i + k, 4 * i + (k + 1) % 4, 4 * j + (k + 1) % 4, 4 * j + k) for k in range(4)]
+    o = mesh(v, f, mat('belt', (.014, .014, .016), 0, .55, .12, 240)); o.rotation_euler = (0, 0, 0)
+    ink = mat('ink', (.42, .43, .45), 0, .6) # the print on its back: lines of small marks, no letters
+    v, f = [], []; seed = 7
+    for i in range(0, n - 3):
+        if (i // 62) % 3 == 2 or i % 62 > 47: continue
+        for r in range(4):
+            seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
+            if (i * 2 + r) % 9 == 0 or seed % 7 == 0: continue
+            z = width * (.2 + .18 * r); h = width * (.07 if seed & 64 else .1); k = len(v)
+            for u, (p, q) in ((0, line[i]), (.62, line[i])):
+                t = Vector((q.y, -q.x)) * u * step; a = p - q * (thick + .0015) + t; v += [(a.x, a.y, z), (a.x, a.y, z + h)]
+            f.append((k, k + 1, k + 3, k + 2))
+    d = bpy.data.meshes.new('ink'); d.from_pydata(v, [], f); q = bpy.data.objects.new('ink', d); bpy.context.collection.objects.link(q); d.materials.append(ink); return o
+RAW = lambda: mat('raw', (.36, .365, .375), 1, .46, .35, 150); SEAL = lambda: mat('seal', (.30, .028, .012), 0, .5); BORE = lambda: mat('bore', (.16, .165, .17), 1, .42)
+def roller(w=.46, r=.5, m=None, seal=None, flange=0): # an idler on its bearing, along +z from 0 to w
+    b = now(); lathe([(r * .74, .03), (r * .78, 0), (r * .96, 0), (r, .025), (r, w - .025), (r * .96, w), (r * .78, w), (r * .74, w - .03), (r * .74, .03)], m or STEEL, n=128)
+    for z in ((0, w) if flange else ()): ring((0, 0, z - .03 if z else 0), (0, 0, z if z else .03), r + flange, r * .8, m or STEEL, .008)
+    ring((0, 0, .05), (0, 0, w - .05), r * .745, r * .40, seal or SEAL(), .006); ring((0, 0, .04), (0, 0, w - .04), r * .60, r * .565, BLACK, .002)
+    ring((0, 0, .02), (0, 0, w - .02), r * .42, r * .2, STEEL, .01); cyl((0, 0, .06), (0, 0, w - .06), r * .2, BORE(), bev=0); return b
+def cogged(w=.46, r=.42, teeth=17): # the one that runs on the toothed side
+    b = now(); pr = []
+    for i in range(teeth):
+        for q, d in ((-.5, 0), (-.3, 0), (-.22, .6), (-.16, 1), (0, 1), (.16, 1), (.22, .6), (.3, 0)): t = (i + q) * 2 * pi / teeth; R = r - .065 * (1 - d); pr.append((R * cos(t), R * sin(t)))
+    o = extrude(pr, w, ALU, 0); c = cyl((0, 0, -.1), (0, 0, w + .1), r * .66, ALU, bev=0); cut(o, c)
+    ring((0, 0, .03), (0, 0, w - .03), r * .665, r * .44, BLACK, .006); ring((0, 0, .0), (0, 0, w), r * .45, r * .22, STEEL, .01); cyl((0, 0, .06), (0, 0, w - .06), r * .22, BORE(), bev=0); return b
+def screw(L=.9, r=.075, m=None): # a flanged bolt, its head at the origin, the thread along -z
+    b = now(); m = m or mat('zinc', (.62, .56, .40), 1, .3, .05, 90); cyl((0, 0, 0), (0, 0, .11), r * 1.45, m, bev=.014, n=6); cyl((0, 0, -.03), (0, 0, .01), r * 1.9, m, bev=.01)
+    cyl((0, 0, -L * .5), (0, 0, 0), r, m, bev=0); pts = []; n = int(L * .55 / .034)
+    for i in range(n): pts += [(r * .84, -L + i * .034), (r * 1.02, -L + (i + .5) * .034)]
+    lathe([(0, -L), (r * .7, -L)] + pts + [(r, -L + n * .034)], m, n=32); return b
+def oilseal(r=.3, m=None): b = now(); ring((0, 0, 0), (0, 0, .16), r, r * .86, BLACK, .012); ring((0, 0, .02), (0, 0, .13), r * .87, r * .64, m or SEAL(), .02); ring((0, 0, .05), (0, 0, .15), r * .67, r * .6, BLACK, .01); return b
+def hydraulic(): # the damper that pushes the tensioner: a cast body with two ears, the rod out of its top; stands along +z
+    b = now(); body = cyl((0, 0, 0), (0, 0, .92), .25, RAW(), bev=.03); ring((0, 0, .9), (0, 0, .97), .235, .1, DARK, .01); cyl((0, 0, .9), (0, 0, 1.28), .085, STEEL, bev=.03); ring((0, 0, .95), (0, 0, 1.02), .15, .08, BLACK, .015)
+    for z, x in ((.2, .36), (.68, -.36)):
+        e = extrude(rounded([(-.2, -.17), (.2, -.17), (.2, .17), (-.2, .17)], .16), .2, RAW(), .025, (x, .1, z), (0, -1, 0)); cyl((x, .105, z), (x, -.107, z), .075, BORE(), bev=0); ring((x, -.1, z), (x, -.112, z), .12, .072, ALU, .003)
+    return b
+def arm(): # the tensioner: a forged lever with the roller on one end and a pivot on the other, lies along x
+    b = now(); o = extrude(rounded([(-.34, -.36), (.1, -.42), (.95, -.2), (1.16, -.2), (1.16, .2), (.95, .2), (.2, .46), (-.34, .36)], [.3, .2, .12, .18, .18, .12, .2, .3], 8), .15, RAW(), .03)
+    ring((1.0, 0, -.06), (1.0, 0, .3), .19, .085, RAW(), .02); cyl((1.0, 0, -.05), (1.0, 0, .29), .086, BORE(), bev=0); lug = box((.48, .36, .16), (.26, .2, .3), RAW(), r=(0, 0, rad(-20)), bev=.04)
+    g = roller(.46, .5); group(g, (0, 0, .17)); c = now(); screw(.5, .1, DARK); group(c, (0, 0, .64)); return b
+def bench(): # a dark steel bench with the marks of work on it, in place of the bare floor
+    m = mat('bench', (.07, .08, .10), .75, .36, .10, 9); n = m.node_tree; b = n.nodes['Principled BSDF']; co = n.nodes.new('ShaderNodeTexCoord')
+    mp = n.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (.5, 26, 1); t = n.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = 3; t.inputs['Detail'].default_value = 8
+    r = n.nodes.new('ShaderNodeMapRange'); r.inputs['To Min'].default_value = .26; r.inputs['To Max'].default_value = .5
+    n.links.new(co.outputs['Object'], mp.inputs[0]); n.links.new(mp.outputs[0], t.inputs[0]); n.links.new(t.outputs['Fac'], r.inputs['Value']); [n.links.remove(l) for l in list(b.inputs['Roughness'].links)]; n.links.new(r.outputs[0], b.inputs['Roughness']); return m
+def standing(b, x, y, r, yaw): # a roller on its rim, its face to `yaw`
+    return group(b, (x, y, r), (rad(90), 0, rad(yaw)))
 def timingchain(): return timingkit(True)
+LOOP = [(-2.3, .2), (-2.35, 1.15), (-1.3, 1.75), (0, 1.55), (1.3, 1.75), (2.35, 1.15), (2.3, .2), (1.65, -.1), (1.3, .45), (.7, .85), (0, .72), (-.7, .85), (-1.3, .45), (-1.65, -.1)]
 def timingkit(chain=False):
-    links = []
-    b = now(); W = ((-.66, 2.15, .6), (.66, 2.15, .6), (.1, .36, .3))
-    for x, z, r in W:
-        gear((x, 0, z), (0, 1, 0), r - .05, .3, int(r * 50), ALU if r > .5 else STEEL, .05, bore=.2)
-        cyl((x, -.03, z), (x, .1, z), r * .3, DARK); bolt((x, -.03, z), (0, -1, 0), .1, STEEL)
-        if r > .5:
-            for i in range(5): t = i * 2 * pi / 5 + .3; bolt((x + .36 * cos(t), .0, z + .36 * sin(t)), (0, -1, 0), .045, BLUE)
-            ring((x, -.02, z), (x, .05, z), .5, .42, BLUE, .01)
-    if not chain: belt([(x, z, r + .01) for x, z, r in W], .27, .015, .05, BLACK)
-    else: # a double row: three rows of plates and the rollers between them
-        P = [(x, z, r - .02) for x, z, r in W]
-        for y in (.0, .135, .27): belt(P, .03, y, .085, DARK, 4, links if not y else None)
-        for x, z in links: cyl((x, -.012, z), (x, .312, z), .05, STEEL, bev=0, n=12)
-    cyl((1.02, 0, 1.12), (1.02, .3, 1.12), .25, STEEL, bev=.03); cyl((1.02, -.02, 1.12), (1.02, .1, 1.12), .13, DARK); bolt((1.02, -.02, 1.12), (0, -1, 0), .07, STEEL); box((1.2, .34, .98), (.56, .07, .2), ALU, r=(0, rad(35), 0), bev=.02)
-    cyl((-.78, 0, 1.15), (-.78, .3, 1.15), .2, STEEL, bev=.03); bolt((-.78, 0, 1.15), (0, -1, 0), .07, DARK)
-    group(b, (0, 0, .02), (0, 0, rad(-28))); return (.05, 0, 1.36), 10.2, 0, 9
-def waterpump():
-    b = now(); lathe([(.1, 0), (.95, 0), (.95, .12), (.62, .16), (.5, .3), (.42, .62), (.28, .7), (.28, .95), (.1, .95)], ALU, (0, 0, 0), (0, 1, 0), .02)
-    for i in range(6): t = i * pi / 3 + .2; cyl((.86 * cos(t), -.03, .86 * sin(t)), (.86 * cos(t), .2, .86 * sin(t)), .13, ALU, bev=.02); cyl((.86 * cos(t), -.04, .86 * sin(t)), (.86 * cos(t), -.02, .86 * sin(t)), .06, BLACK, bev=0)
-    cyl((0, -.08, 0), (0, -.02, 0), .62, STEEL, bev=.01); cyl((0, -.36, 0), (0, -.05, 0), .15, STEEL); bolt((0, -.36, 0), (0, -1, 0), .09, DARK)
-    for i in range(7):
-        v, f = [], []; K = 10
+    BENCH.append(1)
+    if not chain:
+        toothbelt(LOOP, .52)
+        g = arm(); rest(group(g, (-1.3, -.55, .5), (Matrix.Rotation(rad(-20), 3, 'Z') @ Matrix.Rotation(rad(90), 3, 'X') @ Matrix.Rotation(rad(24), 3, 'Z')).to_euler()))
+        standing(roller(.46, .5, None, mat('sealblue', (.015, .05, .22), .1, .4), .045), .62, -.42, .545, 14); standing(cogged(), 1.72, -.62, .42, 26)
+        g = hydraulic(); group(g, (-.08, .22, .0), (0, 0, rad(-20)))
+    else:
+        L = loop(LOOP, .145); L = L[:len(L) // 2 * 2]; plate = mat('plate', (.20, .205, .22), 1, .3, .05, 120)
+        for i, (p, q) in enumerate(L):
+            a = L[(i + 1) % len(L)][0]; cyl((p.x, p.y, 0), (p.x, p.y, .40), .026, STEEL, bev=.004, n=12)
+            for z in (.07, .24): cyl((p.x, p.y, z), (p.x, p.y, z + .1), .046, STEEL, bev=.004, n=16)
+            d = (a - p); w = Vector((-d.y, d.x)).normalized(); d = d.normalized()
+            for z in ((.025, .175, .355) if i % 2 else (.045, .2, .335)):
+                out = [p + d * u + w * v for u, v in ((-.055, -.03), (-.03, -.055), (.03, -.055), (d.length * .0725, -.035), (.115, -.055), (.175, -.055), (.2, -.03), (.2, .03), (.175, .055), (.115, .055), (.0725, .035), (.03, .055), (-.03, .055), (-.055, .03))]
+                extrude([tuple(o) for o in out], .018, plate, 0, (0, 0, z))
+        def sprocket(r, n, holes):
+            b = now(); m = mat('alusat', (.55, .56, .58), 1, .34, .06, 140) if holes else STEEL; pr = []
+            for i in range(n):
+                for q, d in ((-.5, 0), (-.36, .05), (-.24, .35), (-.1, 1), (.1, 1), (.24, .35), (.36, .05)): t = (i + q) * 2 * pi / n; pr.append(((r - .03 + .1 * d) * cos(t), (r - .03 + .1 * d) * sin(t)))
+            at = lambda i, k: (r * k * cos(i * 2 * pi / holes), r * k * sin(i * 2 * pi / holes)); drill = lambda x, y, q: cyl((x, y, -.3), (x, y, .7), q, m, bev=0)
+            T = [drill(0, 0, r * .24)] + [drill(*at(i, .58), r * .17) for i in range(holes)]
+            for z in (.05, .22): cut(extrude(pr, .075, m, 0, (0, 0, z)), *T)
+            cut(cyl((0, 0, .04), (0, 0, .305), r * .86, m, bev=.01), *T); ring((0, 0, -.03), (0, 0, .36), r * .36, r * .235, m, .012)
+            if holes: [(lambda x, y: bolt((x, y, .30), (0, 0, 1), .035, DARK))(*at(i + .5, .58)) for i in range(holes)]
+            return b
+        standing(sprocket(.58, 26, 6), -.95, -.45, .655, -16); standing(sprocket(.58, 26, 6), .38, -.35, .655, 10); standing(sprocket(.32, 14, 0), 1.45, -.75, .395, 26)
+        for x, y, a in ((.15, .28, 4), (-1.5, -1.02, 48)): # the guides: a dark rail on a light back
+            g = now(); R = 3.2; arc = lambda r0, r1, s: [(r0 * sin(t), r0 * cos(t) - R) for t in [(-s + 2 * s * i / 20) for i in range(21)]] + [(r1 * sin(t), r1 * cos(t) - R) for t in [(s - 2 * s * i / 20) for i in range(21)]]
+            extrude(arc(R, R + .07, .27), .34, mat('nylon', (.16, .07, .025), 0, .4), .015); extrude(arc(R - .13, R, .25), .2, RAW(), .02, (0, 0, .07)); group(g, (x, y, 0), (0, 0, rad(a)))
+        g = now(); hydraulic(); group(g, (2.15, -.55, .25), (rad(90), 0, rad(-70)), .8)
+    for i, (x, y, a) in enumerate(((1.0, -1.2, 66), (1.02, -1.52, 78))): g = screw(.72, .07); group(g, (x, y, .13), (rad(90), 0, rad(a)))
+    for i, (x, y) in enumerate(((-.42, -1.5), (.12, -1.28)) if not chain else ((-.55, -1.45), (.02, -1.3))): group(oilseal(.25), (x, y, 0))
+    return (.02, -.02, .34), 10.2, 0, 26
+def ears(pts, r, hub): # the outline of a cast flange: a round one with an ear for each bolt
+    out = []
+    for i in range(180):
+        t = i * 2 * pi / 180; R = hub
+        for x, y in pts: # as far out as the ears reach in this direction
+            d = math.hypot(x, y); a = math.atan2(y, x); c = cos(t - a); q = r * r - d * d * (1 - c * c)
+            if c > 0 and q > 0: R = max(R, d * c + math.sqrt(q))
+        out.append(R)
+    out = [sum(out[(i + j) % 180] * w for j, w in zip(range(-4, 5), (1, 2, 3, 4, 5, 4, 3, 2, 1))) / 25 for i in range(180)]
+    return [(R * cos(i * 2 * pi / 180), R * sin(i * 2 * pi / 180)) for i, R in enumerate(out)]
+def waterpump(): # the nose along +z: a hub for the pulley, a ribbed cast body, the flange of the block, then the impeller that stands in the coolant
+    BENCH.append(1); b = now(); zinc = mat('passivate', (.66, .58, .42), 1, .3, .03, 200); blue = mat('bluezinc', (.40, .58, .68), 1, .27, .06, 60)
+    B = [(.92 * cos(rad(a)), .92 * sin(rad(a))) for a in (35, 100, 160, 218, 285, 338)]
+    extrude(ears(B, .17, .76), .17, RAW(), .03)
+    for x, y in B: ring((x, y, .165), (x, y, .20), .125, .07, ALU, .006); cyl((x, y, -.004), (x, y, .196), .072, BLACK, bev=0)
+    lathe([(0, .15), (.70, .15), (.66, .22), (.42, .72), (.36, .9), (.36, 1.0), (.33, 1.02), (0, 1.02)], RAW(), bev=.012)
+    for i in range(12): # ribs
+        t = i * pi / 6; o = mesh([(x, y, z) for y in (-.022, .022) for x, z in ((.30, .15), (.75, .15), (.72, .25), (.43, .93), (.30, .93))], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5), (0, 5, 6, 1), (1, 6, 7, 2), (2, 7, 8, 3), (3, 8, 9, 4), (4, 9, 5, 0)], RAW(), bev=.012); o.rotation_euler = (0, 0, t)
+    hub = lathe([(0, 1.06), (.60, 1.06), (.62, 1.075), (.62, 1.145), (.60, 1.16), (.33, 1.16), (.31, 1.18), (.31, 1.28), (.27, 1.30), (.25, 1.31), (0, 1.31)], zinc, n=128)
+    for i in range(4):
+        x, y = .47 * cos(i * pi / 2 + .5), .47 * sin(i * pi / 2 + .5); ring((x, y, 1.155), (x, y, 1.164), .078, .056, zinc, .003); cyl((x, y, 1.1), (x, y, 1.162), .057, BLACK, bev=0)
+    pts = [] # the threaded nose
+    for i in range(7): pts += [(.185, 1.315 + i * .046), (.226, 1.338 + i * .046)]
+    lathe([(0, 1.31)] + pts + [(.19, 1.64), (.17, 1.66), (.13, 1.66), (.13, 1.63), (0, 1.63)], zinc, n=96); ring((0, 0, 1.0), (0, 0, 1.07), .25, .1, DARK)
+    lathe([(0, 0), (.70, 0), (.70, -.05), (.665, -.06), (.665, -.12), (.70, -.13), (.70, -.2), (.62, -.24), (.34, -.34), (.3, -.42), (0, -.42)], ALU, bev=.006, n=128)
+    bpy.ops.mesh.primitive_torus_add(major_radius=.685, minor_radius=.036, location=(0, 0, -.09), major_segments=128, minor_segments=16); done(bpy.context.object, mat('oring', (.01, .01, .012), 0, .35))
+    cyl((0, 0, -1.02), (0, 0, -.4), .12, STEEL); ring((0, 0, -.5), (0, 0, -.42), .26, .12, BLACK, .01); lathe([(.1, -.72), (.17, -.72), (.24, -.93), (.24, -1.0), (.1, -1.0)], blue)
+    lathe([(0, -1.0), (.66, -1.0), (.68, -.985), (.68, -.975), (.66, -.96), (0, -.96)], blue, n=128) # the plate behind the vanes, and the ring that ties their front
+    lathe([(.43, -.62), (.47, -.60), (.52, -.60), (.66, -.66), (.68, -.69), (.67, -.70), (.64, -.685), (.52, -.63), (.47, -.63), (.43, -.62)], blue, n=128)
+    for i in range(8):
+        v, f = [], []; K = 14
         for k in range(K + 1):
-            u = k / K; R = .15 + .45 * u; t = i * 2 * pi / 7 + .9 * u; n = Vector((-sin(t), cos(t))) * .018
-            for s in (-1, 1): v += [(R * cos(t) + s * n.x, -.07, R * sin(t) + s * n.y), (R * cos(t) + s * n.x, -.32 + .1 * u, R * sin(t) + s * n.y)]
+            u = k / K; R = .22 + .445 * u; t = i * pi / 4 - .95 * u; top = -.80 + .17 * min(1, u * 2.2) - (.06 * max(0, u - .6) / .4)
+            n = Vector((-sin(t), cos(t))) * .014
+            for s in (-1, 1): v += [(R * cos(t) + s * n.x, R * sin(t) + s * n.y, -.97), (R * cos(t) + s * n.x, R * sin(t) + s * n.y, top)]
         for k in range(K): a, c = 4 * k, 4 * k + 4; f += [(a, a + 1, c + 1, c), (a + 2, c + 2, c + 3, a + 3), (a + 1, a + 3, c + 3, c + 1)]
-        f += [(0, 2, 3, 1), (4 * K, 4 * K + 1, 4 * K + 3, 4 * K + 2)]; mesh(v, f, STEEL).rotation_euler = (0, 0, 0)
-    cyl((0, .9, 0), (0, 1.12, 0), .7, DARK, bev=.02); [ring((0, .93 + i * .045, 0), (0, .95 + i * .045, 0), .73, .6, STEEL, .004) for i in range(4)]
-    pipe([(.3, .35, .3), (.62, .38, .62), (.9, .4, .9), (1.2, .4, 1.0), (1.5, .4, 1.0)], .22, ALU); ring((1.42, .4, 1.0), (1.56, .4, 1.0), .26, .17, ALU, .015)
-    group(b, (-.15, 0, .99), (0, 0, rad(-30))); return (.05, 0, .92), 6.8, 0, 14
-ALL = dict(conefilter=conefilter, throttlebody=throttlebody, timingkit=timingkit, timingchain=timingchain, waterpump=waterpump, ecu=ecu, pistons=pistons, gears=gears, sequential=sequential, stripped=stripped, cage=cage, carbon=carbonkit, diff=diff, silencer=silencer, headers=headers, exhaust=exhaust, manifold=manifold, itb=itb, cams=cams, head=head, driveshaft=driveshaft, springs=springs, coilovers=coilovers)
+        f += [(0, 2, 3, 1), (4 * K, 4 * K + 1, 4 * K + 3, 4 * K + 2)]; mesh(v, f, blue).rotation_euler = (0, 0, 0)
+    e = group(b); e.rotation_euler = (Matrix.Rotation(rad(-46), 3, 'Z') @ Matrix.Rotation(rad(107), 3, 'X') @ Matrix.Rotation(rad(12), 3, 'Z')).to_euler(); e.location = (-.05, -.12, 1.0); rest(e)
+    return (.0, -.05, .86), 8.0, 0, 20
+def coil(): # a pencil coil: the black cap on +z, the stem along -z, the plug on +y
+    b = now(); red = mat('coilred', (.62, .006, .012), 0, .3, .03, 300); red.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .35
+    resin = mat('resin', (.012, .012, .014), 0, .16); rub = mat('stem', (.013, .013, .015), 0, .5, .05, 200)
+    shape = lambda g: rounded([(-.33 + g, -.55 + g), (.33 - g, -.55 + g), (.33 - g, .28 - g * .4), (.25 - g, .42 - g), (-.25 + g, .42 - g), (-.33 + g, .28 - g * .4)], [.1, .1, .08, .08, .08, .08])
+    extrude(shape(0), .46, red, .022); extrude(shape(.045), .03, resin, .012, (0, 0, .445)); extrude(shape(.02), .06, red, .015, (0, 0, -.05))
+    # the ear with its steel sleeve
+    ear = extrude(rounded([(.2, .02), (.44, .06), (.58, .2), (.58, .36), (.44, .46), (.2, .40)], .1), .36, red, .02, (0, 0, .09)); ring((.43, .26, .08), (.43, .26, .465), .105, .072, STEEL, .006); cyl((.43, .26, .1), (.43, .26, .44), .073, BORE(), bev=0)
+    # the plug, tilted up
+    p = now(); box((0, .16, 0), (.46, .4, .24), red, bev=.03); w = .56; h = .3; sh = extrude(rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], .11), .36, red, .012, (0, .3, 0), (0, 1, 0)); cut(sh, extrude(rounded([(-w / 2 + .045, -h / 2 + .045), (w / 2 - .045, -h / 2 + .045), (w / 2 - .045, h / 2 - .045), (-w / 2 + .045, h / 2 - .045)], .08), .4, BLACK, 0, (0, .38, 0), (0, 1, 0)))
+    for i in range(4): box((-.135 + i * .09, .47, 0), (.035, .2, .018), GOLD, bev=.003)
+    box((0, .5, .165), (.16, .12, .04), red, bev=.01); group(p, (0, .34, .27), (rad(34), 0, 0))
+    for i in range(3): box((-.15 + i * .15, -.557, .14), (.1, .03, .16), red, bev=.01)
+    # the stem: a ribbed seal, the tube, the boot of the plug
+    lathe([(0, -.02), (.25, -.02)] + [q for i in range(4) for q in ((.25, -.06 - i * .07), (.20, -.075 - i * .07), (.20, -.10 - i * .07), (.25 - i * .008, -.115 - i * .07))] + [(.19, -.36), (.175, -.42), (.20, -.46), (.20, -.56), (.15, -.60), (.13, -.66), (.13, -1.25), (.165, -1.32), (.175, -1.38), (.155, -2.02), (.145, -2.05), (.095, -2.05), (.085, -1.8), (0, -1.8)], rub, bev=.006, n=64)
+    helix(.07, .2, 4, .008, STEEL, (0, 0, -2.02)); return b
+def ignitioncoils():
+    BENCH.append(1)
+    Y = rad(27)
+    for i, roll in enumerate((3, -4, 2, -2)):
+        k = (i - 1.5) * 1.16; e = group(coil(), (.42 + k * cos(Y), -.72 + k * sin(Y), .58)); R = Matrix.Rotation(Y + rad(roll), 3, 'Z') @ Matrix.Rotation(rad(90 - 9), 3, 'X') @ Matrix.Rotation(rad(roll), 3, 'Z'); e.rotation_euler = R.to_euler(); rest(e)
+    return (.0, .0, .36), 11.0, 0, 36
+ALL = dict(conefilter=conefilter, throttlebody=throttlebody, timingkit=timingkit, timingchain=timingchain, waterpump=waterpump, coilpacks=ignitioncoils, ecu=ecu, pistons=pistons, gears=gears, sequential=sequential, stripped=stripped, cage=cage, carbon=carbonkit, diff=diff, silencer=silencer, headers=headers, exhaust=exhaust, manifold=manifold, itb=itb, cams=cams, head=head, driveshaft=driveshaft, springs=springs, coilovers=coilovers)
 for name in NAMES or ALL:
-    bpy.ops.wm.read_factory_settings(use_empty=True); mats(); t, d, az, el = ALL[name](); studio(t, d, az, el)
+    bpy.ops.wm.read_factory_settings(use_empty=True); mats(); BENCH.clear(); t, d, az, el = ALL[name](); studio(t, d, az, el)
     bpy.context.scene.render.filepath = f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True); print('OK', name, flush=True)

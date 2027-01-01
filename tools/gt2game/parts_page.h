@@ -43,6 +43,7 @@ public:
         int size = 0;                       // of a tyre width: steps from the size the tyres are sold in
         std::optional<gt2::career::PartGain> gain; // an engine part of the open list that is not on the car
         double worn = 0;                    // tyres on the car
+        int stage = 0;                      // 1, 2... of the parts that take each other's place, 0 = one that is fitted with the others
         int dryPower = 0;                   // a big turbo without the fuel parts its gain counts with: PS, mapped
     };
     struct Group { std::string name; std::vector<Part> parts; };
@@ -62,6 +63,9 @@ public:
     const std::string& Message() const { return message_; }
     bool Refused() const { return bad_; }
 
+    std::string ShownName(const Part& part) const;
+    std::string StageTag(const Part& part) const; // "Stage 2", empty for a part without one and when its name says it
+
     std::vector<uint32_t> Draw();
 
 private:
@@ -69,6 +73,7 @@ private:
     void Refresh(std::vector<Part>& parts);
     void Gains(); // of the open list: a perfect map takes a moment to find
     const gt2::MenuPages::PartText* TextOf(int kind) const;
+    int StageOf(int kind) const;
     std::vector<uint32_t> DrawAll();
     void Fit(int kind);
     double TyreWear() const;

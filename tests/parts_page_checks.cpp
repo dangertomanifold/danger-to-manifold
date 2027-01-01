@@ -21,6 +21,9 @@
 #include "gt2formats/gtmode_tables.h"
 #include "gt2formats/json.h"
 #include "gt2formats/png_reader.h"
+#include "gt2formats/translate.h"
+#include "page_canvas.h"
+#include "parts_page.h"
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -70,6 +73,27 @@ int main(int argc,char** argv){try{
     {auto s=open(9);buy(s);}
     {auto s=open(0x31);const int before=s.PowerNow();buy(s);Check(s.PowerNow()>before,"turbo without power");save(s,"shop-turbo-fitted.png");s.Move(-3);buy(s);s.Move(3);Check(!s.Parts()[3].fitted&&s.Parts()[3].owned,"owned");const int32_t money=garage->money;Check(s.Accept()&&garage->money==money&&s.Parts()[3].fitted&&!s.Parts()[0].fitted,"owned part costs again");}
     {auto s=open(0x13);Check(!s.Accept()&&s.Refused(),"weight reduction out of order");}
+    {auto s=open(0x1C);Check(s.Parts().size()==3&&s.Parts()[0].stage==1&&s.Parts()[2].stage==3&&s.StageTag(s.Parts()[2])=="Stage 3","exhausts without their stage");save(s,"shop-exhaust.png");}
+    {auto s=open(0x2E);Check(s.Parts()[3].stage==4,"turbo stage");}{auto s=open(6);for(const auto& p:s.Parts())Check(!p.stage,"a stage on a part that is fitted with the others: "+p.text->name);}{auto s=open(0x15);for(const auto& p:s.Parts())Check(!p.stage,"a differential is no stage");}
+    {   // Every car with its own part names: one number for each stage, and the line fits in both languages.
+        std::map<std::string,std::map<int,std::array<std::string,3>>> cars;for(size_t i=0;i<parts.Size();i++){const auto& p=parts.At(i);cars[p.Require("car").AsString()][int(p.IntAt("kind"))]={p.Require("name").AsString(),p.StringOr("text",""),p.StringOr("picture","")};}
+        int seen=0,marked=0,wide=0;const auto& f=gt2game::page::font::kSmall;
+        for(const auto& [id,own]:cars){
+            const auto pid=PackCarId(id);const auto config=CatalogueCarConfig(d.tables,pid);if(!config)continue;auto one=std::make_unique<GarageBlock>();one->money=1000000;const std::array<uint8_t,7> fitted{};std::vector<uint8_t> scratch(0x400);
+            if(!AppendGarageCar(*one,pid,0,*config,0,false,false,fitted.data(),d.tables,BuildScratch{scratch.data()}))continue;one->currentCar=0;seen++;
+            MenuPages mine;for(const auto& [k,t]:own)mine.SetPartText(pid,k,{t[0],t[1],t[2]});const PartsShop shop(*one,0,PartsShop::kAll,d,mine,id,{});
+            for(const auto& g:shop.Groups())for(auto p:g.parts){
+                if(!p.stage)continue;marked++;
+                for(const auto language:{lang::Language::kEnglish,lang::Language::kPolish}){
+                    lang::Use(language);const std::string tag=shop.StageTag(p),name=shop.ShownName(p);size_t stages=0;for(size_t at=0;(at=(tag+" "+name).find("Stage ",at))!=std::string::npos;at++)stages++;
+                    Check(stages==1,id+": two stages in "+tag+" "+name);if(gt2game::page::Canvas::Width(f,tag.empty()?name:tag+"  "+name)>450-32)wide++;Check(gt2game::page::Canvas::Width(f,name)<=450-16,id+": the name alone is too wide: "+name);
+                }
+                lang::Use(lang::Language::kEnglish);
+            }
+            if(id=="zvgdn"||id=="zsu1n"){PartsShop one2(*one,0,0x70,d,mine,id,pictures);save(one2,"shop-fuel-"+id+".png");for(const auto l:{lang::Language::kPolish,lang::Language::kEnglish}){lang::Use(l);PartsShop all(*one,0,PartsShop::kAll,d,mine,id,pictures);while(all.Groups()[size_t(all.CurrentGroup())].name!="Fuel"&&all.MoveGroup(1));save(all,"all-fuel-"+id+(l==lang::Language::kPolish?"-pl":"")+".png");}}
+        }
+        std::printf("stages: %d cars, %d parts, %d with the stage below the name\n",seen,marked,wide);Check(seen>100&&marked>500&&wide<marked/6,"stages of the cars");
+    }
     {auto s=open(0x10);Check(s.Parts().size()==2,"two intercoolers");const int before=s.PowerNow();buy(s);Check(s.PowerNow()>before,"an intercooler without power");save(s,"shop-intercooler.png");}
     {auto s=open(0x24);save(s,"shop-suspension.png");}
     {auto s=open(1);buy(s);save(s,"shop-brakes.png");}{auto s=open(0x1D);save(s,"shop-intake.png");}

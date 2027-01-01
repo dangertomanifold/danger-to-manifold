@@ -162,7 +162,7 @@ const MenuPages::PartText& FuelText(int kind, const dyno::Parts& p) {
     static const MenuPages::PartText kMsdNa = {"MSG Ignition Box, Blister Coil", "A stronger spark that lasts: this coil wears much slower than the stock one. The colder plugs come with it.", "ignition-box"};
     static const MenuPages::PartText kPlugs = {"NGO Iridium Plugs, One Step Colder", "The engine knocks later, so the dyno can add some ignition.", "ignition-plugs"};
     static const MenuPages::PartText kLumenition = {"Lumenation Ignition, Colder Plugs", "No points to wear out, and the engine knocks later. Set the distributor on the dyno to use it.", "ignition-plugs"};
-    static const MenuPages::PartText kCoils = {"High-Output Coil Packs, Colder Plugs", "A full spark at any boost. The stock coils start to misfire above 1.2 bar. The colder plugs come with them.", "ignition-coils"};
+    static const MenuPages::PartText kCoils = {"High-Output Coil Packs, Colder Plugs", "A full spark at any boost. The stock coils start to misfire above 1.2 bar. The colder plugs come with them.", "coilpacks"};
     static const MenuPages::PartText kMsd = {"MSG Ignition Box, Blister Coil", "A full spark at any boost. The stock coil starts to misfire above 1.2 bar. The colder plugs come with it.", "ignition-box"};
     if (p.diesel && FuelGroup(kind) == fuel::kIgnition) return kGlow;
     if (p.carburettor && !p.diesel && !p.Turbo() && FuelGroup(kind) == fuel::kFuel && FuelStage(kind) == 1) return kFacet;
@@ -540,9 +540,44 @@ void PartsShop::Gains() {
     }
 }
 
+// Only one of a family is on the car at a time, and each does more than the one before it: their order is their stage. Counted over what is
+// sold for this car, also when a part stands in another group. 0 = fitted together with the others, or the only one; a differential and a tyre are a choice, no step.
+int PartsShop::StageOf(int kind) const {
+    const auto& car = career::GarageCarAt(garage_, slot_);
+    int stage = 0, sold = 0;
+    const auto count = [&](int k, bool sells) { if (sells) sold++, stage = k == kind ? sold : stage; };
+    if (IsFuel(kind)) {
+        const auto parts = DynoPartsOf(data_.tables, car.config);
+        for (int k = kind - FuelStage(kind) + 1, i = 0; i < fuel::kStages; i++, k++) count(k, IsFuel(k) && (SellsFuel(k, parts) || fuel::Owned(car.config, FuelGroup(k), FuelStage(k))));
+    } else if (kind >= 0 && kind < 0x32 && !IsTyre(kind) && !IsDifferential(kind) && kind != 0x19 && kind != 0x22) {
+        const int family = career::PartTuneStage(kind).kind;
+        for (int k = 0; k < 0x32; k++) count(k, !IsTyre(k) && career::PartTuneStage(k).kind == family && career::PartRow(data_.tables, k, car.carId) >= 0 && TextOf(k));
+    }
+    return sold > 1 ? stage : 0;
+}
+
+// Its name, with the stage before it unless the name says it already.
+std::string PartsShop::StageTag(const Part& p) const {
+    const std::string tag = p.stage ? "Stage " + std::to_string(p.stage) : "";
+    return p.text->name.find("Stage ") != std::string::npos && p.text->name.find(tag) != std::string::npos ? "" : tag;
+}
+
+// The maker's own "Stage 2" in the name of our first stage would only confuse: it is left out when it is another number than ours.
+std::string PartsShop::ShownName(const Part& p) const {
+    std::string name(lang::Tr(p.text->name));
+    size_t at = name.find("Stage ");
+    if (!p.stage || StageTag(p).empty() || at == std::string::npos || at + 6 >= name.size() || !std::isdigit(static_cast<unsigned char>(name[at + 6]))) return name;
+    size_t end = at + 6;
+    while (end < name.size() && (std::isdigit(static_cast<unsigned char>(name[end])) || name[end] == '.')) end++;
+    if (end < name.size() && name[end] == ' ') end++;
+    else while (at && (name[at - 1] == ' ' || name[at - 1] == ',')) at--;
+    return name.erase(at, end - at);
+}
+
 void PartsShop::Refresh(std::vector<Part>& parts) {
     const auto& car = career::GarageCarAt(garage_, slot_);
     for (Part& p : parts) {
+        p.stage = StageOf(p.kind);
         if (IsWidth(p.kind)) {
             p.price = WidthPrice(p.size, uint32_t(career::ClassPrice(data_.tables, car.carId)));
             p.fitted = p.size == tyres::Steps(car.config, AxleOf(p.kind)), p.owned = p.fitted;
@@ -941,10 +976,16 @@ std::vector<uint32_t> PartsShop::DrawAll() {
         Row(c, kListX, y, kListW, row - 8, on);
         if (p.fitted) c.Box(kListX, y, 4, row - 8, kGood);
         const bool tight = parts_.size() > 7;
-        const auto& f = !tight && Canvas::Width(medium, p.text->name) <= kListW - 32 ? medium : small;
-        c.Text(f, kListX + 16, y + (tight ? 15 : (row - 8) / 4 + 7) - f.height / 2, p.text->name, kText);
+        const std::string stage = StageTag(p), tag = stage.empty() ? stage : stage + "  ", name = ShownName(p);
+        const auto& f = !tight && Canvas::Width(medium, tag) + Canvas::Width(medium, name) <= kListW - 32 ? medium : small;
+        const int line = y + (tight ? 15 : (row - 8) / 4 + 7) - f.height / 2;
+        const bool beside = Canvas::Width(f, tag) + Canvas::Width(f, name) <= kListW - 32; // a very long name: its stage stands below, with the price
+        if (beside) c.Text(f, kListX + 16, line, tag, kMain);
+        c.Text(f, kListX + 16 + (beside ? Canvas::Width(f, tag) : 0), line, name, kText);
+        const int lower = beside ? 0 : Canvas::Width(small, tag);
         const int below = y + row - (tight ? 37 : 40);
-        c.Text(small, kListX + 16, below, p.fitted ? OnTheCar(p) : p.owned ? "In your garage" : IsWidth(p.kind) && !p.price ? "Free" : "$" + Thousands(p.price), p.fitted ? kGood : p.owned ? kSteel : p.price <= garage_.money ? kDim : kBad);
+        if (lower) c.Text(small, kListX + 16, below, tag, kMain);
+        c.Text(small, kListX + 16 + lower, below, p.fitted ? OnTheCar(p) : p.owned ? "In your garage" : IsWidth(p.kind) && !p.price ? "Free" : "$" + Thousands(p.price), p.fitted ? kGood : p.owned ? kSteel : p.price <= garage_.money ? kDim : kBad);
         if (IsWidth(p.kind)) Chooser(c, kListX + kListW - 16, below, SizeText(AxleOf(p.kind), p.size), p.size > tyres::kNarrowest, p.size < tyres::kWidest);
         if (const auto [gain, good] = GainText(p); !gain.empty()) c.Text(small, kListX + kListW - 16, below, gain, good ? kGood : kWarn, 2);
     }
@@ -984,9 +1025,12 @@ std::vector<uint32_t> PartsShop::Draw() {
         Glass(c, kListX, y, kListW, kRow - 10, 12, on);
         if (on) c.cursor[0] = kListX + kListW - 8, c.cursor[1] = y + kRow / 2;
         if (p.fitted) c.Arc(kListX + kListW - 24, y + 25, 0, 6, -181, 181, kGood); // on the car
-        const auto& f = Canvas::Width(font::kMedium, p.text->name) <= kListW - 32 ? font::kMedium : font::kSmall;
-        c.Text(f, kListX + 16, y + 25 - f.height / 2, p.text->name, kText);
-        c.Text(font::kSmall, kListX + 16, y + 44, p.fitted ? OnTheCar(p) : p.owned ? "In your garage" : IsWidth(p.kind) && !p.price ? "Free" : "$" + Thousands(p.price), p.fitted ? kGood : p.owned ? kSteel : kDim);
+        const std::string stage = StageTag(p), tag = stage.empty() ? stage : stage + "  ", name = ShownName(p);
+        const auto& f = Canvas::Width(font::kMedium, tag) + Canvas::Width(font::kMedium, name) <= kListW - 46 ? font::kMedium : font::kSmall;
+        const bool beside = Canvas::Width(f, tag) + Canvas::Width(f, name) <= kListW - 46;
+        c.Text(f, kListX + 16 + (beside ? Canvas::Width(f, tag) : 0), y + 25 - f.height / 2, name, kText);
+        c.Text(beside ? f : font::kSmall, kListX + 16, beside ? y + 25 - f.height / 2 : y + 44, tag, kMain);
+        c.Text(font::kSmall, kListX + 16 + (beside ? 0 : Canvas::Width(font::kSmall, tag)), y + 44, p.fitted ? OnTheCar(p) : p.owned ? "In your garage" : IsWidth(p.kind) && !p.price ? "Free" : "$" + Thousands(p.price), p.fitted ? kGood : p.owned ? kSteel : kDim);
         if (IsWidth(p.kind)) Chooser(c, kListX + kListW - 16, y + 44, SizeText(AxleOf(p.kind), p.size), p.size > tyres::kNarrowest, p.size < tyres::kWidest);
         if (const auto [gain, good] = GainText(p); !gain.empty()) c.Text(font::kSmall, kListX + kListW - 16, y + 44, gain, good ? kGood : kWarn, 2);
     }

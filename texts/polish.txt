@@ -753,7 +753,7 @@ The stock injectors run short with a big turbo. This set feeds every turbo kit f
 Fuel to spare for the biggest turbo. A small one gains no more than with the smaller set.
   Zapas paliwa na największe turbo. Małe nie zyska więcej niż z mniejszym zestawem.
 Bigger Nozzles, Uprated Fuel Pump
-  Większe końcówki wtrysków, mocniejsza pompa
+  Większe końcówki wtrysku, mocniejsza pompa
 The stock nozzles and pump run short with a big turbo. This set feeds every turbo kit for this car.
   Seryjne końcówki i pompa nie wyrabiają z dużym turbo. Ten zestaw nakarmi każde turbo do tego auta.
 Race Nozzles, Twin Fuel Pumps
@@ -15235,7 +15235,7 @@ P28 ECU with Hondato S300
 PD Race Injectors #%, Lift Pump
   Wyścigowe wtryski PD #%, pompa wstępna
 PD Race Injectors #%, Palbro Lift Pump
-  Wyścigowe wtryski PD #%, pompa wstępna Palbro
+  Wyścigowe wtryski PD #%, pompa Palbro
 PPC Dog Gear Set
   Kłowe biegi PPC
 Paddle Clutch
