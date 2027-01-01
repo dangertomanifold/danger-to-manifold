@@ -2796,6 +2796,14 @@ Perfect. There is nothing left in these parts.
   Idealnie. Z tych części nic więcej nie wyciśniesz.
 Clean pull. There is more to find.
   Czysty pomiar. Da się jeszcze coś znaleźć.
+The best for this boost. More needs a Manual Boost Controller.
+  Lepiej się nie da przy tym booście. Brakuje MBC z Elektroniki.
+The jets give a little more, a Manual Boost Controller a lot.
+  Dysze dadzą jeszcze trochę, MBC z Elektroniki dużo.
+The screws give a little, a Manual Boost Controller a lot.
+  Śruby dadzą jeszcze trochę, MBC z Elektroniki dużo.
+The spring holds it back: fit a Boost Controller.
+  Boost trzyma sprężyna: załóż MBC z Elektroniki.
 * is off. Switch it on in the row below first.
   * jest wyłączone. Najpierw włącz w wierszu niżej.
 * at # rpm: #° of advance (factory: #°). Too much or too little loses torque. Pull to see it.
@@ -2954,6 +2962,8 @@ Tuner: that's my best.
   Tuner: lepiej nie umiem.
 Tuner: that's my best and it is safe. The last #% is yours to find.
   Tuner: lepiej nie umiem, a jest bezpiecznie. Ostatnie #% znajdź po swojemu.
+Tuner: your map beats mine.
+  Tuner: Twoja mapa bije moją.
 Tuner: your map beats mine. Nothing changed, no charge.
   Tuner: Twoja mapa bije moją. Nic nie zmieniam, nic nie płacisz.
 Tuner: the next step up is past my 80%. That one is yours. No charge.
