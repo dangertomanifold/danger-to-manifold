@@ -71,6 +71,7 @@
 #include "game/menu/menu_car.h"
 #include "game/pc_features.h"
 #include "game/sim/impact_events.h"
+#include "game/sim/pad_rumble.h"
 #include "game/sim/tyre_heat.h"
 #include "game/shell/title_draw.h"
 #include "game/shell/title_options.h"
@@ -3192,7 +3193,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 v.vibrationOff = padBlock[input::pad_block::kVibrationOff];
                 v.finishTime = car.finishTime;
                 v.word760 = car.body.word760;
-                v.loadLevel = uint8_t(std::max<int>(car.body.loadSoundLevel, chassis::ShakeMotor(car.body.shake)));
+                v.loadLevel = uint8_t(std::max<int>(sim::PadRumble(car.body), chassis::ShakeMotor(car.body.shake)));
                 v.impactFlag = car.body.impactSoundFlag;
                 input::FeedVibration(padObject.data(), v);
             }
