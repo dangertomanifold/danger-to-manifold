@@ -99,6 +99,14 @@ double PowerLeft(const Wear& w, const dyno::Parts& parts, const dyno::Map& map, 
 }
 bool LimpMode(const Wear& w, const dyno::Parts& parts) { return !w.cleared && !parts.carburettor && !parts.pump && ((!parts.diesel && w.coils >= 1) || w.injectors >= 1 || w.code); }
 
+namespace {
+std::string Note(const char* start, double left, const char* of, bool rebuild) {
+    const int percent = int(left * 100 + .5);
+    return percent >= int(kNoticed * 100 + .5) ? std::string() : start + std::to_string(percent) + of + (rebuild ? " The Workshop rebuilds it." : "");
+}
+} // namespace
+std::string EngineNote(const Wear& w) { return Note("The engine is worn and makes ", EnginePower(w), "% of its power.", w.engine > kLowOilPressure); }
+std::string TurboNote(const Wear& w) { return Note("The turbo is worn and makes ", TurboBoost(w), "% of its boost.", w.turbo >= kTurboWorn); }
 std::vector<Fault> FaultsOf(const Wear& w, const dyno::Parts& parts) {
     std::vector<Fault> out;
     if (NoStart(w)) out.push_back({kService + 3, 2, "Engine does not start", "ENGINE DEAD", "It will not race until the engine has been rebuilt.", "The Workshop rebuilds the engine."});
@@ -113,7 +121,7 @@ std::vector<Fault> FaultsOf(const Wear& w, const dyno::Parts& parts) {
             : parts.diesel ? limp ? "Too much fuel: black smoke, a hot exhaust, and limp mode." : "Too much fuel. Black smoke, a hot exhaust, and it wears the engine."
             : limp ? "The mixture is lean and hot. The ECU is in limp mode." : "The mixture is lean, the exhaust hot. Less power, and it wears the engine.", "The Workshop cleans or replaces them."});
     }
-    if (parts.Turbo() && w.turbo >= .5) out.push_back({kService + 2, 1, "Turbo worn", "TURBO WORN", "It burns oil and cannot hold its boost.", "The Workshop rebuilds or replaces it."});
+    if (parts.Turbo() && w.turbo >= kTurboWorn) out.push_back({kService + 2, 1, "Turbo worn", "TURBO WORN", "It burns oil and cannot hold its boost.", "The Workshop rebuilds or replaces it."});
     if (w.code && !Dead(w) && LimpMode(w, parts)) { // worn is enough for one: the worst of them
         const double coils = parts.diesel ? 0 : w.coils, turbo = parts.Turbo() ? w.turbo : 0, most = std::max({coils, w.injectors, turbo});
         const bool good = most < kSurges;

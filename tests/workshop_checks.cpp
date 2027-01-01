@@ -496,6 +496,13 @@ int main(int argc, char** argv) {
         Check(!shop.Accept(true) && shop.Accept(true) && history::ChassisOf(mine).more[chassis::kPlugs] == 0 && garage->money == 950, "new plugs for the Civic of 1979");
         mine = before;
     }
+    { // A little wear is no news: 97% of the power says nothing, and only an engine with low oil pressure is sent to be rebuilt.
+        const auto engine = [](double v) { wear::Wear w; w.engine = v; return wear::EngineNote(w); };
+        const auto turbo = [](double v) { wear::Wear w; w.turbo = v; return wear::TurboNote(w); };
+        Check(engine(0).empty() && engine(.17).empty() && engine(.4).empty() && engine(.45) == "The engine is worn and makes 89% of its power.", "an engine hardly worn");
+        Check(engine(.7).find("Workshop") == std::string::npos && engine(.75) == "The engine is worn and makes 77% of its power. The Workshop rebuilds it.", "an engine to rebuild");
+        Check(turbo(.3).empty() && turbo(.4) == "The turbo is worn and makes 86% of its boost." && turbo(.6).ends_with("The Workshop rebuilds it."), "the turbo's note");
+    }
     plain.turboStage = 1;
     save(gt2game::DrawRaceNotes("BMW 330Ci", {.1, .2, .3, .31, .4, .47}, {.16, .22, .35, .40, 1, .53}, plain, 12.4, 231412, {"NEW FAULT: Ignition coil dead. The Workshop fits a new one.", "NEW FAULT: Injectors clogged. The Workshop cleans or replaces them.", "The clutch slipped and wore down.", "Your driver is now level 4."}), "raport.png");
     std::printf(failures ? "%d FAILURES\n" : "workshop checks passed, %d cars\n", failures ? failures : cars);

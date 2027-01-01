@@ -7,6 +7,7 @@
 // the row of a table that has only one (StockSteering), in steps of 1/15, bit 8 the fault code (with dead injectors, which always have one, 0 = they cut out); the bits above
 // are the backyard's (backyard_mods.h).
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "gt2formats/dyno_tune.h"
@@ -51,7 +52,11 @@ struct Fault {
     int lamp = 1; // as EngineLamp
     const char *name = "", *label = "", *text = "", *cure = ""; // label: short, in capitals
 };
-constexpr double kClogged = .5, kLowOilPressure = .7; // from here on the injectors and the engine have one
+constexpr double kClogged = .5, kLowOilPressure = .7, kTurboWorn = .5; // from here on the injectors, the engine and the turbo have one
+// What the player is told of an engine and a turbo that lose power: nothing before a tenth is gone, and to rebuild it only when it has a fault. Empty = fine.
+constexpr double kNoticed = .9;
+std::string EngineNote(const Wear& wear);
+std::string TurboNote(const Wear& wear);
 std::vector<Fault> FaultsOf(const Wear& wear, const dyno::Parts& parts); // the worst first
 bool LimpMode(const Wear& wear, const dyno::Parts& parts); // the ECU saves the engine: few revs, no boost
 // A dead engine: it does not start until the Workshop has rebuilt it. Races wear an engine down, but never so far; a car sold for spares or repair has one.
