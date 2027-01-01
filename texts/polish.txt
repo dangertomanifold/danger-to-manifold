@@ -16,10 +16,14 @@ Screen
   Ekran
 Driver's view
   Kokpit
+View and replays
+  Widok i powtórki
 Controls
   Sterowanie
 Cars and game
   Auta i gra
+Game and units
+  Gra i jednostki
 Cheats
   Kody
 Quit
@@ -48,12 +52,18 @@ Engines, turbos and music.
   Silniki, turbo i muzyka.
 What is shown on the screen while you drive, and in which units.
   Co widać na ekranie podczas jazdy i w jakich jednostkach.
+The gauges and everything else you see while you drive.
+  Zegary i wszystko inne, co widać podczas jazdy.
 The seat, the mirrors and the cameras.
   Fotel, lusterka i kamery.
+The cockpit, its mirrors and the replays.
+  Kokpit, jego lusterka i powtórki.
 Pad, keyboard and wheel.
   Pad, klawiatura i kierownica.
 Your saves, the discs and the extra packs.
   Zapisy, płyty i dodatkowe paczki.
+The language, the units, your garage, saves and discs.
+  Język, jednostki, garaż, zapisy i płyty.
 For playing around. None of it is needed.
   Do zabawy. Nic z tego nie jest potrzebne.
 Close the game.
@@ -316,6 +326,8 @@ With degrees
   Ze stopniami
 Turn Tyre temperature on first.
   Najpierw włącz temperaturę opon.
+Turn Tyre temperature on first, under Race.
+  Najpierw włącz temperaturę opon w dziale Wyścig.
 Yellow flags
   Żółte flagi
 After a crash everybody slows down there and nobody overtakes.
@@ -338,12 +350,16 @@ In GT Mode a hard crash makes the car pull to a side.
   W GT Mode po mocnym zderzeniu auto ściąga na bok.
 After the race
   Po wyścigu
+Replays
+  Powtórki
 Show the replay
   Pokaż powtórkę
 The replay starts by itself after a race.
   Po wyścigu powtórka rusza sama.
 Garage
   Garaż
+Garage and saves
+  Garaż i zapisy
 Backyard events
   Garażowe niespodzianki
 Home-made parts can surprise you. Chaos does it far more often.
@@ -382,6 +398,8 @@ GT4's songs play once you import them from your own GT4 disc.
   Utwory z GT4 zagrają po imporcie z Twojej płyty GT4.
 Units
   Jednostki
+Sharpness and smoothness
+  Ostrość i płynność
 Speed
   Prędkość
 For the gauges and all pages.
@@ -482,6 +500,8 @@ Bars that show what you do.
   Paski, które pokazują, co robisz.
 Style
   Styl
+Gauges
+  Zegary
 Two round gauges
   Dwa okrągłe zegary
 Speed and revs side by side. Off shows one rev counter with figures.
@@ -614,6 +634,8 @@ The language of our pages. Some screens of the disc stay in English.
   Język naszych stron. Część ekranów z płyty zostaje po angielsku.
 Packs
   Paczki
+Models and textures
+  Modele i tekstury
 GT4 car models
   Modele aut z GT4
 Finer cars from your own GT4 disc, in all views.
@@ -630,6 +652,8 @@ Sharper roads, trees and buildings.
   Ostrzejsze drogi, drzewa i budynki.
 Game
   Gra
+Discs and start-up
+  Płyty i start gry
 Switch between the Arcade and the Simulation disc.
   Przełącza między płytą Arcade i Simulation.
 Needs both discs, installed and started from the disc selection.
@@ -16628,6 +16652,8 @@ The rev counter of 1999.
   Obrotomierz z 1999 roku.
 The new smoke. Its quality is under Graphics.
   Nowy dym. Jego jakość ustawia się w dziale Grafika.
+The new smoke. Smoke sets its quality.
+  Nowy dym. Jego jakość ustawia opcja Dym.
 The simple smoke of 1999.
   Prosty dym z 1999 roku.
 You look to the sides and behind you while you drive.
@@ -16704,6 +16730,8 @@ You can enter every race at once.
   Do każdego wyścigu można wejść od razu.
 One choice for everything on this page.
   Jeden wybór dla wszystkiego na tej stronie.
+Sets sharpness, picture, track and cars with one choice.
+  Jednym wyborem ustawia ostrość, obraz, tor i auta.
 How many pixels the game draws. Fewer is faster.
   Z ilu pikseli składa się obraz. Im mniej, tym szybciej.
 How roads, walls and cars look from close by.

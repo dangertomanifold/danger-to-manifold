@@ -144,7 +144,7 @@ inline const std::vector<const char*>* ValueWords(std::string_view option) {
             "Gauges like those of your car, or of the years it was made in."}},
         {"Original GT2 gauges", {"The gauges of this mod.",
             "The rev counter of 1999."}},
-        {"Original GT2 smoke", {"The new smoke. Its quality is under Graphics.",
+        {"Original GT2 smoke", {"The new smoke. Smoke sets its quality.",
             "The simple smoke of 1999."}},
         {"Right stick", {"You look to the sides and behind you while you drive.",
             "Up is gas, down is brake.",
