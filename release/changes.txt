@@ -1,14 +1,10 @@
-Our own driving physics is now the default (GT2 is still in F10)
-Split screen for two players, started from the map
-Tyres warm up and cool down, and that changes their grip
-Real dials for many more models, chosen and sized in the pause menu
-Rivals on three levels: Easy, Normal and Hard
-New Intake and Exhaust departments, a timing kit and a water pump. More parts for the Alfa 147 and 156
-ABS only in cars that really had it, and as a kit in the shop
-New asphalt and kerbs, tyre marks, exhaust flames right at the pipe and smooth pop-up headlamps
-Factory cars have a slow, gentle rev limiter. Tuned ones keep the fast one
-If Windows takes the picture away, the game sets it up again instead of closing. The screen stays awake while you play with a pad
-Every setting in F10 explains what it does. My Home has a Units page
-Depth of field blurs only the far scenery. Your car and the road stay sharp
-The launcher recommends a waiting update. The installer tries again after a lost connection
-New players start with better settings. If you already play, only the physics changes, once
+New look: pause, results, settings and city maps in one rally sticker style
+Banger Cup: a race for cheap wrecks that break down on the way. Look in Circuits
+Steering wheels: force feedback, H-shifter and a settings page. For testing, no real wheel has tried it yet
+Shifting down far too early can wreck the gearbox. Automatics kick down at full throttle
+Used-car adverts show the exact version, year, engine, gearbox, weight and factory power
+Replays show the drive as it was with a manual gearbox, and can always be saved. Replays saved before stay wrong
+Race words, tyres and the car's name in replays are redrawn
+Cars with paddles or a semi-automatic gearbox refuse a downshift that would over-rev the engine
+The launcher looks for updates by itself and has a Check for updates button
+Clearer steps when an antivirus blocks a file

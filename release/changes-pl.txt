@@ -1,14 +1,10 @@
-Nasza własna fizyka jazdy jest teraz domyślna (GT2 dalej w F10)
-Podzielony ekran dla dwóch graczy, włączany z mapy
-Opony się nagrzewają i stygną, a to zmienia przyczepność
-Prawdziwe zegary wielu kolejnych modeli, z wyborem i rozmiarem w menu pauzy
-Rywale na trzech poziomach: łatwy, normalny i trudny
-Nowe działy Dolot i Wydech, zestaw rozrządu i pompa wody. Więcej części do Alfy 147 i 156
-ABS tylko w autach, które naprawdę go miały, oraz jako zestaw w sklepie
-Nowy asfalt i tarki, ślady opon, ogień dokładnie z rury wydechu i płynnie chowane lampy
-Fabryczne auta mają wolną, łagodną odcinkę. Tuningowane zostają przy szybkiej
-Gdy Windows zabierze obraz, gra go odtwarza, zamiast się zamykać. Ekran nie gaśnie, gdy grasz na padzie
-Każde ustawienie w F10 mówi, co robi. W Moim domu jest strona Jednostki
-Głębia ostrości rozmywa tylko daleki krajobraz. Auto i droga zostają ostre
-Launcher poleca najpierw aktualizację, a instalator ponawia próbę po utracie połączenia
-Nowi gracze zaczynają z lepszymi ustawieniami. Jeśli już grasz, raz zmieni się tylko fizyka
+Nowy wygląd: pauza, wyniki, ustawienia i mapy miast w jednym stylu naklejek rajdowych
+Banger Cup: wyścig tanich gratów, które psują się po drodze. Szukaj w Torach
+Kierownice: siła zwrotna, skrzynia H i strona ustawień. Do testów, na prawdziwej kierownicy jeszcze nie sprawdzone
+Zdecydowanie za wczesna redukcja może zniszczyć skrzynię. Automat redukuje przy pełnym gazie
+Ogłoszenia pokazują dokładną wersję, rocznik, silnik, skrzynię, masę i moc fabryczną
+Powtórki na ręcznej skrzyni pokazują prawdziwą jazdę i zawsze da się je zapisać. Zapisane wcześniej zostaną błędne
+Napisy w wyścigu, opony i nazwa auta w powtórce są narysowane od nowa
+Auta z łopatkami lub półautomatem nie przyjmą redukcji, która przekręciłaby silnik
+Launcher sam szuka aktualizacji i ma przycisk Sprawdź aktualizacje
+Jaśniejsze kroki, gdy antywirus zablokuje plik
