@@ -1016,7 +1016,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                     const CarGauges own = CarGaugesOf(data.carIds[car]);
                     f.visibility.classicGauges = v.classicGauges, f.visibility.e46Gauges = v.e46Gauges, f.visibility.periodGauges = v.periodGauges;
                     f.visibility.gaugeSurround = own.body, f.visibility.gaugeSize = own.size, f.gaugeColour = own.colour;
-                    f.periodStyle = GaugeStyleOf(data.carIds[car], own.kind);
+                    f.periodStyle = GaugeStyleOf(data.carIds[car], own.kind == kGaugesModern ? kGaugesModern : kGaugesDecade); // not one model's: too fine for half of the screen
                     f.topKmh = race.CarAt(car).body.topSpeed / 4096.0 * 3.6;
                     f.automatic = race.CarAt(car).body.transmissionMode != 1;
                     if (car < data.params.size() && race.CarAt(car).body.finishFlag == 0) f.aids = AidsShown(aidLamps[car], race.CarAt(car).body, data.params[car], 0);

@@ -87,6 +87,7 @@ std::vector<GaugeQuad> BuildGauges(const GaugeFace& face, const GaugeState& stat
 // A view of the split screen: the same gauges smaller, in the corners of the upper (0) or lower (1) half, from an atlas made smaller once.
 constexpr int kHalfGaugeAtlas = 752, kHalfGaugeAtlasH = (kGaugeAtlasH * kHalfGaugeAtlas + kGaugeAtlas - 1) / kGaugeAtlas;
 std::vector<uint32_t> HalfGaugeAtlas(const std::vector<uint32_t>& atlas);
+double HalfGaugeSize(const GaugeFace& face); // how much larger than in the whole picture: the clusters of a decade have the room, one model's does not
 std::vector<GaugeQuad> HalfGauges(std::vector<GaugeQuad> quads, int view); // BuildGauges' quads, moved and with the small atlas' texels
 
 // The course from above in the bottom left corner: painted once a race, a frame places the picture and a dot per car.
