@@ -55,6 +55,7 @@ h3 { font-size: 1.3125rem; letter-spacing: -.01em; line-height: 1.15; }
 .hero-art img { position: absolute; inset: 0 -12%; width: 124%; max-width: none; height: 100%; object-fit: cover; object-position: 66% 50%; transform: skewX(6deg); }
 .hot { animation: heat 5s .6s ease-in both; }
 @keyframes heat { from { opacity: 0; } to { opacity: 1; } }
+.hero .chip { margin-top: 14px; font-weight: 700; font-size: 1.25rem; line-height: 1.3; }
 .need { grid-column: 1 / -1; justify-self: start; margin-top: 18px; background: var(--ink); color: #fff; padding: 14px 22px; max-width: 62em; }
 
 section { padding: 0 var(--edge); margin-top: var(--gap); }
