@@ -33,6 +33,7 @@
 #include "gt2formats/overlay_data.h"
 #include "gt2formats/race_capture.h"
 #include "gt2formats/xa_audio.h"
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/semi_auto.h"
 #include "gt2vfs/disc_image.h"
 #include "gt2vfs/gtfs.h"
@@ -302,7 +303,7 @@ void AddCarRecord(const GtfsVolume& vol, const CarParamTables& tables, uint32_t 
     data.params.push_back(BuildCarParams(vol, tables, config));
     data.configs.push_back(config);
     data.carIds.push_back(UnpackCarId(carId));
-    if (tables.RowAs<GearboxRow>(kTableGearbox, config.gearbox).stage) data.ownGearbox.push_back(data.carIds.size() - 1);
+    if (manual::Converted(tables, config)) data.ownGearbox.push_back(data.carIds.size() - 1);
     data.paints.push_back(paint);
     audio::CarSoundSetup sound; // the builder wrote engineWord / exhaustByte / the turbo flag into the config
     sound.soundId = extras::SoundIdOf(tables, config);

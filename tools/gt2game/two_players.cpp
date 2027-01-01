@@ -15,6 +15,7 @@
 #include "game/career/garage.h"
 #include "game/sim/race_sim.h"
 #include "game_window.h"
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/semi_auto.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/car_params.h"
@@ -140,7 +141,7 @@ Choice CarsOf(const career::CareerState& s, const CarParamTables& tables, const 
         const auto* info = infos.Find(g.modelId);
         if (ForgottenCar(g.carId) || !info) continue;
         if (!std::exchange(out.garage, true)) begin("My garage", false);
-        put({info->Shown(), g.powerFlags & 0x3FFF, g.weightDrive & 0x1FFF, g.weightDrive >> 13, wear::NoStart(wear::Of(g.config)), !ShiftsByHand(g.modelId, 3, tables.RowAs<GearboxRow>(kTableGearbox, g.config.gearbox).stage != 0)}, {i, g.carId});
+        put({manual::NameOf(tables, g.carId, g.config, info->name), g.powerFlags & 0x3FFF, g.weightDrive & 0x1FFF, g.weightDrive >> 13, wear::NoStart(wear::Of(g.config)), !ShiftsByHand(g.modelId, 3, manual::Converted(tables, g.config))}, {i, g.carId});
     }
     if (!every.empty()) {
         begin("All cars", true);

@@ -147,15 +147,15 @@ int main(int argc, char** argv) { try {
                             {"a shift each time the revs fall to 80%, 0.7 g", .7, 9, .97, .8, true}, {"engine braking 0.2 g, a shift at 70% revs", .2, 9, .97, .7, false}, {"engine braking 0.2 g, a shift at 80% revs", .2, 9, .97, .8, false}, {"engine braking 0.2 g, a shift at 90% revs", .2, 9, .97, .9, false}, {"engine braking 0.2 g, blindly every second", .2, 30, .97, 0, false}};
     std::vector<uint32_t> all;
     { // the car decides who changes the gears: as sold an automatic does, with a gearbox of the shop its driver
-        int automatics = 0, asSold = 0, swaps = 0;
+        int automatics = 0, asSold = 0, swaps = 0, few = 0;
         for (uint32_t i = 0; i < CarCatalogueCount(t); i++) {
             const uint32_t id = CarCatalogueAt(t, i).spec.carId;
             const auto config = CatalogueCarConfig(t, id);
             if (!config || ListedGearbox(id) != Gearbox::kAutomatic) continue;
             automatics++, asSold += t.RowAs<GearboxRow>(kTableGearbox, config->gearbox).stage == 0;
-            for (size_t r = 0; r < t.RowCount(kTableGearbox); r++) if (const auto& g = t.RowAs<GearboxRow>(kTableGearbox, r); g.carId == id && g.stage) { swaps++; break; }
+            for (size_t r = 0; r < t.RowCount(kTableGearbox); r++) if (const auto& g = t.RowAs<GearboxRow>(kTableGearbox, r); g.carId == id && g.stage) { swaps++; if (t.RowAs<GearboxRow>(kTableGearbox, config->gearbox).gearCount < 3) { std::printf("fewer than 3 gears, and a gearbox in the shop: %s, %d gears\n", UnpackCarId(id).c_str(), g.gearCount); few++; } break; }
         }
-        std::printf("automatics: %d, %d of them sold as one, %d with a gearbox in the shop\n", automatics, asSold, swaps);
+        std::printf("automatics: %d, %d of them sold as one, %d with a gearbox in the shop, %d of these with fewer than 3 gears\n", automatics, asSold, swaps, few);
         Check(automatics > 20 && asSold == automatics, "an automatic is one when it is new");
         Check(!ShiftsByHand(PackCarId("z1031"), 4, false) && ShiftsByHand(PackCarId("z1031"), 6, true), "an automatic, and with another gearbox");
         Check(ShiftsByHand(PackCarId("z0812"), 6, false) && ShiftsByHand(PackCarId("t2s4n"), 5, false) && !ShiftsByHand(PackCarId("t2s4n"), 2, false), "paddles and levers are the driver's");

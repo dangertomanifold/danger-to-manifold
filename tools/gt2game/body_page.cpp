@@ -1,3 +1,4 @@
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/semi_auto.h"
 #include "body_page.h"
 
@@ -152,7 +153,7 @@ void PutDoor(Canvas& c, const Picture& p, int x, int y, bool lit) {
 BodyShop::BodyShop(career::GarageBlock& garage, int slot, const career::CareerData& data, const MenuPages& names, const CarColorNames* colours)
     : garage_(garage), slot_(slot), data_(data) {
     const career::GarageCar& owned = career::GarageCarAt(garage_, slot_);
-    if (const auto* info = data_.cars.Find(owned.carId)) car_ = info->Shown();
+    if (const auto* info = data_.cars.Find(owned.carId)) car_ = gt2::manual::NameOf(data_.tables, info->carId, owned.config, info->name);
     const auto add = [&](int stage, uint32_t model, std::string name) {
         Body b;
         b.stage = stage, b.model = model, b.name = std::move(name);

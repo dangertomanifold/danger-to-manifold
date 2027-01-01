@@ -1,4 +1,5 @@
 #include "game/career/special_events.h"
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/race_pages.h"
 #include "game/menu/menu_runtime.h"
 #include "gt2formats/semi_auto.h"
@@ -392,7 +393,7 @@ public:
                 r.carId = c.carId;
                 r.paint = c.paint;
                 r.modelId = c.modelId;
-                r.word98 = c.powerFlags;
+                r.word98 = c.powerFlags, r.converted = manual::Converted(data_.career.tables, c.config);
                 rows.push_back(r);
             }
             list_.LoadGarage(&item, std::move(rows), s.garage.currentCar);
@@ -1431,7 +1432,7 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
         if (g.currentCar < 0) return true;
         const career::GarageCar& car = gt2::career::GarageCarAt(g, g.currentCar);
         const std::optional<CarCatalogueRow> cat = Catalogue(car.carId);
-        const std::u16string name = cat ? WithGearbox(car.carId, data_.String(cat->modelName)) : data_.noName;
+        const std::u16string name = !cat ? data_.noName : manual::Converted(data_.career.tables, car.config) ? std::u16string(data_.String(cat->modelName)) : WithGearbox(car.carId, data_.String(cat->modelName));
         text.Fitted(car.powerFlags & 0x8000 ? data_.racingPrefix + name : name, second, it.x0, it.y1, textRight, kTextColour); // ours: never past the picture
         return true;
     }

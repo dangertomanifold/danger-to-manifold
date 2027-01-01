@@ -4,6 +4,7 @@
 #include "units_page.h"
 #include "game/career/achievements.h"
 #include "game/career/car_history.h"
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/chassis_wear.h"
 #include "gt2formats/car_wear.h"
 
@@ -100,7 +101,7 @@ void RunPartsShop(GameWindow& window, gt2::career::CareerState& state, const gt2
     const int slot = garage.currentCar;
     if (slot < 0) return;
     const auto* info = data.cars.Find(gt2::career::GarageCarAt(garage, slot).carId);
-    PartsShop shop(garage, slot, kind, data, names, info ? info->Shown() : "?", [&](const std::string& name) { return LoadPartPicture(vol, name); }, grip);
+    PartsShop shop(garage, slot, kind, data, names, info ? info->name : "?", [&](const std::string& name) { return LoadPartPicture(vol, name); }, grip);
 
     const PageWindow restore(window);
     auto& renderer = window.Renderer();
@@ -197,7 +198,7 @@ void RunWorkshop(GameWindow& window, gt2::career::CareerState& state, const gt2:
     namespace keys = gt2::keys;
     if (slot < 0 || slot >= state.garage.count) return;
     const auto* info = data.cars.Find(gt2::career::GarageCarAt(state.garage, slot).carId);
-    WorkshopPage page(state.garage, slot, data, info ? info->Shown() : "?", scanner, state.record.days);
+    WorkshopPage page(state.garage, slot, data, info ? gt2::manual::NameOf(data.tables, info->carId, gt2::career::GarageCarAt(state.garage, slot).config, info->name) : "?", scanner, state.record.days);
     const PageWindow restore(window);
     auto& renderer = window.Renderer();
     std::fill_n(renderer.clearColor, 3, 0.f);
@@ -246,7 +247,7 @@ void RunBackyard(GameWindow& window, gt2::career::CareerState& state, const gt2:
     namespace keys = gt2::keys;
     if (slot < 0 || slot >= state.garage.count) return;
     const auto* info = data.cars.Find(gt2::career::GarageCarAt(state.garage, slot).carId);
-    BackyardPage page(state.garage, slot, data, info ? info->Shown() : "?", state.record.days, backyardEvents);
+    BackyardPage page(state.garage, slot, data, info ? gt2::manual::NameOf(data.tables, info->carId, gt2::career::GarageCarAt(state.garage, slot).config, info->name) : "?", state.record.days, backyardEvents);
     const PageWindow restore(window);
     auto& renderer = window.Renderer();
     std::fill_n(renderer.clearColor, 3, 0.f);

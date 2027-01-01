@@ -185,6 +185,7 @@ struct MenuGarageRow {
     uint32_t paint = 0;     // +04 paint character (0x80060D28's second argument)
     uint32_t modelId = 0;   // +8C the car whose paint list gives the chip colour
     uint16_t word98 = 0;    // +98 bit 15 set = racing modification: the glyph string ovl4 0x80050BB0 before the name
+    bool converted = false; // ours: an automatic that is a manual now (manual_swap.h)
 };
 
 // What the row callbacks read besides the rows: car names (0x800182A8 / 0x800182FC: catalogue row +3C / +3E ->

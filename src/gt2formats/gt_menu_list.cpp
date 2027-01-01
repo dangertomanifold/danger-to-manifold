@@ -677,7 +677,7 @@ int32_t MenuPopupList::RowCallback(int command, const MenuListWidget& w, int row
         const uint32_t tc = MenuListLerp(colours.base, colours.text, alpha, 128);
         int tx = x - 152;
         tx += text(prefix, tx, tc);
-        if (const std::u16string whole = automatic(s.carId, x + 188 - tx); !whole.empty()) text(whole, tx, tc);
+        if (const std::u16string whole = s.converted ? std::u16string() : automatic(s.carId, x + 188 - tx); !whole.empty()) text(whole, tx, tc);
         else {
             tx += text(names_.Model(s.carId), tx, tc);
             text(names_.Grade(s.carId), tx + 5, tc);

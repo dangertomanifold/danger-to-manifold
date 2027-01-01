@@ -15,6 +15,7 @@
 #include "native_race.h"
 #include "texture_comparison.h"
 #include "gt2formats/abs_parts.h"
+#include "gt2formats/manual_swap.h"
 #include "gt2formats/semi_auto.h"
 #include "gt2formats/shift_lockout.h"
 #include "gear_guard.h"
@@ -1589,7 +1590,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if (online || raceOptions.license || config.duel || config.licenceLap || config.contest || data.constants.gameMode == 3 || data.constants.gameMode == 6) return;
         if (race.HasExternalDynamics() || race.Driven(localCar) || race.HoldFrames() > 0 || localCar >= data.params.size()) return;
         const bool known = trouble.own && trouble.own->kit.Has(chassis::kGearbox);
-        const GearGuard::Car car{data.params[localCar].revLimitRpm100 * 100, GearGuard::kMargin, localCar < data.carIds.size() && data.carIds[localCar].size() == 5 && (SemiAutomatic(PackCarId(data.carIds[localCar])) || (localCar < data.configs.size() && lockout::Fitted(data.configs[localCar]))),
+        const GearGuard::Car car{data.params[localCar].revLimitRpm100 * 100, GearGuard::kMargin, localCar < data.carIds.size() && data.carIds[localCar].size() == 5 && ((SemiAutomatic(PackCarId(data.carIds[localCar])) && !(manual::Automatic(PackCarId(data.carIds[localCar])) && ByHand(data, localCar))) || (localCar < data.configs.size() && lockout::Fitted(data.configs[localCar]))),
                                  known, known && !config.testDrive};
         const auto what = gearGuard.Step(asked, race.CarAt(localCar).body, car);
         using What = GearGuard::What;

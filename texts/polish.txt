@@ -18368,3 +18368,15 @@ Up switches the lights on and off, down the hazards. Left and right stop the rac
   W górę włączasz i gasisz światła, w dół awaryjne. W lewo i w prawo zatrzymujesz wyścig i otwierasz deskę rozdzielczą ze wszystkimi przełącznikami.
 Saved. Left, right: the dashboard. Up: the lights. Down: the hazards.
   Zapisane. Lewo, prawo: deska rozdzielcza. Góra: światła. Dół: awaryjne.
+Manual Conversion
+  Zamiana na manual
+The automatic comes out. A manual gearbox goes in, with a clutch, a third pedal and a lever: from now on you change gear. The ratios stay as they are. The other gearboxes need this first.
+  Automat wychodzi, wchodzi skrzynia ręczna ze sprzęgłem, trzecim pedałem i lewarkiem. Od teraz to ty zmieniasz biegi. Przełożenia zostają te same. Inne skrzynie wymagają tej części.
+This car is an automatic. Fit the Manual Conversion first.
+  To auto ma automat. Najpierw załóż Zamianę na manual.
+Fitted. From now on you change gear.
+  Założone. Od teraz to ty zmieniasz biegi.
+The automatic is back. It changes gear by itself.
+  Automat wrócił na miejsce. Sam zmienia biegi.
+* A manual: from then on you change gear.
+  * To skrzynia ręczna: odtąd to ty zmieniasz biegi.
