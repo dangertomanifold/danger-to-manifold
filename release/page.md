@@ -15,7 +15,7 @@ You also need 64-bit Windows, a graphics card with Vulkan, about 30 GB of free s
 
 1. Download **DangerToManifold-Setup.exe** below and open it. The installer downloads the other files itself.
 2. Choose the images of your discs. They are not changed.
-3. Choose a folder and wait for the installation to finish. The installer converts the cars and tracks of GT4, which can take two hours or more. If it is interrupted, start it again and it continues.
+3. Choose a folder and wait for the installation to finish. The installer converts the cars and tracks of GT4, which takes about 20 minutes on a fast PC and up to an hour and a half on a slow one. If it is interrupted, start it again and it continues.
 4. Press **Play**.
 
 The installer is not signed, so Windows may show a blue SmartScreen window. Get the file only from this page.
