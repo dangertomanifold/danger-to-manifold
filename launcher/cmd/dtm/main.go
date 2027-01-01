@@ -207,7 +207,11 @@ func (h host) Folder(need int64) string {
 			}
 		}
 	}
-	return filepath.Join(best, "Games", appName)
+	p := filepath.Join(best, "Games", appName)
+	for i, q := 2, p; core.IsInstall(p); i++ { // a second copy next to the first one
+		p = fmt.Sprintf("%s %d", q, i)
+	}
+	return p
 }
 
 const regHome = `Software\DangerToManifold`
@@ -829,7 +833,15 @@ func main() {
 	windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED)
 	hand, arrow = call(user, "LoadCursorW", 0, 32649), call(user, "LoadCursorW", 0, 32512)
 	trial(self)
-	c = ctl.New(host{}, self, remembered())
+	known := remembered()
+	if len(os.Args) > 1 && os.Args[1] == "--new" { // install once more, whatever is on this PC already
+		if core.IsInstall(known) {
+			if in, err := core.Open(known); err != nil || in.Conf().Done["setup"] { // an unfinished one is continued
+				known = ""
+			}
+		}
+	}
+	c = ctl.New(host{}, self, known)
 
 	inst := call(k32, "GetModuleHandleW", 0)
 	wc := struct {
