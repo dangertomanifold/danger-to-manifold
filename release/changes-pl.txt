@@ -1,17 +1,14 @@
-Nasza własna fizyka jazdy jest teraz domyślna. Do GT2 wrócisz w F10, w dziale Wyścig
+Nasza własna fizyka jazdy jest teraz domyślna (GT2 dalej w F10)
 Podzielony ekran dla dwóch graczy, włączany z mapy
 Opony się nagrzewają i stygną, a to zmienia przyczepność
 Prawdziwe zegary wielu kolejnych modeli, z wyborem i rozmiarem w menu pauzy
 Rywale na trzech poziomach: łatwy, normalny i trudny
-Nowe działy Dolot i Wydech, zestaw rozrządu i pompa wody
+Nowe działy Dolot i Wydech, zestaw rozrządu i pompa wody. Więcej części do Alfy 147 i 156
 ABS tylko w autach, które naprawdę go miały, oraz jako zestaw w sklepie
 Nowy asfalt i tarki, ślady opon i ogień z obu rur wydechu
 Fabryczne auta mają wolną, łagodną odcinkę. Tuningowane zostają przy szybkiej
 Chowane lampy aut z GT4 wysuwają się i chowają płynnie
-Więcej części do Alfy 147 i 156
-Każde ustawienie w F10 mówi teraz, co robi
-Strona Jednostki w Moim domu: kW, lb-ft, psi i inne
-Pięć testów na licencję ma złoty przejazd do obejrzenia
+Każde ustawienie w F10 mówi, co robi. W Moim domu jest strona Jednostki
 Głębia ostrości rozmywa tylko daleki krajobraz. Auto i droga zostają ostre
 Instalator ponawia próbę po utracie połączenia i mówi, co jest nie tak
-Nowi gracze zaczynają z lepszymi ustawieniami. Jeśli już grasz, Twoje zostają, raz zmienia się tylko fizyka
+Nowi gracze zaczynają z lepszymi ustawieniami. Jeśli już grasz, raz zmieni się tylko fizyka

@@ -1,17 +1,14 @@
-Our own driving physics is now the default. You can go back to GT2 in F10 under Race
+Our own driving physics is now the default (GT2 is still in F10)
 Split screen for two players, started from the map
-Your tyres warm up and cool down, and that changes their grip
+Tyres warm up and cool down, and that changes their grip
 Real dials for many more models, chosen and sized in the pause menu
 Rivals on three levels: Easy, Normal and Hard
-New Intake and Exhaust departments, a timing kit and a water pump
+New Intake and Exhaust departments, a timing kit and a water pump. More parts for the Alfa 147 and 156
 ABS only in cars that really had it, and as a kit in the shop
 New asphalt and kerbs, tyre marks and flames from both exhaust pipes
 Factory cars have a slow, gentle rev limiter. Tuned ones keep the fast one
 Pop-up headlamps of GT4 cars rise and fold away smoothly
-More parts for the Alfa 147 and 156
-Every setting in F10 now explains what it does
-A Units page in My Home: kW, lb-ft, psi and more
-Five licence tests have a gold lap to watch
+Every setting in F10 explains what it does. My Home has a Units page
 Depth of field blurs only the far scenery. Your car and the road stay sharp
 The installer tries again after a lost connection and says what is wrong
-New players start with better settings. If you already play, your settings stay, only the physics changes once
+New players start with better settings. If you already play, only the physics changes, once

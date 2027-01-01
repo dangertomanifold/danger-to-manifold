@@ -17,3 +17,7 @@ For a new version change all four files:
 
 A version that is already published is never touched. Never delete an old
 release, because the launcher still downloads unchanged files from it.
+
+Keep `changes.txt` at 14 lines or fewer, or the page "What's new" in the
+launcher stays empty. The first three are shown on its home page, so keep them
+short (about 65 characters).
