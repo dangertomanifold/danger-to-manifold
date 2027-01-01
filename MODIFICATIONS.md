@@ -24,6 +24,7 @@ The screenshots and the release workflow of the original project are left out; i
 - **Rally sticker look** of our pages, dealers, shops, pause menu, results, settings and maps. `scripts/rally` and `scripts/race_words` make its
   letters, icons and pages.
 - **Music of both games in turn** (F10 > Sound), and new defaults that only a new install gets.
+- **Radio in the pause menu**, blinking ABS, TC and ESP lights, ABS and ESP on the d-pad, and our own races inside the race menus of GT2.
 - **Joke names for the brands of parts and ECUs** (`src/gt2formats/brand_names.h`), put on when the data is loaded, so old saves keep working.
 - **"Did you know" cards** on the loading screens, 80 of them, drawn for this mod.
 - **Worn gearboxes** grind and miss gears, a worn driveshaft shakes the car. The cockpit view is there only in cars with a real interior.

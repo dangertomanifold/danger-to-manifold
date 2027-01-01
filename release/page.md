@@ -2,22 +2,22 @@
 
 A free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning. The game, launcher and installer are in English and Polish; some of the original game's screens are in English only.
 
-## New in 1.4
+## New in 1.5
 
 Already have the game? Open the launcher and press **Update**. Your saves and settings stay.
 
-- F10: the options are sorted into fitting pages and easier to find
-- Music: a new choice, GT2 and GT4, plays songs of both games in turn
-- Cars with an automatic gearbox say so in dealers, adverts and garage
-- Tuning Shop: new pictures of timing, water pump, coil and throttle parts, with their stage
-- Dyno: turbo cars with carburettors show their real room for tuning, and it tells you when a boost controller is missing
-- Drift contest: front-wheel drive is turned away, four-wheel drive gets a comment
-- Our computed engine sound is now called Danger to Manifold
-- Tyre wear is on in new installs. Updates never change your settings
-- The sign in the corner of our pages that did nothing is gone
-- Hints no longer cover prices, and the garage hint is easy to read
+- Our races now stand in the normal race menus of GT2
+- Radio in the pause menu: volume, next and previous song
+- ABS, TC and ESP lights blink on the dash while they work
+- Special Events 5 and Endurance Races 2 are new pages. The 318ti Cup is at BMW, the Civic race at Honda
+- ABS and ESP can be switched off with the d-pad while you drive, if the car has them
+- Money shift: two rescues per race. The third one wrecks the gearbox, unless the car has NoShift
+- A badly worn gearbox grinds and misses gears more often
+- Dyno: the Flash ECU button is blue when there is something to flash, and says FLASHED when there is not
+- The d-pad sign on the race screen has the sticker look and is sharp at any resolution
+- New installs start with the music of both games. Your own settings stay as they are
 
-**Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. The dyno, the drift contest, the songs of GT4 and steering wheels need your eyes most. Save regularly, and if something breaks, use **Report a bug** in the launcher.
+**Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. The moved races on GT4 tracks, the radio with the songs of GT4, the new gearbox rules and steering wheels need your eyes most. Save regularly, and if something breaks, use **Report a bug** in the launcher.
 
 ## Before you download
 
