@@ -66,6 +66,7 @@ private:
     bool devicesChanged_ = false;
     bool fullscreen_ = false, canFullscreen_ = false;
     RECT windowedRect_{};
+    Clock::time_point awakeAt_{};
     HANDLE timer_ = nullptr; // SleepUntil's high-resolution waitable timer
 };
 
@@ -183,6 +184,11 @@ Win32Window::~Win32Window() {
 }
 
 void Win32Window::Pump() {
+    // Windows does not count a gamepad as activity: it would switch the monitor off in the middle of a race.
+    if (const auto now = Clock::now(); now >= awakeAt_ && Focused()) {
+        SetThreadExecutionState(ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
+        awakeAt_ = now + std::chrono::seconds(20);
+    }
     MSG msg;
     while (PeekMessageA(&msg, nullptr, 0, 0, PM_REMOVE)) {
         TranslateMessage(&msg);
