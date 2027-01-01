@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 
@@ -20,6 +21,16 @@ float Hermite(float xm1, float x0, float x1, float x2, float t) {
     const float c2 = xm1 - 2.5f * x0 + 2.0f * x1 - 0.5f * x2;
     const float c3 = 0.5f * (x2 - xm1) + 1.5f * (x0 - x1);
     return ((c3 * t + c2) * t + c1) * t + x0;
+}
+
+// The fifteen classical pieces that open GT4's race playlist (Liszt to Pachelbel) are left out. Known by number and exact
+// size, so that somebody's own music under the same numbers still plays.
+constexpr uint32_t kClassicalSongs[] = {7761960, 11956264, 11239464, 9375784, 8216616, 17514536, 9478184, 12501032,
+                                        14770216, 9728040, 13508648, 18952232, 15274024, 10686504, 9023528};
+
+bool IsClassicalSong(size_t number, const std::filesystem::path& file) {
+    std::error_code error;
+    return number < std::size(kClassicalSongs) && std::filesystem::file_size(file, error) == kClassicalSongs[number] && !error;
 }
 
 } // namespace
@@ -44,7 +55,7 @@ void MusicPlayer::Open(const std::string& discPath, const GuestImage& exe) {
         if (std::filesystem::is_directory(folder, error)) {
             for (int i = 0; i < 65; ++i) {
                 const auto fileName = folder / (std::to_string(i) + ".ads");
-                if (std::filesystem::is_regular_file(fileName, error)) songs_.push_back(fileName);
+                if (std::filesystem::is_regular_file(fileName, error) && !IsClassicalSong(size_t(i), fileName)) songs_.push_back(fileName);
             }
         }
     }
