@@ -6,6 +6,6 @@ New part, NoShift: it blocks a downshift that would wreck the engine
 Reverse at speed now ends badly for a manual gearbox
 New achievements, and their pop-ups have the new look
 The cheat for licences also gives the prize cars. Used it before? Use it once more
-Two players: both get our gauges, and the black bar before the start is gone
+Two players: pick any car of the game, both get our gauges, and the black bar before the start is gone
 My Home is now called The Lock-Up, with a row of garages
 Saves work as before. Parts you own stay yours, only their names change

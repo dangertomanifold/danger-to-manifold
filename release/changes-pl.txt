@@ -6,6 +6,6 @@ Nowa część, NoShift: blokuje redukcję, która zniszczyłaby silnik
 Wsteczny w trakcie jazdy źle się kończy dla ręcznej skrzyni
 Nowe osiągnięcia, a ich okienka mają nowy wygląd
 Kod na licencje daje też auta z nagród. Był już użyty? Użyj go jeszcze raz
-Dwóch graczy: obaj mają nasze zegary, a czarna belka przed startem zniknęła
-Mój dom nazywa się teraz Dziupla i ma rząd garaży
+2 graczy: auta z całej gry do wyboru, nasze zegary dla obu, a czarna belka przed startem zniknęła
+Mój dom nazywa się teraz Dziupla. Kafelki, które były po angielsku, są znowu po polsku
 Zapisy działają jak dotąd. Twoje części zostają, zmieniają się tylko ich nazwy
