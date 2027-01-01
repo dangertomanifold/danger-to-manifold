@@ -211,7 +211,7 @@ std::string WinPrizeCar(const gt2::GtfsVolume& vol, gt2::career::CareerState& s,
     if (!car || gt2::career::AddPreparedCar(s.garage, *car) == 0) return {};
     rl::PrizeGiven(s, grade);
     const gt2::CarInfoRecord* info = data.cars.Find(car->modelId);
-    return info ? info->name : gt2::UnpackCarId(car->modelId);
+    return info ? info->Shown() : gt2::UnpackCarId(car->modelId);
 }
 
 PrizeCars MissingPrizeCars(const gt2::GtfsVolume& vol, gt2::career::CareerState& s, const gt2::career::CareerData& data, uint32_t seed) {

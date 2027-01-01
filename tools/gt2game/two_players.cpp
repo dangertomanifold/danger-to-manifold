@@ -115,7 +115,7 @@ std::vector<Lent> EveryCar(const GtfsVolume& vol, const CarParamTables& tables, 
         const auto* info = infos.Find(id);
         if (!info || !info->AvailableIn(kLanguageUsa)) continue;
         const auto dealer = pages.DealerOf(MenuPages::kUsedLotPage + row.maker);
-        add(id, info->name, dealer ? dealer->name : std::string());
+        add(id, info->Shown(), dealer ? dealer->name : std::string());
     }
     for (const auto& s : pages.ShowroomCars())
         if (!s.twin && !ForgottenCar(s.id)) add(s.id, s.name, s.make == pages.ShowroomOwnBrand() ? std::string() : s.make);
@@ -139,7 +139,7 @@ Choice CarsOf(const career::CareerState& s, const CarInfoDirectory& infos, const
         const auto* info = infos.Find(g.modelId);
         if (ForgottenCar(g.carId) || !info) continue;
         if (!std::exchange(out.garage, true)) begin("My garage", false);
-        put({info->name, g.powerFlags & 0x3FFF, g.weightDrive & 0x1FFF, g.weightDrive >> 13, wear::NoStart(wear::Of(g.config))}, {i, g.carId});
+        put({info->Shown(), g.powerFlags & 0x3FFF, g.weightDrive & 0x1FFF, g.weightDrive >> 13, wear::NoStart(wear::Of(g.config))}, {i, g.carId});
     }
     if (!every.empty()) {
         begin("All cars", true);

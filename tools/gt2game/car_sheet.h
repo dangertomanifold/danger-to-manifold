@@ -53,6 +53,9 @@ struct CarSheet {
 constexpr int kSheetX = 16, kSheetY = 96, kSheetW = 836, kSheetH = 390; // the 3D car's cell; the picture is drawn for it
 constexpr size_t kSheetLines = 5;
 
+// What changes its gears: "", "manual", "semi-automatic" or "AUTOMATIC" (gt2formats/semi_auto.h); and with their number.
+const char* BoxOf(uint32_t id, const std::string& name);
+std::string GearsOf(uint32_t id, const std::string& name, int gears);
 std::string_view StoryOf(uint32_t id, std::string_view name); // empty: the car has none
 std::vector<std::string> SheetStory(std::string_view story); // broken into the lines of the page
 std::vector<uint32_t> DrawCarSheet(const CarSheet& sheet);

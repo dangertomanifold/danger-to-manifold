@@ -1,3 +1,4 @@
+#include "gt2formats/semi_auto.h"
 #include "gt2formats/special_paint.h"
 #include "gt2formats/gtmode_tables.h"
 
@@ -65,6 +66,9 @@ int CarInfoRecord::PaintIndex(uint8_t paintId) const {
 uint32_t CarInfoRecord::ShownPaint(uint32_t paint) const {
     return special::Index(uint32_t(std::max(0, PaintIndex(uint8_t(paint)))), special::NumberOf(paint));
 }
+
+std::string CarInfoRecord::Shown() const { return WithGearbox(carId, name); }
+std::string CarInfoRecord::ShownRaw() const { return WithGearbox(carId, rawName); }
 
 CarInfoDirectory::CarInfoDirectory(std::vector<uint8_t> data) {
     const std::span<const uint8_t> d(data);

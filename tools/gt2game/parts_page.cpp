@@ -5,6 +5,7 @@
 #include "game/career/achievements.h"
 #include "game/career/car_history.h"
 #include "game/career/tuning.h"
+#include "gt2formats/semi_auto.h"
 #include "gt2formats/abs_parts.h"
 #include "gt2formats/shift_lockout.h"
 #include "gt2formats/vtec.h"
@@ -472,7 +473,7 @@ bool PartsShop::SellsExtra(int kind) const {
     const auto& car = career::GarageCarAt(garage_, slot_);
     if (extras::Owned(car.config, ExtraOf(kind))) return true; // who has bought it keeps it
     const auto parts = DynoPartsOf(data_.tables, car.config);
-    if (!extras::Sells(car.carId, carName_, parts, ExtraOf(kind))) return false;
+    if (!extras::Sells(car.carId, PlainCarName(carName_), parts, ExtraOf(kind))) return false;
     if (kind == kExtra + extras::kFilter) // a filter of the car's own is on the shelf already
         for (int k = 0x1D; k <= 0x1F; k++)
             if (const auto* text = TextOf(k); text && career::PartRow(data_.tables, k, car.carId) >= 0 && OnlyIntake(k, *text) && HasWord(text->name, {"Airbox", "Filter", "Induction", "Cold Air"})) return false;

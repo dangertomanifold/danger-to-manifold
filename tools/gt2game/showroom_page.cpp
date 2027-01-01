@@ -1,3 +1,4 @@
+#include "gt2formats/semi_auto.h"
 #include "showroom_page.h"
 #include "game/career/movie_lines.h"
 
@@ -36,6 +37,7 @@ constexpr int kCards = 6, kCardW = 190, kCardGap = 12, kCardY = 514, kCardH = 13
 std::string Fit(const font::Font& f, std::string s, int width) {
     s = gt2::lang::Tr(s);
     if (Canvas::Width(f, s) <= width) return s;
+    if (gt2::BriefGearbox(s) && Canvas::Width(f, s) <= width) return s;
     while (!s.empty() && Canvas::Width(f, s + "...") > width) {
         s.pop_back();
         while (!s.empty() && (uint8_t(s.back()) & 0xC0) == 0x80) s.pop_back(); // no half characters
@@ -382,7 +384,7 @@ std::vector<uint32_t> Showroom::DrawHall() const {
             const std::string power = std::to_string(DisplayPower(car.power)) + " " + PowerWord();
             if (on) Amber(c, kX + 12, y - 1, kW - 24, 29, 6);
             if (Owned(car.id)) c.Arc(kX + kW - 104, y + 13, 0, 4, -181, 181, kGood);
-            c.Text(small, kX + 20, y, Fit(small, car.shortName, kW - 134), kText);
+            c.Text(small, kX + 20, y, Fit(small, WithGearbox(car.id, car.shortName), kW - 134), kText);
             c.Text(small, kX + kW - 20, y, power, on ? kText : kDim, 2);
         }
     } else c.Text(medium, 40, 90, "There are no cars here yet.", kDim);
@@ -428,7 +430,7 @@ std::vector<uint32_t> Showroom::DrawSalon() const {
         else if (i > first && i - 1 != car_) c.Box(kX + 20, y - 2, kW - 44, 1, Grey(48));
         if (Owned(car.id)) c.Box(kX + 14, y + 5, 4, kRow - 13, kGood);
         const uint32_t ink = kText, faint = on ? kText : kDim;
-        c.Text(small, kNameX, y + 3, Fit(small, car.shortName, kYearX - 56 - kNameX), ink);
+        c.Text(small, kNameX, y + 3, Fit(small, WithGearbox(car.id, car.shortName), kYearX - 56 - kNameX), ink);
         c.Text(small, kYearX, y + 3, car.year ? std::to_string(car.year) : "-", faint, 2);
         c.Text(small, kPowerX, y + 3, std::to_string(DisplayPower(car.power)), faint, 2);
         c.Text(small, kPriceX, y + 3, Thousands(car.price), on ? afford ? kText : kBad : afford ? kText : kBad, 2);
@@ -444,8 +446,8 @@ std::vector<uint32_t> Showroom::DrawSalon() const {
         const bool owned = Owned(car->id) > 0;
         const bool anti = abs::Factory(car->id);
         const int pill = anti ? 62 : 102, room = kW - (owned ? 170 : 40) - pill - 12;
-        const auto& f = Canvas::Width(large, car->name) <= room ? large : medium;
-        c.Text(f, kIn, kY + 32 - f.height / 2, Fit(f, car->name, room), kText);
+        const auto& f = Canvas::Width(large, FullCarName(car->id, car->name)) <= room ? large : medium;
+        c.Text(f, kIn, kY + 32 - f.height / 2, Fit(f, FullCarName(car->id, car->name), room), kText);
         Pill(c, kX + kW - (owned ? 144 : 20) - pill, kY + 14, pill, 34, anti ? "ABS" : "No ABS", false);
         if (owned) Pill(c, kX + kW - 132, kY + 14, 112, 34, "In garage", false);
         // Its figures beside the best of the garage.
@@ -467,7 +469,9 @@ std::vector<uint32_t> Showroom::DrawSalon() const {
         };
         fact(0, "Year", car->year ? std::to_string(car->year) : "-");
         fact(1, "Drive", kDrives[car->drive]);
-        fact(2, "Gearbox", car->gears > 0 ? std::to_string(car->gears) + "-speed" : "Racing");
+        // The number of gears over what changes them; a CVT has none to count.
+        if (const std::string box = BoxOf(car->id, car->name); car->gears > 0 && !box.empty()) fact(2, car->gears > 2 ? (std::to_string(car->gears) + "-speed").c_str() : "Gearbox", box);
+        else fact(2, "Gearbox", car->gears > 0 ? std::to_string(car->gears) + "-speed" : "Racing");
         const int paints = int(car->paints.size());
         if (!message_.empty()) c.Text(small, kIn, kY + 146, Fit(small, message_, 430), bad_ ? kBad : asked_ ? kMain : kGood);
         else if (paints) { // the colours, the chosen one lifted
@@ -547,7 +551,7 @@ std::vector<uint32_t> Showroom::Draw() const {
         if (owned) c.Box(kListX, y, 4, kRow - 4, kGood);
         const std::string price = Thousands(car.price);
         if (dealer_ && car.gt4) Badge(c, kListX + 10, y + 6);
-        c.Text(small, nameX, y + 3, Fit(small, make_ == 0 && !wide_ ? car.name : car.shortName, nameW), kText);
+        c.Text(small, nameX, y + 3, Fit(small, WithGearbox(car.id, make_ == 0 && !wide_ ? car.name : car.shortName), nameW), kText);
         c.Text(small, kYearX, y + 3, car.year ? std::to_string(car.year) : "-", kDim, 2);
         if (wide_) c.Text(small, kYearX + 60, y + 3, kDrives[car.drive], kDim, 2), c.Text(small, kYearX + 130, y + 3, std::to_string(car.mass), kDim, 2);
         c.Text(small, kPowerX, y + 3, std::to_string(DisplayPower(car.power)), kDim, 2);
@@ -559,8 +563,8 @@ std::vector<uint32_t> Showroom::Draw() const {
     ShowroomStand(c);
     if (const Car* car = Current()) {
         int y = kCarY + kCarH + 12;
-        const auto& f = Canvas::Width(medium, car->name) <= kCarW ? medium : small;
-        c.Text(f, kCarX, y + (medium.height - f.height) / 2, Fit(f, car->name, kCarW), kText);
+        const auto& f = Canvas::Width(medium, FullCarName(car->id, car->name)) <= kCarW ? medium : small;
+        c.Text(f, kCarX, y + (medium.height - f.height) / 2, Fit(f, FullCarName(car->id, car->name), kCarW), kText);
         y += 46;
         if (dealer_ && car->gt4) Badge(c, kCarX + kCarW - 50, kCarY + 10);
         Pill(c, kCarX + 10, kCarY + 10, abs::Factory(car->id) ? 62 : 102, 30, abs::Factory(car->id) ? "ABS" : "No ABS", false);
@@ -573,7 +577,9 @@ std::vector<uint32_t> Showroom::Draw() const {
         fact(2, 0, "Year", car->year ? std::to_string(car->year) : "-");
         const int ps = std::max(1, car->power);
         fact(0, 1, "Drive", kDrives[car->drive]);
-        fact(1, 1, "Gearbox", car->gears > 0 ? std::to_string(car->gears) + "-speed" : "Racing");
+        // The number of gears over what changes them; a CVT has none to count.
+        if (const std::string box = BoxOf(car->id, car->name); car->gears > 0 && !box.empty()) fact(1, 1, car->gears > 2 ? (std::to_string(car->gears) + "-speed").c_str() : "Gearbox", box);
+        else fact(1, 1, "Gearbox", car->gears > 0 ? std::to_string(car->gears) + "-speed" : "Racing");
         fact(2, 1, (std::string("Weight / ") + PowerWord()).c_str(), Format("%.1f ", LoadShown(car->mass, ps)) + WeightWord());
         y += 122;
         if (car->paints.size() > (car->paint >= 0 ? 0u : 1u)) {

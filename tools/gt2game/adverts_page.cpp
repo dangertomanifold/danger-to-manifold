@@ -1,3 +1,4 @@
+#include "gt2formats/semi_auto.h"
 #include "adverts_page.h"
 #include "game/career/movie_lines.h"
 
@@ -46,6 +47,7 @@ std::string Lower(std::string s) {
 std::string Fit(const font::Font& f, std::string s, int width) {
     s = gt2::lang::Tr(s);
     if (Canvas::Width(f, s) <= width) return s;
+    if (gt2::BriefGearbox(s) && Canvas::Width(f, s) <= width) return s;
     while (!s.empty() && Canvas::Width(f, s + "...") > width) {
         s.pop_back();
         while (!s.empty() && (uint8_t(s.back()) & 0xC0) == 0x80) s.pop_back(); // no half characters
@@ -374,8 +376,12 @@ int AdvertsPage::Facts(Canvas& c, int y, uint32_t car, const std::string& name, 
     if (!facts->engine.empty()) engine.emplace_back(facts->engine, kSteel);
     if (!facts->air.empty() && facts->air != "Natural") engine.emplace_back(facts->air, kSteel);
     if (!engine.empty()) row(engine);
-    row({{kDriven[facts->drive], Grey(200)}, {facts->gears ? std::to_string(facts->gears) + "-speed" : "Racing", Grey(200)}, {facts->abs == abs::State::kNone ? "No ABS" : "ABS", facts->abs == abs::State::kNone ? kMain : Grey(200)}});
-    row({{WeightText(facts->mass), Grey(200)}, {"Factory: " + std::to_string(DisplayPower(facts->power)) + " " + PowerWord(), Grey(200)}});
+    std::vector<std::pair<std::string, uint32_t>> drive{{kDriven[facts->drive], Grey(200)}};
+    const std::string box = BoxOf(car, name);
+    if (facts->gears > 2 || box != "AUTOMATIC") drive.emplace_back(facts->gears ? std::to_string(facts->gears) + "-speed" : "Racing", Grey(200)); // a CVT has none to count
+    if (!box.empty()) drive.emplace_back(box, box == "AUTOMATIC" ? kMain : Grey(200));
+    row(drive);
+    row({{WeightText(facts->mass), Grey(200)}, {facts->abs == abs::State::kNone ? "No ABS" : "ABS", facts->abs == abs::State::kNone ? kMain : Grey(200)}, {"Factory: " + std::to_string(DisplayPower(facts->power)) + " " + PowerWord(), Grey(200)}});
     return y + 3;
 }
 
@@ -501,7 +507,7 @@ void AdvertsPage::DrawWanted(Canvas& c) const {
         const int n = int(std::count_if(adverts_.begin(), adverts_.end(), [&](const auto& a) { return a.answer && a.carId == w.carId; }));
         if (car == cars_.end() || y > 604) continue;
         const std::string say = n ? Format(n == 1 ? "%d answer" : "%d answers", n) : "no answer yet";
-        c.Text(small, kSideX, y, Fit(small, car->name + (car->year ? "  " + std::to_string(car->year) : ""), kSideW - 20 - Canvas::Width(small, say)), kMain), c.Text(small, kSideX + kSideW, y, say, n ? kGood : kDim, 2), y += 28;
+        c.Text(small, kSideX, y, Fit(small, FullCarName(car->id, car->name) + (car->year ? "  " + std::to_string(car->year) : ""), kSideW - 20 - Canvas::Width(small, say)), kMain), c.Text(small, kSideX + kSideW, y, say, n ? kGood : kDim, 2), y += 28;
     }
     if (!message_.empty()) c.Text(small, kSideX, 634, Fit(small, message_, kSideW), bad_ ? kBad : asked_ ? kMain : kGood);
     Footer(c, "{U}car     {LT}{RT} page     {LB}{RB} make     {A}place the advert     {X}back");

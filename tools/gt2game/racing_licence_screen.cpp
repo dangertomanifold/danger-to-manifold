@@ -125,7 +125,7 @@ Then RunTest(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& 
     page.test = &t, page.manual = s.garage.byte401A != 0;
     SetCourse(page.course, rd.track);
     const CarInfoRecord* info = data.cars.Find(PackCarId(t.car));
-    page.car = info ? info->name : t.kind, page.drive = rd.params[0].driveType;
+    page.car = info ? info->Shown() : t.kind, page.drive = rd.params[0].driveType;
     {
         std::vector<uint8_t> figures(0x200, 0);
         sim::CarParams record = rd.params[0];
@@ -206,10 +206,10 @@ Then RunTest(const DiscImage& disc, const GtfsVolume& vol, career::CareerState& 
         RaceFlow flow;
         flow.title = "Racing Licence";
         flow.pauseExitEnds = true, flow.raceEndMode = 4, flow.callerHandlesResults = flow.startAtOnce = true;
-        flow.carNames = {info && !info->rawName.empty() ? info->rawName : std::string(t.car)};
+        flow.carNames = {info && !info->rawName.empty() ? info->ShownRaw() : std::string(t.car)};
         for (size_t i = 1; i < cars; i++) {
             const CarInfoRecord* rival = data.cars.Find(PackCarId(rl::kRivalCars[i - 1]));
-            flow.carNames.push_back(rival ? rival->rawName : std::string(rl::kRivalCars[i - 1]));
+            flow.carNames.push_back(rival ? rival->ShownRaw() : std::string(rl::kRivalCars[i - 1]));
         }
         ShowLoading(window, std::string(t.name) + ", " + t.course);
         const RaceViewResult r = RunRaceView(window, ctx.panels, disc, vol, rd, cars, race, view, &flow);

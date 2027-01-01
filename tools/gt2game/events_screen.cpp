@@ -1,3 +1,4 @@
+#include "gt2formats/semi_auto.h"
 #include "race_options.h"
 #include "adverts_screen.h"
 #include "events_screen.h"
@@ -85,13 +86,13 @@ std::vector<std::string> Race(GameWindow& window, const DiscImage& disc, const G
     view.hudMode = 2;
     view.bspec = OwnDriver(event.course, car.carId, seed);
     view.pitCar = [&] { return PitCarOf(state, car, tables, powerCap); };
-    { const auto* info = cars.Find(car.modelId); view.fuel = FuelOf(state, tables, info ? info->name : UnpackCarId(car.modelId)); }
+    { const auto* info = cars.Find(car.modelId); view.fuel = FuelOf(state, tables, info ? info->Shown() : UnpackCarId(car.modelId)); }
     RaceFlow flow;
     flow.title = event.title;
     flow.pauseExitEnds = true, flow.raceEndMode = 4, flow.callerHandlesResults = true;
     for (const auto& id : data.carIds) {
         const auto* info = cars.Find(PackCarId(id));
-        flow.carNames.push_back(info && !info->rawName.empty() ? info->rawName : id);
+        flow.carNames.push_back(info && !info->rawName.empty() ? info->ShownRaw() : id);
     }
     Panels panels(window.Renderer(), disc, vol);
     window.AddScript(std::to_string(window.Field() + 1) + ":enter"); // past the flow's own panel, as the course menu does
@@ -130,12 +131,12 @@ bool RunTestDrive(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
         if (pit) pit->chassis = advert.chassis, pit->money = 0; // it is not in the garage's history yet
         return pit;
     };
-    view.fuel = FuelOf(state, tables, advert.name), view.fuelLaps = 2;
+    view.fuel = FuelOf(state, tables, WithGearbox(advert.carId, advert.name)), view.fuelLaps = 2;
     view.fuel->km = advert.km, view.fuel->tampered = advert.realKm > advert.km;
     RaceFlow flow;
     flow.title = "Test drive";
     flow.pauseExitEnds = true, flow.raceEndMode = 4, flow.callerHandlesResults = true;
-    flow.carNames = {advert.name};
+    flow.carNames = {WithGearbox(advert.carId, advert.name)};
     Panels panels(window.Renderer(), disc, vol);
     window.AddScript(std::to_string(window.Field() + 1) + ":enter");
     const RaceViewResult r = RunRaceView(window, &panels, disc, vol, data, 1, race, view, &flow);
@@ -150,7 +151,7 @@ void RunOwnEvents(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
     static int remembered = EventsPage::kFirstEvent;
     EventsPage page(state.garage, [&](uint32_t id) {
         const auto* info = cars.Find(id);
-        return info ? info->name : UnpackCarId(id);
+        return info ? info->Shown() : UnpackCarId(id);
     }, [&](const std::string& track) { return std::filesystem::is_regular_file(std::filesystem::path(options.gt4Tracks) / "tracks" / ("gt4_" + track + ".json")); }, remembered);
     for (bool leave = false; !leave && !window.Closed();) {
         bool start = false, ask = false;
@@ -178,7 +179,7 @@ void RunOwnEvents(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
         if (ask) {
             const auto& car = career::GarageCarAt(state.garage, state.garage.currentCar);
             const auto* info = cars.Find(car.modelId);
-            if (!AskPowerCap(window, info ? info->name : UnpackCarId(car.modelId), car.powerFlags & 0x3FFF, page.OverLimit(), PowerCapEcuOf(tables, car.config))) continue;
+            if (!AskPowerCap(window, info ? info->Shown() : UnpackCarId(car.modelId), car.powerFlags & 0x3FFF, page.OverLimit(), PowerCapEcuOf(tables, car.config))) continue;
             start = true, powerCap = page.OverLimit();
         }
         if (!start) break;
@@ -201,7 +202,7 @@ void RunOwnEvents(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
         } else {
             auto& car = career::GarageCarAt(state.garage, state.garage.currentCar);
             const auto* info = cars.Find(car.modelId);
-            Gt4GarageCar own{tables, car.config, car.modelId, car.powerFlags & 0x3FFF, car.weightDrive & 0x1FFF, FuelOf(state, tables, info ? info->name : UnpackCarId(car.modelId)), &car.config};
+            Gt4GarageCar own{tables, car.config, car.modelId, car.powerFlags & 0x3FFF, car.weightDrive & 0x1FFF, FuelOf(state, tables, info ? info->Shown() : UnpackCarId(car.modelId)), &car.config};
             if (page.Drift()) own.drift = [&](const std::string& track, const std::string& name) { RunDriftContest(window, disc, vol, options, tables, cars, state, track, name); };
             RunGt4TrackMenu(window, disc, vol, options, UnpackCarId(car.modelId), PaintIndexOf(cars, car), 0, 'A', &own);
         }

@@ -92,10 +92,10 @@ void RunDriftContest(GameWindow& window, const DiscImage& disc, const GtfsVolume
     race.laps = 99, race.countdown = true;
     RaceViewConfig view = options.view;
     view.hudMode = 2;
-    view.fuel = FuelOf(state, tables, info ? info->name : UnpackCarId(car.modelId)), view.fuelLaps = 2;
+    view.fuel = FuelOf(state, tables, info ? info->Shown() : UnpackCarId(car.modelId)), view.fuelLaps = 2;
 
     drift::Card card;
-    card.car = info ? info->name : UnpackCarId(car.modelId), card.course = course, card.power = HistoryPower(car.powerFlags & 0x3FFF);
+    card.car = info ? info->Shown() : UnpackCarId(car.modelId), card.course = course, card.power = HistoryPower(car.powerFlags & 0x3FFF);
     const auto record = [&] {
         const auto all = career::history::Drifts(course);
         return all.empty() ? 0 : all.front().entry.value;
@@ -126,7 +126,7 @@ void RunDriftContest(GameWindow& window, const DiscImage& disc, const GtfsVolume
             if (card.board.size() == drift::kBoard) break;
             if (d.number == car.config.word7E && d.entry.value == r.points && card.place < 0) card.place = int(card.board.size());
             const auto* known = cars.Find(d.carId);
-            card.board.push_back({known ? known->name : UnpackCarId(d.carId), d.entry.value, d.entry.position, double(d.entry.laps), d.entry.day, int(std::lround(d.entry.power))});
+            card.board.push_back({known ? known->Shown() : UnpackCarId(d.carId), d.entry.value, d.entry.position, double(d.entry.laps), d.entry.day, int(std::lround(d.entry.power))});
         }
         if (card.place == 0 && r.points > 0) career::feats::Unlock(career::feats::kSideways);
         if (!drift::ShowCard(window, card)) return false;
@@ -136,7 +136,7 @@ void RunDriftContest(GameWindow& window, const DiscImage& disc, const GtfsVolume
     RaceFlow flow;
     flow.title = "Drift contest";
     flow.pauseExitEnds = true, flow.raceEndMode = 4, flow.callerHandlesResults = true;
-    flow.carNames = {info && !info->rawName.empty() ? info->rawName : UnpackCarId(car.modelId)};
+    flow.carNames = {info && !info->rawName.empty() ? info->ShownRaw() : UnpackCarId(car.modelId)};
     Panels panels(window.Renderer(), disc, vol);
     window.AddScript(std::to_string(window.Field() + 1) + ":enter"); // past the flow's own panel, as the course menu does
     RunRaceView(window, &panels, disc, vol, data, 1, race, view, &flow).drive.Keep(car.config);

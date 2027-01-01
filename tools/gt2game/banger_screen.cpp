@@ -45,7 +45,7 @@ struct Today { // one start: the field stays the same while the page is open
 void Fill(BangerPage& page, const Today& today, const CarParamTables& tables, const CarInfoDirectory& cars, const career::CareerState& state) {
     const auto& car = career::GarageCarAt(state.garage, state.garage.currentCar);
     const auto* info = cars.Find(car.modelId);
-    page.car = info ? info->name : UnpackCarId(car.modelId), page.money = state.garage.money, page.home = cup::kHome, page.group = today.group;
+    page.car = info ? info->Shown() : UnpackCarId(car.modelId), page.money = state.garage.money, page.home = cup::kHome, page.group = today.group;
     for (size_t i = 0; i < 2; i++) page.groups[i] = {cup::kGroups[i].name, cup::kGroups[i].course, cup::kBorder, cup::kLaps, career::SpecialBest(cup::kGroups[i].id) == 1};
     page.race.prizes = cup::kGroups[size_t(today.group)].prizes;
     page.race.field = {{page.car, car.powerFlags & 0x3FFF}};
@@ -117,14 +117,14 @@ std::optional<BangerResult> Race(GameWindow& window, const DiscImage& disc, cons
         return pit;
     };
     const auto* info = cars.Find(car.modelId);
-    const std::string name = info ? info->name : UnpackCarId(car.modelId);
+    const std::string name = info ? info->Shown() : UnpackCarId(car.modelId);
     view.fuel = FuelOf(state, tables, name);
     RaceFlow flow;
     flow.title = "Banger Cup";
     flow.pauseExitEnds = true, flow.raceEndMode = 4, flow.callerHandlesResults = true;
     for (const auto& id : data.carIds) {
         const auto* known = cars.Find(PackCarId(id));
-        flow.carNames.push_back(known && !known->rawName.empty() ? known->rawName : id);
+        flow.carNames.push_back(known && !known->rawName.empty() ? known->ShownRaw() : id);
     }
     const auto before = career::history::ChassisOf(car);
     const auto engineBefore = wear::Of(car.config);

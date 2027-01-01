@@ -104,7 +104,7 @@ void RunDriverProfile(GameWindow& window, const gt2::GtfsVolume& vol) {
     const auto cars = gt2::CarInfoDirectory::Load(vol);
     const auto pixels = DrawDriverProfile(gt2::career::bspec::Get(), [&](uint32_t id) {
         const auto* info = cars.Find(id);
-        return info ? info->name : gt2::UnpackCarId(id);
+        return info ? info->Shown() : gt2::UnpackCarId(id);
     });
     const PageWindow restore(window);
     auto& renderer = window.Renderer();

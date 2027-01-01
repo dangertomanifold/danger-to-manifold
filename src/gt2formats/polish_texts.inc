@@ -8758,3 +8758,6 @@
 {"Kit fitted", "Założony zestaw"},
 {"None, kit in Tuning Shop", "Brak, zestaw w sklepie"},
 {"This car has ABS from the factory.", "To auto ma fabryczny ABS."},
+{"AUTOMATIC", "AUTOMAT"},
+{"manual", "manual"},
+{"semi-automatic", "półautomat"},

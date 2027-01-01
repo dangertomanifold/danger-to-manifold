@@ -386,7 +386,7 @@ void RunLanMenu(GameWindow& window,const gt2::DiscImage& disc,const gt2::GtfsVol
     bool inRace=false;net::LobbyReturnState returning;
     std::optional<net::LobbyKind> command;uint8_t kickSlot=255;net::LobbyOptions changedOptions;
     auto refreshAt=std::chrono::steady_clock::now();auto updateAt=refreshAt;
-    auto carName=[&](const std::string& id){const auto* info=cars.Find(gt2::PackCarId(id));return info?info->name:id;};
+    auto carName=[&](const std::string& id){const auto* info=cars.Find(gt2::PackCarId(id));return info?info->Shown():id;};
     auto botName=[](uint8_t level){return std::string(level==0?"Easy":level==2?"Hard":"Normal");};
     auto className=[](uint8_t cls){return cls==6?std::string("Rally"):std::string(1,"SABC"[std::min<unsigned>(cls,3)]);};
     auto trackName=[&](uint8_t t){const int i=courses.FindByFileName(net::kLobbyTracks[t]);return i>=0?courses.entries[size_t(i)].name:std::string(net::kLobbyTracks[t]);};

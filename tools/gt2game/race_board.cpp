@@ -1,3 +1,4 @@
+#include "gt2formats/semi_auto.h"
 #include "race_board.h"
 
 #include <cstring>
@@ -24,6 +25,7 @@ const font::Font &S = font::kSmall, &M = font::kMedium;
 std::string Fit(const font::Font& f, std::string s, int width) {
     s = gt2::lang::Tr(s);
     if (Canvas::Width(f, s) <= width) return s;
+    if (gt2::BriefGearbox(s) && Canvas::Width(f, s) <= width) return s;
     while (!s.empty() && (Canvas::Width(f, s + "...") > width || (uint8_t(s.back()) & 0x80))) s.pop_back();
     while (!s.empty() && s.back() == ' ') s.pop_back();
     return s + "...";

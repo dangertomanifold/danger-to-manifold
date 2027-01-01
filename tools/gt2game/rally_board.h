@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "gt2formats/semi_auto.h"
 #include "gt2formats/translate.h"
 
 namespace gt2game::rally {
@@ -224,7 +225,7 @@ struct Board {
     }
     static std::string Fitted(const font::Face& f, double size, std::string_view text, double room) { // cut at the end, whole letters
         std::string s(gt2::lang::Tr(text));
-        if (Width(f, size, s) <= room) return s;
+        if (Width(f, size, s) <= room || (gt2::BriefGearbox(s) && Width(f, size, s) <= room)) return s;
         while (!s.empty() && Width(f, size, s + "...") > room) {
             while (s.size() > 1 && (uint8_t(s.back()) & 0xC0) == 0x80) s.pop_back();
             s.pop_back();

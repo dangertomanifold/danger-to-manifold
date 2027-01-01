@@ -49,7 +49,7 @@ bool RunWheelShop(GameWindow& window, gt2::career::CareerState& state, const gt2
         }
         return px.empty() ? nullptr : &px;
     };
-    WheelShop shop(state.garage, slot, data, list, picture, info ? info->name : "?");
+    WheelShop shop(state.garage, slot, data, list, picture, info ? info->Shown() : "?");
     if (painter && !shop.OpenPaint()) return false;
     const menu::MenuWheelFiles files = menu::LoadMenuWheelFiles(vol, exe);
     const int paint = info ? int(info->ShownPaint(owned.paint)) : 0;

@@ -17678,3 +17678,11 @@ None, kit in Tuning Shop
   Brak, zestaw w sklepie
 This car has ABS from the factory.
   To auto ma fabryczny ABS.
+
+== tools/gt2game/car_sheet.cpp: the gearbox
+AUTOMATIC
+  AUTOMAT
+manual
+  manual
+semi-automatic
+  półautomat

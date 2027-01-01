@@ -48,6 +48,10 @@ struct CarInfoRecord {
     std::vector<uint8_t> paintIds;  // one character per paint (the used-car / event paint codes use these)
     size_t retailPaintCount = 0;
 
+    // Ours: what the pages and the race show, "Automatic" in it where the car is one (semi_auto.h). Lists and rules go by name and rawName.
+    std::string Shown() const;
+    std::string ShownRaw() const;
+
     size_t PaintCount() const { return ((word >> 18) & 0x1F) + 1; }
     uint8_t RegionMask() const { return uint8_t((word >> 23) & 0xF); }
     // 0x80060B70: language 0 tests bit 0, 1 bit 1, 2 bit 3, 3..6 bit 2; a set bit hides the car.

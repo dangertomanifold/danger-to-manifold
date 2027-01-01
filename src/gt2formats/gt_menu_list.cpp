@@ -1,4 +1,5 @@
 #include "gt2formats/authored_cockpit_catalogue.h"
+#include "gt2formats/semi_auto.h"
 #include "gt2formats/car_prices.h"
 #include "gt2formats/dyno_tune.h"
 #include "gt2formats/gt_menu_list.h"
@@ -649,6 +650,15 @@ int32_t MenuPopupList::RowCallback(int command, const MenuListWidget& w, int row
         ot.AddGlyphs(glyphs);
         return width;
     };
+    // Ours: an automatic says so after its whole name, "AT" where the row is too short for the word.
+    auto automatic = [&](uint32_t carId, int room) -> std::u16string {
+        if (GearboxOf(carId, {}) != Gearbox::kAutomatic) return {};
+        const std::u16string model = names_.Model(carId), grade = names_.Grade(carId);
+        const std::u16string name = grade.empty() ? model : model + u" " + grade;
+        std::vector<MenuPrim> none;
+        const std::u16string whole = WithGearbox(carId, name);
+        return MenuTextWriter(assets_.fonts, none).Width(whole, false, false) <= room ? whole : WithGearbox(carId, name, true);
+    };
     if (garage) { // 0x80020198
         if(!cockpitRows_.empty()) { if(size_t(row)>=cockpitRows_.size())return 1;row=cockpitRows_[size_t(row)]; }
         if (size_t(row) >= garageRows.size()) return 1;
@@ -657,8 +667,11 @@ int32_t MenuPopupList::RowCallback(int command, const MenuListWidget& w, int row
         const uint32_t tc = MenuListLerp(colours.base, colours.text, alpha, 128);
         int tx = x - 152;
         tx += text(prefix, tx, tc);
-        tx += text(names_.Model(s.carId), tx, tc);
-        text(names_.Grade(s.carId), tx + 5, tc);
+        if (const std::u16string whole = automatic(s.carId, x + 188 - tx); !whole.empty()) text(whole, tx, tc);
+        else {
+            tx += text(names_.Model(s.carId), tx, tc);
+            text(names_.Grade(s.carId), tx + 5, tc);
+        }
         MenuListPaintChip(ot, x - 165, y - 9, 9, 12, names_.ChipColour(s.modelId, int32_t(s.paint)), alpha);
         if (currentCar == row) { // 0x8007D024(ot, colour): TILE 0x60 ^ colour
             MenuPrim tile;
@@ -680,8 +693,11 @@ int32_t MenuPopupList::RowCallback(int command, const MenuListWidget& w, int row
     const MenuUsedCarRow& e = usedCarRows[size_t(row)];
     const uint32_t tc = MenuListLerp(colours.base, colours.text, alpha, 128);
     const int tx = x - 188;
-    const int modelWidth = text(names_.Model(e.carId), tx, tc);
-    text(names_.Grade(e.carId), tx + modelWidth + 5, tc);
+    if (const std::u16string whole = automatic(e.carId, 310); !whole.empty()) text(whole, tx, tc);
+    else {
+        const int modelWidth = text(names_.Model(e.carId), tx, tc);
+        text(names_.Grade(e.carId), tx + modelWidth + 5, tc);
+    }
     MenuListPaintChip(ot, x - 201, y - 9, 9, 12, names_.ChipColour(e.carId, e.paint), alpha);
     const uint32_t pc = MenuListLerp(colours.base, colours.price, alpha, 128);
     const std::u16string price = MenuTextWriter::Widen(MenuThousands(e.price)); // 0x8001FCDC
