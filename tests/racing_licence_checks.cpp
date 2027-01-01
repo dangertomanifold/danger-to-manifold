@@ -65,6 +65,12 @@ void Laps(const char* disc_, const std::string& only, double ease, bool free) {
         Check(full.added == 2 && full.left == 4 && save->garage.count == career::GaragePurchaseCapacity(), "... as many as the garage takes");
     }
     const auto pedals = PedalTable(disc);
+    {
+        sim::RaceShellState shell; // the intro's music asked for a longer start than the gold lap was driven with
+        shell.holdInitial = shell.hold = 540, shell.startTimer = 540 + 240;
+        sim::SetStartHold(shell, 180);
+        Check(shell.hold == 180 && shell.holdInitial == 180 && shell.startTimer == 180 + 240, "the lights turn green when the gold lap moves off");
+    }
     for (const rl::GoldLap& gold : rl::GoldLaps()) { // the laps to watch: raced again from their pads they still earn the gold, to the millisecond
         const rl::Test& t = *rl::TestOf(gold.grade, gold.number);
         const std::string label = std::string(rl::GradeOf(t.grade).mark) + "-" + std::to_string(t.number + 1);

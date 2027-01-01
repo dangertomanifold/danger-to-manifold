@@ -333,7 +333,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
 
     sim::RaceSim offlineRace;
     sim::RaceSim& race = online ? online->Race() : offlineRace;
-    const auto holdAsDriven = [&] { if (config.sessionReplay && config.sessionHold > 0) race.Shell().State().hold = uint16_t(config.sessionHold); };
+    const auto holdAsDriven = [&] { if (config.sessionReplay && config.sessionHold > 0) sim::SetStartHold(race.Shell().State(), uint16_t(config.sessionHold)); };
     if (!online) SetupRace(race, data, carCount, raceOptions), holdAsDriven();
     if (!online) AttachNativeRace(race,disc,vol,data,simulationMode);
     LoadingMark("the race");

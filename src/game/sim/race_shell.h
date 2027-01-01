@@ -300,6 +300,8 @@ void InitRaceState(ShellContext& ctx);
 // The hold part of the race start 0x8001584C (+ 0x8002E390's start-signal timer): hold = 180 fields (120 in
 // mode 3, 0 with the countdown disabled) raised to `introFields` (0x800299D8), timer = hold + 240.
 void StartRace(ShellContext& ctx, uint16_t introFields);
+// Ours: another hold for a race that is set up. The lights run on a timer of their own, which must end with it.
+inline void SetStartHold(RaceShellState& s, uint16_t fields) { s.holdInitial = s.hold = fields, s.startTimer = int16_t(fields + 240); }
 // 0x80015B64 (before the tick): the hold and the since-finish counters.
 void BeginFrame(ShellContext& ctx);
 // 0x8003D168: the race clock.
