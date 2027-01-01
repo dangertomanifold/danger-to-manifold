@@ -1,6 +1,8 @@
 #include "dualsense.h"
 #include <windows.h>
+extern "C" {
 #include <hidsdi.h>
+}
 #include <atomic>
 #include <chrono>
 #include <condition_variable>

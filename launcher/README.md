@@ -8,6 +8,8 @@ One Windows program in Go. Outside the game's folder it is the installer; beside
 
 ## Make a release
 
+GitHub does this by itself, see [release](../release/README.md). By hand:
+
 1. Build the game and its tools for Windows: `gt2game`, `gt2tool`, `gt2install` and the target `gt4-import-tools`.
 2. Put the program folder together. The OpenXR loader is the Windows zip of
    [OpenXR SDK Source 1.1.58](https://github.com/KhronosGroup/OpenXR-SDK-Source/releases):

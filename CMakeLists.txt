@@ -548,7 +548,7 @@ if(Vulkan_FOUND AND Vulkan_glslc_FOUND AND WIN32)
   target_link_libraries(gt2xr PUBLIC Vulkan::Vulkan)
   target_compile_definitions(gt2xr PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
   target_link_libraries(gt2game PRIVATE gt2xr gt2os)
-  target_link_libraries(gt2game PRIVATE gt2vfs gt2formats gt2export gt2gamelib gt2audio gt2career gt2menu gt2shell gt2screens gt2camera gt2arcade gt2vk gt2inputdev user32 gdi32 winmm dwmapi)
+  target_link_libraries(gt2game PRIVATE gt2vfs gt2formats gt2export gt2gamelib gt2audio gt2career gt2menu gt2shell gt2screens gt2camera gt2arcade gt2vk gt2inputdev user32 gdi32 winmm dwmapi winhttp bcrypt comdlg32 shell32 ole32)
   if(MSVC)
     # --diagnose and the startup error must work on a machine without vulkan-1.dll: the loader is resolved lazily.
     target_link_options(gt2game PRIVATE "/DELAYLOAD:vulkan-1.dll")

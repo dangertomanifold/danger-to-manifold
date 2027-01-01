@@ -3,7 +3,7 @@ if(EMSCRIPTEN)
 endif()
 add_subdirectory(third_party/enet EXCLUDE_FROM_ALL)
 if(WIN32)
-  target_link_libraries(enet PUBLIC winmm ws2_32)
+  target_link_libraries(enet winmm ws2_32)
 endif()
 if(MSVC)
   # Keep upstream sources unchanged; do not apply application warning policy to C vendor code.
