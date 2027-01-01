@@ -22,7 +22,7 @@ inline rally::Board LineSticker(const std::string& text, double scale) {
             const std::string a = text.substr(0, i), c = text.substr(i + 1);
             if (const double w = std::max(rally::Board::Width(font::kTitle, size, a), rally::Board::Width(font::kTitle, size, c)); w < best) best = w, rows = {a, c};
         }
-        size = rally::Board::Size(font::kTitle, size, rows[0].size() > rows[1].size() ? rows[0] : rows[1], kRoom, 30);
+        size = rally::Board::Size(font::kTitle, size, rally::Board::Width(font::kTitle, size, rows[0]) > rally::Board::Width(font::kTitle, size, rows[1]) ? rows[0] : rows[1], kRoom, 30);
     }
     double w = 0;
     for (const auto& r : rows) w = std::max(w, rally::Board::Width(font::kTitle, size, r));

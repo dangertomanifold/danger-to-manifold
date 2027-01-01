@@ -217,7 +217,7 @@ void RunGt4TrackMenu(GameWindow& window,const gt2::DiscImage& disc,const gt2::Gt
    const auto names=gt2::CarInfoDirectory::Load(vol);
    for(const auto& id:data.carIds){
     const auto* info=names.Find(gt2::PackCarId(id));
-    flow.carNames.push_back(info && !info->rawName.empty()?info->rawName:id);
+    flow.carNames.push_back(info && !info->rawName.empty()?info->ShownRaw():id);
    }
    std::printf("GT4 catalog: race %s cars=%zu selectedCar=%s mode=%s\n",track.id.c_str(),count,car.c_str(),time?"time":"race");
    window.AddScript(std::to_string(window.Field()+1)+":enter");

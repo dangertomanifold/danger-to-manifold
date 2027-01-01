@@ -1,14 +1,10 @@
-Wygląd naklejek rajdowych mają już też salony, sklepy i zapis gry
-W grze pojawiają się kultowe teksty z filmów. Wyłączysz je w F10, dział Wyścig
-Marki części i ECU mają żartobliwe nazwy, na przykład Borshch i Bembro
-Lakiernia: 36 kultowych lakierów znanych z aut
-Nowa część, NoShift: blokuje redukcję, która zniszczyłaby silnik
-Wsteczny w trakcie jazdy źle się kończy dla ręcznej skrzyni
-Nowe osiągnięcia, a ich okienka mają nowy wygląd
-Kod na licencje daje też auta z nagród. Był już użyty? Użyj go jeszcze raz
-2 graczy: auta z całej gry do wyboru, nasze zegary dla obu, a czarna belka przed startem zniknęła
-Mój dom nazywa się teraz Dziupla. Kafelki, które były po angielsku, są znowu po polsku
-Powtórki: kamera nie trzęsie się już, gdy auta czekają na start
-Każde auto pokazuje, czy ma ABS: w salonach, na Giełdzie i w garażu
-Warsztat: zużyte świece w tanich autach znowu da się wymienić
-Zapisy działają jak dotąd. Twoje części zostają, zmieniają się tylko ich nazwy
+F10: opcje leżą w pasujących działach i łatwiej je znaleźć
+Muzyka: nowy wybór, GT2 i GT4, gra utwory z obu gier na zmianę
+Auta z automatem mają to napisane w salonach, na Giełdzie i w garażu
+Tuning Shop: nowe obrazki rozrządu, pompy wody, cewek i przepustnicy, z podanym Stage
+Hamownia: auta na gaźnikach z turbo pokazują prawdziwy zapas do strojenia, a gdy brakuje regulatora doładowania, dowiesz się o tym
+Zawody driftowe: przedni napęd nie wjedzie, a napęd na cztery koła usłyszy komentarz
+Nasz liczony dźwięk silnika nazywa się teraz Danger to Manifold
+Zużycie opon jest włączone w nowych instalacjach. Aktualizacja nie zmienia Twoich ustawień
+Zniknął znaczek w rogu naszych stron, który nic nie robił
+Podpowiedzi nie zasłaniają już cen, a napis w garażu dobrze widać

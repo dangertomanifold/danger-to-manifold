@@ -90,6 +90,14 @@ DynoVisit::DynoVisit(const CarParamTables& tables, uint32_t carId, const CarConf
     if (stock_ = CatalogueCarConfig(tables, carId); stock_ && vtec::Marked(config)) vtec::Mark(tables, *stock_);
     if (stock_) stockShare_ = MeanPower(Curve(*stock_, nullptr, 1), parts_);
     best_ = dyno::BestCleanMap(parts_, map_.seed), dyno::SetIdealCams(best_, parts_), bestShare_ = MeanPower(Curve(fresh_, &best_, 1), parts_);
+    if (parts_.springOnly) { // the spring's boost is not the best these parts can do: 100% is with a boost controller, so that fitting one takes nothing off the potential
+        dyno::Parts set = parts_;
+        set.springOnly = false;
+        dyno::Map most = dyno::BestCleanMap(set, map_.seed);
+        dyno::SetIdealCams(most, set);
+        bestShare_ = std::max(bestShare_, MeanPower(Curve(fresh_, &most, 1), parts_));
+        springBest_ = Percent(best_);
+    }
     bool moved = false;
     if (dyno::ModesFit(parts_) && !map_.sets) {
         const bool same = map_ == stored_, lone = !map_.modes && !map_.tables;
@@ -306,6 +314,8 @@ void DynoVisit::Pull() {
                : map_.hold ? "Clean, and as far as Simple goes: it stops at 90%. The rest is in Advanced."
                : run_.percent <= 98.5 && Potential() > 95 ? AsBuilt() ? parts_.Mechanical() ? "Clean pull. This is the setup it was built with." : "Clean pull. This is the map it was built with." : "Clean pull. This engine has very little left to find."
                : run_.percent > 98.5 ? "Perfect. There is nothing left in these parts."
+               : springBest_ < 95 ? run_.percent > springBest_ - 1.5 ? "The best for this boost. More needs a Manual Boost Controller."
+                                                                     : parts_.pump ? "The screws give a little, a Manual Boost Controller a lot." : "The jets give a little more, a Manual Boost Controller a lot."
                                      : "Clean pull. There is more to find.";
 }
 
@@ -599,6 +609,7 @@ std::string DynoVisit::HeldBy(const dyno::Map& safe) const {
     const auto held = [&](auto&& zone) { for (int i = 0; i < dyno::kZones; i++) if (zone(dyno::Read(parts_, safe, parts_.ZoneRpm(i), 1))) return true; return false; };
     if (parts_.WeakSpark() && held([](const auto& z) { return z.boost > dyno::kSparkBoost10 / 10. - .05; })) return "The stock coils hold it back: fit stronger ones.";
     if (parts_.ShortOfFuel() && held([](const auto& z) { return z.injectorDuty > .9; })) return "The stock fuel pump holds it back: see Fuel.";
+    if (springBest_ < 95 && Percent(safe) < kTunersBest - 2) return "The spring holds it back: fit a Boost Controller.";
     return {};
 }
 
@@ -667,6 +678,7 @@ bool DynoVisit::TuneFor(int money, bool trial) {
     if (green && now >= std::min<double>(target, reach - .5)) {
         const std::string held = HeldBy(safe);
         message_ = last && !held.empty() ? "Tuner: that's my best. " + held
+                 : !last && !held.empty() && springBest_ < 95 ? "Tuner: your map beats mine. " + held
                  : last ? Format("Tuner: that's my best and it is safe. The last %.0f%% is yours to find.", std::max(1.0, 100 - Potential())) : "Tuner: your map beats mine. Nothing changed, no charge.";
         Remark(last ? words::kTunerBest : words::kTunerBeaten);
         return false;

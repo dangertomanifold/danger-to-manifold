@@ -32,7 +32,7 @@ void RunCarSetup(GameWindow& window, gt2::career::CareerState& state, const gt2:
     const int paint = body ? int(body->ShownPaint(car.paint)) : 0;
     std::optional<CarSetupPage> page;
     try {
-        page.emplace(car, data, info ? info->name : "?", [&](int kind) {
+        page.emplace(car, data, info ? info->Shown() : "?", [&](int kind) {
             const auto* own = pages.PartTextOf(car.carId, kind);
             return own ? own->name : CommonPartName(kind);
         }, measured);

@@ -1,4 +1,5 @@
 #include "game/menu/menu_runtime.h"
+#include "gt2formats/semi_auto.h"
 #include "game/career/movie_lines.h"
 #include "game/pc_features.h"
 
@@ -1375,7 +1376,7 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
         if (g.currentCar < 0) return true;
         const career::GarageCar& car = gt2::career::GarageCarAt(g, g.currentCar);
         const std::optional<CarCatalogueRow> cat = Catalogue(car.carId);
-        const std::u16string name = cat ? data_.String(cat->modelName) : data_.noName;
+        const std::u16string name = cat ? WithGearbox(car.carId, data_.String(cat->modelName)) : data_.noName;
         text.Fitted(car.powerFlags & 0x8000 ? data_.racingPrefix + name : name, second, it.x0, it.y1, textRight, kTextColour); // ours: never past the picture
         return true;
     }
@@ -1517,7 +1518,7 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
             bar.kind = MenuPrim::kTile;
             bar.x[0] = hp::kBarX0, bar.y[0] = hp::kBarY0, bar.h = hp::kBarY1 - hp::kBarY0;
             bar.w = int16_t(std::clamp((hp::kBarX1 - hp::kBarX0) * v / 10000, 1, hp::kBarX1 - hp::kBarX0));
-            bar.colour[0] = 0x1FC5FF;
+            bar.colour[0] = 0x1FDCFF;
             out.push_back(bar);
         }
         right8(Format(ReadAscii(o4, kFormatFraction), v / 100, v % 100));

@@ -366,7 +366,7 @@ std::string CourseDisplayName(const GtfsVolume& vol, const RaceData& rd) {
 std::string CarName(const career::CareerData& data, uint32_t carId) {
     const CarInfoRecord* r = data.cars.Find(carId);
     // rawName keeps the leading 0x7F of a racing-modified body's name: the race font's [R] glyph.
-    std::string name = r ? r->rawName : UnpackCarId(carId);
+    std::string name = r ? r->ShownRaw() : UnpackCarId(carId);
     for (char& c : name)
         if (uint8_t(c) >= 0x80) c = 'e'; // the .carinfoa's Latin-1 accents (Protege) are not in the menu font's 8-bit map
     return name;
@@ -1350,7 +1350,7 @@ std::vector<QuarterRival> QuarterRivals(const GtfsVolume& vol, const career::Car
         if (vol.IsImportedGt4Car(code) && !(imports && models.Has(code))) continue;
         const auto config = CatalogueCarConfig(data.tables, r.carId);
         if (!config) continue;
-        r.config = *config, r.line.car = info->name;
+        r.config = *config, r.line.car = info->Shown();
         reinterpret_cast<uint8_t*>(&r.config)[0x7A] |= 0x40;
         figures(r);
         if (r.line.power < 1 || r.line.kg < 1) continue;
@@ -1380,7 +1380,7 @@ std::vector<QuarterRival> QuarterRivals(const GtfsVolume& vol, const career::Car
         r.carId = other.modelId, r.config = other.config, r.paint = PaintIndexOf(data, other.modelId, other.paint);
         reinterpret_cast<uint8_t*>(&r.config)[0x7A] |= 0x40;
         const CarInfoRecord* info = data.cars.Find(other.modelId); // its name without the race font's [R] byte, which this page's font has no glyph for
-        r.line.car = info ? info->name : UnpackCarId(other.modelId), r.line.level = "Your garage";
+        r.line.car = info ? info->Shown() : UnpackCarId(other.modelId), r.line.level = "Your garage";
         figures(r);
         if (measure(r)) out.push_back(r), cars++;
     }
@@ -1473,7 +1473,7 @@ void RunQuarterMile(const DiscImage& disc, const GtfsVolume& vol, career::Career
     const quarter::Run best = quarter::Best(rd, ro, PedalTable(disc));
 
     quarter::Slip slip;
-    slip.car = data.cars.Find(car.modelId) ? data.cars.Find(car.modelId)->name : UnpackCarId(car.modelId);
+    slip.car = data.cars.Find(car.modelId) ? data.cars.Find(car.modelId)->Shown() : UnpackCarId(car.modelId);
     slip.power = HistoryPower(car.powerFlags & 0x3FFF);
     slip.trouble = TroubleOf(data.tables, car.config);
     {
@@ -1518,7 +1518,7 @@ void RunQuarterMile(const DiscImage& disc, const GtfsVolume& vol, career::Career
             if (slip.board.size() == quarter::kBoard) break;
             if (q.number == car.config.word7E && q.entry.value == run.Time() && q.entry.text == e.text && slip.reaction >= 0 && slip.place < 0) slip.place = int(slip.board.size());
             const CarInfoRecord* known = data.cars.Find(q.carId);
-            slip.board.push_back({known ? known->name : UnpackCarId(q.carId), q.entry.value, q.entry.position / 10.0, q.entry.laps, q.entry.day, int(std::lround(q.entry.power)), quarter::WhoOf(q.entry.text)});
+            slip.board.push_back({known ? known->Shown() : UnpackCarId(q.carId), q.entry.value, q.entry.position / 10.0, q.entry.laps, q.entry.day, int(std::lround(q.entry.power)), quarter::WhoOf(q.entry.text)});
         }
     };
     if (!ctx.window) {

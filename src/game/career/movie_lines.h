@@ -23,6 +23,8 @@ const char* Text(int id);
 bool Say(int id);
 bool SayOnce(int id, const std::string& about);   // once for each car or the like
 std::optional<int> Take();                        // the one to show now
+void Comment(std::string text);                   // another remark for the same place, not from a film: always, whatever F10 says
+std::optional<std::string> TakeComment();
 inline int onResults = 0;                         // counts the lines on the results page: one over the picture then goes away
 
 // Under the place on the results. `gap`: seconds between the first two, < 0 = not known. `bigPrize`: PrizeIsBig.

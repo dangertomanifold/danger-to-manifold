@@ -1,6 +1,7 @@
 #include <array>
 #include <string_view>
 
+#include "gt2formats/semi_auto.h"
 #include "gt2formats/png_reader.h"
 #include "gt2formats/translate.h"
 #include "gt2formats/units.h"
@@ -63,6 +64,7 @@ int Chip(Canvas& c, int x, int y, std::string_view text, bool strong) {
     return w;
 }
 std::string Fit(const font::Font& f, std::string s, int width) {
+    if (Canvas::Width(f, s) > width) gt2::BriefGearbox(s);
     while (!s.empty() && Canvas::Width(f, s) > width) s.pop_back();
     return s;
 }

@@ -134,8 +134,14 @@ int main(int argc, char** argv) {
             preferred = "arcade";
         if (DescribeDiscSelection(preferred).saveMode == "arcade" && std::filesystem::exists(root / "simulation" / "disc.raw2352"))
             preferred = "simulation"; // ours: SelectGameDisc starts it by itself
+        const bool fresh = !std::filesystem::exists(saves / "vr-settings.txt");
         gt2::shell::InitializeSharedVrSettings(saves,
             "units=kmh\nlamp_glow=1\nlamp_volume=1\nrace_view=3\nrace_view_version=2\n" + gt2::shell::GraphicsSettings::Usual().Serialize(), ""); // only without a file of it: nobody's choices change
+        // What a new install starts with and older ones do not: an update must never change anybody's settings.
+        if (fresh) for (const char* disc : {"arcade", "simulation"}) {
+            const auto path = saves / disc / "settings.txt.overlay";
+            if (!std::filesystem::exists(path)) gt2::shell::WritePreferences(path, "career_tyre_wear_scale=1\n");
+        }
         const RecommendedMemory memory = ApplyRecommendedMemory((saves / "settings.txt").string()); // before the overlay
         if (memory.memoryTooLow) {
             std::fprintf(stderr, "GT2 cannot start: not enough video memory (%s).\n", memory.reason.c_str());

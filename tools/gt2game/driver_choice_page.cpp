@@ -5,7 +5,7 @@
 #include "page_canvas.h"
 
 namespace gt2game {
-std::vector<uint32_t> DrawDriverChoice(const std::string& about, RaceDriver driver) {
+std::vector<uint32_t> DrawDriverChoice(const std::string& about, RaceDriver driver, const std::vector<std::string>& refusal) {
     using namespace page;
     Canvas c;
     const auto &small = font::kSmall, &medium = font::kMedium;
@@ -25,6 +25,11 @@ std::vector<uint32_t> DrawDriverChoice(const std::string& about, RaceDriver driv
     tile(0, "A-SPEC", "You drive", "Your driver can take over", "at any time with {View}");
     tile(1, "B-SPEC", "Your driver races", about, "{U}time, {View} takes over");
     tile(2, "B-SPEC DRIFT", "Your driver goes sideways", "For the show: no pace, no experience", "{U}time, {View} takes over");
+    if (!refusal.empty()) {
+        const int height = 24 + 34 * int(refusal.size());
+        Panel(c, kLeft, 500, Canvas::W - 2 * kLeft, height);
+        for (size_t i = 0; i < refusal.size(); i++) c.Text(small, Canvas::W / 2, 500 + 16 + 34 * int(i), refusal[i], i ? kText : kBad, 1);
+    }
     Footer(c, "{S}choose     {A}start     {Y}driver profile     {X}back");
     return std::move(c.px);
 }

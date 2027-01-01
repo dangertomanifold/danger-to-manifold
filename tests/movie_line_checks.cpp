@@ -5,6 +5,7 @@
 #include <set>
 #include <string>
 
+#include "no_drift.h"
 #include "game/career/achievements.h"
 #include "game/career/career_state.h"
 #include "gt2export/png_writer.h"
@@ -28,6 +29,8 @@ int main(int argc, char** argv) {
     Check(middle == std::set<std::string>{lines::Text(lines::kAlmost), lines::Text(lines::kFirstOrLast)}, "second to fifth: one of the two");
     lines::Reset();
     Check(lines::Say(lines::kHouston) && !lines::AfterRace(3, 6).empty() && !lines::Take() && !lines::Say(lines::kHouston), "the results silence the picture");
+    lines::Reset(), lines::Comment("x");
+    Check(!lines::Say(lines::kHouston) && !lines::Take() && lines::TakeComment() == "x" && !lines::TakeComment(), "a comment, once and alone");
     lines::Reset();
     for (int i = 0; i < 9; i++) Check(lines::AfterRace(6, 6) == lines::Text(lines::kSerious) && lines::AfterRace(2, 2) == lines::Text(lines::kSerious), "last");
     Check(lines::AfterRace(1, 6, .3) == lines::Text(lines::kInch) && lines::AfterRace(1, 6, .8).empty() && lines::AfterRace(1, 6).empty() && lines::AfterRace(0, 6).empty(), "a close win, a clear one, given up");
@@ -99,6 +102,17 @@ int main(int argc, char** argv) {
             for (int y = 0; y < b.H; y++) Check(!(b.px[size_t(y * b.W)] >> 24) && !(b.px[size_t(y * b.W + b.W - 1)] >> 24), "it fits");
             gt2::WritePngRgba(std::string(argv[1]) + "/line-" + std::to_string(i) + ".png", b.W, b.H, {reinterpret_cast<const uint8_t*>(b.px.data()), b.px.size() * 4});
         }
+    for (const auto language : {gt2::lang::Language::kPolish, gt2::lang::Language::kEnglish}) { // the remarks on a four-wheel drive car
+        gt2::lang::Use(language);
+        std::string last;
+        for (int i = 0; i < 12; i++) {
+            const std::string words = gt2game::FourWheelWords();
+            Check(!words.empty() && words != last, "another remark"), last = words;
+            const auto b = gt2game::LineSticker(words, 1);
+            for (int y = 0; y < b.H; y++) Check(!(b.px[size_t(y * b.W)] >> 24) && !(b.px[size_t(y * b.W + b.W - 1)] >> 24), "a remark fits");
+            if (argc > 1) gt2::WritePngRgba(std::string(argv[1]) + "/awd-" + (language == gt2::lang::Language::kPolish ? "pl-" : "en-") + std::to_string(i) + ".png", b.W, b.H, {reinterpret_cast<const uint8_t*>(b.px.data()), b.px.size() * 4});
+        }
+    }
     std::printf("film lines: %d checks, %d failed\n", checks, failures);
     return failures != 0;
 }

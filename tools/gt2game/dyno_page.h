@@ -187,6 +187,7 @@ private:
     DynoRun run_, previous_;
     bool hasPrevious_ = false;
     double stockShare_ = 0, bestShare_ = 1; // mean power over the zones
+    double springBest_ = 100;               // % of the potential within reach while the spring of the wastegate holds the boost
     std::string before_; // what the grey curves are, empty = the previous pull
     std::optional<gt2::CarConfig> stock_;
     int row_ = 0, column_ = 0, revLimit_ = 0;

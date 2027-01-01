@@ -16,10 +16,14 @@ Screen
   Ekran
 Driver's view
   Kokpit
+View and replays
+  Widok i powtórki
 Controls
   Sterowanie
 Cars and game
   Auta i gra
+Game and units
+  Gra i jednostki
 Cheats
   Kody
 Quit
@@ -48,12 +52,18 @@ Engines, turbos and music.
   Silniki, turbo i muzyka.
 What is shown on the screen while you drive, and in which units.
   Co widać na ekranie podczas jazdy i w jakich jednostkach.
+The gauges and everything else you see while you drive.
+  Zegary i wszystko inne, co widać podczas jazdy.
 The seat, the mirrors and the cameras.
   Fotel, lusterka i kamery.
+The cockpit, its mirrors and the replays.
+  Kokpit, jego lusterka i powtórki.
 Pad, keyboard and wheel.
   Pad, klawiatura i kierownica.
 Your saves, the discs and the extra packs.
   Zapisy, płyty i dodatkowe paczki.
+The language, the units, your garage, saves and discs.
+  Język, jednostki, garaż, zapisy i płyty.
 For playing around. None of it is needed.
   Do zabawy. Nic z tego nie jest potrzebne.
 Close the game.
@@ -316,6 +326,8 @@ With degrees
   Ze stopniami
 Turn Tyre temperature on first.
   Najpierw włącz temperaturę opon.
+Turn Tyre temperature on first, under Race.
+  Najpierw włącz temperaturę opon w dziale Wyścig.
 Yellow flags
   Żółte flagi
 After a crash everybody slows down there and nobody overtakes.
@@ -338,12 +350,16 @@ In GT Mode a hard crash makes the car pull to a side.
   W GT Mode po mocnym zderzeniu auto ściąga na bok.
 After the race
   Po wyścigu
+Replays
+  Powtórki
 Show the replay
   Pokaż powtórkę
 The replay starts by itself after a race.
   Po wyścigu powtórka rusza sama.
 Garage
   Garaż
+Garage and saves
+  Garaż i zapisy
 Backyard events
   Garażowe niespodzianki
 Home-made parts can surprise you. Chaos does it far more often.
@@ -356,8 +372,10 @@ Computed makes engines and turbos live, without recordings. GT4 needs its sound 
   Liczony ożywia silniki i turbo bez nagrań. GT4 wymaga swojej paczki dźwięków.
 Hybrid
   Hybryda
-Computed
-  Liczony
+GT2 and GT4
+  GT2 i GT4
+Version #
+  Wersja #
 Engine and exhaust
   Silnik i wydech
 The engines and the bangs of all cars.
@@ -382,6 +400,8 @@ GT4's songs play once you import them from your own GT4 disc.
   Utwory z GT4 zagrają po imporcie z Twojej płyty GT4.
 Units
   Jednostki
+Sharpness and smoothness
+  Ostrość i płynność
 Speed
   Prędkość
 For the gauges and all pages.
@@ -482,6 +502,8 @@ Bars that show what you do.
   Paski, które pokazują, co robisz.
 Style
   Styl
+Gauges
+  Zegary
 Two round gauges
   Dwa okrągłe zegary
 Speed and revs side by side. Off shows one rev counter with figures.
@@ -614,6 +636,8 @@ The language of our pages. Some screens of the disc stay in English.
   Język naszych stron. Część ekranów z płyty zostaje po angielsku.
 Packs
   Paczki
+Models and textures
+  Modele i tekstury
 GT4 car models
   Modele aut z GT4
 Finer cars from your own GT4 disc, in all views.
@@ -630,6 +654,8 @@ Sharper roads, trees and buildings.
   Ostrzejsze drogi, drzewa i budynki.
 Game
   Gra
+Discs and start-up
+  Płyty i start gry
 Switch between the Arcade and the Simulation disc.
   Przełącza między płytą Arcade i Simulation.
 Needs both discs, installed and started from the disc selection.
@@ -753,7 +779,7 @@ The stock injectors run short with a big turbo. This set feeds every turbo kit f
 Fuel to spare for the biggest turbo. A small one gains no more than with the smaller set.
   Zapas paliwa na największe turbo. Małe nie zyska więcej niż z mniejszym zestawem.
 Bigger Nozzles, Uprated Fuel Pump
-  Większe końcówki wtrysków, mocniejsza pompa
+  Większe końcówki wtrysku, mocniejsza pompa
 The stock nozzles and pump run short with a big turbo. This set feeds every turbo kit for this car.
   Seryjne końcówki i pompa nie wyrabiają z dużym turbo. Ten zestaw nakarmi każde turbo do tego auta.
 Race Nozzles, Twin Fuel Pumps
@@ -1454,6 +1480,8 @@ Press again to confirm.
   Potwierdź jeszcze raz.
 Buy for $#?
   Kupić za $#?
+Buy for $#? Press again to confirm.
+  Kupić za $#? Potwierdź jeszcze raz.
 A new set for $#?
   Nowy komplet za $#?
 Off the car.
@@ -2772,6 +2800,14 @@ Perfect. There is nothing left in these parts.
   Idealnie. Z tych części nic więcej nie wyciśniesz.
 Clean pull. There is more to find.
   Czysty pomiar. Da się jeszcze coś znaleźć.
+The best for this boost. More needs a Manual Boost Controller.
+  Lepiej się nie da przy tym booście. Brakuje MBC z Elektroniki.
+The jets give a little more, a Manual Boost Controller a lot.
+  Dysze dadzą jeszcze trochę, MBC z Elektroniki dużo.
+The screws give a little, a Manual Boost Controller a lot.
+  Śruby dadzą jeszcze trochę, MBC z Elektroniki dużo.
+The spring holds it back: fit a Boost Controller.
+  Boost trzyma sprężyna: załóż MBC z Elektroniki.
 * is off. Switch it on in the row below first.
   * jest wyłączone. Najpierw włącz w wierszu niżej.
 * at # rpm: #° of advance (factory: #°). Too much or too little loses torque. Pull to see it.
@@ -2930,6 +2966,8 @@ Tuner: that's my best.
   Tuner: lepiej nie umiem.
 Tuner: that's my best and it is safe. The last #% is yours to find.
   Tuner: lepiej nie umiem, a jest bezpiecznie. Ostatnie #% znajdź po swojemu.
+Tuner: your map beats mine.
+  Tuner: Twoja mapa bije moją.
 Tuner: your map beats mine. Nothing changed, no charge.
   Tuner: Twoja mapa bije moją. Nic nie zmieniam, nic nie płacisz.
 Tuner: the next step up is past my 80%. That one is yours. No charge.
@@ -15235,7 +15273,7 @@ P28 ECU with Hondato S300
 PD Race Injectors #%, Lift Pump
   Wyścigowe wtryski PD #%, pompa wstępna
 PD Race Injectors #%, Palbro Lift Pump
-  Wyścigowe wtryski PD #%, pompa wstępna Palbro
+  Wyścigowe wtryski PD #%, pompa Palbro
 PPC Dog Gear Set
   Kłowe biegi PPC
 Paddle Clutch
@@ -16516,8 +16554,8 @@ Eight times as many laps, 98 at most.
   Osiem razy więcej okrążeń, najwyżej 98.
 Ordinary races do not wear the tyres down. Endurance races still do.
   Zwykłe wyścigi nie zużywają opon. Długodystansowe dalej zużywają.
-The pace of the original's endurance races.
-  Tempo z wyścigów długodystansowych w oryginale.
+The pace of the original's endurance races. The usual choice.
+  Tempo z wyścigów długodystansowych w oryginale. Zwykły wybór.
 Twice as fast. Watch your tyres in long races.
   Dwa razy szybciej. W długich wyścigach pilnuj opon.
 Four times as fast. Expect a pit stop.
@@ -16568,8 +16606,8 @@ Recordings from GT4 for the cars that have one, GT2 for the rest.
   Nagrania z GT4 w autach, które je mają, w pozostałych z GT2.
 Recordings from GT4 only for cars with a GT4 body, GT2 for the rest.
   Nagrania z GT4 tylko w autach z nadwoziem z GT4, w pozostałych z GT2.
-Made live by the game for every engine and turbo. The usual choice.
-  Gra liczy na żywo dźwięk każdego silnika i turbo. Zwykły wybór.
+Our own sound, computed live for every engine and turbo. The usual choice.
+  Nasz dźwięk, liczony na żywo dla każdego silnika i turbo. Zwykły wybór.
 All cars at their natural loudness.
   Wszystkie auta z naturalną głośnością.
 Your engine is 30% louder, your turbo 20%, your tyres 10%. Not in replays.
@@ -16578,6 +16616,8 @@ The songs from the GT2 disc.
   Utwory z płyty GT2.
 The songs of GT4, from your own disc.
   Utwory z GT4, z Twojej płyty.
+The songs of both games in turn.
+  Utwory z obu gier na zmianę.
 Miles per hour.
   Mile na godzinę.
 Kilometres per hour.
@@ -16628,6 +16668,8 @@ The rev counter of 1999.
   Obrotomierz z 1999 roku.
 The new smoke. Its quality is under Graphics.
   Nowy dym. Jego jakość ustawia się w dziale Grafika.
+The new smoke. Smoke sets its quality.
+  Nowy dym. Jego jakość ustawia opcja Dym.
 The simple smoke of 1999.
   Prosty dym z 1999 roku.
 You look to the sides and behind you while you drive.
@@ -16704,6 +16746,8 @@ You can enter every race at once.
   Do każdego wyścigu można wejść od razu.
 One choice for everything on this page.
   Jeden wybór dla wszystkiego na tej stronie.
+Sets sharpness, picture, track and cars with one choice.
+  Jednym wyborem ustawia ostrość, obraz, tor i auta.
 How many pixels the game draws. Fewer is faster.
   Z ilu pikseli składa się obraz. Im mniej, tym szybciej.
 How roads, walls and cars look from close by.
@@ -17640,3 +17684,23 @@ None, kit in Tuning Shop
   Brak, zestaw w sklepie
 This car has ABS from the factory.
   To auto ma fabryczny ABS.
+
+== tools/gt2game/car_sheet.cpp: the gearbox
+AUTOMATIC
+  AUTOMAT
+manual
+  manual
+semi-automatic
+  półautomat
+
+== front-driven cars stay out of the drift
+No handbrake heroes here. Come back with a proper drift car.
+  Tu się nie jeździ na ręcznym. Wróć autem z napędem na tył.
+We've run out of McRonald's trays. Come back with a proper drift car.
+  Skończyły się tacki z McRonalda. Wróć prawdziwym autem do driftu.
+AWD at a drift event. Bold. All four tyres are crying already.
+  AWD na drifcie. Odważnie. Opony już płaczą, wszystkie cztery.
+That's not drifting, that's a rally that took a wrong turn.
+  To nie drift, to rajd, który zgubił drogę.
+Four driven wheels? Ken would smile. The judges won't.
+  Cztery koła napędowe? Ken by się uśmiechnął. Sędziowie niekoniecznie.

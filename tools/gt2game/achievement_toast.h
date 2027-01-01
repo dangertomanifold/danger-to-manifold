@@ -27,9 +27,9 @@ public:
             const int H = int(r.Extent().height), W = int(r.Extent().width);
             id_ = next ? *next : gt2::input::wheel::TakeNotice(notice) ? kWheel : -1;
             if (id_ < 0 && W > 0 && H > 0)
-                if (const auto line = gt2::career::lines::Take()) {
+                if (auto words = gt2::career::lines::TakeComment(); words || (words = Film())) {
                     id_ = kLine, shown_ = {};
-                    const auto board = LineSticker(gt2::career::lines::Text(*line), std::clamp(std::min(W / 1920., H / 1080.), .5, 1.333));
+                    const auto board = LineSticker(*words, std::clamp(std::min(W / 1920., H / 1080.), .5, 1.333));
                     w_ = board.W, h_ = board.H;
                     r.UploadExternalTexture(kTexels, uint32_t(board.px.size()), board.px.data());
                 }
@@ -67,6 +67,10 @@ public:
     }
 
 private:
+    static std::optional<std::string> Film() {
+        const auto line = gt2::career::lines::Take();
+        return line ? std::optional<std::string>(gt2::career::lines::Text(*line)) : std::nullopt;
+    }
     static constexpr int kFor = 5000, kWheel = 1 << 20, kLine = 1 << 21;
     // Of the movies' store: above our pages (1280 x 720), below the race's gauges and the title's labels. The profiler's last vertices.
     static constexpr uint32_t kTexels = gt2view::MovieView::kTexelBase + 1024 * 1024, kVertices = gt2view::SceneRenderer::kProfilerVertexBase + 8192 - 6;

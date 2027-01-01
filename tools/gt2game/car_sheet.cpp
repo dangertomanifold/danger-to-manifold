@@ -1,3 +1,4 @@
+#include "gt2formats/semi_auto.h"
 #include "car_sheet.h"
 
 #include <algorithm>
@@ -27,7 +28,7 @@ constexpr uint32_t kMine = kMain;
 
 std::string Shorten(const font::Font& f, std::string s, int width) {
     s = gt2::lang::Tr(s);
-    if (Canvas::Width(f, s) <= width) return s;
+    if (Canvas::Width(f, s) <= width || (gt2::BriefGearbox(s) && Canvas::Width(f, s) <= width)) return s;
     while (!s.empty() && Canvas::Width(f, s + "...") > width) {
         s.pop_back();
         while (!s.empty() && (uint8_t(s.back()) & 0xC0) == 0x80) s.pop_back();
@@ -127,6 +128,17 @@ std::optional<CarFigures> FiguresOf(const career::CareerData& data, const CarCon
     }
 }
 
+const char* BoxOf(uint32_t id, const std::string& name) {
+    constexpr const char* kBoxes[] = {"", "manual", "semi-automatic", "AUTOMATIC"};
+    return kBoxes[int(gt2::GearboxOf(id, name))];
+}
+
+std::string GearsOf(uint32_t id, const std::string& name, int gears) {
+    const std::string box = BoxOf(id, name);
+    if (!box.empty() && gears <= 2 && gt2::GearboxOf(id, name) == gt2::Gearbox::kAutomatic) return box; // a CVT
+    return std::to_string(gears) + "-speed" + (box.empty() ? "" : "  " + box);
+}
+
 std::string_view StoryOf(uint32_t id, std::string_view name) {
     const auto own = CarStory(UnpackCarId(id));
     return own.empty() ? CarFamilyStory(name) : own;
@@ -199,7 +211,7 @@ std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
         row("Mileage", Thousands(s.km) + " km");
         row("Best 1/4 mile", s.quarterMs ? Format("%.3f s", s.quarterMs / 1000.0) : "not driven yet");
         row("Engine", a.engine.empty() ? size : size + "  " + a.engine);
-        row("Drive", std::string(kDrives[a.drive]) + (b.gears ? "  " + std::to_string(b.gears) + "-speed" : ""));
+        row("Drive", std::string(kDrives[a.drive]) + (b.gears ? "  " + GearsOf(s.id, s.whole, b.gears) : ""));
         row("ABS", b.abs == abs::State::kFactory ? "From the factory" : b.abs == abs::State::kKit ? "Kit fitted" : "None, kit in Tuning Shop");
     } else {
         row("Power", power + " / " + Thousands(a.powerRpm) + " rpm");
@@ -208,7 +220,7 @@ std::vector<uint32_t> DrawCarSheet(const CarSheet& s) {
         if (!a.engine.empty()) row("Engine", a.engine);
         if (!a.air.empty()) row("Aspiration", a.air);
         row("Drive", kDrives[a.drive]);
-        row("Gearbox", a.gears ? std::to_string(a.gears) + "-speed" : "Racing");
+        row("Gearbox", a.gears ? GearsOf(s.id, s.whole, a.gears) : "Racing");
         row("ABS", a.abs == abs::State::kNone ? "None, kit in Tuning Shop" : "From the factory");
         row("Weight", WeightText(a.mass));
         row((std::string("Weight / ") + PowerWord()).c_str(), load(a));

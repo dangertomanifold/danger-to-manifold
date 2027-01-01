@@ -154,6 +154,18 @@ int main(int argc, char** argv) {
                 sheet.mine->power = 768, sheet.quarterMs = 10737;
                 for (auto& k : sheet.mine->curve) k[1] = k[1] * 768 / 230;
                 Check(DrawCarSheet(sheet).size() == 1280 * 720, "the page of a garage car");
+                // An automatic, its own page and the dealer's.
+                sheet.id = PackCarId("z1031"), sheet.make = "Lexus", sheet.whole = "Lexus GS300 '91", sheet.name = "GS300 Automatic '91", sheet.year = 1991, sheet.gt4 = true;
+                sheet.factory = *FiguresOf(d, *CatalogueCarConfig(d.tables, sheet.id), &texts), sheet.mine = sheet.factory;
+                const auto px = DrawCarSheet(sheet);
+                std::vector<uint8_t> bytes(px.size() * 4);
+                std::memcpy(bytes.data(), px.data(), bytes.size());
+                WritePngRgba(std::string(argv[2]) + "/sheet-automatic.png", 1280, 720, bytes);
+                Showroom lexus(*garage, d, pages, false, nullptr, &colours, {"Lexus", PackCarId("z1031"), 0, -1});
+                lexus.UseTexts(&texts);
+                save(lexus, "showroom-automatic.png");
+                lexus.OpenSheet();
+                save(lexus, "sheet-automatic-new.png");
             }
         }
 
@@ -182,6 +194,21 @@ int main(int argc, char** argv) {
         Check(b.Refused() && garage->count == 2 && garage->money == 10, "bought without money");
         // The used-car adverts.
         const auto cars = AdvertCars(d, pages);
+        { // what changes the gears, and the name that says so
+            const auto box = [](const char* id, const char* name) { return std::string(BoxOf(PackCarId(id), name)); };
+            Check(box("z1031", "Lexus GS300 '91") == "AUTOMATIC" && box("z0812", "BMW M3 CSL '03") == "semi-automatic" && box("z0023", "a road car") == "manual" && box("z0056", "Rally Car") == "semi-automatic" && box("aaaar", "x").empty() && box("z0999", "x Race Car").empty(), "the gearboxes");
+            Check(WithGearbox(PackCarId("z1031"), "Lexus GS300 '91") == "Lexus GS300 Automatic '91" && WithGearbox(PackCarId("z1033"), "Lexus GS300 Vertex Edition (J) '00 ") == "Lexus GS300 Vertex Edition Automatic (J) '00 " && WithGearbox(PackCarId("t2lgn"), "Lexus GS 400 V8") == "Lexus GS 400 V8 Automatic" && WithGearbox(PackCarId("z0812"), "BMW M3 CSL '03") == "BMW M3 CSL '03", "the shown names");
+            size_t automatics = 0;
+            for (size_t i = 0; i < d.cars.Count(); i++) {
+                const auto& r = d.cars.BaseAt(i);
+                const std::string shown = r.Shown();
+                const auto squeeze = [](const std::string& n) { std::string out; for (const char c : n) if (c != ' ') out += c; return out; };
+                Check(squeeze(PlainCarName(shown)) == squeeze(r.name) && WithGearbox(r.carId, shown) == shown && (shown == r.name || r.ShownRaw().size() < 64), "a shown name: " + shown);
+                automatics += shown != r.name;
+                if (const auto at = FindCatalogueRow(d.tables, r.carId); at && ListedGearbox(r.carId) == Gearbox::kAutomatic) Check(CarYear(r.carId, shown, 0) == CarYear(r.carId, r.name, 0), "its year: " + shown);
+            }
+            Check(automatics > 80, "automatics in the list of cars");
+        }
         for (const char* id : {"zfs1n", "zfs2n", "zfs8n", "zfs9n", "zct5n", "zft6n", "zft2n", "zbh5n", "zbj5n", "zfp1n", "uv12n", "uv2lr", "fv30n", "fv4gn", "fv60r"}) { // taken out of the game, but still in the tables for the older saves
             const uint32_t gone = PackCarId(id);
             Check(WithdrawnCar(gone) && FindCatalogueRow(d.tables, gone) && CatalogueCarConfig(d.tables, gone), std::string(id) + " keeps its rows");
@@ -281,7 +308,7 @@ int main(int argc, char** argv) {
         AdvertsPage u(*garage, 5, d, pages, [](uint32_t, int kind) { return CommonPartName(kind); });
         u.UseTexts(&names);
         save(u, "adverts.png");
-        for (const char* id : {"tceln", "n2rnn", "z0345", "a28bn", "io11n"}) { // the longest names, a rotary, a middle engine
+        for (const char* id : {"tceln", "z1031", "z0599", "z0956", "h2lon", "n2rnn", "z0345", "a28bn", "io11n"}) { // the longest names, a rotary, a middle engine
             bool there = false;
             for (uint32_t day = 0; day < 400 && !there; day++) {
                 const auto list = AdvertsOn(day, cars, d);

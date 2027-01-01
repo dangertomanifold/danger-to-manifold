@@ -37,6 +37,7 @@ constexpr Info kInfos[] = {
 static_assert(std::size(kInfos) == kCount);
 constexpr auto kQuiet = std::chrono::seconds(20), kStale = std::chrono::seconds(15);
 std::optional<int> waiting;
+std::optional<std::string> comment;
 std::optional<Clock::time_point> last;
 
 bool Turn(int id) { // counts the occasion
@@ -82,6 +83,9 @@ static std::string Remark(int place, int cars, double gap, bool bigPrize) {
     static std::minstd_rand dice(uint32_t(Clock::now().time_since_epoch().count() / 1000));
     return Text((dice() >> 8 & 1) ? kAlmost : kFirstOrLast);
 }
+void Comment(std::string text) { comment = std::move(text), waiting.reset(), last = Clock::now(); } // and no film line right after it
+std::optional<std::string> TakeComment() { return std::exchange(comment, std::nullopt); }
+
 std::string AfterRace(int place, int cars, double gap, bool bigPrize) {
     std::string text = Remark(place, cars, gap, bigPrize);
     if (!text.empty()) waiting.reset(), last = Clock::now(), ++onResults; // never two at once
@@ -103,5 +107,5 @@ void Bought(const GarageCar& car, int64_t price) {
     const int kg = car.weightDrive & 0x1FFF;
     if (price > 0 && price <= 6000 && kg > 0 && kg <= 850) Say(kFriend), feats::Save();
 }
-void Reset() { waiting.reset(), last.reset(); }
+void Reset() { waiting.reset(), comment.reset(), last.reset(); }
 } // namespace gt2::career::lines

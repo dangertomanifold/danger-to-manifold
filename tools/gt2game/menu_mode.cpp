@@ -404,7 +404,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
             const std::string name = std::exchange(cappedRace, {});
             const career::GarageCar& strong = career::GarageCarAt(save.state.garage, save.state.garage.currentCar);
             const CarInfoRecord* info = data.career.cars.Find(strong.modelId);
-            const bool capped = gt2game::AskPowerCap(window, info ? info->name : UnpackCarId(strong.modelId), strong.powerFlags & 0x3FFF, cappedAt, PowerCapEcuOf(data.career.tables, strong.config),
+            const bool capped = gt2game::AskPowerCap(window, info ? info->Shown() : UnpackCarId(strong.modelId), strong.powerFlags & 0x3FFF, cappedAt, PowerCapEcuOf(data.career.tables, strong.config),
                                                      [&] { if (menuAudio) menuAudio->Frame(); });
             if (window.Closed()) break;
             if (capped) { // RunMenuRace caps the car: it finds it over the limit as well
@@ -423,7 +423,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
         if (const auto& g = save.state.garage; (dynoRequested || (!pendingRace.empty() && pendingPath != 3 && pendingRace != gt2game::kTwoPlayersRace)) && g.currentCar >= 0 && wear::NoStart(wear::Of(career::GarageCarAt(g, g.currentCar).config))) {
             dynoRequested = false, pendingRace.clear(); // ours: a car for spares or repair stays where it is
             const CarInfoRecord* info = data.career.cars.Find(career::GarageCarAt(g, g.currentCar).modelId);
-            gt2game::TellNoStart(window, info ? info->name : "Your car", [&] { if (menuAudio) menuAudio->Frame(); });
+            gt2game::TellNoStart(window, info ? info->Shown() : "Your car", [&] { if (menuAudio) menuAudio->Frame(); });
             if (window.Closed()) break;
             uploadedPage = 0xFFFFFFFFu; // the page owned GPU storage, as above
             logoModel = 0;
@@ -819,7 +819,7 @@ int RunMenuSession(GameWindow& window, const DiscImage& disc, const GtfsVolume& 
         TakeBackRetiredCars(window, save.state, options.saveOut.empty() ? options.careerPath : options.saveOut, [&](uint32_t id) {
             static const CarInfoDirectory names = CarInfoDirectory::Load(vol);
             const auto* info = names.FindBase(id);
-            return info ? info->name : UnpackCarId(id);
+            return info ? info->Shown() : UnpackCarId(id);
         });
         if (window.Closed()) return 0;
         bool again = false;

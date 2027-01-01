@@ -14,7 +14,7 @@ The screenshots and the release workflow of the original project are left out; i
 - **Wear of engine, turbo, tyres, brakes, gearbox and other parts**, faults with a scanner, a Workshop for repairs; pit work in long races; yellow flags.
 - **Tuning Shop, Body Shop and Wheel Shop** on one city map, gauges, fuel and ignition parts, drift parts, Backyard Mods.
 - **Used-car adverts with test drives, B-Spec driver, special events, quarter mile, achievements**, circuits of an imported GT4 disc.
-- **Computed engine sound** (F10 > Engine sound > Computed): gas flow through the valves and pipes of each engine, calculated live. No recordings.
+- **Computed engine sound** (F10 > Sound > Engine sound > Danger to Manifold): gas flow through the valves and pipes of each engine, calculated live. No recordings.
 - **Street physics** (F10), variable valve timing, fuel use and refuelling, soft tyre smoke, exhaust smoke and flames, looking around with
   the right stick, a time difference to the best lap, a photo mode and a television camera in replays.
 - **Gauges and pause menu switches of each decade.**
@@ -23,6 +23,7 @@ The screenshots and the release workflow of the original project are left out; i
 - **Banger Cup**, a race for cheap worn-out cars; money shifts, semi-automatic gearboxes and kickdown.
 - **Rally sticker look** of our pages, dealers, shops, pause menu, results, settings and maps. `scripts/rally` and `scripts/race_words` make its
   letters, icons and pages.
+- **Music of both games in turn** (F10 > Sound), and new defaults that only a new install gets.
 - **Joke names for the brands of parts and ECUs** (`src/gt2formats/brand_names.h`), put on when the data is loaded, so old saves keep working.
 - **"Did you know" cards** on the loading screens, 80 of them, drawn for this mod.
 - **Worn gearboxes** grind and miss gears, a worn driveshaft shakes the car. The cockpit view is there only in cars with a real interior.

@@ -1,4 +1,5 @@
 #include "gt2formats/authored_cockpit_catalogue.h"
+#include "gt2formats/semi_auto.h"
 #include "gt2formats/car_prices.h"
 #include "gt2formats/dyno_tune.h"
 #include "gt2formats/gt_menu_list.h"
@@ -16,7 +17,7 @@ namespace {
 constexpr uint32_t kNoName = 0x80050B9Cu;        // u"No Name" (0x800182A8 / 0x800182FC)
 constexpr uint32_t kRacingPrefix = 0x80050BB0u;  // u"\x7F" (0x8001828C(1)); 0x80050BAC = u"" for 0
 constexpr uint32_t kEmptyText = 0x801C30C0u;     // data-gt.txd string drawn by 0x8002068C / 0x80020B70
-constexpr uint32_t kEmptyColour = 0xF0780Au, kHintColour = 0xD0D0D0u; // white: the letters bring a dark edge, which a dark colour would fill
+constexpr uint32_t kEmptyColour = 0xF0780Au, kHintColour = 0xD0D0D0u;
 constexpr int kAnchorX = 0x100, kGarageAnchorY = 0xB0, kUsedCarAnchorY = 0x9C; // 0x8001B9AC types 9 / 0x50
 
 std::u16string WideAt(const GuestImage& img, uint32_t address) {
@@ -613,7 +614,17 @@ void MenuPopupList::Draw(MenuOtSlot& ot) {
         return;
     }
     MenuListDraw(widget, ot);
-    if(garage){std::vector<MenuPrim> glyphs;MenuTextWriter text(assets_.fonts,glyphs);text.Left(MenuTextWriter::Said(cockpitRows_.empty()?"L3: 3D cockpits":"L3: All cars"),true,false,widget.x-152,widget.y-18,kHintColour);ot.AddGlyphs(glyphs);}
+    if (garage) { // the letters have a dark edge: light ones on a tab of the black board
+        std::vector<MenuPrim> glyphs;
+        MenuTextWriter text(assets_.fonts, glyphs);
+        const int width = text.Left(MenuTextWriter::Said(cockpitRows_.empty() ? "L3: 3D cockpits" : "L3: All cars"), true, false, widget.x - 152, widget.y - 15, kHintColour);
+        ot.AddGlyphs(glyphs);
+        MenuPrim tab;
+        tab.kind = MenuPrim::kTile;
+        tab.x[0] = int16_t(widget.x - 164), tab.y[0] = int16_t(widget.y - 30), tab.w = int16_t(width + 24), tab.h = 22;
+        tab.colour[0] = 0x1C1411u;
+        ot.Add(tab); // under what was added before it
+    }
 }
 
 void MenuPopupList::Draw(std::vector<MenuPrim>& gpuOrder) {
@@ -649,6 +660,15 @@ int32_t MenuPopupList::RowCallback(int command, const MenuListWidget& w, int row
         ot.AddGlyphs(glyphs);
         return width;
     };
+    // Ours: an automatic says so after its whole name, "AT" where the row is too short for the word.
+    auto automatic = [&](uint32_t carId, int room) -> std::u16string {
+        if (GearboxOf(carId, {}) != Gearbox::kAutomatic) return {};
+        const std::u16string model = names_.Model(carId), grade = names_.Grade(carId);
+        const std::u16string name = grade.empty() ? model : model + u" " + grade;
+        std::vector<MenuPrim> none;
+        const std::u16string whole = WithGearbox(carId, name);
+        return MenuTextWriter(assets_.fonts, none).Width(whole, false, false) <= room ? whole : WithGearbox(carId, name, true);
+    };
     if (garage) { // 0x80020198
         if(!cockpitRows_.empty()) { if(size_t(row)>=cockpitRows_.size())return 1;row=cockpitRows_[size_t(row)]; }
         if (size_t(row) >= garageRows.size()) return 1;
@@ -657,8 +677,11 @@ int32_t MenuPopupList::RowCallback(int command, const MenuListWidget& w, int row
         const uint32_t tc = MenuListLerp(colours.base, colours.text, alpha, 128);
         int tx = x - 152;
         tx += text(prefix, tx, tc);
-        tx += text(names_.Model(s.carId), tx, tc);
-        text(names_.Grade(s.carId), tx + 5, tc);
+        if (const std::u16string whole = automatic(s.carId, x + 188 - tx); !whole.empty()) text(whole, tx, tc);
+        else {
+            tx += text(names_.Model(s.carId), tx, tc);
+            text(names_.Grade(s.carId), tx + 5, tc);
+        }
         MenuListPaintChip(ot, x - 165, y - 9, 9, 12, names_.ChipColour(s.modelId, int32_t(s.paint)), alpha);
         if (currentCar == row) { // 0x8007D024(ot, colour): TILE 0x60 ^ colour
             MenuPrim tile;
@@ -680,8 +703,11 @@ int32_t MenuPopupList::RowCallback(int command, const MenuListWidget& w, int row
     const MenuUsedCarRow& e = usedCarRows[size_t(row)];
     const uint32_t tc = MenuListLerp(colours.base, colours.text, alpha, 128);
     const int tx = x - 188;
-    const int modelWidth = text(names_.Model(e.carId), tx, tc);
-    text(names_.Grade(e.carId), tx + modelWidth + 5, tc);
+    if (const std::u16string whole = automatic(e.carId, 310); !whole.empty()) text(whole, tx, tc);
+    else {
+        const int modelWidth = text(names_.Model(e.carId), tx, tc);
+        text(names_.Grade(e.carId), tx + modelWidth + 5, tc);
+    }
     MenuListPaintChip(ot, x - 201, y - 9, 9, 12, names_.ChipColour(e.carId, e.paint), alpha);
     const uint32_t pc = MenuListLerp(colours.base, colours.price, alpha, 128);
     const std::u16string price = MenuTextWriter::Widen(MenuThousands(e.price)); // 0x8001FCDC

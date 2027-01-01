@@ -34,11 +34,11 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
     auto& car = gt2::career::GarageCarAt(garage, slot);
     std::mt19937 rng{std::random_device{}()};
     const auto* info = data.cars.Find(car.carId);
-    DynoVisit visit(data.tables, car.carId, car.config, info ? info->name : "?", [&] { return std::uniform_real_distribution<double>(0, 1)(rng); });
+    DynoVisit visit(data.tables, car.carId, car.config, info ? info->Shown() : "?", [&] { return std::uniform_real_distribution<double>(0, 1)(rng); });
     visit.SetAxles(double(carView.Axle(0)[0]), double(carView.Axle(1)[0]));
     // The car's history: the power it came with, then every change of it.
     namespace history = gt2::career::history;
-    const std::string carName = info ? info->name : "?";
+    const std::string carName = info ? info->Shown() : "?";
     const auto record = [&](char kind) {
         auto entry = RunEntry(kind, state.record.days, visit.Last(), FittedParts(data.tables, car.carId, car.config));
         entry.percent = float(std::round(visit.Potential() * 10) / 10);

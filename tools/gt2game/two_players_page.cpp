@@ -1,5 +1,6 @@
 #include <algorithm>
 
+#include "gt2formats/semi_auto.h"
 #include "gt2formats/units.h"
 #include "page_canvas.h"
 #include "two_players.h"
@@ -11,6 +12,7 @@ const auto &small = font::kSmall, &medium = font::kMedium, &large = font::kLarge
 
 std::string Fit(const font::Font& f, std::string s, int room) {
     if (Canvas::Width(f, s) <= room) return s;
+    if (gt2::BriefGearbox(s) && Canvas::Width(f, s) <= room) return s;
     while (!s.empty() && Canvas::Width(f, s + "...") > room) {
         while (s.size() > 1 && (uint8_t(s.back()) & 0xC0) == 0x80) s.pop_back();
         s.pop_back();

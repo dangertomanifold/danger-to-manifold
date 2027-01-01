@@ -2,26 +2,22 @@
 
 A free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning. The game, launcher and installer are in English and Polish; some of the original game's screens are in English only.
 
-## New in 1.3
+## New in 1.4
 
-Already have the game? Open the launcher and press **Update**. Your saves stay.
+Already have the game? Open the launcher and press **Update**. Your saves and settings stay.
 
-- The rally sticker look now covers dealers, shops, saving and the rest
-- Famous film lines pop up in the game. Turn them off in F10, Race
-- Part and ECU brands now have joke names, such as Borshch and Bembro
-- Body Shop: 36 iconic paints from famous cars
-- New part, NoShift: it blocks a downshift that would wreck the engine
-- Reverse at speed now ends badly for a manual gearbox
-- New achievements, and their pop-ups have the new look
-- The cheat for licences also gives the prize cars. Used it before? Use it once more
-- Two players: pick any car of the game, both get our gauges, and the black bar before the start is gone
-- My Home is now called The Lock-Up
-- Replays: the camera no longer shakes while the cars wait for the start
-- Every car shows whether it has ABS: in the dealers, the adverts and your garage
-- Workshop: worn spark plugs of cheap cars can be replaced again
-- Saves work as before. Parts you own stay yours, only their names change
+- F10: the options are sorted into fitting pages and easier to find
+- Music: a new choice, GT2 and GT4, plays songs of both games in turn
+- Cars with an automatic gearbox say so in dealers, adverts and garage
+- Tuning Shop: new pictures of timing, water pump, coil and throttle parts, with their stage
+- Dyno: turbo cars with carburettors show their real room for tuning, and it tells you when a boost controller is missing
+- Drift contest: front-wheel drive is turned away, four-wheel drive gets a comment
+- Our computed engine sound is now called Danger to Manifold
+- Tyre wear is on in new installs. Updates never change your settings
+- The sign in the corner of our pages that did nothing is gone
+- Hints no longer cover prices, and the garage hint is easy to read
 
-**Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. The redrawn screens, two players and steering wheels need your eyes most. Save regularly, and if something breaks, use **Report a bug** in the launcher.
+**Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. The dyno, the drift contest, the songs of GT4 and steering wheels need your eyes most. Save regularly, and if something breaks, use **Report a bug** in the launcher.
 
 ## Before you download
 

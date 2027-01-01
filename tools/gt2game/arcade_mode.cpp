@@ -538,7 +538,7 @@ bool RunArcadeRaceSession(GameWindow& window, const DiscImage& disc, const GtfsV
             const auto carInfo = CarInfoDirectory::Load(vol);
             for (size_t i = flow.carNames.size(); i < count; ++i) {
                 const auto* info = carInfo.Find(PackCarId(data.carIds[i]));
-                flow.carNames.push_back(info ? info->rawName : data.carIds[i]);
+                flow.carNames.push_back(info ? info->ShownRaw() : data.carIds[i]);
             }
         }
         flow.callerHandlesResults = true;

@@ -1,6 +1,7 @@
 #pragma once
 // Ours: what the tables leave out about a car. The disc's short names say less than its own rows know (the version, the code of the
 // body), many of its European cars have no year at all, and some engines stand there without a size or as the wrong kind.
+#include "gt2formats/semi_auto.h"
 #include <string>
 #include <string_view>
 
@@ -265,7 +266,7 @@ inline const EngineFacts* EngineFactsOf(uint32_t carId) {
 // The name with its version, for the places with room for it. Searches and stories go by the disc's name.
 inline std::string FullCarName(uint32_t carId, const std::string& name) {
     const auto* v = CarVersionOf(carId);
-    return v && !v->name.empty() ? std::string(v->name) : name;
+    return WithGearbox(carId, v && !v->name.empty() ? std::string(v->name) : name);
 }
 
 // The year the name ends with ("'96"), which is the one the buyer reads; then ours, then the tables'. 0 = not known.

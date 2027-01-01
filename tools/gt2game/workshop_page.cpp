@@ -8,6 +8,7 @@
 
 #include "game/career/car_history.h"
 #include "game/career/tuning.h"
+#include "gt2formats/semi_auto.h"
 #include "gt2formats/car_params.h"
 #include "gt2formats/gtmode_tables.h"
 #include "gt2formats/units.h"
@@ -229,7 +230,7 @@ std::vector<uint32_t> WorkshopPage::DrawScanner() const {
     const bool computer = !parts_.carburettor && !parts_.pump, stored = wear::Of(Car().config).code;
     const auto row = FindCatalogueRow(data_.tables, Car().carId);
     const int short_ = row ? CarCatalogueAt(data_.tables, *row).year : 0, year = !short_ ? 0 : short_ >= 50 ? 1900 + short_ : 2000 + short_;
-    Header(c, "OBD SCANNER", computer ? career::SocketName(career::SocketOf(carName_, year, parts_.diesel)) : "No computer in this car", garage_.money);
+    Header(c, "OBD SCANNER", computer ? career::SocketName(career::SocketOf(PlainCarName(carName_), year, parts_.diesel)) : "No computer in this car", garage_.money);
     c.Text(medium, 40, 76, carName_, kText);
     c.Text(small, 60 + Canvas::Width(medium, carName_), 83, Thousands(km_) + " km", kDim);
     c.Text(small, 54, 128, "System", kMain), c.Text(small, 262, 128, computer ? "Live data" : "Compression, plugs", kMain), c.Text(small, 786, 128, "Code", kMain, 2);
