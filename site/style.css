@@ -80,7 +80,7 @@ section { padding: 0 var(--edge); margin-top: var(--gap); }
 /* Pictures of the game. */
 .grid { margin-top: 36px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 40px 36px; align-items: start; }
 .grid figure { grid-column: span 3; }
-.grid .p1 { grid-column: 1 / -1; }
+.grid .p1, .grid .p4 { grid-column: 1 / -1; }
 .grid img, .slot { width: 100%; border: 5px solid var(--ink); box-shadow: 9px 9px 0 var(--ink); }
 .photo img { aspect-ratio: 16 / 9; object-fit: cover; }
 .photo.p1 img { aspect-ratio: 21 / 9; }

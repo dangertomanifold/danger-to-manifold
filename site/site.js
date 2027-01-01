@@ -111,8 +111,8 @@ const reading = new IntersectionObserver(seen => {
 }, { rootMargin: "-8% 0px -91% 0px" });
 for (const li of items) reading.observe(li);
 
-// Photos from the game. A place for a photo stays hidden until img/photo-1.webp, -2 or -3 is there and is named here.
-const PHOTOS = []; // for example "photo-1"
+// Photos from the game. A place for a photo stays hidden until img/photo-1.webp, -2, -3 or -4 is there and is named here.
+const PHOTOS = ["photo-1", "photo-2", "photo-3", "photo-4"];
 for (const f of document.querySelectorAll("[data-photo]")) if (PHOTOS.includes(f.dataset.photo)) {
   f.querySelector("img").src = `img/${f.dataset.photo}.webp`;
   f.querySelector(".slot").remove();
