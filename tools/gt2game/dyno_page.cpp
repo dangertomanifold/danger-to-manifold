@@ -560,8 +560,10 @@ void DynoVisit::HoldBack() {
 
 void DynoVisit::Stow() {
     if (!map_.sets) return;
+    const bool measured = dyno::Raced(map_, parts_) == pulled_;
     HoldBack();
     map_ = dyno::Stowed(map_, parts_, int(std::lround(Percent(map_))));
+    if (measured) pulled_ = dyno::Raced(map_, parts_); // put away, not changed: no "pull again"
 }
 
 void DynoVisit::LeaveEco() {
@@ -833,7 +835,7 @@ bool DynoVisit::TuneFor(int money, bool trial) {
         return parts_.clutchNm > 0 && run_.peakTorque > parts_.clutchNm ? std::string("The clutch slips. Fit a stronger one.") : next_;
     };
     if (amends) {
-        message_ = Format("Tuner: safe now, at %d%%. No charge. %s", int(std::lround(run_.percent)), parts_.Mechanical() ? "Save the setup." : "Flash the ECU.");
+        message_ = Format("Tuner: safe now, at %d%%. No charge.", int(std::lround(run_.percent)));
         TellNext(held);
         const std::string next = advice();
         Remark(words::kTunerAmends), next_ = next;
