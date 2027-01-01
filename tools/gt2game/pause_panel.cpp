@@ -20,13 +20,18 @@ std::string Sentence(const std::string& s) {
     return out;
 }
 PanelPicture Picture(Board& b) { return {b.W, b.H, std::move(b.px)}; }
-// The white panel with the swooshes across its ground and its name at the top.
-void Panel(Board& b, double w, double h, const std::string& name, double size, double line) {
-    const std::string title = Sentence(name);
+void Fade(Board& b, double by) { // all that is drawn so far lets the race through
+    for (uint32_t& p : b.px) p = (p & 0xFFFFFF) | uint32_t(std::lround(double(p >> 24) * by)) << 24;
+}
+// The white panel with the swooshes across its ground, and its name at the top.
+void Ground(Board& b, double w, double h) {
     b.Box(kAway, kAway, w, h, kShade), b.Box(0, 0, w, h, kDark), b.Box(kBorder, kBorder, w - 2 * kBorder, h - 2 * kBorder, kWhite);
     b.Only(kBorder, kBorder, w - 2 * kBorder, h - 2 * kBorder);
     b.Swoosh(0, 0, w, h);
     b.Everywhere();
+}
+void Title(Board& b, double w, const std::string& name, double size, double line) {
+    const std::string title = Sentence(name);
     b.Text(font::kTitle, Board::Size(font::kTitle, size, title, w - 116, 40), 58, line, title, kDark);
 }
 Icon Sign(PauseIcon icon) {
@@ -52,12 +57,16 @@ PanelPicture DrawPausePanel(const PausePanel& p, double scale) {
     w = std::min(w, 1500.);
     const double top = values ? 138 : 182, h = top + count * step + 34;
     Board b(w + kAway, h + kAway, scale);
-    Panel(b, w, h, p.title, head, values ? 104 : 136);
+    Ground(b, w, h);
+    Fade(b, .76); // with the next one: the ground at seven tenths, the rows at nine, the words and the chosen row solid
+    for (int i = 0; i < count; i++) if (i != p.selected) b.Plate(58, top + i * step, w - 116, row, kWhite, 5);
+    Fade(b, .92);
+    Title(b, w, p.title, head, values ? 104 : 136);
     for (int i = 0; i < count; i++) {
         const auto& r = p.rows[size_t(i)];
         const bool on = i == p.selected;
         const double x = on ? 38 : 58, y = top + i * step, wide = w - 116, middle = y + row / 2, line = middle + size * .343;
-        b.Plate(x, y, wide, row, on ? kRed : kWhite, 5, on ? 8 : 0);
+        if (on) b.Plate(x, y, wide, row, kRed, 5, 8);
         if (r.icon != PauseIcon::kNone) b.Sign(Sign(r.icon), x + 58, middle, size * .95, on ? kWhite : r.icon == PauseIcon::kExit ? kRed : kBlue, kLean);
         b.Text(f, size, x + (icons ? 102 : 40), line, r.text, on ? kWhite : kDark, 0, kLean);
         if (r.value.empty()) continue;
@@ -72,7 +81,7 @@ PanelPicture DrawResultPanel(const ResultPanel& p, double scale) {
     const int count = std::min(std::max(p.of, int(p.rows.size())), 8);
     const double row = count > 6 ? 84 : 102, step = row + 12, w = 1360, top = 168, h = top + count * step + 40, number = row * 1.1;
     Board b(w + kAway, h + kAway, scale);
-    Panel(b, w, h, p.title, 118, 130);
+    Ground(b, w, h), Title(b, w, p.title, 118, 130);
     for (int i = 0; i < std::min(count, int(p.rows.size())); i++) {
         const auto& r = p.rows[size_t(i)];
         const int place = p.first + i;
