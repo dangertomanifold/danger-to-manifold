@@ -71,7 +71,7 @@ inline std::vector<uint8_t> PackDriveRecord(const DriveLog& d) { // empty = the 
     for (int step : d.calls) o.I(step);
     o.U(uint32_t(d.faults.size()));
     for (const auto& f : d.faults) {
-        o.I(f.step), o.U(uint32_t(f.car)), o.I(f.misfire), o.I(f.surge), o.U((f.pits ? 1 : 0) | (f.work ? 2 : 0) | (f.chassis ? 4 : 0) | (f.grind ? 8 : 0));
+        o.I(f.step), o.U(uint32_t(f.car)), o.I(f.misfire), o.I(f.surge), o.U((f.pits ? 1 : 0) | (f.work ? 2 : 0) | (f.chassis ? 4 : 0) | (f.grind ? 8 : 0) | (f.stops ? 16 : 0));
         if (f.work) drive_record::Put(o, *f.work);
         if (f.chassis) o.Raw(*f.chassis);
     }
@@ -94,7 +94,7 @@ inline DriveLog UnpackDriveRecord(std::span<const uint8_t> bytes) { // throws on
         f.step = i.I(), f.car = i.U(), f.misfire = i.I(), f.surge = i.I();
         if (f.car >= gt2::sim::kMaxCars) throw std::runtime_error("replay: bad drive record");
         const uint32_t has = i.U();
-        f.pits = has & 1, f.grind = has & 8;
+        f.pits = has & 1, f.grind = has & 8, f.stops = has & 16;
         if (has & 2) f.work = drive_record::Work(i);
         if (has & 4) f.chassis = i.Raw<gt2::sim::RaceSim::Chassis>();
         d.faults.push_back(std::move(f));

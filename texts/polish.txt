@@ -17223,3 +17223,177 @@ Factory: # *
   Fabrycznie: # *
 Twincharged
   Turbo i kompresor
+Rusty
+  Rdza
+Rusty but Quick
+  Szybka rdza
+up to # hp
+  do # hp
+over # hp
+  ponad # hp
+In all
+  Razem
+Won
+  Wygrana
+It grinds, and the shifts take longer.
+  Zgrzyta i wolniej zmienia biegi.
+Your car runs here
+  Tu jedzie Twoje auto
+Scrutineering
+  Kontrola przed startem
+Worth $2,500 at most
+  Wartość do $2,500
+Nothing from the Tuning Shop
+  Nic z Tuning Shopu
+on the car
+  założone
+Fit the lot, $#, and race
+  Załóż wszystko za $# i jedź
+Fit it and race
+  Załóż i jedź
+This car stays out
+  To auto nie wystartuje
+Parts wear out
+  Części zużywają się
+much faster
+  dużo szybciej
+Still runs at the finish
+  Dojechał do mety
+It made it home
+  Dojechał!
+It died out there
+  Padł na trasie
+What happened
+  Co się działo
+What is left of it
+  Co z niego zostało
+Ignition coil misfires
+  Cewka przerywa
+It stutters under full throttle.
+  Szarpie przy pełnym gazie.
+Brakes fading
+  Hamulce puchną
+Longer stops until they cool down.
+  Dłuższe hamowanie, aż ostygną.
+Limp mode: less power, fewer revs.
+  Tryb awaryjny: mniej mocy i obrotów.
+Prize
+  Nagroda
+Leave
+  Wyjdź
+Banger Cup, old cars with Backyard Mods
+  Banger Cup, graty z Backyard Mods
+Five laps for cars nobody wants any more. Their parts wear out much faster than anywhere else, and getting home is half the race.
+  Pięć okrążeń dla aut, których nikt już nie chce. Części zużywają się tu dużo szybciej niż gdzie indziej, a dojechać do mety to połowa sukcesu.
+Only cars worth $2,500 or less, with Backyard Mods and nothing from the Tuning Shop.
+  Tylko auta warte najwyżej $2,500, z Backyard Mods i bez części z Tuning Shopu.
+Part worn tyres and a friend's engine map are compulsory. Whatever is missing is fitted before the start.
+  Używane opony i mapa od kolegi są obowiązkowe. Czego brakuje, założysz tuż przed startem.
+Lift before the red line, brake early and do not slide, and it may last.
+  Odpuszczaj przed czerwonym polem, hamuj wcześnie i nie ślizgaj się, to może wytrzyma.
+Whoever reaches the finish gets $250 on top of the prize.
+  Kto dojedzie do mety, dostaje $250 oprócz nagrody.
+take it off
+  zdejmij
+The engine starts
+  Silnik odpala
+free
+  za darmo
+You gave up
+  Wyścig przerwany
+Not finished, *
+  Nie ukończono, *
+No rivals: their cars are not installed.
+  Brak rywali: ich aut nie ma w grze.
+The parts could not be fitted.
+  Nie udało się założyć części.
+The Banger Cup keeps the physics it started with.
+  Banger Cup jedzie do końca na tej fizyce, na której się zaczął.
+ENGINE RUNS HOT     It is losing power
+  SILNIK SIĘ PRZEGRZEWA     Traci moc
+Lift before the red line, or it will not see the flag
+  Odpuszczaj przed czerwonym polem, bo nie dojedzie
+ENGINE BLOWN     The race is over
+  PO SILNIKU     To koniec wyścigu
+It rolls to a stop
+  Auto toczy się, aż stanie
+GEARBOX WORN     It grinds into gear
+  ZUŻYTA SKRZYNIA     Zgrzyta przy zmianie biegów
+Change gear before the red line, and less often
+  Zmieniaj biegi wcześniej i rzadziej
+GEARBOX NEARLY GONE     Some gears do not go in
+  SKRZYNIA LEDWO ŻYJE     Niektóre biegi nie wchodzą
+Change gear as little as you can
+  Zmieniaj biegi jak najrzadziej
+BRAKES WORN     Longer stops
+  ZUŻYTE HAMULCE     Dłuższe hamowanie
+Brake sooner and not so hard
+  Hamuj wcześniej i lżej
+BRAKE PADS GONE     It hardly stops
+  PO KLOCKACH     Prawie nie hamuje
+Brake much sooner, use the gears
+  Hamuj dużo wcześniej, pomagaj sobie biegami
+TYRES NEARLY BALD     They slide early
+  OPONY PRAWIE ŁYSE     Wcześnie się ślizgają
+Every slide takes more of them
+  Każdy poślizg zdziera je dalej
+TYRES BALD     Hardly any grip
+  ŁYSE OPONY     Prawie nie trzymają
+Take the corners slowly
+  Zwolnij w zakrętach
+THE EXHAUST IS HANGING     Some power is gone
+  WYDECH WISI     Ubyło trochę mocy
+That is rust, drive on
+  To rdza, jedź dalej
+THE EXHAUST FELL OFF     Some power is gone
+  WYDECH ODPADŁ     Ubyło trochę mocy
+Well, it is lighter now
+  Za to auto jest lżejsze
+Engine runs hot
+  Silnik się grzeje
+It is losing power.
+  Traci moc.
+Engine blown
+  Silnik padł
+It went no further.
+  Dalej nie pojechał.
+Gearbox nearly gone
+  Skrzynia ledwo żyje
+Some gears did not go in.
+  Niektóre biegi nie wchodziły.
+Brakes worn
+  Zużyte hamulce
+Iron on iron: it hardly stopped.
+  Żelazo o żelazo, prawie nie hamował.
+Tyres nearly bald
+  Opony prawie łyse
+It slid early.
+  Wcześnie się ślizgał.
+Hardly any grip was left.
+  Przyczepności prawie nie było.
+Exhaust hanging
+  Wydech wisi
+It blew at the joints.
+  Dmuchało na łączeniach.
+Exhaust fell off
+  Wydech odpadł
+Louder, lighter, slower.
+  Głośniej, lżej i wolniej.
+Injector dead
+  Wtryskiwacz padł
+Injector misfires
+  Wtryskiwacz przerywa
+Carburettor jets dirty
+  Zabrudzone dysze gaźnika
+Boost drops
+  Spada doładowanie
+The turbo could not hold it.
+  Turbo go nie trzyma.
+* stops
+  * staje
+lap #
+  okr. #
+Money shift
+  Money shift
+Half the gearbox is gone.
+  Poszło pół skrzyni.

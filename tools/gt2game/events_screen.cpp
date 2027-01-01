@@ -8,6 +8,7 @@
 #include <exception>
 #include <filesystem>
 
+#include "banger_screen.h"
 #include "career_race.h"
 #include "drift_screen.h"
 #include "driver_choice.h"
@@ -193,6 +194,10 @@ void RunOwnEvents(GameWindow& window, const DiscImage& disc, const GtfsVolume& v
             window.SetDrivingActive(false);
             window.BlockMenuInputUntilRelease();
             window.ResetPacing();
+        } else if (page.Bangers()) {
+            seed = seed * 1664525u + 1013904223u;
+            if (std::string trouble = RunBangerCup(window, disc, vol, options, tables, cars, state, seed); !trouble.empty()) page.Show({std::move(trouble)}, true);
+            window.BlockMenuInputUntilRelease();
         } else {
             auto& car = career::GarageCarAt(state.garage, state.garage.currentCar);
             const auto* info = cars.Find(car.modelId);

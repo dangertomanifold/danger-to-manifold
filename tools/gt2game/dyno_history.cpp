@@ -119,7 +119,7 @@ std::string DynoHistory::Title(size_t i) const {
     if (i == 0) return "Factory";
     switch (e.kind) {
     case Entry::kArrived: return e.laps ? "Bought used, " + Thousands(e.laps * 100) + " km" : "New in the garage";
-    case Entry::kRace: return Place(e.position) + ", " + e.text;
+    case Entry::kRace: return (e.position ? Place(e.position) : std::string("Not finished")) + ", " + e.text;
     case Entry::kQuarter: return Format("1/4 mile, %.3f s", e.value / 1000.0) + (e.text.empty() ? "" : ", " + e.text);
     case Entry::kDrift: return "Drift, " + Thousands(e.value) + " points";
     case Entry::kTuner: return Format("Tuner, map at %.0f%%", e.percent);
