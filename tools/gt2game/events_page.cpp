@@ -5,6 +5,7 @@
 
 #include "game/career/banger_cup.h"
 #include "gt2formats/units.h"
+#include "no_drift.h"
 #include "page_canvas.h"
 
 namespace gt2game {
@@ -41,7 +42,8 @@ bool EventsPage::Move(int by) {
 bool EventsPage::Accept() {
     lines_.clear(), bad_ = false, overLimit_ = 0;
     const auto* e = Current();
-    if (!e) return !Bangers() || garage_.currentCar >= 0 || (lines_ = {"You have no car."}, bad_ = true, false);
+    if (Drift() && garage_.currentCar >= 0 && career::GarageCarAt(garage_, garage_.currentCar).weightDrive >> 13 == kFrontDriven) return lines_ = NoDriftWords(), !(bad_ = true);
+    if (!e) return !(Bangers() || Drift()) || garage_.currentCar >= 0 || (lines_ = {"You have no car."}, bad_ = true, false);
     bad_ = true;
     if (garage_.currentCar < 0) lines_ = {"You have no car."};
     else if (!hasCourse_(e->track)) lines_ = {"This course is not installed."};

@@ -17686,3 +17686,15 @@ manual
   manual
 semi-automatic
   półautomat
+
+== front-driven cars stay out of the drift
+No handbrake heroes here. Come back with a proper drift car.
+  Tu się nie jeździ na ręcznym. Wróć autem z napędem na tył.
+We've run out of McRonald's trays. Come back with a proper drift car.
+  Skończyły się tacki z McRonalda. Wróć prawdziwym autem do driftu.
+AWD at a drift event. Bold. All four tyres are crying already.
+  AWD na drifcie. Odważnie. Opony już płaczą, wszystkie cztery.
+That's not drifting, that's a rally that took a wrong turn.
+  To nie drift, to rajd, który zgubił drogę.
+Four driven wheels? Ken would smile. The judges won't.
+  Cztery koła napędowe? Ken by się uśmiechnął. Sędziowie niekoniecznie.

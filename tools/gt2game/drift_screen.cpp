@@ -18,6 +18,8 @@
 #include "game_window.h"
 #include "gt2formats/units.h"
 #include "loading.h"
+#include "game/career/movie_lines.h"
+#include "no_drift.h"
 #include "menu_shortcuts.h"
 #include "mods.h"
 #include "page_window.h"
@@ -139,6 +141,7 @@ void RunDriftContest(GameWindow& window, const DiscImage& disc, const GtfsVolume
     flow.carNames = {info && !info->rawName.empty() ? info->ShownRaw() : UnpackCarId(car.modelId)};
     Panels panels(window.Renderer(), disc, vol);
     window.AddScript(std::to_string(window.Field() + 1) + ":enter"); // past the flow's own panel, as the course menu does
+    if (car.weightDrive >> 13 == kFourWheel) career::lines::Comment(FourWheelWords());
     RunRaceView(window, &panels, disc, vol, data, 1, race, view, &flow).drive.Keep(car.config);
 }
 } // namespace gt2game

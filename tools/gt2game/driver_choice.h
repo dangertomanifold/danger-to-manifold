@@ -14,8 +14,8 @@ namespace gt2 { enum class PowerCapEcu; }
 namespace gt2game {
 class GameWindow;
 enum class RaceDriver { kYou, kDriver, kDrift };
-std::vector<uint32_t> DrawDriverChoice(const std::string& about, RaceDriver driver); // 1280 x 720
-std::optional<RaceDriver> AskDriver(GameWindow& window, const gt2::GtfsVolume& vol, const std::string& about); // none = back to the menu
+std::vector<uint32_t> DrawDriverChoice(const std::string& about, RaceDriver driver, const std::vector<std::string>& refusal = {}); // 1280 x 720
+std::optional<RaceDriver> AskDriver(GameWindow& window, const gt2::GtfsVolume& vol, const std::string& about, bool frontDriven = false); // none = back to the menu; a front-driven car does no drift show
 // Powers in PS. Without an open ECU the page only says why the car stays out.
 std::vector<uint32_t> DrawPowerCap(const std::string& car, int power, int limit, gt2::PowerCapEcu ecu);
 bool AskPowerCap(GameWindow& window, const std::string& car, int power, int limit, gt2::PowerCapEcu ecu, const std::function<void()>& frame = {}); // true = race with the cap; `frame`: every frame (the menu's music)

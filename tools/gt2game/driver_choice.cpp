@@ -9,23 +9,26 @@
 #include "gt2formats/gtmode_tables.h"
 #include "gt2vfs/gtfs.h"
 #include "gt2view/movie_view.h"
+#include "no_drift.h"
 #include "page_window.h"
 #include "platform/os/keys.h"
 
 namespace gt2game {
-std::optional<RaceDriver> AskDriver(GameWindow& window, const gt2::GtfsVolume& vol, const std::string& about) {
+std::optional<RaceDriver> AskDriver(GameWindow& window, const gt2::GtfsVolume& vol, const std::string& about, bool frontDriven) {
     namespace ps = gt2::input::ps1;
     namespace keys = gt2::keys;
     static RaceDriver driver = RaceDriver::kYou; // as the last time
+    std::vector<std::string> refusal;
     const PageWindow restore(window);
     auto& renderer = window.Renderer();
     std::fill_n(renderer.clearColor, 3, 0.f);
     bool dirty = true;
     while (window.BeginFrame()) {
         const auto press = [&](int key, uint16_t button) { return window.Pressed(key) || window.PadPressed(button); };
-        if (press(keys::kLeft, ps::kLeft) && driver != RaceDriver::kYou) driver = RaceDriver(int(driver) - 1), dirty = true;
-        if (press(keys::kRight, ps::kRight) && driver != RaceDriver::kDrift) driver = RaceDriver(int(driver) + 1), dirty = true;
-        const bool start = press(keys::kReturn, ps::kCross);
+        if (press(keys::kLeft, ps::kLeft) && driver != RaceDriver::kYou) driver = RaceDriver(int(driver) - 1), refusal.clear(), dirty = true;
+        if (press(keys::kRight, ps::kRight) && driver != RaceDriver::kDrift) driver = RaceDriver(int(driver) + 1), refusal.clear(), dirty = true;
+        bool start = press(keys::kReturn, ps::kCross);
+        if (start && frontDriven && driver == RaceDriver::kDrift) start = false, refusal = NoDriftWords(), dirty = true;
         const bool back = LeavePressed(window, false);
         if (press('X', ps::kTriangle)) {
             RunDriverProfile(window, vol);
@@ -33,7 +36,7 @@ std::optional<RaceDriver> AskDriver(GameWindow& window, const gt2::GtfsVolume& v
             continue;
         }
         if (dirty) {
-            const auto pixels = DrawDriverChoice(about, driver);
+            const auto pixels = DrawDriverChoice(about, driver, refusal);
             renderer.UploadExternalTexture(gt2view::MovieView::kTexelBase, uint32_t(pixels.size()), pixels.data());
             dirty = false;
         }

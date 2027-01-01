@@ -97,6 +97,7 @@
 #include "page_canvas.h"
 #include "loading.h"
 #include "driver_choice.h"
+#include "no_drift.h"
 #include "gt2formats/course_data.h"
 #include "gt2formats/overlay_data.h"
 #include "gt2formats/sponsor_boards.h"
@@ -1963,10 +1964,11 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if (!test && !fuelled()) return false;
         if (config.bspec && !online && std::getenv("GT2_TEST_DRIFT")) return driverStarts = driftShow = true; // a test of the drift show
         if (!config.bspec || online || race.HasExternalDynamics() || config.autoAdvance) return true;
-        const std::optional<RaceDriver> choice = AskDriver(window, vol, config.bspec->about);
+        const std::optional<RaceDriver> choice = AskDriver(window, vol, config.bspec->about, race.CarAt(localCar).body.driveType == kFrontDriven);
         lastTime = nextPresent = stepAnchor = Clock::now();
         window.ResetPacing();
         driverStarts = choice.value_or(RaceDriver::kYou) != RaceDriver::kYou, driftShow = choice == RaceDriver::kDrift;
+        if (driftShow && race.CarAt(localCar).body.driveType > kFrontDriven) gt2::career::lines::Comment(FourWheelWords());
         return choice.has_value();
     };
     double buildEstimate = 0.003; // seconds one in-between frame takes to build (tracked; the present is predicted with it)
