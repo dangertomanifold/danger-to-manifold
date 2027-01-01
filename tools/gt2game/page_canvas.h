@@ -336,12 +336,16 @@ inline void Header(Canvas& c, std::string_view title, std::string_view sub, int 
 
 // The bar at the foot: the way out, what the buttons do, the credits.
 inline void Footer(Canvas& c, std::string hints) {
-    const int room = (c.money >= 0 ? 1156 - Canvas::Width(font::kMedium, Thousands(c.money)) - 48 : Canvas::W - 40) - 116 - 16;
+    constexpr int kHints = 40;
+    const int room = (c.money >= 0 ? 1156 - Canvas::Width(font::kMedium, Thousands(c.money)) - 48 : Canvas::W - 40) - kHints - 16;
     for (int gap = 5; gap > 2 && Canvas::Width(font::kSmall, hints) > room; gap--) // closer together when the credits need the room
         for (size_t at = 0; (at = hints.find(std::string(size_t(gap), ' '), at)) != hints.npos; at += size_t(gap) - 1) hints.erase(at, 1);
+    for (const char* known : {"{U}", "{S}", "{LT}", "{LB}"}) { // still too long: without what everybody knows
+        const size_t at = hints.find(known), next = at == hints.npos ? at : hints.find("  {", at);
+        if (next != hints.npos && Canvas::Width(font::kSmall, hints) > room) hints.erase(at, next + 2 - at);
+    }
     c.Box(0, 665, Canvas::W, 55, kText), c.Box(0, 661, Canvas::W, 3, kTeal), c.Box(0, 664, Canvas::W, 3, kSteel);
-    c.Slab(-30, 672, 126, 42, kWhite), c.Picture(font::kLeave, 6, 671, kText);
-    c.ground = Canvas::Ground::kDark, c.Text(font::kSmall, 116, 680, hints, kWhite), c.ground = Canvas::Ground::kLight;
+    c.ground = Canvas::Ground::kDark, c.Text(font::kSmall, kHints, 680, hints, kWhite), c.ground = Canvas::Ground::kLight;
     if (c.money >= 0) {
         c.Slab(1174, 672, 130, 42, kMain), c.Picture(font::kCar, 1188, 677, kWhite);
         Money(c, 1156, 672, c.money, kWhite);

@@ -1518,7 +1518,7 @@ bool MenuRuntime::DrawDynamic(const MenuAssets& assets, const MenuItem& it, std:
             bar.kind = MenuPrim::kTile;
             bar.x[0] = hp::kBarX0, bar.y[0] = hp::kBarY0, bar.h = hp::kBarY1 - hp::kBarY0;
             bar.w = int16_t(std::clamp((hp::kBarX1 - hp::kBarX0) * v / 10000, 1, hp::kBarX1 - hp::kBarX0));
-            bar.colour[0] = 0x1FC5FF;
+            bar.colour[0] = 0x1FDCFF;
             out.push_back(bar);
         }
         right8(Format(ReadAscii(o4, kFormatFraction), v / 100, v % 100));

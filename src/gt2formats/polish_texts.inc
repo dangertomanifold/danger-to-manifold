@@ -731,6 +731,7 @@
 {"Back to * for free?", "Wrócić na * za darmo?"},
 {"Press again to confirm.", "Potwierdź jeszcze raz."},
 {"Buy for $#?", "Kupić za $#?"},
+{"Buy for $#? Press again to confirm.", "Kupić za $#? Potwierdź jeszcze raz."},
 {"A new set for $#?", "Nowy komplet za $#?"},
 {"Off the car.", "Zdjęte."},
 {"Stock rods will not take this boost.", "Seryjne korby nie wytrzymają tego boostu."},

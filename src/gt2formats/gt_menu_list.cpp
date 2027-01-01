@@ -17,7 +17,7 @@ namespace {
 constexpr uint32_t kNoName = 0x80050B9Cu;        // u"No Name" (0x800182A8 / 0x800182FC)
 constexpr uint32_t kRacingPrefix = 0x80050BB0u;  // u"\x7F" (0x8001828C(1)); 0x80050BAC = u"" for 0
 constexpr uint32_t kEmptyText = 0x801C30C0u;     // data-gt.txd string drawn by 0x8002068C / 0x80020B70
-constexpr uint32_t kEmptyColour = 0xF0780Au, kHintColour = 0xD0D0D0u; // white: the letters bring a dark edge, which a dark colour would fill
+constexpr uint32_t kEmptyColour = 0xF0780Au, kHintColour = 0xD0D0D0u;
 constexpr int kAnchorX = 0x100, kGarageAnchorY = 0xB0, kUsedCarAnchorY = 0x9C; // 0x8001B9AC types 9 / 0x50
 
 std::u16string WideAt(const GuestImage& img, uint32_t address) {
@@ -614,7 +614,17 @@ void MenuPopupList::Draw(MenuOtSlot& ot) {
         return;
     }
     MenuListDraw(widget, ot);
-    if(garage){std::vector<MenuPrim> glyphs;MenuTextWriter text(assets_.fonts,glyphs);text.Left(MenuTextWriter::Said(cockpitRows_.empty()?"L3: 3D cockpits":"L3: All cars"),true,false,widget.x-152,widget.y-18,kHintColour);ot.AddGlyphs(glyphs);}
+    if (garage) { // the letters have a dark edge: light ones on a tab of the black board
+        std::vector<MenuPrim> glyphs;
+        MenuTextWriter text(assets_.fonts, glyphs);
+        const int width = text.Left(MenuTextWriter::Said(cockpitRows_.empty() ? "L3: 3D cockpits" : "L3: All cars"), true, false, widget.x - 152, widget.y - 15, kHintColour);
+        ot.AddGlyphs(glyphs);
+        MenuPrim tab;
+        tab.kind = MenuPrim::kTile;
+        tab.x[0] = int16_t(widget.x - 164), tab.y[0] = int16_t(widget.y - 30), tab.w = int16_t(width + 24), tab.h = 22;
+        tab.colour[0] = 0x1C1411u;
+        ot.Add(tab); // under what was added before it
+    }
 }
 
 void MenuPopupList::Draw(std::vector<MenuPrim>& gpuOrder) {

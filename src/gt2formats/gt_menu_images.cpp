@@ -1132,7 +1132,7 @@ static void Framed(std::vector<MenuPrim>& list, int x0, int y0, int x1, int y1) 
         MenuPrim p;
         p.kind = MenuPrim::kTile;
         p.x[0] = int16_t(x), p.y[0] = int16_t(y), p.w = int16_t(w), p.h = int16_t(h);
-        p.colour[0] = 0x1FC5FFu;
+        p.colour[0] = 0x1FDCFFu; // MenuView turns the yellows nearer to orange into blue
         list.push_back(p);
     }
 }
