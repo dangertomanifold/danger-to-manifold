@@ -130,7 +130,7 @@ int main(int argc,char** argv){try{
     auto row=[&](int k){return uint16_t(career::PartRow(t,k,car));};auto c=stock;
     c.computer=row(6);c.muffler=row(0x1C);c.portPolish=row(0x20);c.engineBalance=row(9);c.turboKit=row(0x31);const auto r=t.Row(kTableTurboKit,c.turboKit);c.turboBoost10=r[10];c.turboSpoolRpm100=r[11];c.turboSpoolRate10=r[12];
     DynoVisit v(t,car,c,"BMW 330Ci",random);picture(v,"parts.png");const double none=v.Last().peakPower;
-    Check(!v.Dirty()&&v.Map().boost10[2]>5,"the visit does not start on the base map");v.LoadBaseMap();Check(v.Dirty()&&v.Last().percent<60&&dyno::Warnings(v.Parts(),v.Map())<.05,"the base map is safe and weak");picture(v,"base.png");const double base=v.Last().peakPower;v.Move(0,-2);v.Move(-1,0);v.Change(5);picture(v,"edited.png");picture(v,"running.png",.6);
+    Check(!v.Dirty()&&v.Map().boost10[2]>5,"the visit does not start on the base map");v.LoadBaseMap();Check(v.Dirty()&&v.Last().percent<60&&dyno::Warnings(v.Parts(),v.Map())<.05,"the base map is safe and weak");{DynoVisit h=v;h.LoadBaseMap();Check(h.Store()&&h.Kept(),"the base map is flashed");Check(h.HireTuner(99999)&&h.Dirty()&&!h.Kept(),"the tuner's map counts as flashed");picture(h,"tuner-due.png");const double his=h.Last().percent;Check(h.Store()&&h.Kept()&&h.Last().percent==his,"his map goes into the ECU");}picture(v,"base.png");const double base=v.Last().peakPower;v.Move(0,-2);v.Move(-1,0);v.Change(5);picture(v,"edited.png");picture(v,"running.png",.6);
     std::printf("no map %.0f, base %.0f\n",none,base);
     if(half==1){std::cout<<"dyno page checks passed, first half\n";return 0;}
     int low=100,high=0,most=0;

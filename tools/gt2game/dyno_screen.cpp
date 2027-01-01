@@ -184,10 +184,8 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
                         const int price = visit.TunerPrice();
                         if (visit.HireTuner(garage.money)) {
                             ownMap = false;
-                            const std::string said = visit.Message();
                             garage.money -= price;
-                            store(history::Entry::kTuner);
-                            visit.Say(said);
+                            record(history::Entry::kTuner); // his map waits for Flash ECU like the player's own
                             start();
                         }
                         break;

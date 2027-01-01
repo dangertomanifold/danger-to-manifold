@@ -6,11 +6,12 @@ A free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning. The game, l
 
 Already have the game? Open the launcher and press **Update**. Your saves and settings stay.
 
-- Real parts for 433 more cars in the Tuning Shop
+- Real parts for 620 more cars in the Tuning Shop
 - Depth of field is much softer
 - The race shows through the pause menu
 - ABS and ESP have their own switches on the panel in the pause menu, if the car has them
 - Dyno: the hint and your money no longer cover the name of the car
+- Dyno: the tuner no longer writes his map into the ECU by himself. Press Flash ECU when you want it
 - Styling: the windscreen strip, the add-on spoiler and the roof rails are gone. Angel Eyes, light colours and rear lights stay
 - After this update the launcher adds the new parts by itself. Keep the image of your GT4 disc in its place
 
