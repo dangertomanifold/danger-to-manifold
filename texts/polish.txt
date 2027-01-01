@@ -2972,8 +2972,8 @@ That's his limit.
   To jego limit.
 That's my limit. No need to book me again.
   To mój limit. Nie ma po co umawiać się drugi raz.
- too worn. I need 80%: go to the Workshop first.
-  : zbyt zużyte. Potrzebuję 80%: najpierw Warsztat.
+ too worn. I need 70%: go to the Workshop first.
+  : zbyt zużyte. Potrzebuję 70%: najpierw Warsztat.
 You don't have enough money.
   Za mało pieniędzy.
 Tuner: that's my best.
@@ -3820,8 +3820,8 @@ The tuner says
   Tuner mówi
 The tuner says no
   Tuner odmawia
-He needs 80%. The Workshop mends it.
-  Potrzebuje 80%. Naprawi to Warsztat.
+He needs 70%. The Workshop mends it.
+  Potrzebuje 70%. Naprawi to Warsztat.
 Pull
   Pomiar
 Safe setup
@@ -3894,12 +3894,12 @@ The map is not in the ECU yet. Exit again to discard it.
   Mapy nie ma jeszcze w ECU. Wyjdź jeszcze raz, żeby ją porzucić.
 
 == put together in the code (d3)
-Worn parts: *. The tuner needs 80%: go to the Workshop.
-  Zużyte części: *. Tuner potrzebuje 80%: jedź do Warsztatu.
+Worn parts: *. The tuner needs 70%: go to the Workshop.
+  Zużyte części: *. Tuner potrzebuje 70%: jedź do Warsztatu.
 * dead
   * do wymiany
-Tuner: * too worn. I need 80%: go to the Workshop first.
-  Tuner: * do roboty. Potrzebuję 80%: najpierw Warsztat.
+Tuner: * too worn. I need 70%: go to the Workshop first.
+  Tuner: * do roboty. Potrzebuję 70%: najpierw Warsztat.
 The tuner does it for you for $#, up to 80%.
   Tuner zrobi to za Ciebie za $#, do 80%.
 Earlier would give more torque at # rpm.
@@ -18380,3 +18380,7 @@ The automatic is back. It changes gear by itself.
   Automat wrócił na miejsce. Sam zmienia biegi.
 * A manual: from then on you change gear.
   * To skrzynia ręczna: odtąd to ty zmieniasz biegi.
+Always flash your ECU: an unfinished map may brick it. Exit again to keep the old map.
+  Flash ECU! Niedokończona mapa może je uceglić. Drugie wyjście: zostaje stara.
+Save the setup before you leave. Exit again to keep the old one.
+  Zapisz ustawienie przed wyjściem. Drugie wyjście: zostaje stare.

@@ -584,7 +584,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
             const bool again = next_.starts_with("Not done yet");
             c.Text(small, nx + 28, ny + nh - 66, parts_.Mechanical() ? again ? "Done for today. Now save the setup." : "I'm finished. Now save the setup." : again ? "Done for today. Now flash your ECU." : "I'm finished. Ok, now flash your ECU.", kMain);
         }
-        if (!tired.empty()) c.Text(small, nx + 28, ny + nh - 66, "Worn: " + tired, Rgb(180, 34, 22)), c.Text(small, nx + 28, ny + nh - 36, "He needs 80%. The Workshop mends it.", Rgb(92, 70, 48));
+        if (!tired.empty()) c.Text(small, nx + 28, ny + nh - 66, "Worn: " + tired, Rgb(180, 34, 22)), c.Text(small, nx + 28, ny + nh - 36, "He needs 70%. The Workshop mends it.", Rgb(92, 70, 48));
     }
     } // the simple page
     static constexpr const char* kModes[dyno::kModes] = {"Advanced", "Normal", "Eco", "Aggressive"};

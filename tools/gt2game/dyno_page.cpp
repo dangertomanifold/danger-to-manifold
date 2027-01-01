@@ -179,7 +179,7 @@ void DynoVisit::RemarkOnCar() { // what he saw on it, the silliest first
     Remark(words::kTunerGood);
 }
 
-std::string DynoVisit::WornText() const { return "Worn parts: " + TiredParts() + ". The tuner needs 80%: go to the Workshop."; }
+std::string DynoVisit::WornText() const { return "Worn parts: " + TiredParts() + ". The tuner needs 70%: go to the Workshop."; }
 
 std::vector<DynoRun::Point> DynoVisit::Curve(const CarConfig& config, const dyno::Map* map, double heat, int* revLimit) const {
     CarConfig copy = config;
@@ -374,7 +374,6 @@ void DynoVisit::Change(int by) {
     if (screen_ == kChooser || screen_ == kList) return;
     if (screen_ == kTable && OpenTable() >= 0) { ChangeCells(by); return; }
     if (row_ == kButtons || NeedsComputer()) return;
-    const Tuning tuning(*this);
     const size_t i = size_t(column_);
     if (row_ == kBoost || row_ == kIgnition || row_ == kFuel || (parts_.diesel && row_ == kRevLimit && column_ == 3)) LeaveEco();
     if (row_ == kCams) { ChangeCams(by); return; }
@@ -478,7 +477,6 @@ void DynoVisit::ChangeStart(int by) {
 
 void DynoVisit::LoadBaseMap() {
     if (NeedsComputer()) return;
-    const Tuning tuning(*this);
     based_ = true;
     LeaveEco();
     const bool modes = map_.modes;
@@ -604,19 +602,18 @@ bool DynoVisit::TunerReady() {
 }
 
 bool DynoVisit::MayLeave() {
-    if (!tuned_ || !Dirty()) return true;
+    if (!Dirty() || (leaving_ && *leaving_ == map_)) return true;
     if (screen_ == kTable) CloseMap();
     if (screen_ == kChooser) advancedChosen_ = Advanced(), EnterMode();
     if (screen_ == kList) listButtons_ = true;
     else row_ = kButtons;
-    column_ = kSave;
-    message_ = parts_.Mechanical() ? "Save the setup before you leave." : "Always flash your ECU before leaving. An unfinished map may brick it.";
+    column_ = kLeave, leaving_ = map_;
+    message_ = parts_.Mechanical() ? "Save the setup before you leave. Exit again to keep the old one." : "Always flash your ECU: an unfinished map may brick it. Exit again to keep the old map.";
     return false;
 }
 
 bool DynoVisit::HireTuner(int money) {
     if (Advanced()) return false; // the full tables are the player's own work, see AutoAfr
-    const Tuning tuning(*this);
     const dyno::Map before = map_;
     LeaveEco();
     const dyno::Map normal = map_;
@@ -660,7 +657,7 @@ bool DynoVisit::TuneFor(int money, bool trial) {
     if (NeedsComputer()) return false;
     const int price = TunerPrice(), last = dyno::SameParts(map_.tunerParts, parts_) ? map_.tunerPercent : 0;
     if (!TiredParts().empty()) {
-        message_ = "Tuner: " + TiredParts() + " too worn. I need 80%: go to the Workshop first.";
+        message_ = "Tuner: " + TiredParts() + " too worn. I need 70%: go to the Workshop first.";
         RemarkOnRefusal();
         return false;
     }
@@ -924,7 +921,6 @@ uint16_t DynoVisit::Store() {
     if (NeedsComputer()) return 0;
     Stow();
     const uint16_t id = dyno::Save(map_);
-    tuned_ = false; // without room too: nobody is locked in over it
     if (!id) message_ = "No room for more maps.";
     else if (drivenLog_ && id != config_.pad82) dyno::datalog::Keep(id, *drivenLog_); // what the changes were made for
     if (id) config_.pad82 = fresh_.pad82 = id, stored_ = map_, message_ = parts_.Mechanical() ? "Setup saved to the car." : !map_.sets ? "The new map is in the ECU." : dyno::HasMode(map_, dyno::kAdvanced) && map_.sets->at[dyno::kAdvanced].tables ? "In the ECU. In a race: D-pad to MAP, up or down changes it. All four are ready." : "In the ECU. In a race: D-pad to MAP, up or down: Eco, Normal, Aggressive.";
