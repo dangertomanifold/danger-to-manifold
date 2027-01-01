@@ -4,56 +4,110 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-t="title">Danger to Manifold: a free add-on for Gran Turismo 2 on PC</title>
-<meta name="description" content="An unofficial fan-made add-on for Gran Turismo 2 on PC. Real tuning parts, a dyno, parts that wear out. You need your own discs.">
+<meta name="description" content="An unofficial fan-made add-on for Gran Turismo 2 on PC. Real tuning parts, a dyno, parts that wear out, two players on one screen. You need your own discs.">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-sticker.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="s-dyno" viewBox="0 0 100 145" preserveAspectRatio="none"><path d="M16 18V62H86" fill="none" stroke="#fff" stroke-width="6"/><path d="M24 55C40 54 44 28 62 24S78 26 85 30" fill="none" stroke="#fff" stroke-width="6.500" stroke-linecap="round"/><g transform="translate(50 96) scale(1.02)"><path fill="#fff" d="M-21-2L-15-19Q-14-23-9-23H9Q14-23 15-19L21-2Q28 0 28 8V19H22V28H12V19H-12V28H-22V19H-28V8Q-28 0-21-2Z"/><path fill="#1459e6" d="M-15-3L-11-15Q-10-18-7-18H7Q10-18 11-15L15-3Z"/><circle cx="-18" cy="8" r="4.300" fill="#1459e6"/><circle cx="18" cy="8" r="4.300" fill="#1459e6"/></g><circle cx="30" cy="128" r="6" fill="#fff"/><circle cx="70" cy="128" r="6" fill="#fff"/></symbol>
+<symbol id="s-body" viewBox="0 0 100 145" preserveAspectRatio="none"><path fill="#fff" d="M46 24H84L78 48H70V57H84Q89 57 89 62V76H85L81 122H62L60 78H42V74L31 70V61L42 57H59V48H52Z"/><path d="M52 78Q46 92 56 104" fill="none" stroke="#fff" stroke-width="5.500"/><circle cx="21" cy="65" r="4" fill="#fff"/><circle cx="11" cy="54" r="3.6" fill="#fff"/><circle cx="11" cy="76" r="3.6" fill="#fff"/><circle cx="21" cy="83" r="3.4" fill="#fff"/><circle cx="20" cy="46" r="3.4" fill="#fff"/><circle cx="11" cy="96" r="3.2" fill="#fff"/><circle cx="10" cy="35" r="3" fill="#fff"/></symbol>
+<symbol id="s-race" viewBox="0 0 100 145" preserveAspectRatio="none"><rect x="12.0" y="16.0" width="15.400" height="19" fill="#11141c"/><rect x="12.0" y="53.6" width="15.400" height="19" fill="#11141c"/><rect x="12.0" y="91.2" width="15.400" height="19" fill="#11141c"/><rect x="27.2" y="34.8" width="15.400" height="19" fill="#11141c"/><rect x="27.2" y="72.4" width="15.400" height="19" fill="#11141c"/><rect x="27.2" y="110.0" width="15.400" height="19" fill="#11141c"/><rect x="42.4" y="16.0" width="15.400" height="19" fill="#11141c"/><rect x="42.4" y="53.6" width="15.400" height="19" fill="#11141c"/><rect x="42.4" y="91.2" width="15.400" height="19" fill="#11141c"/><rect x="57.6" y="34.8" width="15.400" height="19" fill="#11141c"/><rect x="57.6" y="72.4" width="15.400" height="19" fill="#11141c"/><rect x="57.6" y="110.0" width="15.400" height="19" fill="#11141c"/><rect x="72.8" y="16.0" width="15.400" height="19" fill="#11141c"/><rect x="72.8" y="53.6" width="15.400" height="19" fill="#11141c"/><rect x="72.8" y="91.2" width="15.400" height="19" fill="#11141c"/></symbol>
+<symbol id="s-home" viewBox="0 0 100 145" preserveAspectRatio="none"><path fill="#fff" d="M50 14L90 80H76V130H60V90H40V130H24V80H10Z"/></symbol>
+<symbol id="s-licence" viewBox="0 0 100 145" preserveAspectRatio="none"><path fill="#fff" d="M45 20H55L70 106H30Z"/><path d="M37 62H63M33 85H67" stroke="#ec2a30" stroke-width="7"/><path fill="#fff" d="M14 110H86L91 127H9Z"/></symbol>
+<symbol id="s-used" viewBox="0 0 100 145" preserveAspectRatio="none"><path fill="#fff" d="M34 16H88V58H34L14 37Z"/><circle cx="31" cy="37" r="5" fill="#1459e6"/><text x="63" y="52" font-size="37" text-anchor="middle" fill="#1459e6">$</text><g transform="translate(50 98) scale(1.18)"><path fill="#fff" d="M-21-2L-15-19Q-14-23-9-23H9Q14-23 15-19L21-2Q28 0 28 8V19H22V28H12V19H-12V28H-22V19H-28V8Q-28 0-21-2Z"/><path fill="#1459e6" d="M-15-3L-11-15Q-10-18-7-18H7Q10-18 11-15L15-3Z"/><circle cx="-18" cy="8" r="4.300" fill="#1459e6"/><circle cx="18" cy="8" r="4.300" fill="#1459e6"/></g></symbol>
+<symbol id="s-circuits" viewBox="0 0 100 145" preserveAspectRatio="none"><path d="M22 116L17 80L31 60L24 32L44 20L64 32L61 58L72 74L84 66L86 98L68 118Z" fill="none" stroke="#1a0305" stroke-width="9.500" stroke-linejoin="round"/><path d="M45 104V131" stroke="#fff" stroke-width="7"/></symbol>
+<symbol id="s-tuning" viewBox="0 0 100 145" preserveAspectRatio="none"><path fill="#fff" d="M87 34L72 52L61 49L59 36L73 17Q55 11 45 28Q40 39 44 53L15 101Q7 116 17 126Q28 134 38 120L63 72Q77 76 85 62Q92 48 87 34Z"/><circle cx="26" cy="113" r="6.500" fill="#1459e6"/></symbol>
+<symbol id="s-workshop" viewBox="0 0 100 145" preserveAspectRatio="none"><g transform="translate(50 58) scale(1.02)"><path fill="#fff" d="M-21-2L-15-19Q-14-23-9-23H9Q14-23 15-19L21-2Q28 0 28 8V19H22V28H12V19H-12V28H-22V19H-28V8Q-28 0-21-2Z"/><path fill="#1459e6" d="M-15-3L-11-15Q-10-18-7-18H7Q10-18 11-15L15-3Z"/><circle cx="-18" cy="8" r="4.300" fill="#1459e6"/><circle cx="18" cy="8" r="4.300" fill="#1459e6"/></g><path d="M13 22V126M87 22V126M13 92H87" stroke="#fff" stroke-width="8" fill="none"/><path d="M4 126H27M73 126H96" stroke="#fff" stroke-width="8"/></symbol>
+<symbol id="s-mile" viewBox="0 0 100 145" preserveAspectRatio="none"><ellipse cx="50" cy="72.500" rx="41" ry="49" fill="#fff"/><path transform="translate(50 72.500) scale(1 1.200) rotate(0)" d="M0-39V-27" stroke="#1459e6" stroke-width="5"/><path transform="translate(50 72.500) scale(1 1.200) rotate(30)" d="M0-39V-33" stroke="#1459e6" stroke-width="3"/><path transform="translate(50 72.500) scale(1 1.200) rotate(60)" d="M0-39V-33" stroke="#1459e6" stroke-width="3"/><path transform="translate(50 72.500) scale(1 1.200) rotate(90)" d="M0-39V-27" stroke="#1459e6" stroke-width="5"/><path transform="translate(50 72.500) scale(1 1.200) rotate(120)" d="M0-39V-33" stroke="#1459e6" stroke-width="3"/><path transform="translate(50 72.500) scale(1 1.200) rotate(150)" d="M0-39V-33" stroke="#1459e6" stroke-width="3"/><path transform="translate(50 72.500) scale(1 1.200) rotate(180)" d="M0-39V-27" stroke="#1459e6" stroke-width="5"/><path transform="translate(50 72.500) scale(1 1.200) rotate(210)" d="M0-39V-33" stroke="#1459e6" stroke-width="3"/><path transform="translate(50 72.500) scale(1 1.200) rotate(240)" d="M0-39V-33" stroke="#1459e6" stroke-width="3"/><path transform="translate(50 72.500) scale(1 1.200) rotate(270)" d="M0-39V-27" stroke="#1459e6" stroke-width="5"/><path transform="translate(50 72.500) scale(1 1.200) rotate(300)" d="M0-39V-33" stroke="#1459e6" stroke-width="3"/><path transform="translate(50 72.500) scale(1 1.200) rotate(330)" d="M0-39V-33" stroke="#1459e6" stroke-width="3"/><path d="M50 74L72 36" stroke="#1459e6" stroke-width="6.500"/><circle cx="50" cy="74" r="9" fill="#1459e6"/></symbol>
+<symbol id="s-menu" viewBox="0 0 100 145" preserveAspectRatio="none"><path stroke="#fff" stroke-width="7" stroke-linecap="round" d="M16 38H84M16 73H84M16 108H84"/><circle cx="62" cy="38" r="13" fill="#fff"/><circle cx="62" cy="38" r="5.5" fill="#1459e6"/><circle cx="34" cy="73" r="13" fill="#fff"/><circle cx="34" cy="73" r="5.5" fill="#1459e6"/><circle cx="66" cy="108" r="13" fill="#fff"/><circle cx="66" cy="108" r="5.5" fill="#1459e6"/></symbol>
+<symbol id="s-two" viewBox="0 0 100 145" preserveAspectRatio="none"><g fill="#fff"><circle cx="29" cy="34" r="12"/><path d="M12 78V62Q12 50 24 50H34Q46 50 46 62V78Z"/></g><g fill="#fff"><circle cx="71" cy="34" r="12"/><path d="M54 78V62Q54 50 66 50H76Q88 50 88 62V78Z"/></g><path fill="#fff" d="M22 90H78Q92 90 94 108L95 122Q95 133 86 131Q80 129 74 118H26Q20 129 14 131Q5 133 5 122L6 108Q8 90 22 90Z"/><path d="M26 97V111M18 104H34" stroke="#1459e6" stroke-width="4.5"/><circle cx="69" cy="108" r="4.2" fill="#1459e6"/><circle cx="79" cy="100" r="4.2" fill="#1459e6"/></symbol>
+</svg>
 <header class="hero" id="top">
-  <div class="hero-art" aria-hidden="true"><img src="img/manifold-cold.webp" alt=""><img class="hot" src="img/manifold-hot.webp" alt=""></div>
+  <svg class="swoosh" viewBox="0 0 1920 830" preserveAspectRatio="none" aria-hidden="true"><path fill="#12b5b0" d="M0 570L560 310L470 440L1130 180L1010 340L1920 0V220L900 550L1010 430L330 650L440 540L0 710Z"/><path fill="#5b35c9" d="M0 680L470 510L380 620L1060 390L930 540L1920 190V390L830 690L950 580L280 770L390 670L0 790Z"/><path fill="#1459e6" d="M0 760L420 640L330 740L1000 540L860 680L1920 360V830H0Z"/></svg>
   <div class="lang" role="group" aria-label="Language / Język">
     <button type="button" lang="en" data-lang="en" aria-pressed="true">English</button>
     <button type="button" lang="pl" data-lang="pl" aria-pressed="false">Polski</button>
   </div>
   <div class="hero-text">
-    <h1><img src="img/logo.svg" alt="Danger to Manifold" width="1039" height="124"></h1>
-    <p data-t="line" class="line">You're still playing Gran Turismo 2. Danger to Manifold just takes it further.</p>
-    <p data-t="intro" class="intro">A free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning.</p>
-    <p class="get"><a data-t="get" class="download" data-download href="https://github.com/dangertomanifold/danger-to-manifold/releases/latest">Download for Windows</a>
-    <a data-t="how" class="quiet" href="#install">How to install it</a></p>
+    <h1><img src="img/logo-dark.svg" alt="Danger to Manifold" width="1039" height="124"></h1>
+    <p data-t="line" class="line">You're still playing Gran Turismo&nbsp;2. Danger to Manifold just takes it further.</p>
+    <p data-t="intro" class="intro">A free, fan-made add-on for Gran Turismo&nbsp;2 on PC, focused on tuning.</p>
+    <p class="get"><a data-t="get" class="plate red" data-download href="https://github.com/dangertomanifold/danger-to-manifold/releases/latest">Download for Windows</a>
+    <a data-t="how" class="plate" href="#install">How to install it</a></p>
     <p class="version" data-version></p>
-    <p data-t="need" class="need">You need your own original discs of Gran Turismo 2 and Gran Turismo 4. The game is in English and Polish.</p>
   </div>
+  <div class="hero-art" aria-hidden="true"><div><img src="img/manifold-cold.webp" alt=""><img class="hot" src="img/manifold-hot.webp" alt=""></div></div>
+  <p data-t="need" class="need">You need your own original discs of Gran Turismo 2 and Gran Turismo 4. The game is in English and Polish.</p>
 </header>
 
 <main>
+<section class="places" aria-labelledby="places-title">
+  <h2 data-t="places" id="places-title">Where you can go</h2>
+  <p class="lead" data-t="places2">The game starts from a city map. This is what waits at each sign.</p>
+  <div class="two">
+    <nav class="map" aria-labelledby="places-title">
+      <svg class="land" viewBox="0 0 1000 720" preserveAspectRatio="none" aria-hidden="true"><path fill="#e9edf4" d="M0 0H1000V720H0Z"/>
+        <g fill="none" stroke="#c3ccdb" stroke-width="4"><path d="M0 90L420 30L1000 120M0 210L1000 170M0 330L560 250L1000 300M0 450L1000 400M90 0L150 560M250 0L300 540M420 0L400 560M560 0L610 520M700 0L690 540M880 0L860 480M940 0L960 430M190 380L480 560M640 210L1000 20M720 330L1000 480"/></g>
+        <path fill="#12b5b0" stroke="#1459e6" stroke-width="5" d="M-10 640C90 610 170 560 260 575S380 540 450 560S560 500 640 530C670 542 650 600 680 606S700 540 740 530S800 510 830 480C850 462 850 540 880 540S880 460 900 430S970 380 1010 370V730H-10Z"/>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#5b35c9" stroke-width="7" d="M-10 400C60 380 90 250 200 210S420 180 500 190S760 170 1010 40M500 -10V300"/><path stroke="#12b5b0" stroke-width="20" d="M130 -10V130C130 240 220 320 300 320H500C620 320 640 270 750 280S780 400 770 500"/></g></svg>
+      <a href="#tuning" data-place="tuning" style="--x:52%;--y:80%;--s:1"><svg class="sign " aria-hidden="true"><use href="#s-tuning"/></svg><span data-t="tuning">Tuning</span></a>
+      <a href="#dyno" data-place="dyno" style="--x:13%;--y:15%;--s:1"><svg class="sign " aria-hidden="true"><use href="#s-dyno"/></svg><span data-t="dyno">Dyno</span></a>
+      <a href="#workshop" data-place="workshop" style="--x:31%;--y:84%;--s:1"><svg class="sign " aria-hidden="true"><use href="#s-workshop"/></svg><span data-t="workshop">Workshop</span></a>
+      <a href="#used" data-place="used" style="--x:11%;--y:76%;--s:1"><svg class="sign " aria-hidden="true"><use href="#s-used"/></svg><span data-t="used">Used Cars</span></a>
+      <a href="#body" data-place="body" style="--x:85%;--y:15%;--s:1"><svg class="sign " aria-hidden="true"><use href="#s-body"/></svg><span data-t="body">Body Shop</span></a>
+      <a href="#home" data-place="home" style="--x:50%;--y:43%;--s:1.3"><svg class="sign red" aria-hidden="true"><use href="#s-home"/></svg><span data-t="home">The Lock-Up</span></a>
+      <a href="#race" data-place="race" style="--x:29%;--y:44%;--s:1.15"><svg class="sign white" aria-hidden="true"><use href="#s-race"/></svg><span data-t="race">Go Race</span></a>
+      <a href="#circuits" data-place="circuits" style="--x:34%;--y:15%;--s:1"><svg class="sign red" aria-hidden="true"><use href="#s-circuits"/></svg><span data-t="circuits">Circuits</span></a>
+      <a href="#two" data-place="two" style="--x:62%;--y:14%;--s:1"><svg class="sign " aria-hidden="true"><use href="#s-two"/></svg><span data-t="two">2 Players</span></a>
+      <a href="#mile" data-place="mile" style="--x:73%;--y:62%;--s:1"><svg class="sign " aria-hidden="true"><use href="#s-mile"/></svg><span data-t="mile">Quarter Mile</span></a>
+      <a href="#licence" data-place="licence" style="--x:75%;--y:40%;--s:1"><svg class="sign red" aria-hidden="true"><use href="#s-licence"/></svg><span data-t="licence">Racing Licence</span></a>
+      <a href="#menu" data-place="menu" style="--x:90%;--y:82%;--s:1"><svg class="sign " aria-hidden="true"><use href="#s-menu"/></svg><span data-t="menu">Game Menu</span></a>
+    </nav>
+    <ul class="list">
+      <li id="tuning"><svg class="sign " aria-hidden="true"><use href="#s-tuning"/></svg><div><h3 data-t="tuning">Tuning</h3><p data-t="tuning2">Parts modelled on real ones, with the power they will add shown before you buy. They fit together as in life: more boost needs more fuel, and a strong engine needs a strong clutch.</p></div></li>
+      <li id="dyno"><svg class="sign " aria-hidden="true"><use href="#s-dyno"/></svg><div><h3 data-t="dyno">Dyno</h3><p data-t="dyno2">Set boost, ignition and fuel yourself, in a simple view or in full map tables, or pay the tuner for a safe map. Old cars without an ECU get screws and jets instead.</p></div></li>
+      <li id="workshop"><svg class="sign " aria-hidden="true"><use href="#s-workshop"/></svg><div><h3 data-t="workshop">Workshop</h3><p data-t="workshop2">Tyres, brakes, dampers, gearbox, turbo and engine wear out, and you feel it on the road. Repair them here.</p></div></li>
+      <li id="used"><svg class="sign " aria-hidden="true"><use href="#s-used"/></svg><div><h3 data-t="used">Used Cars</h3><p data-t="used2">A cheap car can hide a fault. Scan it, take it for a test drive, then bargain over the price.</p></div></li>
+      <li id="body"><svg class="sign " aria-hidden="true"><use href="#s-body"/></svg><div><h3 data-t="body">Body Shop</h3><p data-t="body2">Repaint any car, also in 36 iconic colours of famous cars. Add body kits and change the lights and trim.</p></div></li>
+      <li id="home"><svg class="sign red" aria-hidden="true"><use href="#s-home"/></svg><div><h3 data-t="home">The Lock-Up</h3><p data-t="home2">Your garage. Set the car up, collect achievements, and give a cheap car some Backyard Mods. Some of those make things worse.</p></div></li>
+      <li id="race"><svg class="sign white" aria-hidden="true"><use href="#s-race"/></svg><div><h3 data-t="race">Go Race</h3><p data-t="race2">Choose easy, normal or hard rivals. In long races the pit crew can also repair worn parts.</p></div></li>
+      <li id="circuits"><svg class="sign red" aria-hidden="true"><use href="#s-circuits"/></svg><div><h3 data-t="circuits">Circuits</h3><p data-t="circuits2">Drive any course you like, enter the drift contest, or take a wreck to the Banger Cup, where getting to the finish is half the race.</p></div></li>
+      <li id="two"><svg class="sign " aria-hidden="true"><use href="#s-two"/></svg><div><h3 data-t="two">2 Players</h3><p data-t="two2">Race a friend on one split screen with two pads. Each of you picks any car in the game.</p></div></li>
+      <li id="mile"><svg class="sign " aria-hidden="true"><use href="#s-mile"/></svg><div><h3 data-t="mile">Quarter Mile</h3><p data-t="mile2">Drive alone or against a rival. The board keeps your 100 best runs.</p></div></li>
+      <li id="licence"><svg class="sign red" aria-hidden="true"><use href="#s-licence"/></svg><div><h3 data-t="licence">Racing Licence</h3><p data-t="licence2">30 new tests. Each is one whole lap with a rule to keep, and five gold medals win a car.</p></div></li>
+      <li id="menu"><svg class="sign " aria-hidden="true"><use href="#s-menu"/></svg><div><h3 data-t="menu">Game Menu</h3><p data-t="menu2">Choose our driving physics or the original, and read in plain words what each setting does. Steering wheels work with force feedback and an H-shifter, but that is new and needs more testing.</p></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="shots" aria-labelledby="shots-title">
+  <h2 data-t="shots" id="shots-title">From the game</h2>
+  <div class="grid">
+    <figure class="photo p1" data-photo="photo-1" hidden><img src="" alt=""><p class="slot"></p><figcaption data-t="shot1">Taken in the photo mode, which opens from the pause menu</figcaption></figure>
+    <figure class="screen"><img src="img/page-dyno.webp" width="904" height="423" loading="lazy" alt="The dyno: a power curve, the map table of boost, ignition and fuel, and a note from the tuner"><figcaption data-t="shot2">The dyno, with the map open</figcaption></figure>
+    <figure class="screen"><img src="img/page-workshop.webp" width="908" height="360" loading="lazy" alt="The workshop: a list of parts with the condition and price of each"><figcaption data-t="shot3">The workshop knows what is worn</figcaption></figure>
+    <figure class="photo p2" data-photo="photo-2" hidden><img src="" alt=""><p class="slot"></p><figcaption data-t="shot4">Replays have television cameras</figcaption></figure>
+    <figure class="photo p3" data-photo="photo-3" hidden><img src="" alt=""><p class="slot"></p><figcaption data-t="shot5">Every car can change its colour</figcaption></figure>
+  </div>
+</section>
+
 <section class="decades" aria-labelledby="decades-title">
   <div class="intro-row">
     <h2 data-t="dash" id="decades-title">Gauges to match the car's age</h2>
     <p data-t="dash2">Older cars have older gauges and switches. Choose a decade to see them.</p>
   </div>
   <div class="tabs" role="tablist" aria-label="Decade">
-    <button role="tab" id="t60" aria-controls="dash" aria-selected="false" tabindex="-1" data-d="60s">1960s</button>
-    <button role="tab" id="t70" aria-controls="dash" aria-selected="false" tabindex="-1" data-d="70s">1970s</button>
-    <button role="tab" id="t80" aria-controls="dash" aria-selected="true" data-d="80s">1980s</button>
-    <button role="tab" id="t90" aria-controls="dash" aria-selected="false" tabindex="-1" data-d="90s">1990s</button>
+    <button class="plate" role="tab" id="t60" aria-controls="dash" aria-selected="false" tabindex="-1" data-d="60s">1960s</button>
+    <button class="plate" role="tab" id="t70" aria-controls="dash" aria-selected="false" tabindex="-1" data-d="70s">1970s</button>
+    <button class="plate" role="tab" id="t80" aria-controls="dash" aria-selected="true" data-d="80s">1980s</button>
+    <button class="plate" role="tab" id="t90" aria-controls="dash" aria-selected="false" tabindex="-1" data-d="90s">1990s</button>
   </div>
   <div class="dash" id="dash" role="tabpanel" aria-labelledby="t80">
-    <figure><img id="gauges" src="img/gauges-80s.webp" width="970" height="490" alt="Gauges of a 1980s car"><figcaption data-t="race">In the race: speed, revs, fuel and the odometer</figcaption></figure>
+    <figure><img id="gauges" src="img/gauges-80s.webp" width="970" height="490" alt="Gauges of a 1980s car"><figcaption data-t="inrace">In the race: speed, revs, fuel and the odometer</figcaption></figure>
     <figure><img id="switches" src="img/switches-80s.webp" width="970" height="447" alt="Switches of a 1980s car"><figcaption data-t="pause">In the pause menu: maps, traction control, antilag</figcaption></figure>
   </div>
-</section>
-
-<section class="does" aria-labelledby="does-title">
-  <h2 data-t="does" id="does-title">What is in the game</h2>
-  <dl>
-    <div><dt data-t="tune">Tuning</dt><dd data-t="tune2">Parts modelled on real ones. Set boost, ignition and fuel on the dyno yourself, or pay the tuner to do it.</dd></div>
-    <div><dt data-t="wear">Wear and repairs</dt><dd data-t="wear2">Tyres, brakes, gearbox, turbo and engine wear out and can be repaired in the Workshop.</dd></div>
-    <div><dt data-t="used">Used cars</dt><dd data-t="used2">Used cars can have hidden faults. Check them with a scanner and a test drive, then bargain over the price.</dd></div>
-    <div><dt data-t="bodge">Backyard Mods</dt><dd data-t="bodge2">Cheap home-made modifications for old cars. Some of them can damage the car.</dd></div>
-    <div><dt data-t="slide">Drifting</dt><dd data-t="slide2">Our own driving physics, a welded differential and a drift contest.</dd></div>
-    <div><dt data-t="mile">Quarter mile</dt><dd data-t="mile2">Drive alone or against a rival. The game saves your 100 best runs.</dd></div>
-  </dl>
 </section>
 
 <section class="discs" aria-labelledby="discs-title">
@@ -81,12 +135,13 @@
 
 <section class="news" aria-labelledby="news-title">
   <h2 data-t="news" id="news-title">What's new</h2>
-  <div id="news"><p>The first release is not out yet. Its notes will appear here.</p></div>
+  <div id="news"><p><a href="https://github.com/dangertomanifold/danger-to-manifold/releases">Read the release notes on GitHub</a></p></div>
 </section>
 </main>
 
 <footer>
-  <div><p class="again"><a data-t="get" class="download" data-download href="https://github.com/dangertomanifold/danger-to-manifold/releases/latest">Download for Windows</a></p>
+  <svg class="swoosh" viewBox="0 0 1920 830" preserveAspectRatio="none" aria-hidden="true"><path fill="#12b5b0" d="M0 570L560 310L470 440L1130 180L1010 340L1920 0V220L900 550L1010 430L330 650L440 540L0 710Z"/><path fill="#5b35c9" d="M0 680L470 510L380 620L1060 390L930 540L1920 190V390L830 690L950 580L280 770L390 670L0 790Z"/><path fill="#1459e6" d="M0 760L420 640L330 740L1000 540L860 680L1920 360V830H0Z"/></svg>
+  <div><p class="again"><a data-t="get" class="plate red" data-download href="https://github.com/dangertomanifold/danger-to-manifold/releases/latest">Download for Windows</a></p>
   <p class="version" data-version></p></div>
   <div class="small">
     <p data-t="fan">Danger to Manifold is an unofficial fan project. It is not affiliated with or endorsed by Sony Interactive Entertainment or Polyphony Digital. Gran Turismo is their trademark.</p>
