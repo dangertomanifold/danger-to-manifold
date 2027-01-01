@@ -15,6 +15,7 @@
 #include "gt2formats/licence_pages.h"
 #include "licence_card.h"
 #include "page_window.h"
+#include "pause_panel_view.h"
 #include "gt2formats/car_wear.h"
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/exhaust_smoke.h"
@@ -1206,6 +1207,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     int menuSelected = 0; // the pre-race menu's selection (startItem below)
     bool racedOnce = false;
     gt2::raceui::PauseMenu pauseMenu; // 0x800A94C0 / 0x800A94C1
+    PausePanelView pausePanel; // ours: that menu and the results as pictures
     // Ours: the gauges' page of the pause. It changes the gauges under it at once and keeps them for this car.
     const auto ownId = [&] { return localCar < data.carIds.size() ? data.carIds[localCar] : std::string(); };
     std::array<int, 2> gaugeHeld{};
@@ -4101,6 +4103,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         }
 
         // ---- the flow's panels over the scene (a replay without a flow: its pause menu)
+        if (phase == Phase::kPreRace || phase == Phase::kRacing && race.CarAt(localCar).body.finishFlag == 0) pausePanel.Hide();
         if (panels && (flow || phase == Phase::kPaused)) {
             if (fieldFrame) panels->SoundFrame();
             panels->Clear();
@@ -4155,7 +4158,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 flow->settings->Draw(*panels);
             } else if (photo.on) {
             } else if (phase == Phase::kPaused) {
-                if (!trims.paused) panels->Overlay(gt2::raceui::BuildPauseFrame(panels->OverlayAssets(), pauseMenu)); // 0x80029E80; the panel of switches takes its place
+                if (trims.paused) {} // the panel of switches takes its place
+                else if (!PausePanelView::Used(VrMode())) panels->Overlay(gt2::raceui::BuildPauseFrame(panels->OverlayAssets(), pauseMenu)); // 0x80029E80
+                else if (pauseMenu.IsOpen()) pausePanel.Append(renderer, items, PausePanelOf(pauseMenu));
             } else if (phase == Phase::kResult) {
                 Panels::Menu m;
                 m.title = flow->licence ? "Licence Test Result" : "Race Result";
@@ -4171,7 +4176,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     if (!resultsStarted) resultsStarted = now;
                     end.resultsPage = unsigned(std::chrono::duration_cast<std::chrono::seconds>(now - *resultsStarted).count() / 6);
                 }
-                panels->Overlay(gt2::raceui::BuildRaceEndFrame(panels->OverlayAssets(), end));
+                gt2::raceui::RaceEndTable table;
+                panels->Overlay(gt2::raceui::BuildRaceEndFrame(panels->OverlayAssets(), end, PausePanelView::Used(VrMode()) ? &table : nullptr));
+                if (!table.title.empty()) pausePanel.Append(renderer, items, ResultPanelOf(table));
             }
             panels->Append(hudAspect, items);
         }

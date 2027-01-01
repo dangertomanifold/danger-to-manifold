@@ -112,7 +112,15 @@ struct RaceEndState {
     std::array<uint32_t, 4> medalTimes{};
     bool fourthPrizeCounts = false;
 };
-std::vector<Gp0Prim> BuildRaceEndFrame(const RaceOverlayAssets& a, const RaceEndState& s);
+// Ours: the table of that display for a picture of our own (pause_panel.h); the frame then leaves its bars and letters out.
+struct RaceEndTable {
+    struct Row { std::string name, value; bool player = false; };
+    std::string title;      // as it is written on the disc; empty while there is no table
+    int winner = 0;         // 2 player Battle, once it is announced: 1 or 2
+    int first = 1, cars = 0; // the place of the first row; the rows of this page when all are in
+    std::vector<Row> rows;
+};
+std::vector<Gp0Prim> BuildRaceEndFrame(const RaceOverlayAssets& a, const RaceEndState& s, RaceEndTable* table = nullptr);
 // The prize of a licence result as 0x8002B170 picks it: 4 gold .. 1 fourth, 0 none ("FAIL").
 int LicencePrizeOf(const RaceEndState& s);
 

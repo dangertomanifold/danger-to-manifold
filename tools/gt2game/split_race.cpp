@@ -1,6 +1,7 @@
 // The 2 player Battle's split-screen race (split_race.h).
 #include "gt2export/rim_paint.h"
 #include "split_race.h"
+#include "pause_panel_view.h"
 #include "gt2view/race_road_contact.h"
 #include "desktop_field_pacing.h"
 #include "wheel_race_trace.h"
@@ -603,6 +604,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
     SplitSnapshot previous; // the render state before the last step
     FrameLog frameLog(config.frameLog);
     gt2::raceui::PauseMenu pauseMenu;
+    PausePanelView pausePanel;
     bool paused = false;
     std::array<bool, 2> cameraPressed{};
     std::array<uint32_t, 2> replayButtons{}; // 0x800109FC's buttons per camera since the last step (camera + 0x6C)
@@ -991,7 +993,8 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                     const std::string who = window.Input().SeatOf(0).Lost() ? "1" : "2";
                     panels->DrawMenu({"CONTROLLER LOST", {"Player " + who + " has no controller.", "Connect one and press A on it."}, {}, 0, {}, 400}, 180);
                 } else if (paused) {
-                    panels->Overlay(gt2::raceui::BuildPauseFrame(panels->OverlayAssets(), pauseMenu)); // 0x80029E80
+                    if (!PausePanelView::Used(false)) panels->Overlay(gt2::raceui::BuildPauseFrame(panels->OverlayAssets(), pauseMenu)); // 0x80029E80
+                    else if (pauseMenu.IsOpen()) pausePanel.Append(renderer, items, PausePanelOf(pauseMenu));
                 } else if (!replaying && race.Shell().State().endTimer >= 0) { // 0x8002B170 of mode 0 over both views
                     gt2::raceui::RaceEndState s;
                     const sim::RaceShellState& shell = race.Shell().State();
@@ -1011,7 +1014,9 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                         r.laps = race.CarAt(size_t(car)).body.lap;
                         s.rows.push_back(r);
                     }
-                    panels->Overlay(gt2::raceui::BuildRaceEndFrame(panels->OverlayAssets(), s));
+                    gt2::raceui::RaceEndTable table;
+                    panels->Overlay(gt2::raceui::BuildRaceEndFrame(panels->OverlayAssets(), s, PausePanelView::Used(false) ? &table : nullptr));
+                    if (!table.title.empty()) pausePanel.Append(renderer, items, ResultPanelOf(table));
                 }
                 panels->Append(renderer.AspectRatio(), items);
             }

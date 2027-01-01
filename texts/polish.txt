@@ -13710,6 +13710,18 @@ hud:Photo mode
   Tryb foto
 hud:Gauges
   Zegary
+hud:GAUGES
+  ZEGARY
+hud:PAUSED
+  PAUZA
+hud:RESULTS
+  WYNIKI
+hud:POINTS
+  PUNKTY
+hud:TOTAL POINTS
+  SUMA PUNKTÓW
+hud:PLAYER # WINS!
+  WYGRYWA GRACZ #!
 hud:Car
   z auta
 hud:Decade
