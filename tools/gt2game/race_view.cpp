@@ -418,7 +418,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     SwitchPanel switches;
     std::string bannerText;
     TrimTag padTag; // the D-pad's sign and what it was drawn from
-    struct { dyno::Trim trim; int item = -1, colour = 0; bool lights = false, lit = false; } padTagOf;
+    struct { dyno::Trim trim; int item = -1, colour = 0, height = 0; bool lights = false, lit = false; } padTagOf;
     uint32_t padTagVersion = 0;
     uint32_t bannerVersion = 0;
     if (config.sessionReplay) {
@@ -4160,17 +4160,19 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             if (fuel.measured && fuel.metered) hf.consumption = fuel.shown, hf.consumption.unit = consumptionUnit, hf.consumption.needle = fuel.dry ? -1 : interp ? fuel.needleWas + (fuel.needle - fuel.needleWas) * at : fuel.needle;
             if (const auto gap = lapDelta.Difference(); gap && !config.contest && !config.licenceLap && !hf.finished && !raceOptions.license && body.finishFlag == 0) hf.timed = true, hf.delta = *gap;
             if (config.duel && config.duel->SinceGreen() < 0) hf.startTimer = -1; // the tree instead of the digits
+            const auto screenUnit = [&] { return std::min(1. / 240, double(hudAspect) / 320) * renderer.Extent().height; }; // pixels for a line of the display
             // Ours: what the D-pad stands on, always in view, lit while it is used.
             if (trims.setup.Count() > 1 && OverlayDpadTunes() && !replaying && !online && !race.HasExternalDynamics() && !race.Driven(localCar) && body.finishFlag == 0 && !config.duel) {
                 int item = trims.item;
                 while (!trims.setup.has[size_t(item)]) item = (item + 1) % kTrimItems;
                 const bool lit = steps < trims.shownUntil;
-                if (auto& of = padTagOf; padTag.px.empty() || of.trim != trims.now || of.item != item || of.colour != OverlayGaugeColour() || of.lights != headlights || of.lit != lit) {
-                    of.trim = trims.now, of.item = item, of.colour = OverlayGaugeColour(), of.lights = headlights, of.lit = lit;
+                const int tall = int(std::lround(screenUnit() * gt2view::kPadTagUnits));
+                if (auto& of = padTagOf; padTag.px.empty() || of.trim != trims.now || of.item != item || of.colour != OverlayGaugeColour() || of.lights != headlights || of.lit != lit || of.height != tall) {
+                    of.trim = trims.now, of.item = item, of.colour = OverlayGaugeColour(), of.lights = headlights, of.lit = lit, of.height = tall;
                     trims.setup.colour = of.colour, trims.setup.lights = of.lights;
-                    padTag = TrimTagOf(TrimTextOf(trims.setup, engine.tune ? &*engine.tune : nullptr, trims.now, item), lit), padTagVersion++;
+                    padTag = TrimTagOf(TrimTextOf(trims.setup, engine.tune ? &*engine.tune : nullptr, trims.now, item), lit, tall), padTagVersion++;
                 }
-                if (padTag.width) hf.padTag = &padTag.px, hf.padTagW = padTag.width, hf.padTagVersion = padTagVersion;
+                if (padTag.width) hf.padTag = &padTag.px, hf.padTagW = padTag.width, hf.padTagH = padTag.height, hf.padTagVersion = padTagVersion;
             }
             if (phase != Phase::kPaused) switches.Slide(false);
             if (phase == Phase::kPaused && pauseTrims()) { // ours: the D-pad and all it sets
@@ -4275,10 +4277,12 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             if (steps < trims.shownUntil && !replaying && trims.setup.Count() && body.finishFlag == 0) { // ours: what the D-pad sets
                 trims.setup.colour = OverlayGaugeColour(), trims.setup.lights = headlights;
                 const TrimText text = TrimTextOf(trims.setup, engine.tune ? &*engine.tune : nullptr, trims.now, trims.item);
-                if (const std::string key = text.Key(); key != bannerText) {
+                const double fine = std::clamp(screenUnit() / 4.6, .5, 1.5);
+                if (const std::string key = text.Key() + std::to_string(fine); key != bannerText) {
                     bannerText = key, bannerVersion++;
-                    banner = TrimBoard(text);
+                    banner = TrimBoard(text, fine);
                 }
+                hf.bannerFine = float(fine), hf.bannerW = int(std::ceil(gt2view::Hud::kBannerW * fine)), hf.bannerH = int(std::ceil(gt2view::Hud::kBannerH * fine));
                 hf.banner = &banner, hf.bannerVersion = bannerVersion;
             } else
             if (steps < trouble.until && !replaying && body.finishFlag == 0) { // ours: a fault on the road

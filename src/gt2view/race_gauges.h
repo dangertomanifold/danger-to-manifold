@@ -99,8 +99,9 @@ struct MapDot { double x = 0, z = 0; bool player = false; }; // metres
 CourseMapPicture PaintCourseMap(const std::vector<std::array<float, 2>>& line, bool ring, size_t mark = 0); // metres: x, z; `mark`: the point with the red line
 std::vector<GaugeQuad> BuildCourseMap(const CourseMapPicture& map, const std::vector<MapDot>& dots, bool overGauges, bool overTag = false); // their u, v: of the picture
 // The D-pad's sign (HudFrame::padTag) beside the left gauges, or in their corner.
-constexpr int kPadTagW = 512, kPadTagH = 64;
-GaugeQuad PadTagQuad(int width, bool besideGauges, bool besideDiscMap);
+constexpr int kPadTagW = 1024, kPadTagH = 128; // the most it takes: it is drawn as large as the screen shows it
+constexpr double kPadTagUnits = 12.5;          // its height on the 320 x 240 screen
+GaugeQuad PadTagQuad(int width, int height, bool besideGauges, bool besideDiscMap);
 bool GaugesOnTheLeft(const GaugeFace& face, bool turbo); // the boost and the mixture gauge stand below the map
 
 } // namespace gt2view

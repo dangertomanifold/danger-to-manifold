@@ -120,7 +120,7 @@ int main(int argc, char** argv) try {
             }
         }
         for (const int width : {120, kPadTagW}) for (const bool over : {false, true}) {
-            const auto tag = PadTagQuad(width, over, false);
+            const auto tag = PadTagQuad(width, kPadTagH, over, false);
             Require(tag.left && tag.x[0] >= (over ? 83 : 13) && tag.x[1] < 200 && tag.y[0] > 220 && tag.y[2] < 238, "the D-pad's sign leaves its place");
         }
         Require(BuildCourseMap(PaintCourseMap({}, true), {{0, 0, true}}, false).empty(), "no course, no map");

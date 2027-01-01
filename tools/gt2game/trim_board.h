@@ -11,6 +11,7 @@
 
 #include "gt2formats/dyno_tune.h"
 #include "notice_board.h"
+#include "rally_board.h"
 
 namespace gt2game {
 
@@ -142,58 +143,62 @@ inline TrimText TrimTextOf(const TrimSetup& setup, const std::pair<gt2::dyno::Pa
     return out;
 }
 
-// The chosen one large in the middle, readable at speed; its neighbours small on both sides, as many as fit.
-inline std::vector<uint32_t> TrimBoard(const TrimText& t) {
-    page::Canvas board;
-    const auto &f = page::font::kSmall, &large = page::font::kMedium;
-    constexpr int gap = 24, middle = gt2view::Hud::kBannerW / 2, edge = 12;
+// The chosen one large in the middle, readable at speed; its neighbours small on both sides, as many as fit. `scale`: pixels for one of kBannerW.
+inline std::vector<uint32_t> TrimBoard(const TrimText& t, double scale = 1) {
+    namespace font = rally::font;
+    using rally::Board;
+    constexpr double w = gt2view::Hud::kBannerW, h = gt2view::Hud::kBannerH, middle = w / 2, edge = 26, gap = 20, line = 31;
+    Board b(w, h, scale);
+    b.Plate(6, 0, w - 12, h, rally::kWhite, 3);
+    const auto& f = font::kBold;
     const auto chosen = std::ranges::find_if(t.items, [](const auto& item) { return item.second; });
     if (chosen != t.items.end()) {
-        const int half = page::Canvas::Width(large, chosen->first) / 2, y = 2 + (large.height - f.height) / 2;
-        board.Text(large, middle, 2, chosen->first, page::kMain, 1);
-        int left = middle - half - gap, right = middle + half + gap;
+        constexpr double large = 28, small = 16;
+        const double half = Board::Width(font::kTitle, large, chosen->first) / 2;
+        b.Text(font::kTitle, large, middle, line, chosen->first, rally::kBlue, 1);
+        double left = middle - half - gap, right = middle + half + gap;
         for (auto it = chosen; it != t.items.begin();) {
-            const int width = page::Canvas::Width(f, (--it)->first);
+            const double width = Board::Width(f, small, (--it)->first);
             if (left - width < edge) break;
-            board.Text(f, left - width, y, it->first, page::kDim), left -= width + gap;
+            b.Text(f, small, left - width, line - 1, it->first, rally::kGrey), left -= width + gap;
         }
         for (auto it = chosen + 1; it != t.items.end(); ++it) {
-            const int width = page::Canvas::Width(f, it->first);
-            if (right + width > gt2view::Hud::kBannerW - edge) break;
-            board.Text(f, right, y, it->first, page::kDim), right += width + gap;
+            const double width = Board::Width(f, small, it->first);
+            if (right + width > w - edge) break;
+            b.Text(f, small, right, line - 1, it->first, rally::kGrey), right += width + gap;
         }
     }
-    board.Text(f, middle, gt2view::Hud::kBannerH - f.height - 1, t.detail, t.warning ? page::kWarn : page::kText, 1);
-    return BannerPixels(board);
+    b.Text(f, Board::Size(f, 19, t.detail, w - 2 * edge, 12), middle, h - 10, t.detail, t.warning ? rally::kRed : rally::kDark, 1);
+    return std::move(b.px);
 }
 
-// The D-pad's sign, always on the display of a car with something to set: the pad and what it stands on, dim until it is used.
+// The D-pad's sign, always on the display of a car with something to set: the pad and what it stands on. A white sticker, blue while it is
+// used, red when the engine does not like it. `height`: its pixels on the screen.
 struct TrimTag {
     std::vector<uint32_t> px; // gt2view::kPadTagW x kPadTagH
-    int width = 0;
+    int width = 0, height = 0;
 };
-inline TrimTag TrimTagOf(const TrimText& t, bool lit) {
+inline TrimTag TrimTagOf(const TrimText& t, bool lit, int height = gt2view::kPadTagH) {
+    namespace font = rally::font;
+    using rally::Board;
     constexpr int w = gt2view::kPadTagW, h = gt2view::kPadTagH;
     const auto chosen = std::ranges::find_if(t.items, [](const auto& item) { return item.second; });
     if (chosen == t.items.end()) return {};
-    page::Canvas board;
-    const auto& f = page::font::kSmall;
-    const uint32_t pad = lit ? page::kText : page::kDim, words = !lit ? page::kDim : t.warning ? page::kWarn : page::kMain;
-    const int c = h / 2;
-    board.Box(c - 7, c - 23, 14, 46, pad), board.Box(c - 23, c - 7, 46, 14, pad); // the cross
-    for (int i = 0; i < 5; i++) { // its arrows, cut out
-        board.Box(c - i, c - 20 + i, 2 * i + 1, 1, page::kBack), board.Box(c - i, c + 20 - i, 2 * i + 1, 1, page::kBack);
-        board.Box(c - 20 + i, c - i, 1, 2 * i + 1, page::kBack), board.Box(c + 20 - i, c - i, 1, 2 * i + 1, page::kBack);
+    height = std::clamp(height, 16, h);
+    const double scale = height / 64., room = 512 - 108; // 64 units high
+    const double size = Board::Size(font::kTitle, 28, chosen->first, room, 16), words = Board::Width(font::kTitle, size, chosen->first);
+    const rally::Ink plate = !lit ? rally::kWhite : t.warning ? rally::kRed : rally::kBlue, ink = lit ? rally::kWhite : rally::kDark;
+    Board b(words + 108, 64, scale);
+    constexpr double x = 40, y = 29, arm = 21, thick = 7.5;
+    b.Plate(7, 0, words + 88, 58, plate, 3.5, 5, lit ? rally::kDark : rally::kTeal);
+    b.Box(x - thick, y - arm, 2 * thick, 2 * arm, ink), b.Box(x - arm, y - thick, 2 * arm, 2 * thick, ink); // the cross and its arrows, cut out
+    for (const double to : {-1., 1.}) {
+        b.Poly({{x, y + to * (arm - 3)}, {x + 4.5, y + to * (arm - 9.5)}, {x - 4.5, y + to * (arm - 9.5)}}, plate);
+        b.Poly({{x + to * (arm - 3), y}, {x + to * (arm - 9.5), y + 4.5}, {x + to * (arm - 9.5), y - 4.5}}, plate);
     }
-    board.Text(f, h, (h - f.height) / 2, chosen->first, words);
-    TrimTag out{std::vector<uint32_t>(size_t(w) * h), std::min(w, h + page::Canvas::Width(f, chosen->first) + 16)};
-    for (int y = 0; y < h; y++)
-        for (int x = 0; x < out.width; x++) {
-            const uint32_t from = board.px[size_t(y) * page::Canvas::W + size_t(x)];
-            const double r = 14, dx = std::max({r - x - .5, x + .5 - (out.width - r), 0.0}), dy = std::max({r - y - .5, y + .5 - (h - r), 0.0}); // round corners
-            const uint32_t alpha = uint32_t(std::lround((from == page::kBack ? 0x90 : lit ? 0xFF : 0xC8) * std::clamp(r - std::hypot(dx, dy) + .5, 0.0, 1.0)));
-            out.px[size_t(y) * w + size_t(x)] = (from == page::kBack ? 0x080808u : from & 0xFFFFFFu) | alpha << 24;
-        }
+    b.Text(font::kTitle, size, 69, y + size * .343, chosen->first, ink);
+    TrimTag out{std::vector<uint32_t>(size_t(w) * h), std::min(w, b.W), height};
+    for (int row = 0; row < std::min(h, b.H); row++) std::copy_n(b.px.begin() + ptrdiff_t(row) * b.W, out.width, out.px.begin() + ptrdiff_t(row) * w);
     return out;
 }
 

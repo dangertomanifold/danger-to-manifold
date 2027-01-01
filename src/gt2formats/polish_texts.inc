@@ -4007,6 +4007,8 @@
 {"GAUGE SIZE *", "ROZMIAR ZEGARÓW *"},
 {"This car remembers it", "To auto je zapamięta"},
 {"GAUGES *", "ZEGARY *"},
+{"LIGHTS ON", "ŚWIATŁA WŁ."},
+{"LIGHTS OFF", "ŚWIATŁA WYŁ."},
 {"LIGHTS *", "ŚWIATŁA *"},
 {"The boost and AFR gauges", "Zegary boost i AFR"},
 {"Loud and sharp", "Głośno i ostro"},

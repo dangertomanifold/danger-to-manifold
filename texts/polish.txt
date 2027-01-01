@@ -8132,6 +8132,10 @@ This car remembers it
   To auto je zapamięta
 GAUGES *
   ZEGARY *
+LIGHTS ON
+  ŚWIATŁA WŁ.
+LIGHTS OFF
+  ŚWIATŁA WYŁ.
 LIGHTS *
   ŚWIATŁA *
 The boost and AFR gauges

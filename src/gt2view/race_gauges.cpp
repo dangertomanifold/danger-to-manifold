@@ -696,7 +696,7 @@ bool GaugesOnTheLeft(const GaugeFace& f, bool turbo) { return f.e46 && turbo && 
 
 namespace {
 constexpr double kMapScale = 6, kMapW = 64, kMapH = 54; // texels per HUD pixel, the room for the road's middle
-constexpr double kTagH = 12.5;
+constexpr double kTagH = kPadTagUnits;
 constexpr double kRoad = 1.05 * kMapScale, kEdge = 2.3 * kMapScale; // from the middle: the white road, the dark edge around it
 constexpr Cell MapDotCell(int i) { return {i * 64, kMapTexelsH - 64, 64, 64}; } // 0 = a disc, 1 = a soft shadow
 } // namespace
@@ -750,9 +750,9 @@ CourseMapPicture PaintCourseMap(const std::vector<std::array<float, 2>>& line, b
     return m;
 }
 
-GaugeQuad PadTagQuad(int width, bool besideGauges, bool besideDiscMap) {
+GaugeQuad PadTagQuad(int width, int height, bool besideGauges, bool besideDiscMap) {
     Builder b;
-    b.Box(besideGauges ? kLeftEdge + 83.1 * kLeftSize + 4 : besideDiscMap ? 114 : kLeftEdge, kCornerY - kTagH, width * kTagH / kPadTagH, kTagH, {0, 0, width, kPadTagH});
+    b.Box(besideGauges ? kLeftEdge + 83.1 * kLeftSize + 4 : besideDiscMap ? 114 : kLeftEdge, kCornerY - kTagH, width * kTagH / height, kTagH, {0, 0, width, height});
     b.quads[0].left = true;
     return b.quads[0];
 }

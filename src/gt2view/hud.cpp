@@ -1148,8 +1148,8 @@ void Hud::Banner(const HudFrame& f) {
         renderer_.UploadExternalTexture(kBannerTexelBase, uint32_t(f.banner->size()), f.banner->data());
         bannerVersion_ = f.bannerVersion;
     }
-    const bool large = f.bannerH != kBannerH;
-    const float across = float(f.bannerW), down = float(f.bannerH), scale = f.bannerSide ? down / 126 : f.bannerPause ? 4.057f : large ? across / 200 : f.bannerMiddle ? 2.5f : f.bannerTop ? 2.6f : f.bannerHigh ? 3.6f : 4.6f;
+    const bool large = f.bannerH != kBannerH && f.bannerFine == 1;
+    const float across = float(f.bannerW), down = float(f.bannerH), scale = f.bannerSide ? down / 126 : f.bannerPause ? 4.057f : large ? across / 200 : f.bannerMiddle ? 2.5f : f.bannerTop ? 2.6f : f.bannerHigh ? 3.6f : 4.6f * f.bannerFine;
     const float w = across / scale, h = down / scale, x = f.bannerPause ? -w * (1 - f.bannerShown) : f.bannerSide ? 14 : 160 - w / 2, y = f.bannerSide ? 56 : f.bannerPause ? (h < 40 ? 232 : 240) - h : large ? 52 : f.bannerMiddle ? 120 - h / 2 : f.bannerTop ? 12 : f.bannerHigh ? 62 : 236 - h;
     Quad q;
     const float xs[4] = {x, x + w, x + w, x}, ys[4] = {y, y, y + h, y + h}, us[4] = {0, across, across, 0}, vs[4] = {0, 0, down, down};
@@ -1264,7 +1264,11 @@ void Hud::PadTag(const HudFrame& f) {
         renderer_.UploadExternalTexture(kTagTexelBase, uint32_t(f.padTag->size()), f.padTag->data());
         padTagVersion_ = f.padTagVersion;
     }
-    PutGauge(PadTagQuad(f.padTagW, ownGauges_ && GaugesOnTheLeft(gaugeFace_, f.visibility.turbo), !ownGauges_ && f.visibility.map), kTagTexelBase, kPadTagW, kPadTagH);
+    const GaugeQuad tag = PadTagQuad(f.padTagW, f.padTagH, ownGauges_ && GaugesOnTheLeft(gaugeFace_, f.visibility.turbo), !ownGauges_ && f.visibility.map);
+    const bool below = f.banner && !f.banner->empty() && !f.bannerTop && !f.bannerMiddle && !f.bannerHigh && !f.bannerSide && !f.bannerPause && (f.bannerH == kBannerH || f.bannerFine != 1);
+    const auto screen = renderer_.Extent();
+    if (below && tag.x[1] > 120. * screen.width / std::max(1u, screen.height) - kBannerW / 9.2) return; // a notice stands there
+    PutGauge(tag, kTagTexelBase, kPadTagW, kPadTagH);
 }
 
 void Hud::OwnCourseMap(const HudFrame& f) {

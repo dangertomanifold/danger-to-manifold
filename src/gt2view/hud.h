@@ -71,9 +71,10 @@ struct HudFrame {
     bool bannerTop = false; // larger and near the top, clear of the car: what the player reads while driving
     bool bannerMiddle = false; // large, in the middle of the picture: a short warning
     bool bannerHigh = false, bannerDark = false; // a warning over the road instead, and its blink
-    const std::vector<uint32_t>* padTag = nullptr; // kPadTagW x kPadTagH, the left `padTagW` of it: what the D-pad sets, always there
-    int padTagW = 0;
+    const std::vector<uint32_t>* padTag = nullptr; // kPadTagW x kPadTagH, `padTagW` x `padTagH` of it from the left upper corner: what the D-pad sets, always there
+    int padTagW = 0, padTagH = kPadTagH;
     uint32_t padTagVersion = 0; // changes with the picture
+    float bannerFine = 1; // the picture's pixels for one of kBannerW: a picture as sharp as the screen
     int bannerW = kBannerW, bannerH = kBannerH; // a picture of another size (at most kBannerTexels) is drawn large, times `bannerColour`
     bool bannerPause = false; // a picture in the bottom left corner
     float bannerShown = 1;    // of its width, the rest is still out of the screen
