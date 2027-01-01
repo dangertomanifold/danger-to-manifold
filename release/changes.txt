@@ -1,4 +1,4 @@
-The rally sticker look now covers our other pages, dealers and shops too
+The rally sticker look now covers dealers, shops, saving and the rest
 Famous film lines pop up in the game. Turn them off in F10, Race
 Part and ECU brands now have joke names, such as Borshch and Bembro
 Body Shop: 36 iconic paints from famous cars
@@ -7,5 +7,6 @@ Reverse at speed now ends badly for a manual gearbox
 New achievements, and their pop-ups have the new look
 The cheat for licences also gives the prize cars. Used it before? Use it once more
 Two players: pick any car of the game, both get our gauges, and the black bar before the start is gone
-My Home is now called The Lock-Up, with a row of garages
+My Home is now called The Lock-Up
+Replays: the camera no longer shakes while the cars wait for the start
 Saves work as before. Parts you own stay yours, only their names change
