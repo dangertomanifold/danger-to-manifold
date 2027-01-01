@@ -8531,3 +8531,6 @@
 {"Most Expensive Downshift", "Najdroższa redukcja w życiu"},
 {"Ignore the money shift warning", "Zignoruj ostrzeżenie przed money shiftem"},
 {"MONEY SHIFT: the gearbox is #% worn. The Workshop rebuilds it.", "MONEY SHIFT: skrzynia zużyta w #%. Warsztat ją odbuduje."},
+{"rear-wheel drive", "napęd na tył"},
+{"Factory: # *", "Fabrycznie: # *"},
+{"Twincharged", "Turbo i kompresor"},

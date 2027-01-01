@@ -106,7 +106,7 @@ private:
 };
 
 namespace page { struct Canvas; }
-void ShowroomStand(page::Canvas& c); // the wall and the floor behind the 3D car
+void ShowroomStand(page::Canvas& c, int height = Showroom::kCarH); // the wall and the floor behind the 3D car
 
 // How far the car turns in a field, 4096 = once round: about 14 seconds a turn, slow enough to look at it.
 constexpr int kPreviewTurn = gt2::menu::MenuCarCamera::kYawStep;

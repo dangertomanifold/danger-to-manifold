@@ -9,6 +9,7 @@
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/car_info.h"
 #include "gt2formats/car_prices.h"
+#include "gt2formats/car_versions.h"
 #include "gt2formats/gtmode_tables.h"
 #include "gt2formats/units.h"
 #include "page_canvas.h"
@@ -72,6 +73,19 @@ int LinesOf(const font::Font& f, std::string_view s, int width) { // as Wrapped 
     }
     return n;
 }
+// The seller's words in their quotes; what does not fit ends with dots.
+int Quoted(Canvas& c, const font::Font& f, int x, int y, int width, std::string_view words, uint32_t colour, int bottom) {
+    const int room = (bottom - y + 2) / (f.height + 2);
+    if (room < 1) return y;
+    std::string s = "\"" + std::string(gt2::lang::Tr(words)) + "\"";
+    if (LinesOf(f, s, width) > room) {
+        s.pop_back();
+        do s.resize(s.rfind(' ')); while (LinesOf(f, s + "...\"", width) > room && s.find(' ') != s.npos);
+        while (!s.empty() && (s.back() == '.' || s.back() == ',')) s.pop_back();
+        s += "...\"";
+    }
+    return Wrapped(c, f, x, y, width, s, colour, bottom);
+}
 // A list of parts: whole names only, and how many more there are when they do not all fit.
 int Names(Canvas& c, const font::Font& f, int x, int y, int width, const std::vector<std::string>& names, uint32_t colour, int bottom) {
     const int room = (bottom - y + 2) / (f.height + 2);
@@ -105,13 +119,13 @@ std::vector<career::AdvertCar> AdvertCars(const career::CareerData& data, const 
         for (const char ch : s.name) if (ch != ' ' || (!name.empty() && name.back() != ' ')) name += ch;
         const int table = career::ClassPrice(data.tables, s.id);
         if (s.twin || !ForAdverts(data, s.id, name, s.gears)) continue;
-        cars.push_back({s.id, name, s.year, s.price, prices::Used(s.id, table), own});
+        cars.push_back({s.id, name, CarYear(s.id, name, s.year), s.price, prices::Used(s.id, table), own});
     }
     for (uint32_t i = 0; i < CarCatalogueCount(data.tables); i++) { // the disc's
         const auto row = CarCatalogueAt(data.tables, i);
         const auto* info = known.contains(row.spec.carId) || WithdrawnCar(row.spec.carId) ? nullptr : data.cars.Find(row.spec.carId);
         if (!info || !ForAdverts(data, row.spec.carId, info->name, -1) || !CatalogueCarConfig(data.tables, row.spec.carId)) continue;
-        cars.push_back({row.spec.carId, info->name, row.year ? (row.year < 30 ? 2000 : 1900) + row.year : 0, career::CataloguePrice(data.tables, row.spec.carId), prices::Used(row.spec.carId, int(row.price)), false});
+        cars.push_back({row.spec.carId, info->name, CarYear(row.spec.carId, info->name, row.year ? (row.year < 30 ? 2000 : 1900) + row.year : 0), career::CataloguePrice(data.tables, row.spec.carId), prices::Used(row.spec.carId, int(row.price)), false});
     }
     return cars;
 }
@@ -330,6 +344,38 @@ void AdvertsPage::Accept() {
     message_ = a->spares ? "Yours now, on a trailer. It needs the Workshop." : "Yours now. Press again to drive it.";
 }
 
+int AdvertsPage::Facts(Canvas& c, int y, uint32_t car, const std::string& name, int year) const {
+    constexpr const char* kDriven[] = {"rear-wheel drive", "front-wheel drive", "four-wheel drive", "mid engine, rear drive", "rear engine, rear drive"};
+    constexpr int x = Showroom::kCarX, width = Showroom::kCarW, line = font::kSmall.height + 2;
+    const auto& f = font::kSmall;
+    std::string title = FullCarName(car, name);
+    if (year && CarYear(0, title, 0) != year) title += ", " + std::to_string(year); // most names end with it
+    y = Wrapped(c, f, x, y, width, title, kText, y + 2 * line);
+    const auto config = CatalogueCarConfig(data_.tables, car);
+    const auto facts = config ? FiguresOf(data_, *config, texts_) : std::nullopt;
+    if (!facts) return y;
+    const auto row = [&](const std::vector<std::pair<std::string, uint32_t>>& parts) { // side by side, closer when they are long
+        int all = 0, gap = 18;
+        for (const auto& [s, colour] : parts) all += Canvas::Width(f, gt2::lang::Tr(s));
+        if (parts.size() > 1) gap = std::clamp((width - all) / int(parts.size() - 1), 8, 18);
+        int at = x;
+        for (const auto& [s, colour] : parts) {
+            if (at >= x + width - 20) break;
+            const std::string fitted = Fit(f, s, x + width - at);
+            c.Text(f, at, y, fitted, colour), at += Canvas::Width(f, fitted) + gap;
+        }
+        y += line;
+    };
+    std::vector<std::pair<std::string, uint32_t>> engine;
+    if (facts->cc) engine.emplace_back(facts->rotors ? std::to_string(facts->cc) + " x " + std::to_string(facts->rotors) + " cc" : Thousands(facts->cc) + " cc", kSteel);
+    if (!facts->engine.empty()) engine.emplace_back(facts->engine, kSteel);
+    if (!facts->air.empty() && facts->air != "Natural") engine.emplace_back(facts->air, kSteel);
+    if (!engine.empty()) row(engine);
+    row({{kDriven[facts->drive], Grey(200)}, {facts->gears ? std::to_string(facts->gears) + "-speed" : "Racing", Grey(200)}});
+    row({{WeightText(facts->mass), Grey(200)}, {"Factory: " + std::to_string(DisplayPower(facts->power)) + " " + PowerWord(), Grey(200)}});
+    return y + 3;
+}
+
 std::vector<uint32_t> AdvertsPage::Draw() const {
     Canvas c;
     const auto &small = font::kSmall, &medium = font::kMedium;
@@ -349,7 +395,7 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
         const int y = kTop + row * kRow;
         Row(c, kX, y, kW - 10, kRow - 6, on);
         const int right = kX + kW - 24;
-        c.Text(small, kX + 14, y + 4, Fit(small, a.name, a.since ? 520 : 460), kText);
+        c.Text(small, kX + 14, y + 4, Fit(small, FullCarName(a.carId, a.name), a.since ? 520 : 460), kText);
         if (a.answer) c.Text(small, right - 110, y + 4, "WANTED", kMain, 2);
         else if (!a.since) c.Text(small, right - 110, y + 4, "NEW", kGood, 2);
         c.Text(small, right, y + 4, sold ? "SOLD" : gone ? "HUNG UP" : "$" + Thousands(a.price), sold ? kGood : gone ? kBad : a.price <= garage_.money ? kText : Rgb(196, 116, 100), 2);
@@ -373,13 +419,13 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
         c.Box(kX + kW - 4, kTop, 4, height, kMainDark), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kRows), 4, bar, Grey(90));
     }
 
-    ShowroomStand(c);
+    ShowroomStand(c, kCarH);
     if (const auto* a = Current()) {
         const bool seen = Inspected().contains(a->number), scanned = seen || Scanned().contains(a->number);
         const int line = small.height + 2, barY = 572, scanY = barY - 2 * line - 6, bottom = scanned ? scanY - 4 : Tried().contains(a->number) ? barY - 4 : barY + 10;
-        int y = Showroom::kCarY + Showroom::kCarH + 8;
-        c.Text(small, kSideX, y, Fit(small, a->name, kSideW), kText);
-        y = Wrapped(c, small, kSideX, y + line + 2, kSideW, "\"" + a->words + "\"", Grey(200), std::min(bottom, y + line + 2 + 3 * line)) + 3;
+        const int parts = int(!a->parts.empty()) + int(!a->backyard.empty());
+        int y = Facts(c, Showroom::kCarY + kCarH + 8, a->carId, a->name, a->year);
+        y = Quoted(c, small, kSideX, y, kSideW, a->words, Grey(160), std::min(bottom - parts * (line + 3), y + 3 * line)) + 3;
         std::vector<std::string> bought, made;
         for (int k : a->parts) bought.push_back(partName_(a->carId, k));
         for (int m : a->backyard) made.emplace_back(backyard::NameOf(m));
@@ -430,7 +476,7 @@ void AdvertsPage::DrawWanted(Canvas& c) const {
         const auto& car = cars_[size_t(wantedList_[size_t(first + row)])];
         const int y = kTop + row * kRow;
         Row(c, kX, y, kW - 10, kRow - 4, first + row == wantedCar_);
-        c.Text(small, kX + 14, y + 6, Fit(small, car.name, 460), kText);
+        c.Text(small, kX + 14, y + 6, Fit(small, FullCarName(car.id, car.name), 560), kText);
         const bool mine = std::any_of(placed.begin(), placed.end(), [&](const auto& w) { return w.carId == car.id; });
         if (mine) c.Text(small, kX + kW - 24, y + 6, "in the paper", kMain, 2);
         else if (car.year) c.Text(small, kX + kW - 24, y + 6, std::to_string(car.year), kDim, 2);
@@ -439,11 +485,11 @@ void AdvertsPage::DrawWanted(Canvas& c) const {
         const int height = kRow * kLines - 4, bar = std::max(24, height * kLines / count);
         c.Box(kX + kW - 4, kTop, 4, height, kMainDark), c.Box(kX + kW - 4, kTop + (height - bar) * first / (count - kLines), 4, bar, Grey(90));
     }
-    ShowroomStand(c);
-    int y = Showroom::kCarY + Showroom::kCarH + 8;
+    ShowroomStand(c, kCarH);
+    int y = Showroom::kCarY + kCarH + 8;
     if (count) {
         const auto& car = cars_[size_t(wantedList_[size_t(wantedCar_)])];
-        c.Text(small, kSideX, y, Fit(small, car.name, kSideW), kText), y += 30;
+        y = Facts(c, y, car.id, car.name, car.year);
         c.Text(small, kSideX, y, "Usually about $" + Thousands(int(std::lround(car.used / 100.0)) * 100), kDim), y += 34;
     }
     y = Wrapped(c, small, kSideX, y, kSideW, Format("Costs $%d. One to three people with this car answer within a few days. Some of them lie, as always.", career::kWantedPrice), Grey(200), 560) + 8;
