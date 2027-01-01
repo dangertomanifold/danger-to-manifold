@@ -3943,7 +3943,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         // GT2's own bodies have no picture of a lit headlamp by day: the glow shows that the lights are on, whatever its setting.
         const bool litLens = litLamps && !assets.UsesGt4(carSlot) && !assets.NightCourse(), lampHalo = (pc::lampGlow || litLens) && hiddenCar!=int(localCar), amber = !replaying && signals.Amber(steps) && hiddenCar!=int(localCar);
         if ((renderer.headlights.lamps[3] && (pc::lampVolume || lampHalo)) || lampHalo || amber) {
-            auto vertices=renderer.headlights.lamps[3] ? LampGeometry(renderer.headlights,lampHalo,pc::lampVolume,pc::lampQuality,litLens) : std::vector<SceneVertex>{};
+            auto vertices=renderer.headlights.lamps[3] ? LampGeometry(renderer.headlights,lampHalo,pc::lampVolume,pc::lampQuality,litLens,fit.lean) : std::vector<SceneVertex>{};
             if (lampHalo && pc::lampGlow) AppendTailGlow(vertices,assets.PlayerTail(carSlot),headlights,race.CarAt(localCar).body.brake > 0);
             if (amber) AppendHazards(vertices,fit,assets.PlayerTail(carSlot));
             constexpr uint32_t first = SceneRenderer::kLampVertexBase;
