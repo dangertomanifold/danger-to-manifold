@@ -91,13 +91,15 @@ uint32_t KeyBit(int key) {
     case gt2::keys::kEscape: return menu::pad::kTriangle;
     case gt2::keys::kDelete: return menu::pad::kSquare;
     case 'S': return menu::pad::kStart;
+    case 'Q': case gt2::keys::kPageUp: return menu::pad::kPrevious; // the pad's L1 and R1 come as Q and W (game_window.cpp)
+    case 'W': case 'E': case gt2::keys::kPageDown: return menu::pad::kNext;
     default: return 0;
     }
 }
 
 uint32_t HeldKeys(const GameWindow& w) {
     uint32_t bits = 0;
-    for (int k : {gt2::keys::kUp, gt2::keys::kDown, gt2::keys::kLeft, gt2::keys::kRight, gt2::keys::kReturn, gt2::keys::kSpace, gt2::keys::kBack, gt2::keys::kEscape, gt2::keys::kDelete, int('S')})
+    for (int k : {gt2::keys::kUp, gt2::keys::kDown, gt2::keys::kLeft, gt2::keys::kRight, gt2::keys::kReturn, gt2::keys::kSpace, gt2::keys::kBack, gt2::keys::kEscape, gt2::keys::kDelete, int('S'), int('Q'), int('W')})
         if (w.Held(k)) bits |= KeyBit(k);
     return bits;
 }

@@ -83,7 +83,8 @@ void Prizes(Canvas& c, int x, int y, int step, const std::array<int, 6>& prizes,
 void Letters(Canvas& c, uint32_t page, const std::string& event, int x, int y, int size) {
     static constexpr struct { uint32_t page; const char *event, *text; uint32_t colour; } kSigns[] = {
         {rp::kBangers, "", "BC", kTag}, {rp::kTaikyu, "", "ST", kTeal}, {rp::kChallenge, "", "WC", kSteel}, {rp::kDtm, "", "DTM", kText}, {rp::kGt300, "", "300", kMain}, {rp::kGt500, "", "500", kTag},
-        {rp::kEndurance2, "long-nord", "24h", kTeal}, {rp::kEndurance2, "long-suzuka", "1000", kTag}, {rp::kEndurance2, "long-lemans-89", "1989", kSteel}, {rp::kEndurance2, "long-lemans-03", "2003", kMain}};
+        {rp::kLong, "long-suzuka", "1000", kTag}, {rp::kLong, "long-lemans-89", "1989", kSteel}, {rp::kLong, "long-lemans-03", "2003", kMain}, {rp::kLong, "", "24h", kTeal},
+        {rp::kOneMake, "civic-suzuka", "CIV", kTag}, {rp::kOneMake, "", "318", kSteel}};
     for (const auto& s : kSigns) {
         if (s.page != page || (*s.event && event != s.event)) continue;
         const int r = size / 2;
@@ -212,9 +213,12 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
         const int red = Canvas::W - Canvas::Width(S, known.tag) - 70;
         if (!layout.rows.empty() && known.kind != rp::Kind::kMake && known.kind != rp::Kind::kGenerator) { // who may enter
             const std::string& cars = Facts(layout.rows[0].event).cars;
-            c.Text(S, Canvas::W - 40, 64, cars, kWarn, 2);
+            if (known.id != rp::kOneMake) c.Text(S, Canvas::W - 40, 64, cars, kWarn, 2); // there every cup has its own
         }
         if (known.kind == rp::Kind::kMake && red > end + 120) c.Plate(red - 106, 27, 118, 34, kPanel, 3, 4), c.Text(S, red - 86, 31, "Event", kText);
+        const int shoulders = Canvas::ButtonWidth(S, "LB") + Canvas::ButtonWidth(S, "RB") + 8, from = end + 24;
+        if (layout.ways.empty() && rp::Turns(known) && from + shoulders < red - (known.kind == rp::Kind::kMake ? 130 : 24)) // to the races beside these
+            c.Button(S, from, 31, "LB"), c.Button(S, from + 8 + Canvas::ButtonWidth(S, "LB"), 31, "RB");
         c.Plate(red, 27, 400, 34, kTag, 3, 4), c.Text(S, red + 24, 31, known.tag, kWhite);
     }
     // A part of the disc's page, larger: the event's emblem (round ones without their corners) or its photograph.
@@ -339,7 +343,7 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
                 const int w = Licence(c, text, y + (low ? 35 : 40), f.licence, false);
                 c.Text(S, text + w + 14, y + (low ? 36 : 41), limit + ", " + std::to_string(leg.laps) + (leg.laps == 1 ? " lap" : " laps"), kDim);
                 c.Text(S, text, y + (low ? 65 : 74), words, ink);
-                if (!low) c.Text(S, text, y + 102, Fit(S, f.about, 620), kDim);
+                if (!low) c.Text(S, text, y + 102, Fit(S, known.id == rp::kOneMake ? f.cars : f.about, 620), kDim);
                 Prizes(c, b.x + 556, y - 1, 30, f.prizes, 104), Place(c, 872, b.y + b.h / 2, 20, now.place);
                 buttons("Race");
                 break;
@@ -413,11 +417,16 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
                 {813, "Rally Events", "Dirt roads against a ghost car", "pikes"}, {866, "Endurance", "Long races for big money", "speed"}};
             for (const auto& hall : kHalls) {
                 if (hall.page != tile.target) continue;
-                DrawCourse(c, Course(hall.course), b.x + b.w - 214, b.y + 40, 180, b.h - 80, .62);
-                c.Text(M, b.x + 28, b.y + 28, hall.name, kText), c.Text(S, b.x + 28, b.y + 78, hall.text, kDim);
+                DrawCourse(c, Course(hall.course), b.x + b.w - 194, b.y + 20, 160, b.h - 40, .62);
+                c.Text(M, b.x + 28, b.y + 14, hall.name, kText), c.Text(S, b.x + 28, b.y + 58, hall.text, kDim);
             }
-            c.Text(S, b.x + 28, b.y + b.h - 78, Format("Won %d of %d", won, n), won == n && n ? kGood : kText);
-            c.Box(b.x + 28, b.y + b.h - 40, 220, 8, Grey(48)), c.Box(b.x + 28, b.y + b.h - 40, n ? 220 * won / n : 0, 8, kMain);
+            if (tile.target == rp::kOurs) { // the signs of its races
+                c.Text(M, b.x + 28, b.y + 14, "Danger to Manifold", kText), c.Text(S, b.x + 28, b.y + 58, "Real life inspired races", kDim);
+                int x = b.x + b.w - 28 - 7 * 92 - 84;
+                for (const uint32_t of : {rp::kBangers, rp::kOneMake, rp::kTaikyu, rp::kChallenge, rp::kDtm, rp::kGt300, rp::kGt500, rp::kLong}) Letters(c, of, "", x, b.y + (b.h - 84) / 2, 84), x += 92;
+            }
+            c.Text(S, b.x + 28, b.y + b.h - 66, Format("Won %d of %d", won, n), won == n && n ? kGood : kText);
+            c.Box(b.x + 28, b.y + b.h - 32, 220, 8, Grey(48)), c.Box(b.x + 28, b.y + b.h - 32, n ? 220 * won / n : 0, 8, kMain);
             continue;
         }
         const int size = std::min(96, b.h - 40);
@@ -454,6 +463,7 @@ void RaceBoard::Base(const gt2::MenuPage& page, const std::map<std::string, Race
         c.Plate(x, y, w, h, kPanel, 3, 0);
         const std::string name = WayName(layout, way, page);
         if (shut) c.Text(S, x + w + 16, y + 8, "Locked", kDim);
+        else c.Button(S, way.next ? x + w + 16 : x - 10 - Canvas::ButtonWidth(S, "LB"), y + 8, way.next ? "RB" : "LB");
         c.Text(S, x + w / 2, y + 8, name, shut ? kDim : kText, 1);
         const int tip = way.next ? x + w - 18 : x + 18, d = way.next ? -9 : 9;
         for (int s : {-1, 1}) c.Line(tip, y + h / 2, tip + d, y + h / 2 + s * 9, kMain, 3);

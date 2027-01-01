@@ -17774,8 +17774,8 @@ No license needed.
   Licencja niepotrzebna.
 Free driving
   Dowolna jazda
-The races after real series are among the Special Events, the Endurance Races and at the BMW and Honda dealers.
-  Wyścigi na wzór prawdziwych serii są wśród wyścigów specjalnych, długodystansowych oraz w salonach BMW i Hondy.
+The races after real series are in the races of the map, under Danger to Manifold.
+  Wyścigi na wzór prawdziwych serii są na mapie w wyścigach, w dziale Danger to Manifold.
 Drift contest
   Konkurs driftu
 
@@ -18298,3 +18298,9 @@ Done for today. Now save the setup.
   Na dziś koniec. Teraz zapisz ustawienie.
 Another session is needed: up to #%.
   Potrzebna jest kolejna sesja: do #%.
+
+==  Danger to Manifold: our races in one place
+Real life inspired races
+  Wyścigi na wzór prawdziwych
+One-Make Cups
+  Puchary jednej marki

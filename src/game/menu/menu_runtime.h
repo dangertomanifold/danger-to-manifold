@@ -39,6 +39,7 @@ constexpr uint32_t kUp = 0x1, kDown = 0x2, kLeft = 0x4, kRight = 0x8;
 constexpr uint32_t kTriangle = 0x100, kCross = 0x200, kSquare = 0x400, kCircle = 0x800;
 constexpr uint32_t kChoose = kCross | kCircle, kBack = kTriangle | kSquare;
 constexpr uint32_t kStart = 0x10000; // 0x8002055C: moves the selected garage car to the top of the list
+constexpr uint32_t kPrevious = 0x20000, kNext = 0x40000; // ours: the shoulder buttons turn the pages of the races
 } // namespace pad
 struct PadState {
     uint32_t held = 0, pressed = 0, repeat = 0;
@@ -384,6 +385,8 @@ private:
     MenuActions& actions_;
     MenuPage page_;
     uint32_t plainFrom_ = 0; // ours: the page the plain lists were entered from
+    void TurnRaces(int step);                         // ours: to the races before or after these
+    bool turning_ = false;                            // ... and back still leads where it led
     uint32_t pageId_ = 0, back_ = 0xFFFFFFFFu, backBefore_ = 0xFFFFFFFFu;
     bool loaded_ = false;
     int music_ = -1;

@@ -11,6 +11,7 @@
 namespace gt2::race_page {
 namespace {
 constexpr Kind E = Kind::kEntry, D = Kind::kDuel, S = Kind::kSeries, L = Kind::kEndurance, M = Kind::kMake, I = Kind::kIndex;
+constexpr const char* kName = "DANGER TO MANIFOLD";
 constexpr Page kPages[] = {
     {831, Kind::kHome, "Gran Turismo Foundation", "RACES", "Certified race events"},
     // GT League
@@ -46,9 +47,9 @@ constexpr Page kPages[] = {
     {854, L, "Apricot Hill 200 km", "ENDURANCE", ""}, {856, L, "Millennium in Rome 2 Hours", "ENDURANCE", ""},
     {857, L, "S.S. Route 5 All-Night", "ENDURANCE", ""}, {860, L, "Seattle 100 Miles", "ENDURANCE", ""},
     // Ours
-    {kSpecial5, I, "Special Events 5", "SPECIAL", ""}, {kEndurance2, E, "Endurance Races 2", "ENDURANCE", ""}, {kBangers, E, "Banger Cup", "SPECIAL", ""},
-    {kTaikyu, E, "Super Taikyu", "SPECIAL", ""}, {kChallenge, E, "World Challenge", "SPECIAL", ""}, {kDtm, E, "DTM 1993", "SPECIAL", ""},
-    {kGt300, E, "JGTC GT300", "SPECIAL", ""}, {kGt500, E, "JGTC GT500", "SPECIAL", ""},
+    {kOurs, I, "Danger to Manifold", "RACES", ""}, {kLong, E, "Endurance Races", kName, ""}, {kBangers, E, "Banger Cup", kName, ""},
+    {kTaikyu, E, "Super Taikyu", kName, ""}, {kChallenge, E, "World Challenge", kName, ""}, {kDtm, E, "DTM 1993", kName, ""},
+    {kGt300, E, "JGTC GT300", kName, ""}, {kGt500, E, "JGTC GT500", kName, ""}, {kOneMake, E, "One-Make Cups", kName, ""},
     // The makes' own
     {992, M, "Hot Hatch Challenge", "DAIHATSU", "Miras only"}, {993, M, "Mira Challenge", "DAIHATSU", "Miras only"}, {994, M, "Midget Contest", "DAIHATSU", "Midgets only"},
     {1083, M, "NSX Trophy", "HONDA", "NSXs only"}, {1084, M, "S2000 Challenge", "HONDA", "S2000s only"}, {1085, M, "Civic Race", "HONDA", "Civics only"},
@@ -76,8 +77,8 @@ constexpr struct { uint32_t page; const char* event; } kOwnEvents[] = {
     {kBangers, "banger-rusty"}, {kBangers, "banger-quick"}, {kTaikyu, "n1-tsukuba"}, {kTaikyu, "n1-motegi"},
     {kChallenge, "wc-tc-infineon"}, {kChallenge, "wc-tc-laguna"}, {kChallenge, "wc-gt-laguna"}, {kDtm, "dtm-93"},
     {kGt300, "gt300-motegi"}, {kGt300, "gt300-suzuka"}, {kGt500, "gt500-fuji"}, {kGt500, "gt500-suzuka"},
-    {kEndurance2, "long-nord"}, {kEndurance2, "long-suzuka"}, {kEndurance2, "long-lemans-89"}, {kEndurance2, "long-lemans-03"},
-    {1085, "civic-suzuka"}, {1800, "compact-nord"},
+    {kLong, "long-nord"}, {kLong, "long-suzuka"}, {kLong, "long-lemans-89"}, {kLong, "long-lemans-03"},
+    {kOneMake, "civic-suzuka"}, {kOneMake, "compact-nord"},
 };
 MenuItem Sign(uint32_t flags, int x, int y) { // where it stands says what it is, as on the disc's pages
     MenuItem it;
@@ -109,6 +110,17 @@ const Page* Find(uint32_t id) {
     for (const Page& p : kPages) if (p.id == id) return &p;
     return nullptr;
 }
+uint32_t MakeBeside(uint32_t id, int step) {
+    const Page* page = Find(id);
+    if (!page || page->kind != Kind::kMake) return 0;
+    const Page* to = page + step;
+    if (to < std::begin(kPages) || to >= std::end(kPages) || to->kind != Kind::kMake || std::strcmp(to->tag, page->tag)) return 0;
+    return to->id;
+}
+bool Turns(const Page& page) {
+    if (page.kind == Kind::kMake) return MakeBeside(page.id, -1) || MakeBeside(page.id, 1);
+    return page.kind == Kind::kEntry || page.kind == Kind::kDuel || page.kind == Kind::kSeries || page.kind == Kind::kEndurance;
+}
 bool Old() {
     static const bool old = [] { const char* v = std::getenv("GT2_OLD_RACES"); return v && *v && *v != '0'; }();
     return old;
@@ -121,17 +133,16 @@ std::vector<std::string> OwnEvents(uint32_t id) {
 }
 
 MenuPage OwnPage(uint32_t id, const std::function<MenuPage(uint32_t)>& discPage) {
-    const uint32_t before = id == kEndurance2 ? 866 : 865, out = id == kSpecial5 ? 831 : id == kEndurance2 ? 866 : kSpecial5;
-    MenuPage page = discPage(before);
+    const uint32_t out = id == kOurs ? 831 : kOurs;
+    MenuPage page = discPage(865);
     page.id = id, page.back = out;
     std::erase_if(page.items, [](const MenuItem& it) { return it.Has(menu_item_flag::kEvent) || (it.Type() <= 1 && it.y0 > 85 && it.y0 < 400); });
     for (MenuItem& it : page.items)
         if (it.Type() <= 1 && it.y0 > 400) std::memcpy(it.data.data(), &out, sizeof out);
-    if (id == kSpecial5) {
-        page.items.push_back(Way(before, 38, 93));
+    if (id == kOurs) {
         int i = 0;
-        for (uint32_t tile : {kBangers, kTaikyu, kChallenge, kDtm, kGt300, kGt500}) {
-            page.items.push_back(Way(tile, 38 + i % 3 * 150, 140 + i / 3 * 100)), i++;
+        for (uint32_t tile : {kBangers, kOneMake, kTaikyu, kChallenge, kDtm, kGt300, kGt500, kLong}) {
+            page.items.push_back(Way(tile, 38 + i % 2 * 200, 140 + i / 2 * 60)), i++;
             for (const auto& e : OwnEvents(tile)) page.items.push_back(Race(e, menu_item_flag::kEventTrophy, 300));
         }
     } else {
@@ -142,14 +153,20 @@ MenuPage OwnPage(uint32_t id, const std::function<MenuPage(uint32_t)>& discPage)
 }
 
 void AddOwn(MenuPage& page) {
-    if (page.id == 865) page.items.push_back(Way(kSpecial5, 430, 93));
-    if (page.id == 866) page.items.push_back(Way(kEndurance2, 430, 93));
-    for (const auto& e : OwnEvents(page.id)) page.items.push_back(Race(e, 0, 398)); // below the disc's
+    if (page.id == 831) page.items.push_back(Way(kOurs, 240, 398)); // below the disc's
 }
 
 Box RowBox(Kind kind, int index, int count) {
     constexpr int left = 40, right = 1240, gap = 12;
     if (kind == Kind::kIndex || kind == Kind::kHome) { // tiles; the ways to the other pages stand below them
+        if (kind == Kind::kHome && count == 5) { // the disc's four, ours below them across the page
+            const int h = (kBottom - kTop - gap * 2) / 3, w = (right - left - gap) / 2, y = kTop + index / 2 * (h + gap);
+            return {left + (index < 4 ? index % 2 * (w + gap) : 0), y, index < 4 ? w : right - left, h};
+        }
+        if (count == 8) { // ours: no other pages to lead to
+            const int h = (kBottom - kTop - gap * 3) / 4, w = (right - left - gap) / 2;
+            return {left + index % 2 * (w + gap), kTop + index / 2 * (h + gap), w, h};
+        }
         const int columns = count == 1 ? 1 : count <= 4 ? 2 : 3, rows = (count + columns - 1) / columns, bottom = kind == Kind::kHome ? kBottom : 580;
         const int h = std::min(250, (bottom - kTop - gap * (rows - 1)) / rows), w = (right - left - gap * (columns - 1)) / columns;
         const int top = kTop + (bottom - kTop - h * rows - gap * (rows - 1)) / 2;
@@ -257,7 +274,7 @@ bool Place(MenuPage& page, const MenuPage* more) {
     std::stable_sort(tiles.begin(), tiles.end(), [](const MenuItem* a, const MenuItem* b) { return std::abs(a->CenterY() - b->CenterY()) > 24 ? a->y0 < b->y0 : a->x0 < b->x0; });
     for (size_t i = 0; i < tiles.size(); i++) {
         const Box b = RowBox(known->kind, int(i), int(tiles.size()));
-        layout->tiles.push_back({tiles[i]->Target(), add(*tiles[i], std::min(b.x + b.w - 100, 1040), b.y + 16, 80, b.h - 32, i == 0), {}});
+        layout->tiles.push_back({tiles[i]->Target(), add(*tiles[i], b.w > 1000 ? 600 : std::min(b.x + b.w - 100, 1040), b.y + 16, 80, b.h - 32, i == 0), {}});
     }
     for (const MenuItem* it : ways) { // before the page on the left, after it on the right
         const bool next = it->CenterX() > 256;
