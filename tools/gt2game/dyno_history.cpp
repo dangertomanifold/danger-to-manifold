@@ -165,12 +165,12 @@ std::vector<uint32_t> DynoHistory::Draw(int money) const {
         c.Text(small, kListX + 18, y + 1, Short(small, Title(size_t(i)), e.Measured() ? 290 : 400), won && !chosen ? kWarn : ink);
         std::string second = i ? Format("Day %u", e.day) : "As it was sold";
         if (e.kind == Entry::kRace && e.laps) second += Format(", %d laps", e.laps);
-        if (e.kind == Entry::kQuarter) second += Format(", %.0f km/h, %.0f HP", e.position / 10.0, e.power);
+        if (e.kind == Entry::kQuarter) second += Format(", %.0f km/h, %d %s", e.position / 10.0, gt2::FromHistoryPower(int(std::lround(e.power))), gt2::PowerWordUp());
         if (e.kind == Entry::kDrift) second += ", " + e.text;
         if (e.kind == Entry::kArrived && e.value > 0) second += ", $" + Thousands(e.value);
         c.Text(small, kListX + 18, y + 22, second, dim);
         if (!e.Measured()) continue;
-        c.Text(small, kListX + kListW - 16, y + 1, Format("%.0f HP", e.power), ink, 2);
+        c.Text(small, kListX + kListW - 16, y + 1, Format("%.0f %s", gt2::PowerShown(e.power), gt2::PowerWordUp()), ink, 2);
         if (std::abs(change) >= .5) c.Text(small, kListX + kListW - 16, y + 22, Format("%+.0f", change), chosen ? kBack : change > 0 ? kGood : kBad, 2);
     }
     if (first > 0) c.Text(small, kListX + kListW / 2, kTop - 6, "...", kDim, 1);
@@ -183,8 +183,8 @@ std::vector<uint32_t> DynoHistory::Draw(int money) const {
     double top = 100;
     size_t points = 0;
     for (const Entry* e : {&before, &after}) {
-        top = std::max({top, e->power, PeakTorque(*e)}), points = std::max(points, e->torque10.size());
-        for (size_t i = 0; i < e->torque10.size(); i++) top = std::max(top, PowerAt(*e, i));
+        top = std::max({top, gt2::PowerShown(e->power), gt2::TorqueShown(PeakTorque(*e))}), points = std::max(points, e->torque10.size());
+        for (size_t i = 0; i < e->torque10.size(); i++) top = std::max(top, gt2::PowerShown(PowerAt(*e, i)));
     }
     top = std::ceil(top * 1.05 / 100) * 100;
     const double last = kFirstRpm + double(points) * kRpmStep;
@@ -195,22 +195,22 @@ std::vector<uint32_t> DynoHistory::Draw(int money) const {
     const auto rpmOf = [](size_t i) { return kFirstRpm + int(i) * kRpmStep; };
     if (before_ != after_) // the gain between the two power curves
         for (size_t i = 0; i < std::min(before.torque10.size(), after.torque10.size()); i++) {
-            const double a = Y(PowerAt(before, i)), b = Y(PowerAt(after, i));
+            const double a = Y(gt2::PowerShown(PowerAt(before, i))), b = Y(gt2::PowerShown(PowerAt(after, i)));
             const int x0 = int(X(rpmOf(i))), x1 = std::min(int(X(rpmOf(i + 1))), gx + gw);
             if (i + 1 >= std::min(before.torque10.size(), after.torque10.size())) break;
-            const double a1 = Y(PowerAt(before, i + 1)), b1 = Y(PowerAt(after, i + 1));
+            const double a1 = Y(gt2::PowerShown(PowerAt(before, i + 1))), b1 = Y(gt2::PowerShown(PowerAt(after, i + 1)));
             for (int x = x0; x < x1; x++) {
                 const double t = double(x - x0) / (x1 - x0), p = a + (a1 - a) * t, q = b + (b1 - b) * t;
                 for (int y = int(std::min(p, q)); y < int(std::max(p, q)); y++) c.Blend(x, y, q < p ? kMain : kBad, .16);
             }
         }
     const auto plot = [&](const Entry& e, bool watts, uint32_t colour, double width) {
-        const auto value = [&](size_t i) { return watts ? PowerAt(e, i) : e.torque10[i] / 10.0; };
+        const auto value = [&](size_t i) { return watts ? gt2::PowerShown(PowerAt(e, i)) : gt2::TorqueShown(e.torque10[i] / 10.0); };
         for (size_t i = 1; i < e.torque10.size(); i++) c.Line(X(rpmOf(i - 1)), Y(value(i - 1)), X(rpmOf(i)), Y(value(i)), colour, width);
     };
     if (before_ != after_) plot(before, false, Grey(96), 2), plot(before, true, Grey(190), 2.5);
     plot(after, false, kSteel, 3), plot(after, true, kMain, 3);
-    c.Text(small, gx, kTop + 7, "HP", kMain), c.Text(small, gx + 34, kTop + 7, "Nm", kSteel);
+    c.Text(small, gx, kTop + 7, gt2::PowerWordUp(), kMain), c.Text(small, gx + 34, kTop + 7, gt2::TorqueWord(), kSteel);
     if (before_ != after_) c.Text(small, gx + gw, kTop + 7, Short(small, "Grey: " + Title(size_t(before_)), 420), kDim, 2);
 
     // The figures.
@@ -219,7 +219,7 @@ std::vector<uint32_t> DynoHistory::Draw(int money) const {
     c.Text(small, kCol[1], kY + 6, "Power", kDim), c.Text(small, kCol[2], kY + 6, "Torque", kDim), c.Text(small, kCol[3], kY + 6, "Map", kDim);
     const auto row = [&](int y, const std::string& label, const Entry& e, uint32_t ink) {
         c.Text(small, kCol[0], y + 5, Short(small, label, 300), ink);
-        c.Text(medium, kCol[1], y, Format("%.0f HP", e.power), ink), c.Text(medium, kCol[2], y, Format("%.0f Nm", PeakTorque(e)), ink);
+        c.Text(medium, kCol[1], y, Format("%.0f %s", gt2::PowerShown(e.power), gt2::PowerWordUp()), ink), c.Text(medium, kCol[2], y, Format("%.0f %s", gt2::TorqueShown(PeakTorque(e)), gt2::TorqueWord()), ink);
         if (&e != &entries_[0]) c.Text(medium, kCol[3], y, Format("%.0f%%", e.percent), ink);
     };
     if (before_ != after_) row(kY + 28, "Before: " + Title(size_t(before_)), before, Grey(190));
@@ -227,8 +227,8 @@ std::vector<uint32_t> DynoHistory::Draw(int money) const {
     if (before_ != after_) {
         const double gain = after.power - before.power, torque = PeakTorque(after) - PeakTorque(before);
         c.Text(small, kCol[0], kY + 93, "Difference", kDim);
-        c.Text(medium, kCol[1], kY + 88, Format("%+.0f HP", gain), gain > .5 ? kGood : gain < -.5 ? kBad : kDim);
-        c.Text(medium, kCol[2], kY + 88, Format("%+.0f Nm", torque), torque > .5 ? kGood : torque < -.5 ? kBad : kDim);
+        c.Text(medium, kCol[1], kY + 88, Format("%+.0f %s", gt2::PowerShown(gain), gt2::PowerWordUp()), gain > .5 ? kGood : gain < -.5 ? kBad : kDim);
+        c.Text(medium, kCol[2], kY + 88, Format("%+.0f %s", gt2::TorqueShown(torque), gt2::TorqueWord()), torque > .5 ? kGood : torque < -.5 ? kBad : kDim);
         if (before.power > 0) c.Text(medium, kCol[3], kY + 88, Format("%+.0f%%", gain / before.power * 100), kDim);
     }
     std::string parts;

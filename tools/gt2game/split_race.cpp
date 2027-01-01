@@ -45,11 +45,13 @@
 #include "gt2vfs/gtfs.h"
 #include "gt2view/hud.h"
 #include "gt2view/particles.h"
+#include "tyre_marks_race.h"
 #include "gt2view/scene_assets.h"
 #include "graphics_options.h"
 #include "pc_overlay.h"
 #include "panel.h"
 #include "turbo_fit.h"
+#include "two_players.h"
 #include "platform/input/ps1_pad.h"
 
 using namespace gt2;
@@ -372,6 +374,12 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
 
     sim::RaceSim race;
     SetupRace(race, data, carCount, raceOptions);
+    if (splitConfig.street && !replaying) race.SetStreetPhysics(gt2::pc::streetPhysics);
+    // Ours: two players with their own controllers (InputSystem::Sit), one of them perhaps the keyboard.
+    const bool seated = window.Input().Seated();
+    const auto keyboardSeat = [&](size_t p) { return seated ? window.Input().SeatOf(p).keyboard : p == 0; };
+    static const input::KeyboardBindings seatKeys{{'A', 'D', 'W', 'S', gt2::keys::kSpace, 'R', 'E', 'Q', 'C', 'V', 0}};
+    SeatDesk desk; // who takes over when a controller is lost
     SplitPads splitPads;
     splitPads.pedalTable = PedalTable(disc);
     if (replaying) { // 0x800163B8(stream, 1, 0x4400) for both players at the race load
@@ -480,6 +488,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
         for (size_t w = 0; w < 4; w++) wheelZ[car][w] = assets.SlotModel(slots[0][car]).wheels[w].x;
     bool particles = config.particles;
     SmokePool smoke;
+    TyreMarks tyreMarks;
     ImpactDebris debris;
     if (particles) {
         try {
@@ -636,13 +645,25 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
         for (size_t p = 0; p < 2; p++) {
             const input::Ps1PadFrame& f = p == 0 ? window.Pad() : window.Pad2();
             const input::Actuators act = input::PollPad(players[p].object.data(), f, padTables, players[p].block.data() + input::pad_block::kCalibration,
-                                                        p == 0 && window.Input().Port1HasMotors() ? 2 : 0);
+                                                        (p == 0 ? window.Input().Port1HasMotors() : seated && window.Input().Port2HasMotors()) ? 2 : 0);
             if (p == 0) window.Input().SetActuators(paused ? input::Actuators{} : act);
+            else if (seated) window.Input().SetActuators2(paused ? input::Actuators{} : act);
         }
         bool leave = false;
-        const bool enter = window.Pressed(gt2::keys::kReturn) || window.Pad2Pressed(input::ps1::kCross);
-        const auto& kb = OverlayKeyboardBindings(); // the keyboard's driving map (platform/input/keyboard_bindings.h)
-        const bool startPressed = window.PausePressed();
+        const auto either = [&](uint16_t button) { return window.SeatPressed(0, button) || window.SeatPressed(1, button); };
+        const bool enter = seated ? either(input::ps1::kCross) || window.KeyPressed(gt2::keys::kReturn) : window.Pressed(gt2::keys::kReturn) || window.Pad2Pressed(input::ps1::kCross);
+        const auto& kb = seated ? seatKeys : OverlayKeyboardBindings(); // the keyboard's driving map (platform/input/keyboard_bindings.h)
+        const size_t keyPlayer = keyboardSeat(1) ? 1 : 0;             // whose keys they are
+        const bool keysDrive = keyboardSeat(keyPlayer);
+        const bool lost = seated && !replaying && (window.Input().SeatOf(0).Lost() || window.Input().SeatOf(1).Lost());
+        if (lost) { // nobody drives on without a controller: the race waits until somebody has one again
+            if (!paused) paused = true, pauseMenu = gt2::raceui::PauseMenu{}, pauseMenu.Open(), pauseMenu.menu = window.NativeMenuEnabled();
+            const size_t empty = window.Input().SeatOf(0).Lost() ? 0 : 1;
+            for (const int device : desk.Update(window.Input(), window.Field()))
+                if (window.Input().SeatOf(empty).Lost()) window.Input().Sit(empty, {true, false, device});
+            if (window.Input().SeatOf(empty).Lost() && !keyboardSeat(1 - empty) && window.KeyPressed(gt2::keys::kReturn)) window.Input().Sit(empty, {true, true, -1});
+        }
+        const bool startPressed = !lost && (seated ? either(input::ps1::kStart) || window.KeyPressed(gt2::keys::kEscape) : window.PausePressed());
         if (replaying && splitPads.ended) { // the stream ran out (0x800A8D68): the replay is over
             if (!replayEndLogged) std::printf("2 player replay: end of a stream after %d steps\n", steps);
             replayEndLogged = true;
@@ -651,8 +672,10 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 break;
             }
         }
-        if (paused) {
-            const int chosen = startPressed ? 0 : pauseMenu.Update(window.Pressed(gt2::keys::kUp), window.Pressed(gt2::keys::kDown), enter);
+        if (lost) {
+        } else if (paused) {
+            const int chosen = startPressed ? 0 : seated ? pauseMenu.Update(either(input::ps1::kUp), either(input::ps1::kDown), enter)
+                                                 : pauseMenu.Update(window.Pressed(gt2::keys::kUp), window.Pressed(gt2::keys::kDown), enter);
             if (chosen == 0) paused = false;
             else if (chosen == gt2::raceui::PauseMenu::kMenu) window.OpenNativeMenu(), pauseMenu.Open(), pauseMenu.selection = 1;
             else if (chosen == 1) {
@@ -673,9 +696,10 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                     leave = true;
                 }
             }
-            if (window.KeyPressed(kb[input::KeyboardAction::kCamera]) || (!replaying && window.Input().Wheel().Pressed(input::wheel::Camera))) cameraPressed[0] = true;
-            if (window.KeyPressed(kb[input::KeyboardAction::kShiftUp])) shiftRequest = 1;
-            if (window.KeyPressed(kb[input::KeyboardAction::kShiftDown])) shiftRequest = -1;
+            if (keysDrive && window.KeyPressed(kb[input::KeyboardAction::kCamera])) cameraPressed[keyPlayer] = true;
+            if (!seated && !replaying && window.Input().Wheel().Pressed(input::wheel::Camera)) cameraPressed[0] = true;
+            if (keysDrive && window.KeyPressed(kb[input::KeyboardAction::kShiftUp])) shiftRequest = 1;
+            if (keysDrive && window.KeyPressed(kb[input::KeyboardAction::kShiftDown])) shiftRequest = -1;
             if (enter && !replaying) enterForShell = 0x200; // X: the shell's results wait (0x8002A700)
             if (replaying) { // the replay controls of camera 1 as keys (race_view.cpp): O onboard, I Replay Info, Up / Down, T = Triangle (the split)
                 if (window.Pressed('O')) replayButtons[0] |= 0x400;
@@ -708,7 +732,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 merged.throttle = pl.U16(input::pad_object::kValues + 4);
                 merged.brake = pl.U16(input::pad_object::kValues + 6);
                 if (!replaying && OverlayRightStickPedals()) gt2::vr::ApplyRightStickPedals(merged, f);
-                if (p == 0) { // player 1's keyboard (the single race's keys) merged at the logical level
+                if (keysDrive && p == keyPlayer) { // player 1's keyboard (the single race's keys) merged at the logical level
                     LogicalPad k = input::KeyboardDrivingPad(kb, [&](int key) { return window.KeyHeld(key); });
                     if (config.drive && !config.shotPath.empty()) k.buttons |= kPadThrottle;
                     if (shiftRequest > 0) k.buttons |= kPadShiftUp;
@@ -718,7 +742,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                     if (k.buttons & kPadThrottle) merged.analog &= 0xFFFBu;
                     if (k.buttons & kPadBrake) merged.analog &= 0xFFF7u;
                 }
-                if (p == 0 && !replaying) input::wheel::Apply(input::wheel::Config(), window.Input().Wheel().Current(), merged);
+                if (p == 0 && !replaying && !seated) input::wheel::Apply(input::wheel::Config(), window.Input().Wheel().Current(), merged);
                 if (p == 0 && !replaying) input::wheel::ApplyRaceTransmission(merged, race.CarAt(0).body.transmissionMode == 1, race.CarAt(0).body.gear);
                 if (p == 0 && !replaying) wheelDrivingAids.Apply(merged, race.CarAt(0).body, input::wheel::Config());
                 gt2::vr::ApplyDpadSteering(merged, f);
@@ -782,24 +806,26 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 }
                 cameraPad.replayPressed |= replayButtons[p];
                 replayButtons[p] = 0;
-                if (!replaying && ((held[p] & camera::kButtonLookBack) || (p == 0 && (window.KeyHeld(kb[input::KeyboardAction::kLookBack]) || config.lookBack || window.Input().Wheel().Current().held[input::wheel::LookBack])))) cameraPad.held |= camera::kButtonLookBack;
+                if (!replaying && ((held[p] & camera::kButtonLookBack) || (keysDrive && p == keyPlayer && window.KeyHeld(kb[input::KeyboardAction::kLookBack])) || (p == 0 && (config.lookBack || (!seated && window.Input().Wheel().Current().held[input::wheel::LookBack]))))) cameraPad.held |= camera::kButtonLookBack;
                 cameras[p].Update(race, cameraPad);
                 cameraPressed[p] = false;
             }
             // the frame's renderer (0x800292A0): the split flag after the cameras' update
             viewDraw = SplitViewFrame(cameras[0].Camera(), cameras[1].Camera(), viewSplit);
+            if (graphics.tyreMarks)
+                for (size_t i = 0; i < carCount; i++) MarkRoad(tyreMarks, race, i, SmokeInputOf(race, i, wheelZ[i]));
             if (particles)
                 for (size_t i = 0; i < carCount; i++) smoke.SpawnFromCar(SmokeInputOf(race, i, wheelZ[i]));
-            {
-                const sim::Car& car = race.CarAt(0); // the motors of player 1's controller (port 1)
+            for (size_t p = 0; p < (seated ? 2u : 1u); p++) {
+                const sim::Car& car = race.CarAt(p); // the motors of player 1's controller (port 1), ours: and of player 2's
                 input::VibrationSource v;
                 v.padSlot = car.padSlot;
-                v.vibrationOff = players[0].block[input::pad_block::kVibrationOff];
+                v.vibrationOff = players[p].block[input::pad_block::kVibrationOff];
                 v.finishTime = car.finishTime;
                 v.word760 = car.body.word760;
                 v.loadLevel = uint8_t(std::max<int>(car.body.loadSoundLevel, chassis::ShakeMotor(car.body.shake)));
                 v.impactFlag = car.body.impactSoundFlag;
-                if (!replaying) input::FeedVibration(players[0].object.data(), v);
+                if (!replaying) input::FeedVibration(players[p].object.data(), v);
             }
             steps++;
             stepAnchor = fieldTime;
@@ -877,6 +903,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 tv.cameraChunk = cam.chunk;
                 tv.extendedDistance = float(graphics.drawDistance);
                 assets.AppendTrackItems(items, blended, vp, tv);
+                if (graphics.tyreMarks) AppendTyreMarks(tyreMarks, renderer, items, vp);
                 for (size_t car = 0; car < carCount; car++) {
                     if (cam.hideTarget && car == cam.target) continue; // the driver view (0x800140A4: camera + 0x108)
                     if (graphics.drawDistance > 0 && int(car) != cam.target) {
@@ -956,7 +983,10 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
             }
             if (panels) {
                 panels->Clear();
-                if (paused) {
+                if (lost) {
+                    const std::string who = window.Input().SeatOf(0).Lost() ? "1" : "2";
+                    panels->DrawMenu({"CONTROLLER LOST", {"Player " + who + " has no controller.", "Connect one and press A on it."}, {}, 0, {}, 400}, 180);
+                } else if (paused) {
                     panels->Overlay(gt2::raceui::BuildPauseFrame(panels->OverlayAssets(), pauseMenu)); // 0x80029E80
                 } else if (!replaying && race.Shell().State().endTimer >= 0) { // 0x8002B170 of mode 0 over both views
                     gt2::raceui::RaceEndState s;

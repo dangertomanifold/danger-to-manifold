@@ -27,7 +27,7 @@ std::string Fit(const font::Font& f, std::string s, int width) {
     while (!s.empty() && s.back() == ' ') s.pop_back();
     return s + "...";
 }
-std::string Hp(int ps) { return std::to_string(gt2::DisplayPower(ps)) + " hp"; }
+std::string Hp(int ps) { return std::to_string(gt2::DisplayPower(ps)) + " " + gt2::PowerWord(); }
 std::string Dollars(int v) { return "$" + Thousands(v); }
 void Card(Canvas& c, const rp::Box& b) {
     c.Round(b.x, b.y, b.w, b.h, 10, Grey(20)), c.Round(b.x, b.y, b.w, b.h, 10, Grey(66), 1.5);

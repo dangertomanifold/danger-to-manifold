@@ -1,5 +1,7 @@
 #include "parts_screen.h"
 #include "achievements_page.h"
+#include "pc_overlay.h"
+#include "units_page.h"
 #include "game/career/achievements.h"
 #include "game/career/car_history.h"
 #include "gt2formats/chassis_wear.h"
@@ -17,6 +19,7 @@
 #include "backyard_page.h"
 #include "workshop_page.h"
 #include "gt2formats/backyard_art.h"
+#include "gt2formats/engine_extra_art.h"
 #include "parts_page.h"
 #include "platform/os/keys.h"
 
@@ -25,7 +28,8 @@ PartPicture LoadPartPicture(const gt2::GtfsVolume& vol, const std::string& name)
     PartPicture out;
     try {
         const auto* file = vol.Find("carparam/parts/" + name + ".png");
-        const auto built = file ? std::span<const unsigned char>{} : gt2::backyard_art::Find(name); // in the program itself
+        auto built = file ? std::span<const unsigned char>{} : gt2::backyard_art::Find(name); // in the program itself
+        if (!file && built.empty()) built = gt2::engine_extra_art::Find(name);
         if (!file && built.empty()) return out;
         const gt2::PngImage png = file ? gt2::DecodePng(vol.Read(*file)) : gt2::DecodePng({built.begin(), built.end()});
         out.width = png.width, out.height = png.height;
@@ -97,6 +101,35 @@ void RunAchievements(GameWindow& window, const gt2::career::CareerState& state, 
         const int side = int(press('E', ps::kR1) || press(keys::kRight, ps::kRight)) - int(press('Q', ps::kL1) || press(keys::kLeft, ps::kLeft));
         const int down = int(press(keys::kDown, ps::kDown)) - int(press(keys::kUp, ps::kUp));
         if ((side && page.Category(side)) || (down && page.Move(down))) sound.effect(gt2::menu::kSoundListMove), dirty = true;
+        if (LeavePressed(window)) {
+            sound.effect(gt2::menu::kSoundBack);
+            break;
+        }
+        sound.field();
+        if (std::exchange(dirty, false)) {
+            const auto pixels = page.Draw();
+            renderer.UploadExternalTexture(gt2view::MovieView::kTexelBase, uint32_t(pixels.size()), pixels.data());
+        }
+        window.EndFrame(PageItems(renderer), {}, std::chrono::nanoseconds(16'683'333));
+    }
+}
+
+void RunUnits(GameWindow& window, const PartsShopSound& sound) {
+    namespace ps = gt2::input::ps1;
+    namespace keys = gt2::keys;
+    UnitsPage page(OverlayUnits());
+    const PageWindow restore(window);
+    auto& renderer = window.Renderer();
+    std::fill_n(renderer.clearColor, 3, 0.f);
+    window.SetTitle("Units");
+    bool dirty = true;
+    while (window.BeginFrame()) {
+        const auto press = [&](int key, uint16_t button) { return window.Pressed(key) || window.PadPressed(button); };
+        const int side = int(press(keys::kRight, ps::kRight) || press(keys::kReturn, ps::kCross)) - int(press(keys::kLeft, ps::kLeft));
+        const int down = int(press(keys::kDown, ps::kDown)) - int(press(keys::kUp, ps::kUp));
+        if (down) page.Move(down);
+        if (side) page.Change(side), SetOverlayUnits(page.Choice());
+        if (side || down) sound.effect(gt2::menu::kSoundListMove), dirty = true;
         if (LeavePressed(window)) {
             sound.effect(gt2::menu::kSoundBack);
             break;

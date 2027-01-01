@@ -27,6 +27,7 @@ const (
 	Done
 	Failed
 	Report
+	Ask // Play was pressed while an update is waiting
 )
 
 // Topics are what a bug report can be about.
@@ -86,6 +87,7 @@ type State struct {
 	Options  []Option
 	Toast    string
 	Err      string
+	Blocked  string // the file an antivirus took away, when that is what stopped the installation
 	Busy     bool
 	Email    string
 	Beta     bool          // which updates the player gets
@@ -245,6 +247,8 @@ func (s *State) Draw(c *Canvas) {
 	switch s.Screen {
 	case Home:
 		s.home(c)
+	case Ask:
+		s.ask(c)
 	case Versions, News, Graphics, Saves, About, Report:
 		s.page(c)
 	case Discs:
@@ -271,6 +275,26 @@ func (s *State) Draw(c *Canvas) {
 		c.Text(Bold, 17, W/2, y+29, 0, White, s.Toast)
 	}
 	window(c, s)
+}
+
+// ask recommends the update before the game starts. The launcher stays visible behind it, but takes no clicks.
+func (s *State) ask(c *Canvas) {
+	s.home(c)
+	c.Hits = nil
+	c.Box(0, 0, W, H, 0, A(Back, 200))
+	v, size := "", ""
+	if s.Update != nil {
+		v, size = s.Update.Version, s.UpdSize
+	}
+	c.Box(300, 226, 680, 268, 14, C{20, 26, 38, 255})
+	c.Edge(300, 226, 680, 268, 14, 1.6, Blue)
+	c.Text(Title, 44, 336, 290, -1, White, "Update available")
+	c.Text(Bold, 17, 944, 274, 1, White, "Version "+v)
+	c.Text(Regular, 15, 944, 296, 1, Soft, size)
+	c.Text(Regular, 18, 336, 340, -1, White, "We recommend installing the update before you play.")
+	c.Text(Regular, 16, 336, 368, -1, Soft, "Your saves are backed up first.")
+	plain(c, s, "playnow", "Play without updating", 336, 412, 240, 52)
+	primary(c, s, "update", "Update", 764, 408, 180, 60, 36, true)
 }
 
 func (s *State) home(c *Canvas) {
@@ -489,7 +513,7 @@ func (s *State) place(c *Canvas) {
 		c.Text(Bold, 15, x+24, 336, -1, Blue, q[0])
 		c.Text(Title, 38, x+24, 380, -1, White, q[1])
 	}
-	c.Text(Regular, 16, 40, 440, -1, Soft, "Converting the Gran Turismo 4 cars and tracks takes the longest and can take over an hour.")
+	c.Text(Regular, 16, 40, 440, -1, Soft, "Converting the Gran Turismo 4 cars and tracks takes the longest: about 20 minutes on a fast PC, up to 1.5 hours on a slow one.")
 	c.Text(Regular, 16, 40, 464, -1, Soft, "You can use your PC during installation. If it is interrupted, it continues from the same point.")
 	if s.Err != "" {
 		c.Text(Bold, 17, 40, 520, -1, C{255, 104, 104, 255}, s.Err)
@@ -508,7 +532,7 @@ func (s *State) notice(c *Canvas) {
 	s.steps(c, 1)
 	panel(c, 40, 140, 1200, 420)
 	c.Box(40, 162, 5, 376, 2, Blue)
-	y := c.Para(Title, 46, 84, 214, 1080, 54, White, "This mod is still in development and may contain bugs.")
+	y := c.Para(Title, 46, 84, 214, 1080, 54, White, "This mod is still in development and may contain bugs. Save regularly.")
 	c.Para(Regular, 20, 84, y-4, 1080, 30, Soft, "Bugs are fixed in new versions. Your saves are backed up before every update.")
 	c.Lines(1, Line, 84, 326, 1196, 326)
 	c.Text(Title, 38, 84, 386, -1, White, "If you find a bug, please report it.")
@@ -736,14 +760,41 @@ func (s *State) done(c *Canvas) {
 func (s *State) failed(c *Canvas) {
 	scene(c, true)
 	header(c, s, "Installation failed", "")
-	panel(c, 40, 140, 1200, 300)
-	c.Para(Bold, 23, 72, 196, 1130, 34, White, s.Err)
-	c.Para(Regular, 18, 72, 330, 1130, 28, Soft, "Your disc images and saves were not changed. Completed steps will not be repeated.")
+	if s.Blocked != "" {
+		s.blocked(c)
+	} else {
+		panel(c, 40, 140, 1200, 300)
+		c.Para(Bold, 23, 72, 196, 1130, 34, White, s.Err)
+		c.Para(Regular, 18, 72, 330, 1130, 28, Soft, "Your disc images and saves were not changed. Completed steps will not be repeated.")
+	}
 	primary(c, s, "retry", "Try again", 1040, 596, 200, 60, 34, true)
 	plain(c, s, "log", "Open the log", 40, 604, 160, 48)
 	plain(c, s, "discs", "Change disc images", 216, 604, 160, 48)
 	plain(c, s, "report", "Report a bug", 392, 604, 160, 48)
 	footer(c)
+}
+
+// blocked says what an antivirus did and how to check the file before letting it through. It never asks to turn the
+// protection off.
+func (s *State) blocked(c *Canvas) {
+	panel(c, 40, 120, 1200, 440)
+	c.Text(Title, 42, 72, 178, -1, White, "Your antivirus blocked a file of this mod.")
+	c.Text(Bold, 18, 72, 212, -1, Blue, "File: "+s.Blocked)
+	c.Para(Regular, 18, 72, 246, 1130, 27, Soft, "This may be a false alarm, because the program is new and has no digital signature yet. Check the file before you allow it.")
+	y := 312.0
+	for i, t := range []string{
+		"Check that you downloaded the installer from the official release page. If you are not sure, press Release page and download it again.",
+		"Press Windows Security. In Protection history, open the entry with this file.",
+		"Choose Actions, then Restore. If the file is reported again, choose Actions, then Allow on device.",
+		"Come back here and press Try again. Keep the protection turned on.",
+	} {
+		c.Text(Title, 30, 72, y+4, -1, Blue, fmt.Sprint(i+1))
+		y = c.Para(Regular, 18, 104, y, 1090, 27, White, t) + 11
+	}
+	c.Text(Regular, 16, 72, 498, -1, Soft, "If you use a different antivirus, look for this file in its history.")
+	c.Para(Regular, 16, 72, 526, 1130, 24, Soft, "Your disc images and saves were not changed. Completed steps will not be repeated.")
+	plain(c, s, "release", "Release page", 568, 604, 160, 48)
+	plain(c, s, "security", "Windows Security", 744, 604, 226, 48)
 }
 
 func (s *State) page(c *Canvas) {

@@ -6,11 +6,13 @@ using page::Canvas;
 using page::Rgb;
 using page::Grey;
 namespace font = page::font;
+#include "settings_words.inl"
 
 enum class When { kLive, kResume, kRace, kLaunch, kNow }; // when a change is seen
 struct Option {
     std::string name, help;
     std::vector<std::string> labels;       // the values; empty: something to press
+    std::vector<std::string> each;         // what each value means, shown for the chosen one under `help`; an empty one says nothing
     std::function<int()> get;
     std::function<void(int)> set;
     int usual = -1;                        // the value of a fresh installation, -1 = has none
@@ -32,6 +34,11 @@ constexpr const char* kNames[] = {"Resume", "Graphics", "Race", "Sound", "Screen
 constexpr const char* kSays[] = {"Back to the game, exactly where you left it.", "How the game looks and how smoothly it runs.", "Rivals, laps, physics and what can go wrong.",
                                  "Engines, turbos and music.", "What is shown on the screen while you drive, and in which units.", "The seat, the mirrors and the cameras.",
                                  "Pad, keyboard and wheel.", "Your saves, the discs and the extra packs.", "For playing around. None of it is needed.", "Close the game."};
+
+constexpr const char* kOurPhysics = "Our own physics for your car: natural grip, and slides you hold on the throttle. Best for most players.";
+constexpr const char* kGt2Physics = "The original game's physics: the car grips, then lets go at once. For those who want it as in 1999.";
+constexpr const char* kGt4Physics = "The PlayStation 2 physics, for you and the rivals. An experiment that needs the GT4 data.";
+constexpr const char* kHybridPhysics = "Cars from GT4 drive on its physics, cars from GT2 on the original one. An experiment.";
 
 struct Menu {
     GameWindow& window;
@@ -79,7 +86,7 @@ struct Menu {
         const auto at = [numbers](int v) { const auto it = std::find(numbers.begin(), numbers.end(), v); return it == numbers.end() ? 0 : int(it - numbers.begin()); };
         o.get = [member, at] { return at(int(CurrentGraphics().*member)); };
         o.set = [this, member, numbers](int v) { G g = CurrentGraphics(); g.*member = T(numbers[size_t(v)]); Apply(g); };
-        o.usual = at(int(G::Modern().*member)), o.when = when;
+        o.usual = at(int(G::Usual().*member)), o.when = when;
         return o;
     }
     Option& Press(std::string name, std::string help, std::function<std::string()> press) {
@@ -130,7 +137,7 @@ struct Menu {
             Option& o = Add("HD textures", !gt2::generated::allowed ? "The launch preset keeps them off." : !gt2::generated::PackAvailable() ? "No pack was found in the textures folder of your game data." : "Sharper roads, trees and buildings. Uses more video memory.");
             o.labels = {"Off", "On"}, o.get = [] { return int(gt2::generated::enabled); }, o.set = [](int v) { gt2::generated::SetEnabled(v != 0); }, o.usual = 0, o.when = When::kRace;
             for (unsigned i = 0; i < gt2::generated::Count; i++) {
-                Option& part = Add(gt2::generated::labels[i], "This part of the pack.");
+                Option& part = Add(gt2::generated::labels[i], "Turns this part of the pack on or off by itself.");
                 part.labels = {"Off", "On"}, part.get = [i] { return int(gt2::generated::categories >> i & 1u); }, part.usual = 1, part.when = When::kRace;
                 part.set = [i](int v) { gt2::generated::categories = v ? gt2::generated::categories | 1u << i : gt2::generated::categories & ~(1u << i); };
                 if (!gt2::generated::enabled) part.locked = "Turn HD textures on first.";
@@ -154,6 +161,8 @@ struct Menu {
             break;
         default: break;
         }
+        for (Option& o : options)
+            if (const auto* words = o.each.empty() && !o.labels.empty() && List() != kButtons ? ValueWords(o.name) : nullptr) o.each.assign(words->begin(), words->end());
         if (List() != kKeys && std::any_of(options.begin(), options.end(), [](const Option& o) { return o.usual >= 0; })) {
             Press("Restore defaults", "Puts everything on this page back to how it was after the installation. Your saves and cars are not touched.", [this] {
                 Restore();
@@ -162,7 +171,7 @@ struct Menu {
         }
     }
     void Restore() {
-        if (List() == kGraphics) { G usual = G::Modern(); usual.outputHeight = 0; Apply(usual); }
+        if (List() == kGraphics) Apply(G::Usual());
         const auto all = options; // setting one may rebuild nothing, but the lambdas outlive the list
         for (const Option& o : all)
             if (o.usual >= 0 && o.set && !o.step) o.set(o.usual);
@@ -174,59 +183,63 @@ struct Menu {
         const std::vector<std::pair<int, std::string>> offOn = {{0, "Off"}, {1, "On"}};
         const std::vector<std::pair<int, std::string>> reach = {{0, "Original"}, {250, "250 m"}, {500, "500 m"}, {1000, "1 km"}, {2000, "2 km"}, {-1, "Whole track"}};
         {
-            Option& o = Add("Quality", "One choice for everything below. Low is for weak computers, Classic looks like the original.");
+            Option& o = Add("Quality", "One choice for everything on this page.");
             const auto now = [] { const G g = CurrentGraphics(); return g == G::LowSpec() ? 0 : g == G::Vanilla() ? 1 : g == G::Modern() ? 2 : 3; };
             o.labels = {"Low", "Classic", "High"}, o.get = [now] { return std::min(now(), 2); }, o.when = When::kLive;
             if (now() == 3) o.labels.push_back("Your own"), o.get = [] { return 3; };
             o.set = [this](int v) { Apply(v == 0 ? G::LowSpec() : v == 1 ? G::Vanilla() : G::Modern()); };
         }
-        Graphic("Resolution", "Lower is faster. Display uses every pixel of your screen.", &G::outputHeight, {{720, "720p"}, {900, "900p"}, {1080, "1080p"}, {0, "Display"}}, When::kLive);
+        Graphic("Resolution", "How many pixels the game draws. Fewer is faster.", &G::outputHeight, {{720, "720p"}, {900, "900p"}, {1080, "1080p"}, {0, "Display"}}, When::kLive);
         Graphic("Frame limit", "The most pictures a second. A limit keeps the computer cool and quiet.", &G::frameCap,
                 {{0, "Display"}, {30, "30"}, {60, "60"}, {72, "72"}, {80, "80"}, {90, "90"}, {120, "120"}, {144, "144"}, {165, "165"}, {240, "240"}}, When::kResume);
         Head("Picture");
-        Graphic("Smooth textures", "Off shows the blocky pixels of the original.", &G::smoothTextures, offOn, When::kLive);
-        Graphic("Smooth edges (MSAA)", "Takes the steps off the edges. 8x needs a strong graphics card.", &G::msaa, {{1, "Off"}, {2, "2x"}, {4, "4x"}, {8, "8x"}}, When::kLive);
+        Graphic("Smooth textures", "How roads, walls and cars look from close by.", &G::smoothTextures, offOn, When::kLive);
+        Graphic("Smooth edges (MSAA)", "Takes the steps off slanted edges.", &G::msaa, {{1, "Off"}, {2, "2x"}, {4, "4x"}, {8, "8x"}}, When::kLive);
         Graphic("Extra edge smoothing", "A cheap filter over the whole picture. Good together with MSAA off.", &G::edgeSmoothing, offOn, When::kLive);
-        Graphic("Bloom", "Bright things glow a little.", &G::bloom, offOn, When::kLive);
+        Graphic("Bloom", "The glow of bright things.", &G::bloom, offOn, When::kLive);
 #ifndef __EMSCRIPTEN__
-        Graphic("Depth of field", "The far distance goes soft, as in a photograph.", &G::depthOfField, offOn, When::kLive);
+        Graphic("Depth of field", "Blurs the distance, as in a photograph.", &G::depthOfField, offOn, When::kLive);
 #endif
-        Graphic("Distance fade", "The end of the view fades in instead of popping up. Needs a view in metres.", &G::distanceFade, offOn, When::kResume);
+        Graphic("Distance fade", "How the end of the view appears. Works when How far you see is set in metres.", &G::distanceFade, offOn, When::kResume);
         Head("Track and cars");
         Graphic("How far you see", "How much of the track is drawn ahead of you.", &G::drawDistance, reach, When::kResume);
-        Graphic("How far the mirrors see", "The same for the mirrors.", &G::mirrorDrawDistance, reach, When::kResume);
-        Graphic("Detailed scenery", "Trees and buildings keep their full shape far away.", &G::maxDetail, offOn, When::kResume);
-        Graphic("Rounder GT2 cars", "The bodies of the disc's cars, with finer curves.", &G::restoredCars, offOn, When::kRace);
+        Graphic("How far the mirrors see", "How much of the track is drawn in the mirrors.", &G::mirrorDrawDistance, reach, When::kResume);
+        Graphic("Detailed scenery", "The shape of trees and buildings far away.", &G::maxDetail, offOn, When::kResume);
+        Graphic("Rounder GT2 cars", "The bodies of the cars from the GT2 disc.", &G::restoredCars, offOn, When::kRace);
         {
-            Option& o = Add("Reflections on cars", "The surroundings in the paint of the disc's cars.");
-            o.labels = {"Off", "Original", "Modern"}, o.usual = 2, o.when = When::kResume;
+            Option& o = Add("Reflections on cars", "What you see in the paint of the cars from the GT2 disc.");
+            o.labels = {"Off", "Original", "Modern"}, o.usual = 1, o.when = When::kResume;
             o.get = [] { const G g = CurrentGraphics(); return !g.carReflections ? 0 : g.modernCarReflections ? 2 : 1; };
             o.set = [this](int v) { G g = CurrentGraphics(); g.carReflections = v > 0, g.modernCarReflections = v == 2; Apply(g); };
         }
-        Graphic("Smoke", "Tyre and exhaust smoke. High is for strong graphics cards.", &G::smokeQuality, {{0, "Low"}, {1, "Medium"}, {2, "High"}}, When::kResume);
+        Graphic("New asphalt", "The look of the road. Only on the tracks of the GT2 disc.", &G::newAsphalt, offOn, When::kLive);
+        Graphic("Tyre marks", "Rubber that sliding tyres leave on the road, yours and your rivals'.", &G::tyreMarks, offOn, When::kLive);
+        Graphic("Smoke", "Smoke from tyres and exhausts.", &G::smokeQuality, {{0, "Low"}, {1, "Medium"}, {2, "High"}}, When::kResume);
         Head("Headlights");
-        Switch("Headlight glow", "A soft light around the lamps.", gt2::pc::lampGlow, false, When::kResume);
-        Switch("Light beams", "Beams you can see in the air at night.", gt2::pc::lampVolume, false, When::kResume);
+        Switch("Headlight glow", "A soft light around the lamps.", gt2::pc::lampGlow, true, When::kResume);
+        Switch("Light beams", "The beams of the headlights at night.", gt2::pc::lampVolume, true, When::kResume);
         if (Option& o = Pick("Beam quality", "How fine the beams are.", {"Normal", "High", "Ultra"}, gt2::pc::lampQuality, 0, When::kResume); !gt2::pc::lampVolume) o.locked = "Turn Light beams on first.";
-        Switch("Shadows from headlights", "Cars throw shadows in your light. Costs speed.", gt2::pc::lampShadows, false, When::kResume);
+        Switch("Shadows from headlights", "Shadows of the cars you light up.", gt2::pc::lampShadows, false, When::kResume);
         Head("For experts");
-        Graphic("VSync", "Off may feel quicker, but the picture can tear.", &G::vsync, offOn, When::kResume);
-        Graphic("Smooth motion", "On uses every picture your screen can show. Off runs at the original's 30.", &G::frameRate, offOn, When::kResume);
-        Graphic("Scene scale", "Draws the race smaller or larger than the screen. Below 100% is faster, above is sharper.", &G::renderScale,
+        Graphic("VSync", "Keeps the picture in step with your screen.", &G::vsync, offOn, When::kResume);
+        Graphic("Smooth motion", "How many frames a second the game draws.", &G::frameRate, offOn, When::kResume);
+        Graphic("Scene scale", "Draws the race smaller or larger than the screen, then fits it in.", &G::renderScale,
                 {{50, "50%"}, {75, "75%"}, {100, "100%"}, {125, "125%"}, {150, "150%"}, {200, "200%"}}, When::kLive);
-        Graphic("PlayStation texture wobble", "Textures bend as on the first PlayStation.", &G::affine, offOn, When::kLive);
-        Graphic("Keep the track in memory", "Faster. Turn it off only if the track shows errors.", &G::staticCourseCache, offOn, When::kResume);
-        Switch("Speed meter for the computer", "Frames a second in a corner, and a log in the logs folder.", profiler, false, When::kNow);
+        Graphic("PlayStation texture wobble", "The bending textures of the first PlayStation.", &G::affine, offOn, When::kLive);
+        Graphic("Keep the track in memory", "Keep it on. Turn it off only if the track shows errors.", &G::staticCourseCache, offOn, When::kResume);
+        Switch("Speed meter for the computer", "Shows how fast your computer draws the game.", profiler, false, When::kNow);
     }
     void BuildRace() {
         if (racePhysicsLabel) {
-            Option& o = Add("Physics", "GT2 is the original. Street is one feel for grip and drift, for your car only.");
+            Option& o = Add("Physics", "How your car grips and slides.");
             o.value = racePhysicsLabel();
             if (const size_t colon = o.value.find(": "); colon != o.value.npos) o.value.erase(0, colon + 2);
+            if (const size_t more = o.value.find(" / "); more != o.value.npos) o.value.erase(more); // who drives on what is in the text below
+            o.each = {o.value.starts_with("GT2") ? kGt2Physics : o.value.starts_with("GT4") ? kGt4Physics : o.value.starts_with("Hybrid") ? kHybridPhysics : kOurPhysics};
             o.step = [this](int by) { if (racePhysicsToggle) said = racePhysicsToggle(by); }, o.when = When::kResume;
         } else {
-            Option& o = Switch("Physics", "GT2 is the original. Street is one feel for grip and drift, for your car only.", gt2::pc::streetPhysics, false, When::kRace);
-            o.labels = {"GT2", "Street"};
+            Option& o = Switch("Physics", "How your car grips and slides.", gt2::pc::streetPhysics, true, When::kRace);
+            o.labels = {"GT2", "Danger to Manifold"}, o.each = {kGt2Physics, kOurPhysics};
         }
         Head("Rivals");
         const auto from = [&](const auto& choices, int& value, int usual, Option& o) {
@@ -239,39 +252,44 @@ struct Menu {
             Option& o = Add("Cars on the grid", "You and your rivals, in Arcade and in GT Mode road races.");
             for (int n : from(gt2::shell::kOpponentChoices, raceOpponents, 5, o)) o.labels.push_back(std::to_string(n + 1));
         }
-        Pick("Rivals' cars", "Which cars you race against, in GT Mode and in Arcade. Mixed adds cars from GT4.", {"Mixed", "GT2 only", "GT4 only"}, raceOpponentSource, 0, When::kRace);
-        Switch("Smarter rivals", "They drive differently from each other and make mistakes. Off is the original.", cpuVariation, true, When::kRace);
-        Switch("Rivals wait for you", "Slower rivals are helped, faster ones held back, so the race stays close.", aiCatchUp, false, When::kRace);
+        Pick("Rivals' cars", "Which cars you race against, in GT Mode and in Arcade.", {"Mixed", "GT2 only", "GT4 only"}, raceOpponentSource, 0, When::kRace);
+        Pick("Rivals' level", "How fast your rivals are. They get no extra power.", {kCpuLevels[0], kCpuLevels[1], kCpuLevels[2]}, cpuLevel, 1, When::kRace);
+        Switch("Rivals wait for you", "Keeps the cars of a race close together.", aiCatchUp, false, When::kRace);
         Head("The race");
         {
             Option& o = Add("Longer races", "Multiplies the laps of GT Mode races. The prizes stay.");
             for (int n : from(gt2::shell::kLapsMultiplierChoices, careerLapsMultiplier, 1, o)) o.labels.push_back(n == 1 ? "Normal" : "x" + std::to_string(n));
         }
         {
-            Option& o = Add("Tyre wear", "How fast tyres wear out in GT Mode. Higher means more pit stops.");
+            Option& o = Add("Tyre wear", "How fast tyres wear down in GT Mode races. Worn tyres grip less.");
             for (int n : from(gt2::shell::kTyreWearScaleChoices, careerTyreWearScale, 0, o)) o.labels.push_back(n ? "x" + std::to_string(n) : "Off");
         }
-        Switch("Fuel is used up", "Your tank empties. In a long race you refuel in the pits.", fuelUse, true, When::kRace);
-        Switch("Yellow flags", "After a crash everybody slows down there and nobody overtakes.", yellowFlags, true, When::kResume);
+        Switch("Tyre temperature", "Whether warmth changes the grip. Your car only, not in licence tests.", tyreHeat, true, When::kRace);
+        if (Option& o = Switch("Tyre gauge", "The fill is the tread that is left, the colour is the temperature.", tyreDegrees, true, When::kResume); true) {
+            o.labels = {"Colour only", "With degrees"};
+            if (!tyreHeat) o.locked = "Turn Tyre temperature on first.";
+        }
+        Switch("Fuel is used up", "Whether your car burns fuel in a race.", fuelUse, true, When::kRace);
+        Switch("Yellow flags", "What the others do when somebody crashes.", yellowFlags, true, When::kResume);
         Head("Damage");
-        Switch("Dents and scratches", "Crashes leave marks on the bodywork. Only for the eyes.", gt2::pc::visualDamage, true, When::kRace);
-        if (Option& o = Switch("Headlights can break", "A hit from the front may leave you with one lamp.", gt2::pc::lampDamage, true, When::kRace); !gt2::pc::visualDamage) o.locked = "Turn Dents and scratches on first.";
-        Switch("Crashes hurt the car", "In GT Mode a hard crash makes the car pull to a side.", gt2::pc::simulationDamage, false, When::kRace);
+        Switch("Dents and scratches", "Marks of crashes on the bodywork. Only for the eyes.", gt2::pc::visualDamage, true, When::kRace);
+        if (Option& o = Switch("Headlights can break", "Whether a crash can break your lamps.", gt2::pc::lampDamage, true, When::kRace); !gt2::pc::visualDamage) o.locked = "Turn Dents and scratches on first.";
+        Switch("Crashes hurt the car", "Whether a crash changes how the car drives.", gt2::pc::simulationDamage, false, When::kRace);
         Head("After the race");
         {
-            Option& o = Add("Show the replay", "The replay starts by itself after a race.");
+            Option& o = Add("Show the replay", "What comes first when a race is over.");
             o.labels = {"Off", "On"}, o.get = [] { return int(!gt2::pc::skipRaceReplays); }, o.set = [](int v) { gt2::pc::skipRaceReplays = !v; }, o.usual = 1, o.when = When::kRace;
         }
         Head("Garage");
-        Pick("Backyard events", "Home-made parts can surprise you. Chaos does it far more often.", {"Off", "Normal", "Chaos"}, backyardEvents, 1, When::kResume);
+        Pick("Backyard events", "How often Backyard Mods surprise you when you fit them.", {"Off", "Normal", "Chaos"}, backyardEvents, 1, When::kResume);
     }
     void BuildSound() {
-        Pick("Engine sound", "Computed makes engines and turbos live, without recordings. GT4 needs its sound pack.", {"GT2", "GT4", "Hybrid", "Computed"}, engineAudioMode, 0, When::kResume);
-        Range("Engine and exhaust", "The engines and the bangs of all cars.", engineVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
-        Range("Turbo whistle", "How loud turbos spool up.", spoolVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
-        Range("Blow-off", "The hiss when you lift off the throttle.", blowOffVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
+        Pick("Engine sound", "Where the sound of engines and turbos comes from.", {"GT2", "GT4", "Hybrid", "Computed"}, engineAudioMode, 3, When::kResume);
+        Range("Engine and exhaust", "Engines and exhaust bangs of all cars. 0% is silent, 100% is normal.", engineVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
+        Range("Turbo whistle", "How loud turbos spool up. 0% is silent, 100% is normal.", spoolVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
+        Range("Blow-off", "The hiss when you lift off the throttle. 0% is silent, 100% is normal.", blowOffVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
         {
-            Option& o = Switch("Your car louder", "Your own car stands out from the rest.", gt2::pc::carSoundGain, false, When::kResume);
+            Option& o = Switch("Your car louder", "Makes your own car stand out from the rest.", gt2::pc::carSoundGain, false, When::kResume);
             (void)o;
         }
         {
@@ -288,10 +306,10 @@ struct Menu {
             o.labels = {"mph", "km/h"}, o.get = [] { return int(OverlayMetricUnits(baseMetricUnits)); }, o.set = [](int v) { metricUnits = v; };
         }
         {
-            Option& o = Add("Power", "hp or metric horsepower. Auto follows the disc.");
+            Option& o = Add("Power", "Of engines, on all pages.");
             using gt2::PowerUnits;
-            static constexpr PowerUnits kUnits[] = {PowerUnits::kAuto, PowerUnits::kHp, PowerUnits::kPs};
-            o.labels = {"Auto", "hp", "PS"}, o.usual = 0;
+            static constexpr PowerUnits kUnits[] = {PowerUnits::kAuto, PowerUnits::kHp, PowerUnits::kPs, PowerUnits::kKw};
+            o.labels = {"Auto", "hp", "PS", "kW"}, o.usual = 0;
             o.get = [] { return int(std::find(std::begin(kUnits), std::end(kUnits), gt2::powerUnits) - std::begin(kUnits)); };
             o.set = [this](int v) {
                 gt2::powerUnits = kUnits[v], gt2::ApplyPowerUnits();
@@ -301,6 +319,22 @@ struct Menu {
                     if (!baseSettingsPath.empty()) settings.Save(baseSettingsPath);
                 } catch (const std::exception& e) { said = std::string("Not saved: ") + e.what(); }
             };
+        }
+        {
+            Option& o = Add("Weight", "Of the cars, on all pages.");
+            o.labels = {"kg", "lb"}, o.get = [] { return int(gt2::pounds); }, o.set = [](int v) { gt2::pounds = v != 0; }, o.usual = 0;
+        }
+        {
+            Option& o = Add("Torque", "In the shops and on the dyno.");
+            o.labels = {"Nm", "lb-ft"}, o.get = [] { return int(gt2::footPounds); }, o.set = [](int v) { gt2::footPounds = v != 0; }, o.usual = 0;
+        }
+        {
+            Option& o = Add("Boost", "Of the gauge, the dyno and the turbo kits.");
+            o.labels = {"bar", "psi"}, o.get = [] { return int(gt2::psi); }, o.set = [](int v) { gt2::psi = v != 0; }, o.usual = 0;
+        }
+        {
+            Option& o = Add("Temperature", "Of the coolant, the tyres and the exhaust.");
+            o.labels = {"°C", "°F"}, o.get = [] { return int(gt2::fahrenheit); }, o.set = [](int v) { gt2::fahrenheit = v != 0; }, o.usual = 0;
         }
         Pick("Fuel consumption", "Beside the gauges, for the cars of your garage.", {"Off", "l/100 km", "UK mpg", "US mpg"}, consumptionUnit, 1, When::kResume);
         const auto part = [&](const char* name, const char* help, bool gt2view::HudVisibility::*member, int number) {
@@ -322,9 +356,7 @@ struct Menu {
         part("Pedals and steering", "Bars that show what you do.", &H::meters, 11);
         Head("Style");
         part("Two round gauges", "Speed and revs side by side. Off shows one rev counter with figures.", &H::e46Gauges, 0);
-        part("Gauges of the car's age", "Older cars get the gauges of their decade, some models their own.", &H::periodGauges, 0);
-        Pick("Body of the model's own gauges", "For cars with their own gauges. The dials alone are drawn larger.", {"Dials only", "See-through", "Full body"}, hudVisibility.gaugeSurround, 1, When::kResume).hud = 0;
-        Range("Size of the gauges", "They grow from the bottom right corner.", hudVisibility.gaugeSize, 70, 150, 5, "%", 100, When::kResume).hud = 0;
+        part("Gauges of the car's age", "Of its make or its decade. The pause menu sets them for each car.", &H::periodGauges, 0);
         part("Original GT2 gauges", "The rev counter of 1999 instead of ours.", &H::classicGauges, 0);
         part("Original GT2 smoke", "The simple tyre smoke of 1999.", &H::classicSmoke, -1);
         Head("Elsewhere");
@@ -338,7 +370,7 @@ struct Menu {
             RightStick(o);
         }
         {
-            Option& o = Switch("Replay camera", "TV follows the cars smoothly and shows shots from close by.", tvReplays, true, When::kResume);
+            Option& o = Switch("Replay camera", "How replays are filmed.", tvReplays, true, When::kResume);
             o.labels = {"Original", "TV"};
         }
         Head("Behind the wheel");
@@ -353,11 +385,11 @@ struct Menu {
             o.set = [key, usual = o.usual](int v) { if (v == usual) carSeatHeights.erase(key); else carSeatHeights[key] = C::kMinHeightCm + v * 2; };
         }
         Range("Seat forward or back", "Further back shows more of the dashboard.", cockpitSettings.seatBackCm, C::kMinBackCm, C::kMaxBackCm, 2, " cm", 0, When::kResume);
-        Switch("Steering wheel", "Hide it when a real one stands in front of you.", cockpitSettings.steeringWheel, true, When::kResume);
+        Switch("Steering wheel", "The steering wheel in the cockpit view.", cockpitSettings.steeringWheel, true, When::kResume);
         Switch("Centre mirror", hudVisibility.mirror ? "The mirror on the windscreen." : "The mirror on the windscreen. Rear-view mirror is off under Screen.", cockpitSettings.mirror, true, When::kResume);
         Range("Size of the mirror", "Smaller leaves more of the road.", cockpitSettings.mirrorScalePercent, C::kMinMirrorScalePercent, C::kMaxMirrorScalePercent, 5, "%", 100, When::kResume);
-        Switch("Side mirrors", "Both door mirrors work. Costs a little speed.", cockpitSettings.sideMirrors, true, When::kResume);
-        Switch("Clear windows", "Takes the tint and reflections off the glass.", cockpitSettings.clearGlass, false, When::kResume);
+        Switch("Side mirrors", "The mirrors on the doors, in the cockpit view.", cockpitSettings.sideMirrors, true, When::kResume);
+        Switch("Clear windows", "The glass of your car, seen from the seat.", cockpitSettings.clearGlass, false, When::kResume);
     }
     int unusedStick = 0;
     static void RightStick(Option& o) {
@@ -366,7 +398,7 @@ struct Menu {
     }
     void BuildControls() {
         Head("Pad");
-        Switch("Your own buttons", "Off uses the layout you picked inside the game.", desktopCustom, false, When::kResume);
+        Switch("Your own buttons", "Which button layout you drive with.", desktopCustom, false, When::kResume);
         Open("Pad buttons", "Choose what each button does while you drive.", kButtons);
         {
             Option& o = Pick("Steer with", "Which stick steers when you use your own buttons.", {"Left stick", "Right stick"}, desktopBindings.steeringStick, 0, When::kResume);
@@ -374,13 +406,13 @@ struct Menu {
         }
         Pick("Right stick", "What the right stick does.", {"Look around", "Gas and brake", "As in GT2"}, unusedStick, 0, When::kResume);
         RightStick(options.back());
-        Switch("D-pad in a race", "Car settings: left and right choose, up and down change traction control, maps and more.", dpadTunes, true, When::kResume).labels = {"Steering", "Car settings"};
-        Switch("Brake also reverses", "With an automatic gearbox: hold the brake to go backwards.", desktopBindings.brakeReverse, gt2::vr::DesktopBindings().brakeReverse, When::kResume);
+        Switch("D-pad in a race", "What the D-pad does while you drive.", dpadTunes, true, When::kResume).labels = {"Steering", "Car settings"};
+        Switch("Brake also reverses", "How you reverse with an automatic gearbox.", desktopBindings.brakeReverse, gt2::vr::DesktopBindings().brakeReverse, When::kResume);
         {
-            Option& o = Range("Vibration", "How strong the pad shakes. You feel it at once.", rumble, 0, 100, 5, "%", 50, When::kNow);
+            Option& o = Range("Vibration", "How strong the pad shakes. 0% turns it off. You feel it at once.", rumble, 0, 100, 5, "%", 50, When::kNow);
             o.set = [this](int v) { rumble = v * 5, window.Input().SetRumbleScale(rumble); };
         }
-        Range("Heavy pedals (DualSense)", "The triggers push back like real pedals.", adaptive, 0, 100, 10, "%", 60, When::kResume);
+        Range("Heavy pedals (DualSense)", "How hard the triggers push back, like real pedals. 0% turns it off.", adaptive, 0, 100, 10, "%", 60, When::kResume);
         Head("Keyboard and wheel");
         Open("Keyboard", "Choose the keys for driving.", kKeys);
 #ifdef _WIN32
@@ -400,17 +432,17 @@ struct Menu {
             if (!there && !gt4ModelSet) o.locked = "No GT4 pack found.";
         }
         {
-            Option& o = Add("HD menus and movies", "Sharper pictures and movies.");
+            Option& o = Add("HD menus and movies", "The pictures of the menus, and the movies.");
             o.labels = {"Off", "On"}, o.get = [] { return int(gt2::hd::Enabled()); }, o.set = [](int v) { gt2::hd::SetEnabled(v != 0); }, o.usual = 1, o.when = When::kResume;
         }
         Open("HD textures", "Sharper roads, trees and buildings.", kTextures).value = gt2::generated::Enabled() ? "On" : "Off";
         Head("Game");
         if (Option& o = Open("Change game", "Switch between the Arcade and the Simulation disc.", kLeaveGame); !gameChangeAvailable) o.locked = "Needs both discs, installed and started from the disc selection.";
         if (discImportAvailable) Open("Add another disc", "Import a second disc of yours.", kImport);
-        Switch("PlayStation start-up", "The logo and its sound before the game.", playStationIntro, true, When::kLaunch);
-        Switch("Bigger garage", "Room for more than 100 cars. The cars you have always stay.", gt2::pc::expandedGarage, false, When::kNow);
+        Switch("PlayStation start-up", "What you see when the game starts.", playStationIntro, true, When::kLaunch);
+        Switch("Bigger garage", "How many cars you can own. The cars you have always stay.", gt2::pc::expandedGarage, true, When::kNow);
         {
-            Option& o = Add("Turbo page fix", "Repairs the turbo page of the Tuning Shop. Auto does it where the disc needs it.");
+            Option& o = Add("Turbo page fix", "The turbo page of Change Parts, under Settings before a race.");
             o.labels = {"Auto", "On", "Off"}, o.get = [] { return int(gt2::pc::turboSectionFix); }, o.set = [](int v) { gt2::pc::turboSectionFix = gt2::pc::TurboSectionFix(v); }, o.usual = 0, o.when = When::kLaunch;
         }
         Head("Credits");
@@ -420,7 +452,7 @@ struct Menu {
         const bool gtMode = cheatSave && cheatData;
         const std::string only = gtMode ? "" : "Works in the menus of GT Mode, not in a race.";
         Head("GT Mode");
-        Switch("All events open", "No licence and no wins are asked for.", gt2::pc::unlockSimulationEvents, false, When::kNow);
+        Switch("All events open", "Which races of GT Mode you can enter.", gt2::pc::unlockSimulationEvents, false, When::kNow);
         const auto cheat = [&](const char* name, const char* help, int number) {
             Option& o = Press(name, help, [number] { return ApplySimulationCheat(number); });
             o.locked = only, o.confirm = true;
@@ -492,7 +524,7 @@ struct Menu {
         if (options.empty()) return;
         const Option o = options[size_t(row)];
         if (o.usual < 0 || !o.set || !o.locked.empty() || o.get() == o.usual) return;
-        o.set(o.usual), Keep("Back to normal: " + o.labels[size_t(o.usual)]);
+        o.set(o.usual), Keep("Back to default: " + o.labels[size_t(o.usual)]);
     }
     void Accept() {
         if (!inside) {
@@ -533,17 +565,17 @@ struct Menu {
     }
 
     // ---- the picture
-    static constexpr int kPanelW = 800, kSideW = 218, kListX = 236, kListW = 544, kListY = 78, kRow = 33, kShown = 13, kHelpY = 520;
+    static constexpr int kPanelW = 800, kSideW = 218, kListX = 236, kListW = 544, kListY = 78, kRow = 33, kShown = 11, kHelpY = 454, kHelpH = 200;
     Canvas c;
     std::vector<uint32_t> sent;
 
-    static std::vector<std::string> Lines(const font::Font& f, std::string_view text, int width) {
+    static std::vector<std::string> Lines(const font::Font& f, std::string_view text, int width, int first = 0) { // the first line begins that much further right
         text = gt2::lang::Tr(text);
         std::vector<std::string> out;
         std::string line, word;
         const auto put = [&] {
             if (word.empty()) return;
-            if (!line.empty() && Canvas::Width(f, line + " " + word) > width) out.push_back(std::exchange(line, ""));
+            if (Canvas::Width(f, line.empty() ? word : line + " " + word) > width - (out.empty() ? first : 0) && (!line.empty() || (first && out.empty()))) out.push_back(std::exchange(line, ""));
             line += (line.empty() ? "" : " ") + std::exchange(word, "");
         };
         for (const char ch : text) if (ch == ' ') put(); else word += ch;
@@ -690,21 +722,29 @@ struct Menu {
         }
         // What it does, in a sentence, and when.
         if (n) {
-            c.Round(kListX, kHelpY, kListW, 134, 10, Rgb(14, 17, 26)), c.Round(kListX, kHelpY, kListW, 134, 10, page::kMainDark, 2);
+            c.Round(kListX, kHelpY, kListW, kHelpH, 10, Rgb(14, 17, 26)), c.Round(kListX, kHelpY, kListW, kHelpH, 10, page::kMainDark, 2);
             const Option* o = inside ? &options[size_t(row)] : nullptr;
             c.Text(f, kListX + 16, kHelpY + 8, o ? o->name : kNames[section], page::kMain);
             if (o && !o->labels.empty()) c.Text(f, kListX + kListW - 16, kHelpY + 8, Seen(o->when, race), page::kDim, 2);
             int ty = kHelpY + 38;
             for (const auto& line : Lines(f, o ? o->help : kSays[section], kListW - 32)) if (ty < kHelpY + 90) c.Text(f, kListX + 16, ty, line, page::kText), ty += 27;
-            std::string foot = !said.empty() ? said : o && !o->locked.empty() ? o->locked : o && o->usual >= 0 && !o->labels.empty() ? (o->get() == o->usual ? "Normal setting" : "Normal: " + o->labels[size_t(o->usual)]) : "";
+            // ... and what the value it stands on means: the others' words come with left and right.
+            if (const size_t at = o && o->get ? size_t(std::max(0, o->get())) : 0; o && at < o->each.size() && !o->each[at].empty()) {
+                const std::string value = std::string(gt2::lang::Tr(at < o->labels.size() ? o->labels[at] : o->value)) + ":";
+                ty += 10, c.Box(kListX + 16, ty - 5, kListW - 32, 1, page::kMainDark);
+                c.Text(f, kListX + 16, ty, value, page::kMain);
+                int x = kListX + 16 + Canvas::Width(f, value + " ");
+                for (const auto& line : Lines(f, o->each[at], kListW - 32, x - kListX - 16)) if (ty < kHelpY + 150) c.Text(f, x, ty, line, page::kText), ty += 27, x = kListX + 16;
+            }
+            std::string foot = !said.empty() ? said : o && !o->locked.empty() ? o->locked : o && o->usual >= 0 && !o->labels.empty() ? (o->get() == o->usual ? "Default setting" : "Default: " + o->labels[size_t(o->usual)]) : "";
             const bool alarm = armed || said.starts_with("Not saved");
-            c.Text(f, kListX + 16, kHelpY + 100, Fitted(f, foot, kListW - 32), alarm ? page::kWarn : !said.empty() ? page::kGood : page::kDim);
+            c.Text(f, kListX + 16, kHelpY + kHelpH - 38, Fitted(f, foot, kListW - 32), alarm ? page::kWarn : !said.empty() ? page::kGood : page::kDim);
         }
         // The buttons.
         std::string hints;
         if (capture >= 0) hints = "Press the new key     Esc  Keep the old one";
-        else if (pad) hints = inside ? "{S} Change     {A} OK     {Y} Normal     {LB}{RB} Section     {B} Back" : "{U} Choose     {A} Open     {B} Back to the game";
-        else hints = inside ? "Left, Right  Change     Enter  OK     Del  Normal     PgUp, PgDn  Section     Esc  Back" : "Up, Down  Choose     Enter  Open     Esc  Back to the game";
+        else if (pad) hints = inside ? "{S} Change     {A} OK     {Y} Default     {LB}{RB} Section     {B} Back" : "{U} Choose     {A} Open     {B} Back to the game";
+        else hints = inside ? "Left, Right  Change     Enter  OK     Del  Default     PgUp, PgDn  Section     Esc  Back" : "Up, Down  Choose     Enter  Open     Esc  Back to the game";
         c.Text(f, 24, 684, Fitted(f, hints, kPanelW - 40), page::kDim);
         const int part = inside && section == kScreen && sub < 0 && n ? options[size_t(row)].hud : -1;
         const bool drawing = section == kScreen;

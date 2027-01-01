@@ -18,6 +18,7 @@
 #include "game/audio/race_music.h"
 #include "game/sim/trig.h"
 #include "game/shell/race_field.h"
+#include "gt2formats/engine_extras.h"
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/arcade_data.h"
 #include "gt2formats/car_info.h"
@@ -105,7 +106,7 @@ void BuildCarRecords(const GtfsVolume& vol, const std::string& playerCar, size_t
         data.carIds.push_back(id);
         data.paints.push_back(0);
         audio::CarSoundSetup sound; // the builder wrote engineWord / exhaustByte / the turbo flag into the config
-        sound.soundId = config.engineWord;
+        sound.soundId = extras::SoundIdOf(tables, config);
         sound.exhaustByte = backyard::ExhaustSound(config);
         sound.turbo = (config.flags & 2) != 0;
         data.sound.push_back(sound);
@@ -212,9 +213,12 @@ void LoadCourseData(const DiscImage& disc, const GtfsVolume& vol, const std::str
     // The "CPU Variation" seed: the course, the event settings and the mode (cpu_variation.h). Pure, so a replay that
     // restores the settings block re-derives it and every peer of the same race derives the same field.
     data.constants.cpuVariation.seed = sim::CpuVariationSeedFor(trackName, data.raceSettings, data.constants.gameMode);
-    data.cpuVariationEnabled = gt2::shell::CpuVariationForMode(data.constants.gameMode, gt2game::CpuVariationEnabled());
+    data.cpuVariationEnabled = gt2::shell::CpuVariationForMode(data.constants.gameMode, true);
     data.constants.cpuVariation.enabled = data.cpuVariationEnabled;
+    data.constants.cpuVariation.level = uint8_t(gt2game::cpuLevel);
     data.constants.yellowFlags = gt2::shell::CpuVariationForMode(data.constants.gameMode, gt2game::yellowFlags);
+    data.constants.tyreHeat = gt2::shell::CpuVariationForMode(data.constants.gameMode, gt2game::tyreHeat);
+    data.constants.lockUps = gt2::shell::CpuVariationForMode(data.constants.gameMode, true);
     { // 0x8003C12C -> 0x80041E4C: the AI catch-up tuning from the settings block (enabled in game modes 2 / 4 / 0xC)
         const std::array<uint8_t, kLicenseSettingsSize>* block = options.license ? &options.license->settings : options.eventSettings;
         const uint8_t mode = data.constants.gameMode;
@@ -269,7 +273,7 @@ void BuildLicenseCar(const GtfsVolume& vol, const LicenseData& lic, const Licens
     }
     data.paints.push_back(uint32_t(paint));
     audio::CarSoundSetup sound;
-    sound.soundId = config.engineWord;
+    sound.soundId = extras::SoundIdOf(lic.Tables(), config);
     sound.exhaustByte = backyard::ExhaustSound(config);
     sound.turbo = (config.flags & 2) != 0;
     data.sound.push_back(sound);
@@ -297,7 +301,7 @@ void AddCarRecord(const GtfsVolume& vol, const CarParamTables& tables, uint32_t 
     data.carIds.push_back(UnpackCarId(carId));
     data.paints.push_back(paint);
     audio::CarSoundSetup sound; // the builder wrote engineWord / exhaustByte / the turbo flag into the config
-    sound.soundId = config.engineWord;
+    sound.soundId = extras::SoundIdOf(tables, config);
     sound.exhaustByte = backyard::ExhaustSound(config);
     sound.turbo = (config.flags & 2) != 0;
     data.sound.push_back(sound);
@@ -576,18 +580,19 @@ int Headless(const RaceData& data, size_t carCount, const RaceOptions& options, 
     std::vector<sim::PadRecord> pads(carCount);
     const int steps = int(seconds * 30);
     int step = 0;
+    std::vector<int> walls(carCount); // steps against a wall
     for (; step < steps; step++) {
         pads[0] = options.aiPlayer ? sim::PadRecord{} : options.license ? LicenseDriverPad(race, *options.license, options.licenseDecel) : ScriptedPad(step);
         race.Step(pads.data());
         if (step % 300 == 299) PrintTelemetry(race, 0, step + 1);
         if (std::getenv("GT2_COURSE_TRACE_ALL") && step % 30 == 29) for (size_t car=0;car<carCount;++car) { std::printf("trace car %zu line %u section %u: ",car,race.CarAt(car).body.aiLine,race.CarAt(car).body.aiSection); PrintTelemetry(race,car,step+1); }
         bool allFinished = true;
-        for (size_t car = 0; car < carCount; car++) allFinished &= race.CarAt(car).body.finishFlag != 0;
+        for (size_t car = 0; car < carCount; car++) allFinished &= race.CarAt(car).body.finishFlag != 0, walls[car] += race.Telemetry(car).wallHitMask != 0;
         if (allFinished || race.RaceTaskOver()) break;
     }
     std::printf("race clock %.2f s after %d steps%s\n", race.RaceClock() / 3000.0, step, race.RaceTaskOver() ? " (race task over)" : "");
     PrintStandings(race, log, data.carIds);
-    if(std::getenv("GT2_COURSE_AUDIT"))for(size_t car=0;car<carCount;++car){std::printf("final car %zu line %u section %u: ",car,race.CarAt(car).body.aiLine,race.CarAt(car).body.aiSection);PrintTelemetry(race,car,step);}
+    if(std::getenv("GT2_COURSE_AUDIT"))for(size_t car=0;car<carCount;++car){std::printf("final car %zu walls %d line %u section %u: ",car,walls[car],race.CarAt(car).body.aiLine,race.CarAt(car).body.aiSection);PrintTelemetry(race,car,step);}
     PrintPlayerResults(race);
     if (options.license) {
         const sim::RaceShellState& s = race.Shell().State();
@@ -731,7 +736,9 @@ void LoadReplayRace(const DiscImage& disc, const GtfsVolume& vol, const ReplayFi
     // A replay re-simulates with the recorded enable (whatever the live option is), gated by the mode as when live.
     data.cpuVariationEnabled = gt2::shell::CpuVariationForMode(replay.GameMode(), replay.cpuVariationEnabled);
     data.constants.cpuVariation.enabled = data.cpuVariationEnabled;
+    data.constants.cpuVariation.level = replay.cpuLevel;
     data.constants.yellowFlags = gt2::shell::CpuVariationForMode(replay.GameMode(), replay.yellowFlags);
+    data.constants.tyreHeat = replay.tyreHeat, data.constants.lockUps = replay.lockUps, data.street = replay.street;
     const CarParamTables tables = licence ? licence->Tables() : arcadeData ? arcadeData->Tables() : CarParamTables::Load(vol);
     std::optional<CarParamTables> gtTables;
     const CarInfoDirectory carInfo = CarInfoDirectory::Load(vol);
@@ -780,7 +787,9 @@ ReplayFile BuildReplayFile(const GtfsVolume& vol, const RaceData& data, size_t c
     ReplayFile r;
     r.catchUpEnabled = data.catchUpEnabled;
     r.cpuVariationEnabled = data.cpuVariationEnabled;
+    r.cpuLevel = data.constants.cpuVariation.level;
     r.yellowFlags = data.constants.yellowFlags;
+    r.tyreHeat = data.constants.tyreHeat, r.lockUps = data.constants.lockUps, r.street = data.street;
     r.tyreWearScale = data.tyreWearScale;
     auto& b = r.raceBlock;
     const sim::SimConstants& c = data.constants;
@@ -917,6 +926,7 @@ int ReplayCheck(const DiscImage& disc, const GtfsVolume& vol, const RaceData& da
     // 1. the live race, recorded
     sim::RaceSim live;
     SetupRace(live, data, carCount, options);
+    live.SetStreetPhysics(data.street);
     ReplayDriver recorder;
     recorder.pedalTable = pedals;
     recorder.StartRecording(data.constants.gameMode);
@@ -943,6 +953,7 @@ int ReplayCheck(const DiscImage& disc, const GtfsVolume& vol, const RaceData& da
     auto replayOf = [&](const RaceData& d, size_t cars, const RaceOptions& o, std::span<const uint8_t> stream, const char* what) {
         sim::RaceSim race;
         SetupRace(race, d, cars, o);
+        race.SetStreetPhysics(d.street);
         ReplayDriver player;
         player.pedalTable = pedals;
         player.StartPlayback(stream, d.constants.gameMode);

@@ -7,6 +7,8 @@
 #include <string>
 
 #include "achievements_page.h"
+#include "units_page.h"
+#include "gt2formats/translate.h"
 #include "game/career/achievements.h"
 #include "game/career/car_history.h"
 #include "game/career/career_state.h"
@@ -87,6 +89,25 @@ int main(int argc, char** argv) {
     feats::SetStore(store), Check(feats::Unlocked() == 44, "a torn line");
     picture("ach-all", page.Draw(), 1280, 720);
     std::filesystem::remove(store);
+    { // the units' page, and that no unit touches what the game counts with
+        gt2game::UnitsPage units({true, gt2::PowerUnits::kHp, false, false, false, false, 1});
+        picture("units", units.Draw(), 1280, 720);
+        units.Change(1), units.Move(1), units.Change(-1), units.Move(1);
+        for (int i = 0; i < 5; i++) units.Change(1), units.Move(i < 4);
+        Check(units.Choice() == gt2game::UnitsChoice{false, gt2::PowerUnits::kKw, true, true, true, true, 2}, "every row changes its own unit");
+        picture("units-2", units.Draw(), 1280, 720);
+        units.Move(1), Check(units.Row() == 0, "round the rows"), units.Move(-1), units.Change(1), units.Change(1), Check(units.Choice().fuel == 0, "the consumption off");
+        Check(gt2::powerUnits == gt2::PowerUnits::kAuto && !gt2::pounds && !gt2::kilowatts, "drawing the page changes no unit");
+        const auto with = [](gt2::PowerUnits p, bool lb) { gt2::powerUnits = p, gt2::pounds = lb, gt2::ApplyPowerUnits(); };
+        with(gt2::PowerUnits::kHp, false), Check(gt2::DisplayPower(300) == 295 && gt2::WeightText(1540) == "1,540 kg" && gt2::FromHistoryPower(295) == 295, "hp and kg");
+        with(gt2::PowerUnits::kPs, true), Check(gt2::DisplayPower(300) == 300 && gt2::WeightText(1540) == "3,395 lb" && std::abs(gt2::FromHistoryPower(gt2::HistoryPower(300)) - 300) <= 1, "PS and lb");
+        with(gt2::PowerUnits::kKw, false), Check(gt2::DisplayPower(300) == 221 && gt2::DisplayPowerText("%dhp") == "%dkW" && std::abs(gt2::FromHistoryPower(gt2::HistoryPower(300)) - 221) <= 1, "kW");
+        gt2::lang::Use(gt2::lang::Language::kPolish);
+        Check(gt2::lang::Tr("Grey: factory, 221 kW") == "Szara: fabryka, 221 kW", "Polish with kW"), with(gt2::PowerUnits::kPs, false), Check(gt2::lang::Tr("Grey: factory, 300 PS") == "Szara: fabryka, 300 KM", "Polish with PS");
+        Check(gt2::lang::Tr("Weight / kW") == "Masa / kW" && gt2::lang::Tr("250 kW") == "250 kW", "Polish labels");
+        picture("units-pl", units.Draw(), 1280, 720);
+        gt2::lang::Use(gt2::lang::Language::kEnglish), with(gt2::PowerUnits::kAuto, false);
+    }
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;
 }

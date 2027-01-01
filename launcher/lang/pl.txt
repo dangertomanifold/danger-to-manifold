@@ -32,6 +32,15 @@ Dostępne: {n}
 Update available
 Dostępna aktualizacja
 
+We recommend installing the update before you play.
+Zalecamy zainstalowanie aktualizacji przed grą.
+
+Your saves are backed up first.
+Najpierw powstanie kopia zapisów gry.
+
+Play without updating
+Graj bez aktualizacji
+
 Updating
 Aktualizowanie
 
@@ -154,8 +163,8 @@ Do pobrania
 about {}
 ok. {}
 
-Converting the Gran Turismo 4 cars and tracks takes the longest and can take over an hour.
-Najdłużej trwa konwersja aut i torów z Gran Turismo 4. Może zająć ponad godzinę.
+Converting the Gran Turismo 4 cars and tracks takes the longest: about 20 minutes on a fast PC, up to 1.5 hours on a slow one.
+Najdłużej trwa konwersja aut i torów z Gran Turismo 4: ok. 20 minut na szybkim PC, do 1,5 godziny na wolnym.
 
 You can use your PC during installation. If it is interrupted, it continues from the same point.
 Podczas instalacji możesz korzystać z komputera. Przerwana instalacja jest wznawiana od tego samego miejsca.
@@ -191,8 +200,8 @@ Brak uprawnień do zapisu w tym folderze. Wybierz inny.
 Work in progress
 Wersja w trakcie rozwoju
 
-This mod is still in development and may contain bugs.
-Mod jest nadal rozwijany i może zawierać błędy.
+This mod is still in development and may contain bugs. Save regularly.
+Mod jest nadal rozwijany i może zawierać błędy. Zapisuj grę regularnie.
 
 Bugs are fixed in new versions. Your saves are backed up before every update.
 Błędy są poprawiane w nowych wersjach. Przed każdą aktualizacją tworzona jest kopia zapisów.
@@ -425,6 +434,9 @@ Przycisk Graj uruchamia teraz wersję {}.
 Version {} is installed. Your saves were backed up.
 Wersja {} jest zainstalowana. Utworzono kopię zapisów.
 
+Version {} is installed, but your antivirus blocked the new launcher.
+Wersja {} jest zainstalowana, ale antywirus zablokował nowy launcher.
+
 This version cannot be downloaded at the moment.
 Nie można teraz pobrać tej wersji.
 
@@ -648,8 +660,8 @@ Niech turbo wstaje wcześnie, a uszczelka pod głowicą trzyma.
 Drive it. Break it. Fix it. Love it.
 Jeździj. Psuj. Naprawiaj. Kochaj.
 
-This mod is a work in progress and may contain bugs. To report one, press Report a bug in the launcher.
-Mod jest w trakcie rozwoju i może zawierać błędy. Aby zgłosić błąd, naciśnij Zgłoś błąd w launcherze.
+This mod is a work in progress and may contain bugs. Save regularly. To report one, press Report a bug in the launcher.
+Mod jest w trakcie rozwoju i może zawierać błędy. Zapisuj grę regularnie. Aby zgłosić błąd, naciśnij Zgłoś błąd w launcherze.
 
 See you at the next car meet.
 Do zobaczenia na następnym spocie.
@@ -658,20 +670,56 @@ Danger to Manifold is built on gt-2-pc by dubrovskiy-yevhen-stakelogic, shared u
 Danger to Manifold stoi na gt-2-pc, które napisał dubrovskiy-yevhen-stakelogic i udostępnia na licencji MIT. Tekstury HD pobierają się z wydań gt-2-pc.
 
 # what stopped it
+Your antivirus blocked a file of this mod.
+Antywirus zablokował plik tego moda.
+
+File: {}
+Plik: {}
+
+This may be a false alarm, because the program is new and has no digital signature yet. Check the file before you allow it.
+To może być fałszywy alarm, bo program jest nowy i nie ma jeszcze podpisu cyfrowego. Sprawdź plik, zanim go dopuścisz.
+
+Check that you downloaded the installer from the official release page. If you are not sure, press Release page and download it again.
+Sprawdź, czy instalator pochodzi z oficjalnej strony wydania. Jeśli nie masz pewności, naciśnij Strona wydania i pobierz go jeszcze raz.
+
+Press Windows Security. In Protection history, open the entry with this file.
+Naciśnij Zabezpieczenia Windows. W Historii ochrony otwórz wpis z tym plikiem.
+
+Choose Actions, then Restore. If the file is reported again, choose Actions, then Allow on device.
+Wybierz Akcje, a potem Przywróć. Jeśli plik zostanie zgłoszony ponownie, wybierz Akcje i zezwól na niego na tym urządzeniu.
+
+Come back here and press Try again. Keep the protection turned on.
+Wróć tutaj i naciśnij Spróbuj ponownie. Nie wyłączaj ochrony.
+
+If you use a different antivirus, look for this file in its history.
+Jeśli używasz innego antywirusa, poszukaj tego pliku w jego historii.
+
+Windows Security
+Zabezpieczenia Windows
+
+Release page
+Strona wydania
+
+Your antivirus blocked a file of this mod. Open your antivirus and check its history to see which file it was. Then press Try again. If the error returns, press Report a bug.
+Antywirus zablokował plik tego moda. Otwórz antywirusa i sprawdź w jego historii, który to plik. Potem naciśnij Spróbuj ponownie. Jeśli błąd się powtórzy, naciśnij Zgłoś błąd.
+
+No internet connection. The installer will try again
+Brak połączenia z internetem. Instalator spróbuje ponownie
+
 The drive is full. Free up some space, then press Try again.
 Brak miejsca na dysku. Zwolnij miejsce i naciśnij Spróbuj ponownie.
 
 The Gran Turismo 2 disc image could not be read completely. Make a new copy from your disc, or choose another file.
 Nie udało się odczytać całego obrazu płyty Gran Turismo 2. Zrób nową kopię z płyty albo wybierz inny plik.
 
-The converter for Gran Turismo 4 could not be downloaded. Check your internet connection, then press Try again.
-Nie udało się pobrać konwertera Gran Turismo 4. Sprawdź połączenie z internetem i naciśnij Spróbuj ponownie.
+The converter for Gran Turismo 4 could not be downloaded. Check your internet connection. If you use a VPN, check that it is connected, then press Try again.
+Nie udało się pobrać konwertera Gran Turismo 4. Sprawdź połączenie z internetem. Jeśli używasz VPN, sprawdź, czy jest połączony, i naciśnij Spróbuj ponownie.
 
 The Gran Turismo 4 cars and tracks could not be converted. Press Try again. If the error returns, press Report a bug.
 Nie udało się przekonwertować aut i torów z Gran Turismo 4. Naciśnij Spróbuj ponownie. Jeśli błąd się powtórzy, naciśnij Zgłoś błąd.
 
-The download server is not responding. Check your internet connection, then press Try again.
-Serwer pobierania nie odpowiada. Sprawdź połączenie z internetem i naciśnij Spróbuj ponownie.
+The download server is not responding. Check your internet connection. If you use a VPN, check that it is connected, then press Try again.
+Serwer pobierania nie odpowiada. Sprawdź połączenie z internetem. Jeśli używasz VPN, sprawdź, czy jest połączony, i naciśnij Spróbuj ponownie.
 
 The installer could not write a file. Close the game, check that your antivirus is not blocking Danger to Manifold, then press Try again.
 Instalator nie mógł zapisać pliku. Zamknij grę, sprawdź, czy antywirus nie blokuje Danger to Manifold, i naciśnij Spróbuj ponownie.

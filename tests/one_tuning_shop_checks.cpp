@@ -96,6 +96,10 @@ int main(int argc, char** argv) {
                 } else {
                     const gt2game::PartsShop page(*garage, 0, electronics.contains(k) ? menu::MenuActions::kGauges : k, d, pages, "car", {});
                     for (const auto& p : page.Parts()) there = there || p.kind == k;
+                    if (!there && k >= 0x1D && k <= 0x20) { // throttle bodies and airboxes stand with the intake
+                        const gt2game::PartsShop intake(*garage, 0, menu::MenuActions::kIntake, d, pages, "car", {});
+                        for (const auto& p : intake.Parts()) there = there || p.kind == k;
+                    }
                 }
                 if (k == 6 && !there && DynoPartsOf(d.tables, GarageCarAt(*garage, 0).config).openEcu) { tuned++; continue; } // it left the factory with one
                 parts++;

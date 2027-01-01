@@ -1,6 +1,6 @@
 #!/bin/bash
 # release/build.sh <new folder>: builds the release in release/version.txt on Ubuntu 24.04. It publishes nothing.
-# Needs: g++-mingw-w64-x86-64-posix ninja-build cmake glslc libvulkan-dev unzip and Go 1.26.
+# Needs: g++-mingw-w64-x86-64-posix ninja-build cmake glslc libvulkan-dev unzip and Go 1.27.5.
 set -euo pipefail
 R=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$1"; W=$(cd "$1" && pwd)
 V=$(tr -d '[:space:]' < "$R/release/version.txt")

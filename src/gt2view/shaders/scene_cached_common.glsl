@@ -16,6 +16,7 @@ layout(location = 7) flat in vec4 inRect;
 layout(location = 8) in vec3 inScreen;
 layout(location = 9) flat in uint inCache;
 layout(location = 10) in vec3 inPaintView;
+layout(location = 19) in float inCoverage;
 layout(set = 0, binding = 3) uniform sampler2DArray decodedPages;
 layout(set = 0, binding = 5) uniform sampler2D handAlbedo;
 layout(set = 0, binding = 6) uniform sampler2D rearView;
@@ -101,6 +102,7 @@ void shadeScene() {
     vec3 color = affine ? inColorAffine : inColor;
     if ((inFlags & 1u) == 0u) {
         if (pc.stpPass == 1u) discard;
+        if (inCoverage > 300.0 && inCoverage < 500.0) color *= clamp((120.0 - 1.0 / gl_FragCoord.w) / 70.0, 0.0, 1.0); // a tyre mark (kTyreMark): far away it is thinner than a pixel and would only glitter
         outColor = vec4(cachedWorld ? color : cabinColor(color), 1); return;
     }
     if ((pc.options & 1u) != 0u && sampleMip(uv, color, outColor)) return;
@@ -129,9 +131,11 @@ void shadeScene() {
 }
 
 #include "distance_fade.glsl"
+#include "asphalt.glsl"
 
 void main() {
     shadeScene();
+    if (wearsAsphalt(inFlags)) outColor.rgb = inCoverage > 1500.0 ? paintedKerb((inFlags & 2u) != 0u ? vec3(1) : inColor * (255.0 / 128.0), inPaintView, inCoverage - 2000.0) : wornAsphalt(outColor.rgb, inPaintView, inCoverage - 1000.0);
     // The mirror is a reflected camera, not a translucent material. Car coverage
     // alpha would otherwise make the body see-through in the mirror target.
     if (((pc.options >> 6u) & 3u) >= 2u) outColor.a = 1.0;

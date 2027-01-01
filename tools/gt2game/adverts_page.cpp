@@ -62,6 +62,28 @@ int Wrapped(Canvas& c, const font::Font& f, int x, int y, int width, std::string
     }
     return y;
 }
+int LinesOf(const font::Font& f, std::string_view s, int width) { // as Wrapped breaks them
+    int n = 0;
+    for (; !s.empty(); n++) {
+        size_t end = s.size();
+        while (end != std::string_view::npos && end > 0 && Canvas::Width(f, s.substr(0, end)) > width) end = s.rfind(' ', end - 1);
+        if (end == std::string_view::npos || end == 0) end = s.size();
+        s.remove_prefix(std::min(s.size(), end + 1));
+    }
+    return n;
+}
+// A list of parts: whole names only, and how many more there are when they do not all fit.
+int Names(Canvas& c, const font::Font& f, int x, int y, int width, const std::vector<std::string>& names, uint32_t colour, int bottom) {
+    const int room = (bottom - y + 2) / (f.height + 2);
+    for (size_t n = names.size(); n > 0; n--) {
+        std::string list;
+        for (size_t i = 0; i < n; i++) list += (i ? ", " : "") + std::string(gt2::lang::Tr(names[i]));
+        if (n < names.size()) list += " " + std::string(gt2::lang::Tr(Format("and %d more", int(names.size() - n))));
+        if (LinesOf(f, list, width) <= room) return Wrapped(c, f, x, y, width, list, colour, bottom);
+    }
+    if (room < 1 || names.empty()) return y;
+    return c.Text(f, x, y, Fit(f, names[0], width), colour), y + f.height + 2;
+}
 } // namespace
 
 bool ForAdverts(const career::CareerData& data, uint32_t car, const std::string& name, int gears) {
@@ -332,7 +354,7 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
         else if (!a.since) c.Text(small, right - 110, y + 4, "NEW", kGood, 2);
         c.Text(small, right, y + 4, sold ? "SOLD" : gone ? "HUNG UP" : "$" + Thousands(a.price), sold ? kGood : gone ? kBad : a.price <= garage_.money ? kText : Rgb(196, 116, 100), 2);
         const int mods = int(a.parts.size());
-        c.Text(small, kX + 14, y + 30, (a.year ? std::to_string(a.year) + "    " : std::string()) + Thousands(a.km) + " km    " + std::to_string(DisplayPower(a.power)) + " hp", kDim);
+        c.Text(small, kX + 14, y + 30, (a.year ? std::to_string(a.year) + "    " : std::string()) + Thousands(a.km) + " km    " + std::to_string(DisplayPower(a.power)) + " " + PowerWord(), kDim);
         const int yard = int(a.backyard.size());
         const std::string said = a.spares ? "SPARES OR REPAIR" : yard ? (mods ? Format("%d + ", mods) : std::string()) + Format(yard == 1 ? "%d backyard mod" : "%d backyard mods", yard) : mods ? Format(mods == 1 ? "%d mod" : "%d mods", mods) : "stock";
         c.Text(small, right, y + 30, said, a.spares ? kBad : yard ? kMain : mods ? kSteel : kDim, 2);
@@ -354,24 +376,18 @@ std::vector<uint32_t> AdvertsPage::Draw() const {
     ShowroomStand(c);
     if (const auto* a = Current()) {
         const bool seen = Inspected().contains(a->number), scanned = seen || Scanned().contains(a->number);
-        const int line = small.height + 2, barY = 572, scanY = barY - 2 * line - 6, bottom = scanned ? scanY - 4 : barY - 4;
+        const int line = small.height + 2, barY = 572, scanY = barY - 2 * line - 6, bottom = scanned ? scanY - 4 : Tried().contains(a->number) ? barY - 4 : barY + 10;
         int y = Showroom::kCarY + Showroom::kCarH + 8;
         c.Text(small, kSideX, y, Fit(small, a->name, kSideW), kText);
         y = Wrapped(c, small, kSideX, y + line + 2, kSideW, "\"" + a->words + "\"", Grey(200), std::min(bottom, y + line + 2 + 3 * line)) + 3;
-        if (!a->parts.empty()) {
-            std::string list;
-            for (int k : a->parts) list += (list.empty() ? "" : ", ") + partName_(a->carId, k);
-            const int lines = scanned || !a->backyard.empty() ? 1 : 3;
-            if (lines == 1) c.Text(small, kSideX, y, Fit(small, list, kSideW), kSteel), y += line;
-            else y = Wrapped(c, small, kSideX, y, kSideW, list, kSteel, std::min(bottom, y + lines * line));
-            y += 3;
+        std::vector<std::string> bought, made;
+        for (int k : a->parts) bought.push_back(partName_(a->carId, k));
+        for (int m : a->backyard) made.emplace_back(backyard::NameOf(m));
+        if (!bought.empty()) {
+            const int lines = scanned || !made.empty() ? 1 : 3;
+            y = Names(c, small, kSideX, y, kSideW, bought, kSteel, std::min(bottom, y + lines * line)) + 3;
         }
-        if (!a->backyard.empty() && y + small.height <= bottom) {
-            std::string list;
-            for (int m : a->backyard) list += (list.empty() ? "" : ", ") + std::string(backyard::NameOf(m));
-            if (scanned) c.Text(small, kSideX, y, Fit(small, list, kSideW), kMain);
-            else y = Wrapped(c, small, kSideX, y, kSideW, list, kMain, bottom);
-        }
+        if (!made.empty()) Names(c, small, kSideX, y, kSideW, made, kMain, scanned ? std::min(bottom, y + line) : bottom);
         if (scanned) {
             int at = scanY;
             for (const auto& l : career::ScanOf(*a, data_)) c.Text(small, kSideX, at, Fit(small, l.text, kSideW), l.level == 2 ? kBad : l.level ? kMain : kGood), at += line;

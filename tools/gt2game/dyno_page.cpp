@@ -1,4 +1,5 @@
 #include "dyno_page.h"
+#include "gt2formats/units.h"
 #include "gt2formats/part_prices.h"
 
 #include <algorithm>
@@ -79,12 +80,12 @@ DynoVisit::DynoVisit(const CarParamTables& tables, uint32_t carId, const CarConf
     if (fitted) dyno::FitJets(map_, parts_);
     // Up to v57 the dyno showed the knock of a cold pull only: maps that looked clean here knocked in the race. More than a
     // touch of it was visible, so that is the player's own choice and stays.
-    const bool base = parts_.computer && !((parts_.original || parts_.carburettor || parts_.openEcu) && parts_.Stock());
+    const bool base = parts_.BoughtEcu() && !((parts_.original || parts_.carburettor || parts_.openEcu) && parts_.Stock());
     bool calmed = false;
     if (saved && (map_.sets || map_.tables)) {} // the ECU has what was flashed into it
     else if (saved ? ColdKnock(parts_, map_) <= 1 && RaceKnock(parts_, map_) > dyno::kKnockShown : base) calmed = dyno::TakeOutKnock(map_, parts_, !saved);
     // Saved as it is, the factory map of a stock engine would cook this very engine: only a typical one is safe with it.
-    else if (!saved && parts_.computer && (parts_.original || !parts_.carburettor)) calmed = dyno::TakeOutKnock(map_, parts_, true);
+    else if (!saved && parts_.computer && !parts_.factoryEcu && (parts_.original || !parts_.carburettor)) calmed = dyno::TakeOutKnock(map_, parts_, true);
     if (calmed && !dyno::Find(config.pad82)) stored_ = map_, calmed = false; // nothing of its own to correct yet
     if (stock_ = CatalogueCarConfig(tables, carId); stock_ && vtec::Marked(config)) vtec::Mark(tables, *stock_);
     if (stock_) stockShare_ = MeanPower(Curve(*stock_, nullptr, 1), parts_);
@@ -112,6 +113,7 @@ DynoVisit::DynoVisit(const CarParamTables& tables, uint32_t carId, const CarConf
              : fitted ? "Your old settings became jets and one distributor setting. Save the setup to keep them."
              : parts_.computer ? saved ? parts_.carburettor ? "The curve of your saved setup. Change something and pull again." : "The curve of the map in the ECU. Change something and pull again."
                                        : parts_.openEcu && parts_.Stock() ? "This car comes with an open aftermarket ECU, mapped by its builder. It is ready to tune."
+                                       : parts_.factoryEcu ? "The factory ECU of this car can be remapped, no other one is needed. It runs on the factory map."
                                        : parts_.original && parts_.Stock() ? parts_.carburettor ? "Stock jets and timing. The jets and the distributor each serve the whole range." : "A stock engine on its factory map. A little more is hidden in it."
                                        : dyno::StockFuelling(parts_) ? "As it left the factory: one mixture screw, one distributor. Big carburettors bring jets."
                                        : parts_.carburettor ? "The carburettors came with safe, rich jets. Main jet first, air jet for high revs, then the distributor."
@@ -856,7 +858,7 @@ std::string DynoVisit::LimiterText() const {
     int shift = limit;
     while (shift > at && power(shift) < .97 * power(shift / kGearStep)) shift -= 100;
     const std::string advice = at >= limit - 100 ? "The power still climbs here." : shift == limit ? "Worth revving this far." : Format("Shift at about %d: the next gear pulls harder.", (shift + 50) / 100 * 100);
-    return Format("At %d rpm: %.0f HP, %.0f%% of the peak (at %d). %s", limit, end, 100 * end / peak, at, advice.c_str());
+    return Format("At %d rpm: %.0f %s, %.0f%% of the peak (at %d). %s", limit, gt2::PowerShown(end), gt2::PowerWordUp(), 100 * end / peak, at, advice.c_str());
 }
 
 std::vector<uint8_t> DynoVisit::FlashBytes() const {

@@ -386,20 +386,20 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     const int gx = kRightX + 50, gy = kCarY + 38, gw = kRightW - 72, gh = 164;
     double top = 100;
     for (const auto* curve : {&run_.cold, &previous_.cold})
-        for (const auto& p : *curve) top = std::max({top, p.power, p.torqueNm});
+        for (const auto& p : *curve) top = std::max({top, gt2::PowerShown(p.power), gt2::TorqueShown(p.torqueNm)});
     top = std::ceil(top * 1.05 / 100) * 100;
     const double kFirst = 1500, kLast = std::max(7500.0, std::ceil(RevLimit() / 500.0) * 500 + (RevLimit() % 500 ? 0 : 500));
     auto X = [&](double rpm) { return gx + (rpm - kFirst) / (kLast - kFirst) * gw; };
     auto Y = [&](double v) { return gy + gh - v / top * gh; };
     for (int v = 0; v <= int(top); v += top > 500 ? 200 : 100) c.Box(gx, int(Y(v)), gw, 1, kLine), c.Text(small, gx - 8, int(Y(v)) - small.height / 2, std::to_string(v), kDim, 2);
     for (int rpm = 2000, step = kLast > 9500 ? 2000 : 1000; rpm < kLast; rpm += step) c.Text(small, int(X(rpm)), gy + gh + 4, std::to_string(rpm), kDim, 1);
-    c.Text(small, gx, kCarY + 7, "HP", kMain), c.Text(small, gx + 34, kCarY + 7, "Nm", kSteel);
+    c.Text(small, gx, kCarY + 7, gt2::PowerWordUp(), kMain), c.Text(small, gx + 34, kCarY + 7, gt2::TorqueWord(), kSteel);
     const bool stale = !(dyno::Raced(map_, parts_) == pulled_);
     if (stale) c.Text(small, gx + gw, kCarY + 7, "Map changed: pull again", kWarn, 2);
     else if (hasPrevious_) c.Text(small, gx + gw, kCarY + 7, before_.empty() ? "Grey: previous pull" : before_, kDim, 2);
     auto plot = [&](const std::vector<DynoRun::Point>& curve, bool power, uint32_t colour, double width, double lastRpm, bool dashed = false) {
         for (size_t i = 1; i < curve.size() && curve[i].rpm <= std::min(kLast, lastRpm); i++)
-            c.Line(X(curve[i - 1].rpm), Y(power ? curve[i - 1].power : curve[i - 1].torqueNm), X(curve[i].rpm), Y(power ? curve[i].power : curve[i].torqueNm), colour, width, dashed);
+            c.Line(X(curve[i - 1].rpm), Y(power ? gt2::PowerShown(curve[i - 1].power) : gt2::TorqueShown(curve[i - 1].torqueNm)), X(curve[i].rpm), Y(power ? gt2::PowerShown(curve[i].power) : gt2::TorqueShown(curve[i].torqueNm)), colour, width, dashed);
     };
     const double end = pulling ? frame.rpm : kLast;
     if (hasPrevious_) plot(previous_.cold, false, Grey(84), 2, kLast), plot(previous_.cold, true, Grey(118), 2, kLast);
@@ -410,7 +410,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
             size_t i = 1;
             while (i + 1 < curve.size() && curve[i].rpm < rpm) i++;
             const auto &a = curve[i - 1], &b = curve[i];
-            return a.torqueNm + (b.torqueNm - a.torqueNm) * (rpm - a.rpm) / (b.rpm - a.rpm);
+            return gt2::TorqueShown(a.torqueNm + (b.torqueNm - a.torqueNm) * (rpm - a.rpm) / (b.rpm - a.rpm));
         };
         for (int x = int(X(kFirst)); x <= int(X(std::min(end, kLast))); x++) {
             const double rpm = kFirst + (x - gx) * (kLast - kFirst) / gw;
@@ -430,15 +430,15 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     const int infoY = kCarY + 230;
     if (pulling) {
         c.Box(int(X(std::clamp(frame.rpm, kFirst, kLast))), gy, 1, gh, kText);
-        c.Text(medium, gx, infoY, Format("%.0f HP", live.power), kMain), c.Text(medium, gx + 140, infoY, Format("%.0f Nm", live.torqueNm), kSteel);
+        c.Text(medium, gx, infoY, Format("%.0f %s", gt2::PowerShown(live.power), gt2::PowerWordUp()), kMain), c.Text(medium, gx + 140, infoY, Format("%.0f %s", gt2::TorqueShown(live.torqueNm), gt2::TorqueWord()), kSteel);
     } else {
-        c.Text(medium, kRightX + 16, infoY, Format("%.0f HP", run_.peakPower), kMain);
+        c.Text(medium, kRightX + 16, infoY, Format("%.0f %s", gt2::PowerShown(run_.peakPower), gt2::PowerWordUp()), kMain);
         c.Text(small, kRightX + 116, infoY + 8, Format("at %d", run_.powerRpm), kDim);
-        c.Text(medium, kRightX + 206, infoY, Format("%.0f Nm", run_.peakTorque), kSteel);
+        c.Text(medium, kRightX + 206, infoY, Format("%.0f %s", gt2::TorqueShown(run_.peakTorque), gt2::TorqueWord()), kSteel);
         c.Text(small, kRightX + 320, infoY + 8, Format("at %d", run_.torqueRpm), kDim);
         c.Text(medium, kRightX + kRightW - 16, infoY + 30, PotentialText(), kText, 2);
         if (map_.mode) c.Text(small, kRightX + kRightW - 16, infoY + 8, map_.mode == dyno::kEco ? "Eco map" : map_.mode == dyno::kAggressive ? "Aggressive map" : "Normal map", map_.mode == dyno::kAggressive ? kBad : kGood, 2);
-        c.Text(small, kRightX + 16, infoY + 36, Format("After a few laps: %.0f HP", run_.hotPower), run_.hotPower < run_.peakPower * .96 ? kBad : kDim);
+        c.Text(small, kRightX + 16, infoY + 36, Format("After a few laps: %.0f %s", gt2::PowerShown(run_.hotPower), gt2::PowerWordUp()), run_.hotPower < run_.peakPower * .96 ? kBad : kDim);
     }
 
     if (!pulling) { // the parts that gave up in the last pull, by name, over the foot of the car's picture
@@ -467,7 +467,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     for (int r = 0, line = 0; r <= kRevLimit; r++) {
         if (r == kCams && !tight) continue;
         const int y = kLowY + (tight ? 28 : 32) + line++ * (tight ? kRow : kRow + 1);
-        c.Text(small, kCarX + 14, y + kInk, r == kCams ? CamName() + (parts_.camMode == dyno::kCamAngle ? ", °" : ", rpm") : parts_.pump && r == kIgnition ? "Pump timing, °" : parts_.pump && r == kFuel ? "Fuel screw, %" : parts_.Mechanical() && r == kBoost && parts_.Turbo() && !parts_.springOnly ? "MBC, bar" : parts_.diesel && r == kIgnition ? "Injection, °" : parts_.carburettor && r == kIgnition ? "Distributor, °" : parts_.carburettor && r == kFuel ? dyno::StockFuelling(parts_) ? "Mixture, %" : "Jets" : kNames[r], kText);
+        c.Text(small, kCarX + 14, y + kInk, r == kCams ? CamName() + (parts_.camMode == dyno::kCamAngle ? ", °" : ", rpm") : parts_.pump && r == kIgnition ? "Pump timing, °" : parts_.pump && r == kFuel ? "Fuel screw, %" : parts_.Mechanical() && r == kBoost && parts_.Turbo() && !parts_.springOnly ? "MBC, bar" : parts_.diesel && r == kIgnition ? "Injection, °" : parts_.carburettor && r == kIgnition ? "Distributor, °" : parts_.carburettor && r == kFuel ? dyno::StockFuelling(parts_) ? "Mixture, %" : "Jets" : r == kBoost && gt2::psi ? "Boost, psi" : kNames[r], kText);
         for (int i = 0; i < (parts_.camMode ? 5 : 4) && r == kRevLimit; i++) { // the limiter's cells and what else the computer does
             const bool selected = row_ == r && column_ == i, off = (!parts_.computer && !parts_.pump) || (parts_.carburettor && i > 0) || (parts_.pump && (i == 1 || i == 2)) || (i == 3 && !dyno::AntilagFits(parts_) && !dyno::SmokeFits(parts_));
             static constexpr int kDieselX[] = {0, 94, 176, 296}, kDieselW[] = {88, 76, 114, 166}; // room for the longer name
@@ -516,16 +516,16 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
             const int w = 86, x = columnX(i) - 43;
             c.Box(x, y, w, kRow - 2, selected ? kMain : kPanel);
             const size_t k = size_t(i);
-            const std::string v = r == kBoost ? Format("%.1f", map_.boost10[k] / 10.0) : r == kIgnition ? std::to_string(map_.ignition[k])
+            const std::string v = r == kBoost ? Format("%.1f", gt2::BoostShown(map_.boost10[k] / 10.0)) : r == kIgnition ? std::to_string(map_.ignition[k])
                                   : Format("%+d", map_.fuel[k]);
             c.Text(small, x + w / 2, y + kInk, v, selected ? kBack : off ? Grey(100) : kText, 1);
         }
     }
     c.Box(kCarX + 14, kLowY + (tight ? 154 : 146), kCarW - 28, 1, kLine);
-    static constexpr const char* kResults[] = {"AFR", "Knock, hot", "EGT, °C", "Injectors, %"};
+    static constexpr const char* kResults[] = {"AFR", "Knock, hot", "EGT", "Injectors, %"};
     for (int r = 0; r < 4; r++) {
         const int y = tight ? kLowY + 155 + r * 23 : kLowY + 149 + r * 24;
-        c.Text(small, kCarX + 14, y, parts_.carburettor && r == 3 ? "Fuel flow, %" : pulled_.smoke && r == 0 ? "AFR, smoke" : kResults[r], kText);
+        c.Text(small, kCarX + 14, y, parts_.carburettor && r == 3 ? "Fuel flow, %" : pulled_.smoke && r == 0 ? "AFR, smoke" : r == 2 ? gt2::fahrenheit ? "EGT, °F" : "EGT, °C" : kResults[r], kText);
         for (int i = 0; i < 5; i++) {
             if (pulling && frame.rpm < parts_.ZoneRpm(i)) continue;
             const auto& z = run_.zones[size_t(i)];
@@ -533,7 +533,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
             uint32_t colour = kGood;
             if (r == 0) v = Format("%.1f", z.afr), colour = parts_.diesel ? pulled_.smoke && z.afr < dyno::kRichDiesel ? kWarn : z.afr < 15.4 ? kBad : z.afr < dyno::kRichDiesel || z.afr > dyno::kLeanDiesel ? kWarn : kGood : z.afr > 14 ? kBad : z.afr > dyno::kLeanAfr || z.afr < dyno::kRichAfr ? kWarn : kGood;
             else if (r == 1) v = z.knock <= dyno::kKnockShown ? "none" : z.knock < 2.5 ? "light" : "heavy", colour = z.knock <= dyno::kKnockShown ? kGood : z.knock < 2.5 ? kWarn : kBad;
-            else if (r == 2) v = Format("%.0f", z.exhaustTemp), colour = z.exhaustTemp > 980 ? kBad : z.exhaustTemp > dyno::kWarmExhaust ? kWarn : kGood;
+            else if (r == 2) v = Format("%.0f", gt2::HeatShown(z.exhaustTemp)), colour = z.exhaustTemp > 980 ? kBad : z.exhaustTemp > dyno::kWarmExhaust ? kWarn : kGood;
             else v = Format("%.0f", std::min(100.0, z.injectorDuty * 100)), colour = z.injectorDuty > 1 ? kBad : z.injectorDuty > dyno::kBusyInjectors ? kWarn : kGood;
             c.Text(small, columnX(i), y, v, stale ? Grey(110) : colour, 1);
         }
@@ -545,16 +545,17 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     const double limit = RevLimit() / 1000.0;
     const double dialTop = limit <= 7.8 ? 8 : limit <= 9.8 ? 10 : std::ceil((limit + .2) / 2) * 2;
     const Dial rpm{kRightX + 128, kLowY + 124, 112, 0, dialTop, dialTop > 10 ? 2. : 1., .5, "%.0f"};
-    const Dial boost{kRightX + 328, kLowY + 92, 74, 0, dyno::BoostLimit10(parts_) > 20 ? 3. : 2., .5, .1, "%.1f"};
+    const double most = dyno::BoostLimit10(parts_) > 20 ? 3. : 2.;
+    const Dial boost = gt2::psi ? Dial{kRightX + 328, kLowY + 92, 74, 0, most * 15, most > 2 ? 15. : 10., most > 2 ? 3. : 2., "%.0f"} : Dial{kRightX + 328, kLowY + 92, 74, 0, most, .5, .1, "%.1f"};
     const Dial afr{kRightX + 486, kLowY + 92, 74, parts_.diesel ? 14. : 10., parts_.diesel ? 24. : 16., 2, parts_.diesel ? 1. : .5, "%.0f"};
     DrawDial(c, rpm, "rpm x1000", {{limit, dialTop}}, {kBad});
-    DrawDial(c, boost, "", {{0, std::max(.01, dyno::BoostLimit10(parts_) / 10.0)}}, {kSteel});
+    DrawDial(c, boost, "", {{0, std::max(.01, gt2::BoostShown(dyno::BoostLimit10(parts_) / 10.0))}}, {kSteel});
     if (parts_.diesel) DrawDial(c, afr, "", {{14, 15.4}, {15.4, 16.5}, {16.5, 21}, {21, 24}}, {kBad, kWarn, kGood, kWarn});
     else DrawDial(c, afr, "", {{10, 11.4}, {11.4, 13.3}, {13.3, 14}, {14, 16}}, {kWarn, kGood, kWarn, kBad});
     c.Text(medium, int(rpm.cx), int(rpm.cy + 52), std::to_string(int(frame.rpm / 10) * 10), kText, 1);
-    c.Text(small, int(boost.cx), int(boost.cy + 38), Format("%.1f bar", live.boost), kText, 1);
+    c.Text(small, int(boost.cx), int(boost.cy + 38), Format("%.1f %s", gt2::BoostShown(live.boost), gt2::BoostWord()), kText, 1);
     c.Text(small, int(afr.cx), int(afr.cy + 38), live.load ? Format("AFR %.1f", live.afr) : "AFR", kText, 1);
-    DrawNeedle(c, rpm, frame.rpm / 1000), DrawNeedle(c, boost, live.boost), DrawNeedle(c, afr, live.load ? live.afr : afr.low);
+    DrawNeedle(c, rpm, frame.rpm / 1000), DrawNeedle(c, boost, gt2::BoostShown(live.boost)), DrawNeedle(c, afr, live.load ? live.afr : afr.low);
     auto lamp = [&](int x, std::string_view text, bool on, uint32_t colour) {
         c.Box(x, kLowY + 190, 140, 40, on ? colour : Grey(30));
         c.Text(small, x + 70, kLowY + 198, text, on ? kBack : Grey(90), 1);

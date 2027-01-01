@@ -477,6 +477,7 @@ void shadeScene() {
     } // kCullBack: the original's NCLIP test
     if ((inFlags & 1u) == 0u) {
         if (pc.stpPass == 1u) discard; // untextured semi-transparent: blended pass only
+        if (inCoverage > 300.0 && inCoverage < 500.0) color *= clamp((120.0 - 1.0 / gl_FragCoord.w) / 70.0, 0.0, 1.0); // a tyre mark (kTyreMark): far away it is thinner than a pixel and would only glitter
         outColor = vec4(cabinColor(color), 1.0);
         return;
     }
@@ -697,11 +698,17 @@ void shadeScene() {
 }
 
 #include "distance_fade.glsl"
+#ifndef GT2_WEBGL
+#include "asphalt.glsl"
+#endif
 
 void main() {
     // kSpaceMenuCarTexture: the glued menu/showroom car target, alpha preserved for compositing over 2D.
     if (pc.space == 5u) { outColor = texture(rearView, inTexel); return; }
     shadeScene();
+#ifndef GT2_WEBGL
+    if (wearsAsphalt(inFlagsRaw)) outColor.rgb = inCoverage > 1500.0 ? paintedKerb((inFlagsRaw & 2u) != 0u ? vec3(1) : inColor * (255.0 / 128.0), inPaintView, inCoverage - 2000.0) : wornAsphalt(outColor.rgb, inPaintView, inCoverage - 1000.0);
+#endif
     if((pc.paint&0x80000000u)!=0u && (inFlags&1u)==0u)outColor.a=clamp(inCoverage,0.,1.);
     if((pc.paint&0xc0000000u)==0xc0000000u) {
         float distance=1./max(gl_FragCoord.w,1e-8);

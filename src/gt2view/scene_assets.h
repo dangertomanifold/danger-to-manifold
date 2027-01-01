@@ -23,6 +23,7 @@
 #include "gt2view/gt4_cockpit_furniture.h"
 #include "gt2view/gt4_cockpit_caps.h"
 #include "gt2view/side_mirror_fit.h"
+#include "gt2view/tailpipe.h"
 #include "gt2view/authored_car.h"
 #include "gt2view/carbon_bonnet.h"
 #include "gt2view/driver_figure.h"
@@ -44,9 +45,12 @@
 #include "gt2export/car_mesh.h"
 #include "gt2export/rim_paint.h"
 #include "gt2export/lamp_depth.h"
+#include "gt2view/popup_lamps.h"
 #include "gt2export/smooth_car.h"
 #include "gt2formats/backdrop.h"
 #include "gt2view/smooth_backdrop.h"
+#include "gt2view/driven_line.h"
+#include "gt2view/kerb_paint.h"
 #include "gt2formats/car_model.h"
 #include "gt2formats/car_texture.h"
 #include "gt2formats/course_data.h"
@@ -113,6 +117,24 @@ public:
         playerLampSlot_=slot;
         playerLampMask_=front | (lights || (courseNight_ && !overrideLights) ? kTailLamps : 0);
     }
+    // Ours: pop-up lamps follow the switch in their own time. Call once a picture after SetPlayerLampMask; the first call finds them in place.
+    void MovePopups(int slot, float seconds) {
+        if(size_t(slot)>=slots_.size() || slot!=playerLampSlot_)return;
+        auto& s=slots_[size_t(slot)];
+        for(int i=0;i<2;++i) {
+            const bool up=(playerLampMask_ & (1<<i))!=0;
+            s.popupTravel[i]=s.popupsPlaced ? popup::Step(s.popupTravel[i],up,seconds) : up ? 1.f : 0.f;
+        }
+        s.popupsPlaced=true;
+    }
+    const popup::Motion& PopupMotion(int slot,int side) const { return gt4Cars_[size_t(slot)].popups[size_t(side)]; }
+    float PopupRaise(int slot,int side) const { return popup::Ease(slots_[size_t(slot)].popupTravel[size_t(side)]); }
+    // The beam waits until the housing looks over the bonnet.
+    bool PopupsBlind(int slot) const {
+        if(!UsesGt4(slot))return false;
+        const auto& car=gt4Cars_[size_t(slot)];
+        return car.HasPopups() && std::max(PopupRaise(slot,0),PopupRaise(slot,1))<.4f;
+    }
     bool NightCourse() const { return courseNight_; }
     // Ours: the Body Shop lights the lamps to show the colour of their bulbs.
     bool LampsTried(int slot) const { const Slot& s=slots_[size_t(slot)]; return s.stylingLit && gt2::styling::ValueOf(s.styling,gt2::styling::Kind::kLampColour); }
@@ -125,7 +147,14 @@ public:
         return size_t(slot)<slots_.size() ? slots_[size_t(slot)].workingLamps : 3;
     }
     LampFit PlayerLamps(int slot) const {
-        if (UsesGt4(slot)) return gt4Cars_[size_t(slot)].headlights;
+        if (UsesGt4(slot)) {
+            LampFit fit=gt4Cars_[size_t(slot)].headlights;
+            for(int i=0;i<2;++i)if(const auto& m=PopupMotion(slot,i);m.valid) {
+                const auto at=m.At(m.lens,PopupRaise(slot,i));
+                fit.offset=std::abs(at[0]),fit.height=at[1],fit.nose=-at[2]+.008f;break;
+            }
+            return fit;
+        }
         return size_t(slot)<slots_.size() ? slots_[size_t(slot)].headlights : LampFit{};
     }
     bool UsesGt4(int slot) const { return slot >= 0 && size_t(slot) < gt4Cars_.size() && (gt4Enabled_ || gt4Cars_[size_t(slot)].required) && gt4Cars_[size_t(slot)].count != 0; }
@@ -135,6 +164,7 @@ public:
         for (size_t k = 0; k < 3; k++) p[k] = p[k] * car.bodyScale + car.bodyOffset[k];
         return p;
     }
+    const std::vector<std::array<float,3>>& Gt4Pipes(int slot) const { return gt4Cars_.at(size_t(slot)).pipes; } // ours: its tailpipes where the car is drawn, if it shows any
     bool HasNativeGt4Interior(int slot) const { return UsesGt4(slot) && gt4Cars_[size_t(slot)].nativeInterior; }
     bool HasAuthoredCar(int slot) const { return UsesGt4(slot) && gt4Cars_[size_t(slot)].cockpit.frozenInterior; }
     std::array<float,3> AuthoredWheelAxis(int slot) const {
@@ -2022,10 +2052,27 @@ public:
             lamp.vertexCount=range.count;lamp.blend=range.blend;lamp.stpPass=range.blend==kBlendAlpha?3u:0u;
             lamp.cabinDepth=seated;std::copy_n(mvp,16,lamp.mvp);items.push_back(lamp);
         };
-        if (!seated && slot==playerLampSlot_ && playerLampMask_>=0 && !car.splitLamps.empty()) {
-            for(const auto& part:car.splitLamps) {
-                const auto mode=part.side ? (state&1u)+((playerLampMask_&part.side)?2u:0u) : state;
-                if(part.range.states & (1u<<mode)) draw(part.range);
+        const auto& parts=seated?car.cabinSplitLamps:car.splitLamps;
+        if (slot==playerLampSlot_ && playerLampMask_>=0 && !parts.empty()) {
+            for(const auto& part:parts) {
+                const bool popup=part.side && part.side!=kTailLamps && car.popups[size_t(part.side-1)].valid;
+                const float raise=popup?PopupRaise(slot,part.side-1):0;
+                const bool on=popup?raise>0:part.side && (playerLampMask_&part.side);
+                const auto mode=part.side && (popup || !seated) ? (state&1u)+(on?2u:0u) : state;
+                if(!(part.range.states & (1u<<mode)))continue;
+                const size_t first=items.size();
+                draw(part.range);
+                if(part.moves && raise<1 && items.size()>first) { // on its way: the same triangles, turned about their hinge
+                    auto& lamp=items.back();
+                    const auto& motion=car.popups[size_t(part.side-1)];
+                    const auto pose=motion.Pose(raise);
+                    for(size_t c=0;c<4;++c)for(size_t k=0;k<4;++k) {
+                        lamp.mvp[c*4+k]=0;
+                        for(size_t j=0;j<4;++j)lamp.mvp[c*4+k]+=mvp[j*4+k]*pose[c*4+j];
+                    }
+                    const float half=motion.turns?motion.angle*(1-raise)*.5f:0;
+                    lamp.nativeModelRotation=ComposeRotation(lamp.nativeModelRotation,{std::sin(half),0,0,std::cos(half)});
+                }
             }
         } else {
             for(const auto& range:(seated?car.cabinLamps:car.lamps))
@@ -2798,8 +2845,10 @@ private:
         bool carbonBonnet = false; // ours: weight reduction stage 3
         struct LampRange {uint32_t first,count,states,blend;};
         std::vector<LampRange> lamps,cabinLamps;
-        struct LampPart { LampRange range; int side; };
-        std::vector<LampPart> splitLamps;
+        struct LampPart { LampRange range; int side; bool moves=false; };
+        std::vector<LampPart> splitLamps,cabinSplitLamps; // the seated view has its own only with pop-up lamps
+        std::array<popup::Motion,2> popups;
+        bool HasPopups() const { return popups[0].valid || popups[1].valid; }
         struct AttachmentRange {uint32_t first,count,blend;int wheel;bool spinning;uint32_t lampStates;bool glow=false;};
         std::vector<AttachmentRange> attachments;
         std::vector<std::array<float,3>> roadSupport;
@@ -2829,6 +2878,7 @@ private:
         std::vector<NativeModelVertex> pristineNativeVertices;
         float bodyScale = 1;                  // ours: the model's own coordinates in the car's space (Gt4BodyPoint)
         std::array<float,3> bodyOffset{};
+        std::vector<std::array<float,3>> pipes;
         std::array<float,4> wheelShift{};
         std::array<float,4> wheelYShift{},wheelScale{1,1,1,1};
         std::array<float,4> wheelZShift{},wheelWidthScale{1,1,1,1};
@@ -2840,6 +2890,52 @@ private:
         std::vector<std::array<float,3>> auditPanelCentres,auditOriginalWindows,auditExposedWindows,auditOpaqueWitness;
         std::vector<uint32_t> auditBonnetTriangles,auditSurfaceTriangles,auditOuterTriangles;
     };
+    // Ours: the triangles of pop-up lamps among the light switch's branches, by first vertex; true for those of the moving housing.
+    static std::map<uint32_t,bool> FindPopups(Gt4Car& car,std::span<const SceneVertex> vertices,uint32_t exterior) {
+        std::map<uint32_t,bool> found;
+        const auto read=[&](uint32_t j,float& x,float& z) {
+            popup::Triangle t;x=z=0;
+            for(size_t k=0;k<3;++k){std::copy_n(vertices[j+k].pos,3,t.p[k].begin());x+=t.p[k][0]/3;z-=t.p[k][2]/3;}
+            return t;
+        };
+        const auto lit=[](const auto& range){return bool(range.states & 3u)!=bool(range.states & 12u) && (range.states & 12u);};
+        if(std::none_of(car.lamps.begin(),car.lamps.end(),lit))return found;
+        std::vector<char> parts(exterior); // wheels and lamps are no part of the closed nose
+        for(const auto& range:car.lamps)for(uint32_t j=range.first;j<std::min(exterior,range.first+range.count);++j)parts[j]=1;
+        for(const auto& range:car.attachments)for(uint32_t j=range.first;j<std::min(exterior,range.first+range.count);++j)parts[j]=1;
+        std::vector<popup::Triangle> body;
+        for(uint32_t j=0;j+2<exterior;j+=3)if(float x,z;!parts[j]) {
+            const auto t=read(j,x,z);
+            if(std::max({-t.p[0][2],-t.p[1][2],-t.p[2][2]})>car.headlights.nose-1.2f)body.push_back(t);
+        }
+        for(int side=0;side<2;++side) {
+            std::vector<popup::Triangle> triangles;std::vector<uint32_t> first;
+            const auto collect=[&](const auto& ranges) {
+                for(const auto& range:ranges) {
+                    if(bool(range.states & 3u)==bool(range.states & 12u))continue;
+                    for(uint32_t j=range.first;j+2<range.first+range.count;j+=3) {
+                        float x,z;auto t=read(j,x,z);
+                        if(z<car.headlights.nose-1.f || (x<0?0:1)!=side)continue;
+                        t.raised=(range.states & 12u)!=0;
+                        triangles.push_back(t);first.push_back(j);
+                    }
+                }
+            };
+            collect(car.lamps);
+            const size_t outside=triangles.size();
+            auto& motion=car.popups[size_t(side)];
+            motion=popup::Fit(std::span(triangles),body);
+            if(!motion.valid)continue;
+            collect(car.cabinLamps);
+            if(triangles.size()>outside)popup::Fit(std::span(triangles).subspan(outside),body);
+            for(size_t i=0;i<triangles.size();++i)found[first[i]]=triangles[i].moves;
+        }
+        if(car.popups[0].valid && car.popups[1].valid) { // one motor's work on both sides
+            const auto lens=car.popups[1].lens;
+            car.popups[1]=car.popups[0];car.popups[1].lens=lens;
+        }
+        return found;
+    }
     static std::array<float,4> RotationQuaternion(const float* world) {
         std::array<float,16> rotation{};
         for(size_t c=0;c<3;++c) {
@@ -3089,6 +3185,14 @@ private:
                 std::printf("GT4 align: offset %.3f %.3f %.3f wheel %.3f %.3f %.3f radius %.3f\n",
                     offset[0],offset[1],offset[2],stock.wheels[0].z/4096.f,stock.wheels[0].y/4096.f,
                     stock.wheels[0].x/4096.f,stock.wheelRadiusFront/4096.f);
+            std::vector<std::vector<PipeCorner>> pipeCorners;
+            for(const auto& p:car.exterior.primitives) {
+                auto& corners=pipeCorners.emplace_back();
+                for(const auto index:p.indices) {
+                    const auto& v=p.vertices.at(index);
+                    corners.push_back({v.position[0]*scale+offset[0],v.position[1]*scale+offset[1],v.position[2]*scale+offset[2],v.uv[0],v.uv[1]});
+                }
+            }
             const auto nativeWheel=car.nativeInterior?FindNativeCockpitWheel(car.cockpit):NativeCockpitWheel{};
             CockpitFit importedFit = slots_[size_t(slot)].cockpit;
             if (cockpitForSlot) {
@@ -4714,6 +4818,7 @@ private:
             state.paintTextures=std::move(paintTextures);state.paints=std::move(car.paints);state.selectedPaint=0;
             state.nativeMaterials=std::move(car.nativeMaterials);state.nativePaintMaterials=std::move(car.nativePaintMaterials);
             state.bodyScale=scale;state.bodyOffset=offset;
+            state.pipes=FindPipeCards(pipeCorners);
             state.wheelShift=wheelShift;
             state.wheelYShift=wheelYShift;state.wheelScale=wheelScale;
             state.wheelZShift=wheelZShift;state.wheelWidthScale=wheelWidthScale;
@@ -4729,23 +4834,26 @@ private:
             }
             state.reflectionCount=uint32_t(reflections.size());
             state.headlights = LampFit::From(std::span(vertices).first(exteriorCount));
+            const auto popupMoves=FindPopups(state,vertices,exteriorCount);
             // Callback ranges can contain both sides and even tail lights. Split only
             // the player override into contiguous runs and leave other cars untouched.
             float sx=0,sy=0,front=0;
             int samples=0;
             for(const auto& range:state.lamps) {
-                int last=-1;
+                int last=-1;bool lastMoves=false;
                 for(uint32_t j=range.first;j+2<range.first+range.count;j+=3) {
                     const auto *a=vertices[j].pos,*b=vertices[j+1].pos,*c=vertices[j+2].pos;
                     const float x=(a[0]+b[0]+c[0])/3, y=(a[1]+b[1]+c[1])/3, z=-(a[2]+b[2]+c[2])/3;
                     const bool switches=bool(range.states & 3u)!=bool(range.states & 12u);
-                    const int side=switches && z>state.headlights.nose-.48f && std::abs(x)>.24f &&
-                        y>.23f && y<1.05f ? (x<0?1:2) : z<0 ? kTailLamps : 0;
+                    const auto popup=popupMoves.find(j);
+                    const bool moves=popup!=popupMoves.end() && popup->second;
+                    const int side=popup!=popupMoves.end() || (switches && z>state.headlights.nose-.48f && std::abs(x)>.24f &&
+                        y>.23f && y<1.05f) ? (x<0?1:2) : z<0 ? kTailLamps : 0;
                     if(side==kTailLamps && switches && (range.states & 4u))
                         for(uint32_t k=j;k<j+3;++k)state.tail.Add(vertices[k].pos);
-                    if(side!=last) {
-                        state.splitLamps.push_back({{j,0,range.states,range.blend},side});
-                        last=side;
+                    if(side!=last || moves!=lastMoves) {
+                        state.splitLamps.push_back({{j,0,range.states,range.blend},side,moves});
+                        last=side;lastMoves=moves;
                     }
                     state.splitLamps.back().range.count+=3;
                     if(side && side!=kTailLamps && (range.states&3u)) {
@@ -4754,6 +4862,14 @@ private:
                 }
             }
             if(samples) state.headlights={sx/samples,sy/samples,front/samples+.008f};
+            if(state.HasPopups())for(const auto& range:state.cabinLamps)for(uint32_t j=range.first;j+2<range.first+range.count;j+=3) {
+                const auto popup=popupMoves.find(j);
+                const int side=popup==popupMoves.end()?0:vertices[j].pos[0]+vertices[j+1].pos[0]+vertices[j+2].pos[0]<0?1:2;
+                const bool moves=side && popup->second;
+                auto& parts=state.cabinSplitLamps;
+                if(j==range.first || parts.back().side!=side || parts.back().moves!=moves)parts.push_back({{j,0,range.states,range.blend},side,moves});
+                parts.back().range.count+=3;
+            }
             state.tail.Done();
             state.count=exteriorCount;state.cockpitCount=cockpitCount;state.mirrorCount=uint32_t(mirrors.size());state.nativeInterior=car.nativeInterior;
             state.removedArea=(sourceArea-loadedArea)*double(scale)*scale;
@@ -4797,9 +4913,17 @@ private:
     // (0x8002993C -> 0x80020110 with param_3 != 0 reads chunk + 0x94 instead of the road shape at + 0xA4). The port
     // draws the detailed road in the mirror too (the car is placed on it, and drawing the coarse copy over it was the
     // z-fighting "second asphalt"), so the surround shapes are not built.
+    // The AI's racing line of a disc course; a course without one (a mod's) gets grain only.
+    DrivenLine CourseDrivenLine() const {
+        try { return DrivenLine(ParseTrackRaceData(vol_.Read("crsobj/" + trackName_ + ".tro")).lists[6]); }
+        catch (const std::exception&) { return {}; }
+    }
+
     void BuildCourse(const Track& track, std::span<const uint16_t> words) {
         droppedCourseVertices_=0;courseVertexCount_=0;paintCoverage_.Clear();
         auto seamUvs = CourseTextureSeams(track, words);
+        const DrivenLine drivenLine = CourseDrivenLine();
+        KerbPaint kerbPaint(track, words);
         if(!(gt2::generated::ActiveMask() & (1u<<gt2::generated::Road)) || generatedWorld_.Empty())
             std::printf("native scene: aligned %zu asphalt tiles\n",AlignAsphalt(track,seamUvs));
         track_ = std::make_unique<Track>(track);
@@ -4849,6 +4973,7 @@ private:
             std::vector<bool> physical(shape.polygons.size(),false);
             for(const auto& cell:chunk.surfaceGrid.cells)for(auto pi:cell)if(pi<physical.size())physical[pi]=true;
             std::vector<CourseSurfaceMesh> surfaces(physical.size());
+            const auto kerbs = &shape == &chunk.road ? kerbPaint.Of(chunk) : std::vector<KerbStripes>{};
             for (size_t pi = 0; pi < physical.size(); ++pi)
                 if (physical[pi]) surfaces[pi] = CoursePolygonMesh(chunk, shape.polygons[pi], true);
             for (size_t pi=0; pi<shape.polygons.size(); ++pi) {
@@ -4894,6 +5019,7 @@ private:
                         FitRoadMarking(mesh, surfaces);
                 }
                 else{mesh.positions.assign(ring.begin(),ring.end());mesh.weights.resize(4);for(size_t k=0;k<4;++k)mesh.weights[k][k]=1;const auto order=CoursePolygonTriangles(p.IsQuad());mesh.indices.assign(order.begin(),order.end());}
+                const KerbStripes kerb = &shape == &chunk.road && uv && physical[pi] ? kerbs[pi] : KerbStripes{};
                 for (size_t i : mesh.indices) {
                     SceneVertex o{};
                     const auto w = mesh.positions[i];
@@ -4918,6 +5044,10 @@ private:
                        (((p.flags>>9)&15)==0 || std::getenv("GT2_COURSE_WALL_SHOULDERS"))) {
                         o.flags=extra;o.color[0]=1;o.color[1]=0;o.color[2]=1;
                     }
+                    if (&shape == &chunk.road && !semi && uv && physical[pi] && ((p.flags >> 9) & 15) == 0) {
+                        o.coverage = kAsphaltMark + drivenLine.Beside(o.pos[0], o.pos[2]);
+                    }
+                    if (kerb.axis >= 0) o.coverage = kKerbMark + kerb.At(o.texel[0], o.texel[1]);
                     out.push_back(o);
                 }
                 if(!extended && &shape==&chunk.road && !semi)for(size_t t=0;t+2<mesh.indices.size();t+=3)
@@ -5174,6 +5304,8 @@ private:
         uint32_t strides = 1;       // vertex ranges the slot occupies (an external mesh may take the following slots' ranges)
         // Disc cars: the wheels are the last four vertex ranges of the body, built around the origin (car_mesh.h
         // CarMeshOptions::wheelsAtOrigin); each is drawn with its own model matrix (WheelModelMatrix, rest = at its centre).
+        float popupTravel[2]{};     // ours: pop-up lamps, 0 stowed to 1 raised
+        bool popupsPlaced = false;
         bool separateWheels = false;
         std::array<std::array<uint32_t, 2>, 4> wheelRanges{};
         std::array<std::array<float, 3>, 4> wheelCentres{};

@@ -38,9 +38,16 @@ AiPersona CpuVariationPersona(uint32_t seed, uint32_t car);
 // derives the same field and a replay re-derives it from the block it restores.
 uint32_t CpuVariationSeedFor(const std::string& trackName, std::span<const uint8_t> raceSettings, uint32_t gameMode);
 
+// How good the opponents are, the player's choice: the speed they dare in a corner, how early they brake, how often they err, how they
+// attack and defend (race_craft.cpp), and how many of them come on tyres as good as the player's (ApplyCpuTyreGift). Nobody gets
+// power. kCpuNormal leaves every persona as it is above.
+enum CpuLevel : uint8_t { kCpuEasy = 0, kCpuNormal = 1, kCpuHard = 2 };
+void ApplyCpuLevel(AiPersona& persona, uint8_t level);
+
 struct CpuVariationTuning {
     bool enabled = false;
     uint32_t seed = kCpuVariationDefaultSeed;
+    uint8_t level = kCpuNormal;
 };
 
 // The deterministic brake-point scatter of one lap's section, in 1/4096 m: early only. A late bias would risk the
@@ -50,8 +57,8 @@ int32_t CpuVariationBrakeBias(const AiPersona& persona, uint32_t lap, uint32_t s
 // One persona per car, from the tuning's seed.
 void BuildCpuVariationField(const CpuVariationTuning& tuning, int carCount, std::vector<AiPersona>& field);
 
-// The PC "CPU Skill: Advanced" tyre gift: CPU cars whose compound grip is worse than the player's on both axles
-// take the player's compound; half of them (rounded up) by the deterministic seed. `params[0]` is the player.
+// The tyre gift: of the CPU cars whose compound grip is worse than the player's on both axles some take the player's
+// compound: none of the easy ones, half of the normal ones (rounded up, by the deterministic seed), all of the hard ones. `params[0]` is the player.
 // No-op when the tuning is off, the field has fewer than two cars, or no car is worse.
 void ApplyCpuTyreGift(const CpuVariationTuning& tuning, std::vector<CarParams>& params);
 

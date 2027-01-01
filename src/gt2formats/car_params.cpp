@@ -1,3 +1,4 @@
+#include "gt2formats/abs_parts.h"
 #include "gt2formats/vtec.h"
 #include "game/sim/vtec.h"
 #include "gt2formats/car_params.h"
@@ -7,6 +8,7 @@
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/dyno_tune.h"
 #include "gt2formats/fuel_parts.h"
+#include "gt2formats/engine_extras.h"
 
 #include <algorithm>
 #include <cstring>
@@ -394,7 +396,9 @@ dyno::Parts DynoPartsOf(const CarParamTables& t, const CarConfig& c) {
     parts.carburettor = dyno::Carburettor(engine.carId);
     // Race cars and the cars of the tuning houses come with an open ECU. Nobody sells one for most of them.
     parts.openEcu = !parts.carburettor && (dyno::TunerBuilt(engine.carId) || !HasRow(t, kTableComputer, engine.carId));
-    parts.computer |= parts.openEcu;
+    parts.factoryEcu = !parts.computer && !parts.openEcu && dyno::FactoryTunable(engine.carId);
+    parts.computer |= parts.openEcu || parts.factoryEcu;
+    parts.extras = extras::AllFitted(c), parts.ownThrottles = t.RowAs<EngineTuneRow>(kTableNaTune, c.naTune).stage >= 3;
     parts.backyard = backyard::Active(t, c, parts), parts.luck = parts.backyard ? backyard::LuckOf(engine.carId) : 0;
     if (dyno::Tunable(engine.carId)) {
         if (parts.openEcu && !parts.diesel) parts.revScale100 = std::clamp(engine.revLimitRpm100 * 100 / 65, 80, 240); // a race engine's whole range
@@ -730,11 +734,11 @@ static sim::CarParams BuildRecord(const CarParamTables& tables, CarConfig& confi
     p.diffDecel[0] = config.diffDecel[0];
     p.diffDecel[1] = config.diffDecel[1];
     // 0x80077CE8: TCS position, 0x80077CA4: ASM position
-    p.tcsFalloffGain10 = Interpolate(r.tcs->tcsFalloffGain[1], r.tcs->tcsFalloffGain[2], r.tcs->levels, config.tcsLevel);
+    p.tcsFalloffGain10 = Interpolate(r.tcs->tcsFalloffGain[1], r.tcs->tcsFalloffGain[2], r.tcs->levels, uint8_t(abs::Level(config)));
     p.asmYawThreshold100 = Interpolate(r.asmRow->asmYawThreshold[1], r.asmRow->asmYawThreshold[2], r.asmRow->levels, config.asmLevel);
     // power
     if (config.flags & 1) p.torqueMultiplier1000 = config.torqueMultiplier100;
-    config.engineWord = r.engine->word0A;
+    if (!extras::Marked(config)) config.engineWord = r.engine->word0A; // else ours, engine_extras.h
     config.exhaustByte = uint8_t((config.exhaustByte & ~backyard::kSoundBits) | r.muffler->byte08); // the bits above: ours, backyard_mods.h
     if (r.turboKit->turboBoostCap10 != 0) {
         config.flags |= 2;
@@ -808,7 +812,10 @@ sim::CarParams BuildCarParams(const CarParamTables& tables, CarConfig& config, c
         }
     if (backyard::Marked(config))
         if (const auto parts = DynoPartsOf(tables, config); parts.backyard) backyard::Apply(p, parts);
+    if (extras::Marked(config)) extras::Apply(p, DynoPartsOf(tables, config));
     if (const int cap = PowerCapOf(config)) p.reserved15E[8] = uint8_t(cap), p.reserved15E[9] = uint8_t(cap >> 8), p.reserved15E[10] = sim::kPowerCapMark; // SetupEngine cuts the curve
+
+    if (!abs::Has(tables, config)) p.reserved15E[25] = sim::kNoAbsMark;
 
     // ---- 0x80017E74 at race start: lengths from the model's LOD 0 bounding box, tracks from the wheel positions
     {

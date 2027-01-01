@@ -365,7 +365,84 @@ def coil(x, y, h, front):
 def coilovers():
     for x, y, h, fr in ((-1.35, .1, 2.35, 1), (-.45, .45, 2.35, 1), (.5, -.05, 2.05, 0), (1.35, .3, 2.05, 0)): coil(x, y, h, fr)
     return (0, .1, 1.24), 9.8, 4, 8
-ALL = dict(ecu=ecu, pistons=pistons, gears=gears, sequential=sequential, stripped=stripped, cage=cage, carbon=carbonkit, diff=diff, silencer=silencer, headers=headers, exhaust=exhaust, manifold=manifold, itb=itb, cams=cams, head=head, driveshaft=driveshaft, springs=springs, coilovers=coilovers)
+# ---- the intake, the timing drive and the water pump
+def pleats(a, b, r1, r2, n, deep, m):
+    v, f = [], []; a, b = Vector(a), Vector(b); L = (b - a).length; K = 2 * n
+    for s in (0, 1):
+        for i in range(K): t = i * 2 * pi / K; R = (r2 if s else r1) - deep * (i % 2) * (r2 / r1 if s else 1); v.append((R * cos(t), R * sin(t), L * s))
+    for i in range(K): j = (i + 1) % K; f.append((i, j, K + j, K + i))
+    return done(mesh(v, f, m, a, b - a), m, smooth=False)
+def clamp(a, b, r): ring(a, b, r + .018, r - .01, STEEL, .004)
+def conefilter():
+    b = now(); pleats((0, 0, 0), (1.5, 0, 0), .78, .5, 46, .09, RED)
+    for x, r in ((.05, .79), (.5, .705), (1.0, .61), (1.45, .52)): ring((x, 0, 0), (x + .025, 0, 0), r + .012, r - .02, STEEL, .004)
+    lathe([(0, .16), (.2, .17), (.46, .12), (.54, .05), (.54, 0), (0, 0)], ALU, (1.48, 0, 0), (1, 0, 0), .01); lathe([(.3, 0), (.84, 0), (.84, .12), (.62, .2), (.46, .24), (.46, .46), (.3, .46)], RUBBER, (.06, 0, 0), (-1, 0, 0), .02)
+    clamp((-.3, 0, 0), (-.2, 0, 0), .46); pipe([(-.3, 0, 0), (-.8, 0, 0), (-1.35, 0, 0), (-1.75, .1, 0), (-1.95, .55, 0), (-1.95, 1.1, 0), (-1.95, 1.5, 0)], .38, ALU, res=24)
+    ring((-1.95, 1.2, 0), (-1.95, 1.75, 0), .44, .36, BLUE, .02); clamp((-1.95, 1.25, 0), (-1.95, 1.34, 0), .44); clamp((-1.95, 1.6, 0), (-1.95, 1.69, 0), .44)
+    cyl((-1.0, 0, .3), (-1.0, 0, .52), .09, ALU); bolt((-.25, .0, .47), (0, 1, 0), .05)
+    group(b, (.2, 0, .84), (0, 0, rad(-24))); return (.0, .2, .72), 8.2, 8, 20
+def throttlebody():
+    b = now(); ring((0, 0, 0), (0, .8, 0), .74, .62, ALU, .02); ring((0, -.16, 0), (0, .02, 0), .8, .62, ALU, .02)
+    v = (1.72, .14, 1.72); q = box((0, .84, 0), v, ALU, bev=.05); c = cyl((0, .5, 0), (0, 1.2, 0), .62, ALU, bev=0); x = q.modifiers.new('h', 'BOOLEAN'); x.object = c; x.operation = 'DIFFERENCE'; c.hide_render = True
+    cyl((0, .36, 0), (0, .385, 0), .61, GOLD).rotation_euler = (pi / 2 - rad(34), 0, 0); cyl((-.98, .37, 0), (1.02, .37, 0), .055, STEEL); [bolt((x, .36, 0), (0, -1, .6), .045, DARK) for x in (-.2, .2)]
+    for x in (-.7, .7):
+        for z in (-.7, .7): bolt((x, .77, z), (0, -1, 0), .075, STEEL)
+    box((.98, .37, 0), (.26, .5, .66), BLACK, bev=.05); box((1.0, .37, .42), (.16, .3, .24), GREY, bev=.03); cyl((-.92, .37, 0), (-1.0, .37, 0), .34, STEEL); ring((-1.0, .37, 0), (-1.06, .37, 0), .36, .2, DARK, .01); bolt((-1.0, .37, 0), (-1, 0, 0), .09, STEEL)
+    pipe([(-.95, .2, .3), (-.98, .0, .55), (-1.1, -.5, .5), (-1.5, -1.0, .0), (-2.1, -1.2, -.72)], .035, RUBBER)
+    group(b, (0, 0, .87), (0, 0, rad(-26))); return (-.1, 0, .82), 6.4, 0, 15
+def belt(wheels, w, y, thick, m, every=0, links=None): # round pulleys (x, z, r), seen from the front
+    pts = [(x + r * cos(t * pi / 90), z + r * sin(t * pi / 90)) for x, z, r in wheels for t in range(180)]; pts = sorted(set(pts)); h = []
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    for run in (pts, pts[::-1]):
+        k = []
+        for q in run:
+            while len(k) > 1 and cross(k[-2], k[-1], q) <= 0: k.pop()
+            k.append(q)
+        h += k[:-1]
+    path = [] # evenly, for the teeth
+    for i, a in enumerate(h):
+        b = h[(i + 1) % len(h)]; L = math.dist(a, b); n = max(1, round(L / .03)); path += [(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n) for j in range(n)]
+    N = len(path); v, f = [], []
+    if links is not None: links += path[::every]
+    for i, q in enumerate(path):
+        a, b = path[i - 1], path[(i + 1) % N]; d = math.dist(a, b) or 1; nx, nz = (b[1] - a[1]) / d, -(b[0] - a[0]) / d
+        v += [(q[0], y, q[1]), (q[0] + nx * thick, y, q[1] + nz * thick), (q[0] + nx * thick, y + w, q[1] + nz * thick), (q[0], y + w, q[1])]
+    for i in range(N):
+        j = (i + 1) % N; f += [(4 * i + k, 4 * i + (k + 1) % 4, 4 * j + (k + 1) % 4, 4 * j + k) for k in range(4)]
+    o = mesh(v, f, m, bev=0); o.rotation_euler = (0, 0, 0); return o
+def timingchain(): return timingkit(True)
+def timingkit(chain=False):
+    links = []
+    b = now(); W = ((-.66, 2.15, .6), (.66, 2.15, .6), (.1, .36, .3))
+    for x, z, r in W:
+        gear((x, 0, z), (0, 1, 0), r - .05, .3, int(r * 50), ALU if r > .5 else STEEL, .05, bore=.2)
+        cyl((x, -.03, z), (x, .1, z), r * .3, DARK); bolt((x, -.03, z), (0, -1, 0), .1, STEEL)
+        if r > .5:
+            for i in range(5): t = i * 2 * pi / 5 + .3; bolt((x + .36 * cos(t), .0, z + .36 * sin(t)), (0, -1, 0), .045, BLUE)
+            ring((x, -.02, z), (x, .05, z), .5, .42, BLUE, .01)
+    if not chain: belt([(x, z, r + .01) for x, z, r in W], .27, .015, .05, BLACK)
+    else: # a double row: three rows of plates and the rollers between them
+        P = [(x, z, r - .02) for x, z, r in W]
+        for y in (.0, .135, .27): belt(P, .03, y, .085, DARK, 4, links if not y else None)
+        for x, z in links: cyl((x, -.012, z), (x, .312, z), .05, STEEL, bev=0, n=12)
+    cyl((1.02, 0, 1.12), (1.02, .3, 1.12), .25, STEEL, bev=.03); cyl((1.02, -.02, 1.12), (1.02, .1, 1.12), .13, DARK); bolt((1.02, -.02, 1.12), (0, -1, 0), .07, STEEL); box((1.2, .34, .98), (.56, .07, .2), ALU, r=(0, rad(35), 0), bev=.02)
+    cyl((-.78, 0, 1.15), (-.78, .3, 1.15), .2, STEEL, bev=.03); bolt((-.78, 0, 1.15), (0, -1, 0), .07, DARK)
+    group(b, (0, 0, .02), (0, 0, rad(-28))); return (.05, 0, 1.36), 10.2, 0, 9
+def waterpump():
+    b = now(); lathe([(.1, 0), (.95, 0), (.95, .12), (.62, .16), (.5, .3), (.42, .62), (.28, .7), (.28, .95), (.1, .95)], ALU, (0, 0, 0), (0, 1, 0), .02)
+    for i in range(6): t = i * pi / 3 + .2; cyl((.86 * cos(t), -.03, .86 * sin(t)), (.86 * cos(t), .2, .86 * sin(t)), .13, ALU, bev=.02); cyl((.86 * cos(t), -.04, .86 * sin(t)), (.86 * cos(t), -.02, .86 * sin(t)), .06, BLACK, bev=0)
+    cyl((0, -.08, 0), (0, -.02, 0), .62, STEEL, bev=.01); cyl((0, -.36, 0), (0, -.05, 0), .15, STEEL); bolt((0, -.36, 0), (0, -1, 0), .09, DARK)
+    for i in range(7):
+        v, f = [], []; K = 10
+        for k in range(K + 1):
+            u = k / K; R = .15 + .45 * u; t = i * 2 * pi / 7 + .9 * u; n = Vector((-sin(t), cos(t))) * .018
+            for s in (-1, 1): v += [(R * cos(t) + s * n.x, -.07, R * sin(t) + s * n.y), (R * cos(t) + s * n.x, -.32 + .1 * u, R * sin(t) + s * n.y)]
+        for k in range(K): a, c = 4 * k, 4 * k + 4; f += [(a, a + 1, c + 1, c), (a + 2, c + 2, c + 3, a + 3), (a + 1, a + 3, c + 3, c + 1)]
+        f += [(0, 2, 3, 1), (4 * K, 4 * K + 1, 4 * K + 3, 4 * K + 2)]; mesh(v, f, STEEL).rotation_euler = (0, 0, 0)
+    cyl((0, .9, 0), (0, 1.12, 0), .7, DARK, bev=.02); [ring((0, .93 + i * .045, 0), (0, .95 + i * .045, 0), .73, .6, STEEL, .004) for i in range(4)]
+    pipe([(.3, .35, .3), (.62, .38, .62), (.9, .4, .9), (1.2, .4, 1.0), (1.5, .4, 1.0)], .22, ALU); ring((1.42, .4, 1.0), (1.56, .4, 1.0), .26, .17, ALU, .015)
+    group(b, (-.15, 0, .99), (0, 0, rad(-30))); return (.05, 0, .92), 6.8, 0, 14
+ALL = dict(conefilter=conefilter, throttlebody=throttlebody, timingkit=timingkit, timingchain=timingchain, waterpump=waterpump, ecu=ecu, pistons=pistons, gears=gears, sequential=sequential, stripped=stripped, cage=cage, carbon=carbonkit, diff=diff, silencer=silencer, headers=headers, exhaust=exhaust, manifold=manifold, itb=itb, cams=cams, head=head, driveshaft=driveshaft, springs=springs, coilovers=coilovers)
 for name in NAMES or ALL:
     bpy.ops.wm.read_factory_settings(use_empty=True); mats(); t, d, az, el = ALL[name](); studio(t, d, az, el)
     bpy.context.scene.render.filepath = f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True); print('OK', name, flush=True)

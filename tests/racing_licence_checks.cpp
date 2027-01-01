@@ -51,6 +51,29 @@ void Laps(const char* disc_, const std::string& only, double ease, bool free) {
         Check(none.empty() && !car.empty() && again.empty() && int(won->garage.count) == before + 1, std::string(rl::GradeOf(grade).mark) + ": one prize car, " + car);
     }
     const auto pedals = PedalTable(disc);
+    for (const rl::GoldLap& gold : rl::GoldLaps()) { // the laps to watch: raced again from their pads they still earn the gold, to the millisecond
+        const rl::Test& t = *rl::TestOf(gold.grade, gold.number);
+        const std::string label = std::string(rl::GradeOf(t.grade).mark) + "-" + std::to_string(t.number + 1);
+        if (!only.empty() && only != "all" && only != label) continue;
+        RaceData rd;
+        licence::LoadLap(disc, vol, tables, t, rd);
+        rd.constants.tyreHeat = false;
+        RaceOptions race;
+        race.laps = 99, race.manual = (t.rules & (rl::kManual | rl::kThird)) != 0;
+        rd.transmissions.assign(1, uint8_t(race.manual));
+        auto sim = std::make_unique<sim::RaceSim>();
+        SetupRace(*sim, rd, licence::CarsOf(t), race);
+        if (t.Points()) sim->SetStreetPhysics(true);
+        sim->Shell().State().hold = uint16_t(gold.hold);
+        ReplayDriver driver;
+        driver.pedalTable = pedals;
+        driver.StartPlayback(gold.pads, rd.constants.gameMode), driver.Attach(*sim);
+        licence::Lap lap(t, rd.extras.courseLength, rd.course.dirtCourse);
+        std::vector<sim::PadRecord> pads(sim->CarCount());
+        while (!driver.ended && lap.judge.Now() == Judge::State::kRunning) lap.Before(*sim, pads[0]), sim->Step(pads.data()), lap.After(*sim);
+        Check(lap.judge.Now() == Judge::State::kDone && lap.judge.Clean() && lap.judge.Time() == gold.ms && rl::MedalFor(t, gold.ms) == 3,
+              label + ": the gold lap, " + std::to_string(lap.judge.Time()) + " of " + std::to_string(gold.ms) + ", gold " + std::to_string(t.times[0]) + " " + rl::Verdict(lap.judge.Reason()));
+    }
     for (const rl::Test& t : rl::Tests()) {
         const std::string label = std::string(rl::GradeOf(t.grade).mark) + "-" + std::to_string(t.number + 1);
         if (!only.empty() && only != "all" && only != label) continue;
@@ -112,6 +135,7 @@ int main(int argc, char** argv) try {
     Check(rl::MarkOf(s, 0, 0).medal == 0 && rl::Open(s, 0) && !rl::Open(s, 1) && !rl::Held(s, 0), "a new career has nothing, and only the first grade open");
     const auto tests = rl::Tests();
     Check(tests.size() == 30, "thirty laps");
+    for (int i = 0; i < 5; i++) Check(rl::GoldLapOf(tests[size_t(i)]) != nullptr, std::string(tests[size_t(i)].name) + ": a gold lap to watch");
     for (const rl::Test& t : tests) {
         const int way = t.Points() ? -1 : 1;
         Check(way * t.times[0] < way * t.times[1] && way * t.times[1] < way * t.times[2] && t.splits[0] < t.times[0] && t.splits[0] <= std::max(t.splits[1], t.splits[0]), std::string(t.name) + ": gold is better than silver and bronze");
@@ -149,7 +173,7 @@ int main(int argc, char** argv) try {
             WritePngRgba((std::filesystem::path(argv[1]) / name).string(), 1280, 720, rgba);
         };
         licence::Centre c;
-        c.driver = "ADRIAN", c.number = "000 041", c.issued = "41", c.races = 37, c.wins = 14, c.money = 48200, c.grade = 0, c.medals[0] = 3, c.medals[1] = 1, c.medals[2] = 1, c.clean = 4, c.next = "B-5  B Exam", c.nextInfo = "Deep Forest, Clean + manual";
+        c.driver = "PLAYER", c.number = "000 041", c.issued = "41", c.races = 37, c.wins = 14, c.money = 48200, c.grade = 0, c.medals[0] = 3, c.medals[1] = 1, c.medals[2] = 1, c.clean = 4, c.next = "B-5  B Exam", c.nextInfo = "Deep Forest, Clean + manual";
         for (int i = 0; i < 5; i++) c.rows[0].medals[i] = i % 3 + 1;
         c.rows[0].held = c.rows[0].open = c.rows[0].ready = c.rows[1].open = true;
         save("rl-1.png", licence::Draw(c));

@@ -169,7 +169,7 @@ std::vector<uint32_t> Lap::Board() const {
         first = Format("Tyres %d%%", int(std::lround(bar * 100))), second.clear(), colour = kText;
     } else if (test_->rules & rl::kCool) {
         const double part = (judge.Heat() - Judge::kCold) / (Judge::kHottest - Judge::kCold);
-        first = Format("%.0f / %.0f C", judge.Heat(), Judge::kHottest), second.clear(), bar = std::clamp(part, 0.0, 1.0), paint = part > .9 ? kBad : part > .75 ? kWarn : kGood, colour = kText;
+        first = Format("%.0f / %.0f %s", gt2::HeatShown(judge.Heat()), gt2::HeatShown(Judge::kHottest), gt2::HeatWord()), second.clear(), bar = std::clamp(part, 0.0, 1.0), paint = part > .9 ? kBad : part > .75 ? kWarn : kGood, colour = kText;
     } else if (test_->rules & rl::kTraffic) {
         first = Format("%d / %d", passed_, rl::kRivals), second = "Passed", colour = passed_ == rl::kRivals ? kGood : kMain;
     } else if (test_->rules & rl::kPair && lap_ >= 2) {

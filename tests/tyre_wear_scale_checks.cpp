@@ -87,8 +87,9 @@ static void TrailerRoundTrip() {
         p.tyreWearScale = scale;
         p.cpuVariationEnabled = cpuVariation;
         p.yellowFlags = !cpuVariation;
+        p.cpuLevel = uint8_t(scale % 3);
         const auto q = gt2::UnpackReplayPayload(gt2::PackReplayPayload(p));
-        Check(q.catchUpEnabled == catchUp && q.tyreWearScale == scale && q.cpuVariationEnabled == cpuVariation && q.yellowFlags == !cpuVariation,
+        Check(q.catchUpEnabled == catchUp && q.tyreWearScale == scale && q.cpuVariationEnabled == cpuVariation && q.yellowFlags == !cpuVariation && q.cpuLevel == scale % 3,
               "recorded options round-trip together");
     }
 }

@@ -130,6 +130,7 @@ struct Parts {
     bool pump = false;   // a diesel's mechanical pump: it cannot inject a second time, so no post-injection
     bool diesel = false; // no knock, no ignition: the timing is the injection's, and too much fuel is smoke
     bool openEcu = false; // sold with an ECU that can be tuned: race cars and the cars of the tuning houses. `computer` is set with it
+    bool factoryEcu = false; // the maker's own ECU, which can be read and written (FactoryTunable), with no other in its place. `computer` is set with it
     int antilagStage = 3; // the turbo stage antilag starts at: 0 a racing car with a turbo of its own, less than 3 where no more is sold
     // From the Tuning Shop, without rows in the tables (fuel_parts.h): pump and injectors, by stage; 1 = colder plugs,
     // 2 = strong coils with them. The stock coils lose sparks above kSparkBoost.
@@ -143,6 +144,8 @@ struct Parts {
     int camStage = 0, camPeak = 0, camLimit = 0; // the sharper cams' stage; rpm of the stock engine's torque peak and of its red line
     uint32_t backyard = 0; // what was done to it in the backyard and works (backyard_mods.h), and where the ear left the distributor
     int luck = 0;
+    uint8_t extras = 0;       // the intake, timing and cooling parts on it, a bit each (engine_extras.h); no map depends on them
+    bool ownThrottles = false; // one per cylinder, from the last NA tune
     double partsGain = 1;  // power of the parts tables against the stock engine
     // The clutch holds a multiple of the stock engine's torque, by its stage (kClutchHolds). It does not touch the model.
     int clutchStage = 0;
@@ -154,6 +157,7 @@ struct Parts {
     Parts StockFuel() const { Parts p = *this; p.backyard = 0, p.luck = 0; p.fuel = turboStage >= 2, p.plugs = 0; if (p.WeakSpark()) p.plugs = 3; return p; }
     bool Turbo() const { return turboStage || factoryTurbo; }
     bool Mechanical() const { return carburettor || pump; } // no ECU at all: screws, one for the whole range, and one setup of them
+    bool BoughtEcu() const { return computer && !factoryEcu; } // comes with a base map; the others start from the factory's
     bool Stock() const { return !turboStage && !exhaust && !cams && !ports && !forged; }
     int ZoneRpm(int zone) const { return (kZoneRpm[size_t(zone)] * revScale100 / 100 + 50) / 100 * 100; }
     uint32_t Key() const;
@@ -175,6 +179,7 @@ struct Reading { // one zone of a pull
 bool Tunable(uint32_t carId); // a car of the expansion with the dyno's own part tables
 bool Active(uint32_t carId, const CarConfig& config); // the dyno's model runs for this car
 bool Diesel(uint32_t carId);
+bool FactoryTunable(uint32_t carId); // its own ECU can be tuned, nobody has to buy one
 int Changeover(const Parts& parts, const Map& map);     // rpm the cams change over at with this map; 0 = not a VTEC engine
 int IdealChangeover(const Parts& parts, uint32_t seed); // the best one for this very engine
 constexpr int kLeastLaunch100 = 25, kMostLaunch100 = 80, kMostGearCut = 60, kGearStep = 5;

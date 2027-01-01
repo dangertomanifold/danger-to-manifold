@@ -21,6 +21,7 @@ struct EventCardInfo {
     std::string course;
     std::vector<std::array<float, 2>> line; // the course from above, metres: east, north
     bool ring = true;                       // it ends where it starts
+    size_t mark = 0;                        // the point of `line` on the start line, or where SetCourse was told
     double lapKm = 0;
     int laps = 0, race = 0, races = 1;      // races > 1: a championship
     std::vector<Entry> field;               // the player's car first
@@ -29,7 +30,9 @@ struct EventCardInfo {
     std::array<int, 6> prizes{};
     bool operator==(const EventCardInfo&) const = default;
 };
-void SetCourse(EventCardInfo& info, const gt2::Track& track); // line, ring, lapKm
+// line, ring, mark, lapKm. The mark lies at the course distance `mark` (16.16 m; 0 = the line where the laps are counted). The
+// course's first chunk is not there: on most courses it lies some hundred metres before or behind it.
+void SetCourse(EventCardInfo& info, const gt2::Track& track, int64_t mark = 0);
 
 // The course from above in a box, turned to fill it; `size` 1 as on the page before the race, less = thinner.
 void DrawCourse(page::Canvas& c, const EventCardInfo& info, int x, int y, int w, int h, double size = 1);
@@ -38,10 +41,11 @@ struct EventCard {
     EventCardInfo info;
     std::array<bool, gt2::screens::kEventRows> rows{};
     int selected = 0;
+    int rivals = -1;            // race_options.h cpuLevel; -1: nobody to choose for
     int dialog = 0, choice = 0; // as the view's: 1 "Exit?", 2 TRANSMISSION; the lit answer
     bool operator==(const EventCard&) const = default;
 };
-EventCard EventCardOf(const EventCardInfo& info, const gt2::screens::EventMenuView& view);
+EventCard EventCardOf(const EventCardInfo& info, const gt2::screens::EventMenuView& view, int rivals = -1);
 double EventCardFade(const gt2::screens::EventMenuView& view); // 0 .. 1: the menu opening and closing
 std::vector<uint32_t> DrawEventCard(const EventCard& card);    // 1280 x 720
 bool OldRaceMenu();

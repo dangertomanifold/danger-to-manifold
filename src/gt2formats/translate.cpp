@@ -1,4 +1,5 @@
 #include "gt2formats/translate.h"
+#include "gt2formats/units.h"
 
 #include <algorithm>
 #include <atomic>
@@ -312,7 +313,16 @@ struct Book {
                 return answer;
             }
         }
-        return Ask(s);
+        return {};
+    }
+    bool Entire(std::string_view s) { // the book has this very line, not just pieces of it
+        const std::lock_guard hold(lock);
+        std::string said;
+        return Whole(s, said);
+    }
+    void Gave(std::string_view answer) {
+        const std::lock_guard hold(lock);
+        given.emplace(answer);
     }
 };
 Book& TheBook() { static Book book; return book; }
@@ -333,13 +343,111 @@ void Choose(Language language) {
     if (!file.empty()) std::ofstream(file, std::ios::trunc) << (language == Language::kPolish ? "pl\n" : "en\n");
 }
 
+// polish.txt has the sentences with hp, HP and kg. With another unit in them they are read as those, and the unit is put back.
+static std::string_view InOtherUnits(std::string_view text) {
+    if (text.find(" PS") == text.npos && text.find(" kW") == text.npos && text.find(" lb") == text.npos) return text;
+    const auto swapped = [](std::string s, std::string_view from, std::string_view to) { // whole words after a figure or a stroke
+        for (size_t at = 0; (at = s.find(from, at)) != s.npos; at += to.size()) {
+            const size_t end = at + from.size();
+            if (at < 2 || s[at - 1] != ' ' || !(Digit(s[at - 2]) || s[at - 2] == '/') || (end < s.size() && (Alpha(s[end]) || Digit(s[end])))) { at += from.size() - to.size(); continue; }
+            s.replace(at, from.size(), to);
+        }
+        return s;
+    };
+    const std::string now(text), shown = now.find(" PS") != now.npos ? "PS" : "kW", polish = shown == "PS" ? "KM" : "kW";
+    const std::string kilos = swapped(now, "lb", "kg");
+    for (const char* known : {"HP", "hp", ""}) {
+        const std::string asked = *known ? swapped(kilos, shown, known) : kilos;
+        if (asked == now || (*known && asked == kilos)) continue;
+        const std::string_view answer = TheBook().Ask(asked);
+        if (answer == asked) continue;
+        static std::mutex lock;
+        static std::set<std::string, std::less<>> kept;
+        std::string said(answer);
+        if (*known) for (const char* word : {"HP", "hp", "KM"}) said = swapped(said, word, polish);
+        if (kilos != now) said = swapped(said, "kg", "lb");
+        const std::lock_guard hold(lock);
+        const auto [at, fresh] = kept.insert(std::move(said));
+        if (fresh) TheBook().Gave(*at);
+        return *at;
+    }
+    return text;
+}
+
+static std::string_view Said(std::string_view text) {
+    const std::string_view answer = TheBook().Entire(text) ? text : InOtherUnits(text); // pieces of the line only when the whole is in no unit
+    return answer == text ? TheBook().Ask(text) : answer;
+}
+
+// Figures written in the texts themselves, "About 600 HP at 1.5 bar": last of all they go into the units chosen. What the code has converted
+// already has the new unit's word and stays as it is.
+namespace {
+struct Measure { std::string_view from; const char* to; double by, plus; int kind; }; // kind 0 = whole, 1 = pressure, 2 = power
+std::string InChosenUnits(std::string s, const Measure& m) {
+    for (size_t at = 0; (at = s.find(m.from, at)) != s.npos;) {
+        const size_t end = at + m.from.size();
+        if (end < s.size() && (Alpha(s[end]) || Digit(s[end]))) { at = end; continue; }
+        // The figure, and those joined to it: "+20 to +60 Nm", "120 > 150 Nm".
+        std::vector<std::pair<size_t, size_t>> figures;
+        for (size_t stop = at; stop;) {
+            size_t from = stop;
+            while (from && (Digit(s[from - 1]) || ((s[from - 1] == '.' || s[from - 1] == ',') && from > 1 && Digit(s[from - 2]) && from < stop))) from--;
+            if (from == stop || (from && Alpha(s[from - 1]))) break;
+            if (from && (s[from - 1] == '+' || s[from - 1] == '-') && (from < 2 || !Digit(s[from - 2]))) from--;
+            figures.emplace_back(from, stop), stop = 0;
+            for (const std::string_view link : {" to ", " do ", " > ", " / ", "-"})
+                if (from > link.size() && s.compare(from - link.size(), link.size(), link) == 0 && Digit(s[from - link.size() - 1])) { stop = from - link.size(); break; }
+        }
+        if (figures.empty()) { at = end; continue; }
+        std::string tail = std::string(" ") + m.to;
+        s.replace(at, m.from.size(), tail);
+        size_t next = at + tail.size();
+        if (m.by != 1) for (const auto& [from, stop] : figures) { // from the last to the first
+            std::string digits;
+            for (size_t i = from; i < stop; i++) if (s[i] != ',') digits += s[i];
+            const double was = std::atof(digits.c_str()), now = was * m.by + m.plus;
+            const bool round = m.kind == 2 && was >= 100 && std::fmod(was, 10) == 0; // "about 600" stays a round figure
+            char text[32];
+            std::snprintf(text, sizeof text, digits[0] == '+' ? "%+.*f" : "%.*f", (m.kind == 1 && std::abs(now) < 100) || (m.kind == 2 && std::abs(now) < 10 && figures.size() == 1) ? 1 : 0, round ? std::round(now / 5) * 5 : now);
+            std::string said = text;
+            if (std::abs(now) >= 1000 && s.substr(from, stop - from).find(',') != std::string::npos) said.insert(said.size() - 3, ",");
+            s.replace(from, stop - from, said), next = next + said.size() - (stop - from);
+        }
+        at = next;
+    }
+    return s;
+}
+std::string_view Chosen(std::string_view text) {
+    const bool power = kilowatts || metricPower;
+    if (!power && !footPounds && !psi && !fahrenheit) return text;
+    if (std::none_of(text.begin(), text.end(), Digit)) return text;
+    static std::mutex lock;
+    static std::unordered_map<std::string, std::string> known;
+    const std::lock_guard hold(lock);
+    const int now = kilowatts | metricPower << 1 | footPounds << 2 | psi << 3 | fahrenheit << 4;
+    const std::string key = std::to_string(now) + ":" + std::string(text);
+    if (const auto it = known.find(key); it != known.end()) return it->second.empty() ? text : std::string_view(it->second);
+    std::string said(text);
+    if (power) for (const std::string_view word : {" HP", " hp", " KM"}) said = InChosenUnits(said, {word, kilowatts ? "kW" : current == Language::kPolish ? "KM" : "PS", kilowatts ? .74569987 : 1, 0, 2});
+    if (footPounds) said = InChosenUnits(said, {" Nm", "lb-ft", .73756215, 0, 0});
+    if (psi && text.find(" psi") == text.npos) said = InChosenUnits(said, {" bar", "psi", 14.5037738, 0, 1});
+    if (fahrenheit) said = InChosenUnits(said, {" °C", "°F", 1.8, 32, 0});
+    if (said == text) said.clear();
+    const auto& kept = known.emplace(key, std::move(said)).first->second;
+    if (kept.empty()) return text;
+    if (current != Language::kEnglish) TheBook().Gave(kept);
+    return kept;
+}
+} // namespace
+
 std::string_view Tr(std::string_view text) {
-    if (current == Language::kEnglish || text.empty()) return text;
-    return TheBook().Ask(text);
+    if (text.empty()) return text;
+    return Chosen(current == Language::kEnglish ? text : Said(text));
 }
 std::string_view TrAs(const std::string& place, std::string_view text) {
     if (current == Language::kEnglish || text.empty()) return text;
-    return TheBook().AskAs(place, text);
+    const std::string_view answer = TheBook().AskAs(place, text);
+    return answer.empty() ? Tr(text) : Chosen(answer);
 }
 
 std::vector<std::string> Wrapped(std::string_view text, size_t width) {

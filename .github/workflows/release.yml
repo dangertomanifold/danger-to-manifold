@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26"
+          go-version: "1.27.5" # exact, so that the launcher can be built again to the same checksum
           cache-dependency-path: launcher/go.sum
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64-posix ninja-build glslc libvulkan-dev unzip
       - run: bash release/build.sh "$RUNNER_TEMP/release"

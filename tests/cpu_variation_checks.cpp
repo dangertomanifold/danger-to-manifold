@@ -128,6 +128,24 @@ static void BiasChecks() {
 }
 
 
+// ---- the levels: only the driver changes, and Normal is the persona as it was ----
+static void CheckLevels() {
+    const uint32_t seed = CpuVariationTuning{}.seed;
+    CpuVariationTuning tuning{true, seed};
+    std::vector<AiPersona> easy, normal, hard;
+    tuning.level = kCpuEasy, BuildCpuVariationField(tuning, 16, easy);
+    tuning.level = kCpuNormal, BuildCpuVariationField(tuning, 16, normal);
+    tuning.level = kCpuHard, BuildCpuVariationField(tuning, 16, hard);
+    for (uint32_t car = 0; car < 16; ++car) {
+        const AiPersona plain = CpuVariationPersona(seed, car);
+        const AiPersona &e = easy[car], &n = normal[car], &h = hard[car];
+        Check(n.pace == plain.pace && n.consistency == plain.consistency && n.error == plain.error && n.caution == 0 && n.level == kCpuNormal, "normal is the persona as it was");
+        Check(e.pace < n.pace && e.consistency <= n.consistency && e.error > n.error && e.caution > 0 && e.lift > 0, "easy is slower, earlier on the brakes and errs more");
+        Check(h.pace == 0x1000 && h.consistency == 0x1000 && h.error == 0 && h.caution < 0 && h.lift == 0, "hard is at the limit, late on the brakes and does not err");
+        Check(e.archetype == n.archetype && h.archetype == n.archetype, "the characters stay");
+    }
+}
+
 // ---- the driver fixture ----
 struct Fixture {
     std::array<DriveClassTuning, 4> tuning{};
@@ -626,6 +644,7 @@ int main() {
         FeedforwardAssistChecks();
         PersonaSteeringChecks();
         ModeChecks();
+        CheckLevels();
         TyreGiftChecks();
         std::cout << checks << " cpu variation checks passed\n";
         return 0;

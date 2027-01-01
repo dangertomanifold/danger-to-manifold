@@ -97,6 +97,8 @@ struct SimConstants {
     CatchUpTuning catchUp;                             // 0x80046F6C..0x80046F84 / 0x801C98B6 (the AI catch-up of the arcade modes)
     CpuVariationTuning cpuVariation;                       // PC "CPU Variation": the optional persona layer (cpu_variation.h)
     bool yellowFlags = false; // ours: race_flags.h
+    bool tyreHeat = false;    // ours: tyre_heat.h, for the cars driven with a pad
+    bool lockUps = false;     // ours: a car without ABS locks its wheels at the end of the pedal, for the cars driven with a pad (gt2formats/abs_parts.h)
     // Build differences (gt2formats/exe_profile.h): the Simulation build's tail of UpdateWheelEffects (ground.h).
     bool wheelEffectsTail = true;
 };

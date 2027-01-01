@@ -1153,7 +1153,7 @@ void Hud::Banner(const HudFrame& f) {
 
 void Hud::OwnGauges(const HudFrame& f) {
     GaugeFace face = GaugeFaceOf(f.revLimitRpm, f.redlineRpm, f.turbo, f.mixture, f.diesel, f.digitalBoost, f.digitalMixture);
-    if (f.visibility.periodGauges && f.periodStyle) face = PeriodFaceOf(face, f.periodStyle, f.metric, f.topKmh, f.consumption);
+    if (f.visibility.periodGauges && f.periodStyle) face = PeriodFaceOf(face, f.periodStyle, f.metric, f.topKmh, f.consumption), face.automatic = f.automatic && period::HasSelector(f.periodStyle);
     else if (f.visibility.e46Gauges) face = E46FaceOf(face, f.metric, f.topKmh, f.consumption);
     if (period::OfModel(face.period)) face.surround = std::clamp(f.visibility.gaugeSurround, 0, 2);
     if (!haveGaugeAtlas_ || !(face == gaugeFace_)) { // once a race, or when the car followed by a replay changes
@@ -1165,7 +1165,7 @@ void Hud::OwnGauges(const HudFrame& f) {
     s.colour = f.gaugeColour, s.size = std::clamp(f.visibility.gaugeSize, 70, 150) / 100.;
     s.rpm = f.rpm, s.shiftRpm = f.redlineRpm, s.gear = f.neutral ? -1 : f.gear, s.clutch = f.clutchEngaged;
     s.metric = f.metric, s.speed = int(f.metric ? std::lround(double(uint16_t(f.speedReadout)) * 1.609344 / 100.0) : uint16_t(f.speedReadout) / 100);
-    s.boost = f.boost / 4096.0 - 1, s.afr = f.afr, s.knock = f.knock, s.slip = f.clutchSlips, s.coolant = int(std::lround(f.coolant)), s.timed = f.timed && f.visibility.lapDelta, s.delta = f.delta, s.engineLamp = f.engineLamp, s.misfire = f.misfire, s.fuelShort = f.fuelShort, s.engineMap = f.engineMap, s.litres = f.litres, s.tankShare = f.tankShare, s.odometer = f.odometer, s.tampered = f.tampered, s.fuelLow = f.fuelLow, s.consumption = f.consumption;
+    s.boost = f.boost / 4096.0 - 1, s.afr = f.afr, s.knock = f.knock, s.slip = f.clutchSlips, s.coolant = int(std::lround(f.coolant)), s.timed = f.timed && f.visibility.lapDelta, s.delta = f.delta, s.engineLamp = f.engineLamp, s.misfire = f.misfire, s.fuelShort = f.fuelShort, s.engineMap = f.engineMap, s.litres = f.litres, s.tankShare = f.tankShare, s.hours = f.hours, s.odometer = f.odometer, s.tampered = f.tampered, s.fuelLow = f.fuelLow, s.consumption = f.consumption;
     tyreX_ = 0x128, tyreY_ = 0x7C;
     const auto quads = BuildGauges(face, s, f.visibility.gauges, f.visibility.turbo);
     // The tyres stand over the gauges: large ones, or a trip computer above them, push them up, and at last to the side.
@@ -1179,6 +1179,16 @@ void Hud::OwnGauges(const HudFrame& f) {
     for (const GaugeQuad& g : quads) PutGauge(g, kGaugeTexelBase, kGaugeAtlas, kGaugeAtlasH);
 }
 
+void Hud::OwnTyres(const HudFrame& f) {
+    if (!haveTyreAtlas_) {
+        const auto atlas = PaintTyreAtlas();
+        renderer_.UploadExternalTexture(kTyreTexelBase, uint32_t(atlas.size()), atlas.data());
+        haveTyreAtlas_ = true;
+    }
+    const int at = ownGauges_ ? tyreX_ : 0x128, x = !f.tyreFigures ? at : at == 0x128 ? 0x120 : at - 6; // room for the figures
+    for (const GaugeQuad& g : BuildTyres(*f.tyres, x, ownGauges_ ? tyreY_ : 0x7C, f.tyreFigures)) PutGauge(g, kTyreTexelBase, kTyreAtlasW, kTyreAtlasH);
+}
+
 void Hud::PutGauge(const GaugeQuad& g, uint32_t page, int w, int h) {
     Quad q;
     std::copy(g.x.begin(), g.x.end(), q.x), std::copy(g.y.begin(), g.y.end(), q.y);
@@ -1189,8 +1199,8 @@ void Hud::PutGauge(const GaugeQuad& g, uint32_t page, int w, int h) {
     gaugeQuads_.push_back(q);
 }
 
-void Hud::UseCourseLine(const std::vector<std::array<float, 2>>& line, bool ring) {
-    ownMap_ = PaintCourseMap(line, ring);
+void Hud::UseCourseLine(const std::vector<std::array<float, 2>>& line, bool ring, size_t mark) {
+    ownMap_ = PaintCourseMap(line, ring, mark);
     if (!ownMap_.px.empty()) renderer_.UploadExternalTexture(kMapTexelBase, uint32_t(ownMap_.px.size()), ownMap_.px.data());
 }
 
@@ -1234,7 +1244,9 @@ void Hud::ViewHud(const HudFrame& f) {
         } else {
             OwnGauges(f);
         }
-        visible_ = f.visibility.tyres; TyrePanel(f, ownGauges_ ? tyreX_ : 0x128, ownGauges_ ? tyreY_ : 0x7C);
+        visible_ = f.visibility.tyres;
+        if (!f.tyres) TyrePanel(f, ownGauges_ ? tyreX_ : 0x128, ownGauges_ ? tyreY_ : 0x7C);
+        else if (visible_) OwnTyres(f);
         anchor_ = kAnchorLeft;
         visible_ = f.visibility.map;
         PadTag(f);

@@ -190,6 +190,8 @@ public:
                 out.pressureR2 = uint8_t(v);
             } else if (name == "l2p") {
                 out.pressureL2 = uint8_t(v);
+            } else if (name == "unplug") {
+                return false; // pulled out of the PC
             } else if (name == "pressure") {
                 out.pressure = v != 0;
             }
@@ -374,7 +376,7 @@ public:
     void SetTriggers(uint8_t a, uint8_t b) override { if (effects_) effects_->Triggers(a, b); }
     bool HasTriggers() const override { return HasMotors(); }
     std::string Name() const override { return name_; }
-    bool Sony() const { return layout_ == Layout::kSony; }
+    bool Sony() const override { return layout_ == Layout::kSony; }
     const GUID& Instance() const { return instance_; }
     void ReleaseForWheel() { device_->Unacquire(); }
 
@@ -515,6 +517,7 @@ void InputSystem::Poll(int field, bool focused) {
     focused_ = focused;
     if (!focused) StopFeedback();
     if (rescan_ || field - lastScan_ >= 120) Rescan(field);
+    KeepButtons();
     for (size_t i = 0; i < devices_.size();) {
         Ps1PadFrame f;
         if (auto* d = dynamic_cast<DirectInputDevice*>(devices_[i].get()); d && wheel_.Claims(wheel::InstanceId(&d->Instance()))) {
@@ -532,6 +535,7 @@ void InputSystem::Poll(int field, bool focused) {
             frames_.erase(frames_.begin() + std::ptrdiff_t(i));
             lastActivity_.erase(lastActivity_.begin() + std::ptrdiff_t(i));
             rest_.erase(rest_.begin() + std::ptrdiff_t(i));
+            DeviceGone(i);
             continue;
         }
         if (!focused && !devices_[i]->Scripted()) { // a real pad counts only while the window is in the foreground
@@ -567,6 +571,7 @@ void InputSystem::Poll(int field, bool focused) {
     for (size_t i = 0; i < devices_.size(); i++) // a scripted pad (--fake-pad) is port 1 whenever it exists: reproducible runs
         if (devices_[i]->Scripted() && static_cast<const FakePad*>(devices_[i].get())->Port() == 1) best = int(i);
     if (best >= 0 && devices_[size_t(best)]->Scripted() && static_cast<const FakePad*>(devices_[size_t(best)].get())->Port() != 1) best = -1;
+    if (seated_) best = seats_[0].device;
     if (best != active_ && best >= 0) log_.push_back("port 1: " + devices_[size_t(best)]->Name());
     active_ = best;
     for (size_t i = 0; i < devices_.size(); ++i) devices_[i]->SetActive(int(i) == active_);
@@ -576,7 +581,7 @@ void InputSystem::Poll(int field, bool focused) {
         sony_ = d != nullptr && d->Sony();
         other_ = d != nullptr && !d->Sony();
     } else sony_ = false, other_ = true; // the buttons of a wheel, if any
-    if (wheel_.MenuButtons() && (active_ < 0 || !devices_[size_t(active_)]->Scripted())) {
+    if (!seated_ && wheel_.MenuButtons() && (active_ < 0 || !devices_[size_t(active_)]->Scripted())) {
         if (port1_.type == kTypeNone) port1_.type = kTypeDigital;
         port1_.buttons |= wheel_.MenuButtons();
     }
@@ -592,6 +597,7 @@ void InputSystem::Poll(int field, bool focused) {
         }
         if (second < 0 || lastActivity_[i] > lastActivity_[size_t(second)]) second = int(i);
     }
+    if (seated_) second = seats_[1].device;
     if (second != port2Device_) log_.push_back(second >= 0 ? "port 2: " + devices_[size_t(second)]->Name() : std::string("port 2: none"));
     port2Device_ = second;
     port2_ = second >= 0 ? frames_[size_t(second)] : Ps1PadFrame{};
@@ -599,6 +605,7 @@ void InputSystem::Poll(int field, bool focused) {
     if (!actuatorsSet_) actuators_ = Actuators{};
     actuatorsSet_ = false;
     ApplyMotors();
+    FieldMotors2();
 }
 
 void InputSystem::SetActuators(const Actuators& a) {

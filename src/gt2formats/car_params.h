@@ -471,7 +471,7 @@ struct CarConfig {
     uint8_t diffAccel[2];        // +70  -> diffAccel
     uint8_t diffDecel[2];        // +72  -> diffDecel
     uint8_t asmLevel;            // +74  position into the ASM row's threshold range
-    uint8_t tcsLevel;            // +75  position into the TCS row's falloff range
+    uint8_t tcsLevel;            // +75  position into the TCS row's falloff range; bits 6, 7: ours, abs_parts.h
     uint16_t engineWord;         // +76  written by the builder: EngineRow::word0A
     uint8_t exhaustByte;         // +78  written by the builder: muffler PowerPartRow::byte08, + 4 with a turbo kit; bits 3..7: ours, backyard_mods.h
     uint8_t byte79;              // +79  the maker (29 for the player, 50 for the AI cars of the attract race); bit 7: ours, backyard_mods.h

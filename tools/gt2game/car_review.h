@@ -223,7 +223,7 @@ inline std::vector<uint32_t> Draw(const List& l, const gt2::career::CareerData& 
             uint8_t figures[0x200]{};
             gt2::CarConfig built = *config;
             gt2::career::BuildMenuRecord(data.tables, built, record);
-            facts += Format("%s%d hp,  %s kg", facts.empty() ? "" : ",  ", gt2::DisplayPower(gt2::career::CarPowerFigures(record, figures)), Thousands(record.weightKg).c_str());
+            facts += Format("%s%d %s,  %s", facts.empty() ? "" : ",  ", gt2::DisplayPower(gt2::career::CarPowerFigures(record, figures)), gt2::PowerWord(), gt2::WeightText(record.weightKg).c_str());
         }
         if (e->paints > 1) facts += Format(",  colour %d / %d", paint + 1, e->paints);
         c.Text(small, x, y + 36, Fit(small, facts, w), kDim);

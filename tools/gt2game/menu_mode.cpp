@@ -19,6 +19,7 @@
 #include "car_sheet_screen.h"
 #include "quarter_mile.h"
 #include "racing_licence.h"
+#include "two_players.h"
 #include "adverts_screen.h"
 #include "game/career/adverts.h"
 #include "showroom_screen.h"
@@ -49,6 +50,7 @@
 #include "game/shell/title_options.h"
 #include "game_window.h"
 #include "gt2export/png_writer.h"
+#include "gt2formats/engine_extras.h"
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/styling.h"
 #include "gt2formats/car_info.h"
@@ -207,11 +209,17 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
         pendingRace = gt2game::kRacingLicenceRace, pendingPath = 3; // needs no car of the player's
         return true;
     };
+    actions.onTwoPlayers = [&] { // likewise
+        if (!race) return false;
+        pendingRace = gt2game::kTwoPlayersRace, pendingPath = 0;
+        return true;
+    };
     bool wheelsRequested = false, rimsRequested = false;
     actions.onWheels = [&] { return wheelsRequested = gt2game::HasWheelShop(vol); };
     actions.onRims = [&] { return rimsRequested = gt2game::HasWheelShop(vol); };
-    bool gameMenuRequested = false, achievementsRequested = false;
+    bool gameMenuRequested = false, achievementsRequested = false, unitsRequested = false;
     actions.onAchievements = [&] { return achievementsRequested = true; };
+    actions.onUnits = [&] { return unitsRequested = true; };
     int featsRest = 0;
     actions.onGameMenu = [&] { return gameMenuRequested = window.NativeMenuEnabled(); };
     std::optional<bool> cardRequested; // true = load
@@ -412,7 +420,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
                 continue;
             }
         }
-        if (const auto& g = save.state.garage; (dynoRequested || (!pendingRace.empty() && pendingPath != 3)) && g.currentCar >= 0 && wear::NoStart(wear::Of(career::GarageCarAt(g, g.currentCar).config))) {
+        if (const auto& g = save.state.garage; (dynoRequested || (!pendingRace.empty() && pendingPath != 3 && pendingRace != gt2game::kTwoPlayersRace)) && g.currentCar >= 0 && wear::NoStart(wear::Of(career::GarageCarAt(g, g.currentCar).config))) {
             dynoRequested = false, pendingRace.clear(); // ours: a car for spares or repair stays where it is
             const CarInfoRecord* info = data.career.cars.Find(career::GarageCarAt(g, g.currentCar).modelId);
             gt2game::TellNoStart(window, info ? info->name : "Your car", [&] { if (menuAudio) menuAudio->Frame(); });
@@ -492,7 +500,7 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
                     setup.kit = gt2game::EngineKitOf(data.career.tables, tuned.config);
                     setup.computed = gt2game::ComputedCarOf(data.career.tables, ParseUniStrDb(vol.Read(RegionalDataPath(vol, "carparam/usa_unistrdb.dat", "carparam/eng_unistrdb.dat"))), config, true);
                     gt2game::FitCarburettors(setup, data.career.tables, config);
-                    setup.soundId = config.engineWord, setup.exhaustByte = backyard::ExhaustSound(config), setup.turbo = (config.flags & 2) != 0;
+                    setup.soundId = extras::SoundIdOf(data.career.tables, config), setup.exhaustByte = backyard::ExhaustSound(config), setup.turbo = (config.flags & 2) != 0;
                     engine = std::make_unique<audio::RaceAudio>();
                     engine->Load(vol, LoadExeImage(disc), LoadOverlayImage(disc, kRaceOverlayIndex), std::span(&setup, 1));
                     engine->SetEngineMode(gt2game::engineAudioMode == audio::RaceAudio::kComputedEngines ? gt2game::engineAudioMode : 0); // the dyno plays the car's own otherwise
@@ -570,8 +578,10 @@ static int RunMenus(GameWindow& window, const DiscImage& disc, const GtfsVolume&
             }
             career::feats::Garage(save.state, makes, stage);
         }
-        if (std::exchange(achievementsRequested, false)) { // as the parts shop
-            gt2game::RunAchievements(window, save.state, {[&] { if (menuAudio) menuAudio->Frame(); }, actions.onSound});
+        if (achievementsRequested || unitsRequested) { // as the parts shop
+            const gt2game::PartsShopSound sound{[&] { if (menuAudio) menuAudio->Frame(); }, actions.onSound};
+            if (std::exchange(unitsRequested, false)) gt2game::RunUnits(window, sound);
+            if (std::exchange(achievementsRequested, false)) gt2game::RunAchievements(window, save.state, sound);
             if (window.Closed()) break;
             uploadedPage = 0xFFFFFFFFu;
             logoModel = 0;

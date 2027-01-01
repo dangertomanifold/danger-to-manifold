@@ -84,26 +84,30 @@ float Engine::Volume(double angle) const {
     return volume_[size_t(i)] + (volume_[size_t(i) + 1] - volume_[size_t(i)]) * float(angle - i);
 }
 
+// As it leaves the factory: the fuel is cut back, slowly and softly, and nothing bangs. Then the computers that came later: a tuned one, the
+// one of an RB, and the hard cut set on the dyno.
+static constexpr Limiter kFactory{.085, .050, .090, .060, 0, 0, 0, 0, .50f, 1, .08f, .34f, false}, kTuned{.020, .022, .012, .022}, kHard{.034, .030, .012, .016, 1.9f, .0032f, 2.4f, 2, .16f, .75f}, kRbCut{.050, .036, .026, .024, 2.9f, .0038f, 1.9f, 2, .24f, 1.3f};
+
 // The rev limiter of a petrol engine takes the spark away for a few firings and gives it back, many times a second and never twice
 // alike: brrrap. The first charge that burns again lights what the dead ones have left in the exhaust.
 bool Engine::Spark(double rpm) {
     if (sparks_-- <= 0) {
         dead_ = !dead_;
-        static constexpr double kDead[2][2] = {{.020, .022}, {.034, .030}}, kLit[2][2] = {{.012, .022}, {.012, .016}}; // as sold, a tuner's
-        const auto& times = dead_ ? kDead[hardCut] : kLit[hardCut];
-        const double seconds = times[0] + times[1] * std::abs(Random());
+        const Limiter& cut = limiter_;
+        const double seconds = (dead_ ? cut.dead : cut.lit) + (dead_ ? cut.deadMore : cut.litMore) * std::abs(Random());
         sparks_ = std::max(1, int(std::lround(seconds * rpm / 120 * double(cylinders_.size())))) - 1;
-        if (!dead_ && !hardCut) crack_ = 0.25f + 0.75f * std::abs(Random()), crackRise_ = 1;
-        if (!dead_ && hardCut) { // all the fuel that went through unburnt goes off, in more than one place
-            float at = 0, size = 1.9f * (0.62f + 0.38f * std::abs(Random()));
-            const int n = 1 + int(2 * std::abs(Random()) + 0.5f);
+        if (!dead_ && cut.cracks && cut.size == 0) crack_ = 0.25f + 0.75f * std::abs(Random()), crackRise_ = 1;
+        if (!dead_ && cut.size > 0) { // all the fuel that went through unburnt goes off, in more than one place
+            float at = 0, size = cut.size * (0.62f + 0.38f * std::abs(Random()));
+            const int n = 1 + int(cut.more * std::abs(Random()) + 0.5f);
             for (int k = 0; k < n; k++) {
-                bangs_[nextBang_++ % bangs_.size()] = {at * float(kRate), size * (Random() < 0 ? -1.0f : 1.0f), 0, 0.0032f * (0.8f + 0.5f * std::abs(Random())) * float(kRate), 2.4f};
+                bangs_[nextBang_++ % bangs_.size()] = {at * float(kRate), size * (Random() < 0 ? -1.0f : 1.0f), 0, cut.length * (0.8f + 0.5f * std::abs(Random())) * float(kRate), cut.sharp};
                 at += 0.004f + 0.009f * std::abs(Random()), size *= 0.45f + 0.35f * std::abs(Random());
             }
         }
     }
-    return !dead_;
+    spark_ += limiter_.glide * ((dead_ ? limiter_.left : 1.0f) - spark_);
+    return spark_ > 0.001f;
 }
 
 // No two alike, and never one even burst of noise: that is a snare drum. A few cracks of a millisecond or two, wide and close by
@@ -148,12 +152,13 @@ float Engine::Bangs() {
 void Engine::Sample(double rpm, float throttle, bool fuel, float& out) {
     if (d_.diesel || throttle < 0.3f) limiting_ = 0;
     else if (!fuel && limited) {
-        if (limiting_ == 0) dead_ = false, sparks_ = 0;
+        if (limiting_ == 0) dead_ = false, sparks_ = 0, spark_ = 1;
         limiting_ = int(0.25 * kRate); // the game's limiter lets go for longer than a real one: it is still the same row of cuts
     } else if (limiting_ > 0) limiting_--;
     const bool limiting = limiting_ > 0;
     fuel = fuel || limiting;
-    hush_ += 0.006f * ((limiting && hardCut ? dead_ ? 0.16f : 0.75f : 1.0f) - hush_); // without a spark only air goes through: the bangs stand alone
+    limiter_ = hardCut ? kHard : !d_.tunedEcu ? kFactory : d_.rbCut ? kRbCut : kTuned;
+    hush_ += 0.006f * ((limiting ? dead_ ? limiter_.hushDead : limiter_.hushLit : 1.0f) - hush_); // without a spark only air goes through: the bangs stand alone
     const double step = rpm * 6 / kRate; // degrees
     // The manifold's pressure follows the throttle; an engine that turns slowly fills it with little air.
     const float load = throttle + (1 - throttle) * float(0.06 * std::exp(-(rpm - d_.idle) / 700));
@@ -181,7 +186,7 @@ void Engine::Sample(double rpm, float throttle, bool fuel, float& out) {
         if (c.phase >= 720) { // fires
             c.phase -= 720;
             const float rough = float(d_.rough), spread = throttle > 0.3f ? rough : rough + 0.13f * std::exp(-float(rpm - d_.idle) / 900);
-            c.burn = fuel && !overrun && (!limiting || Spark(rpm)) ? c.wear * dose * (1 + spread * (Random() + Random())) : 0.0f;
+            c.burn = fuel && !overrun && (!limiting || Spark(rpm)) ? c.wear * dose * (limiting ? spark_ : 1.0f) * (1 + spread * (Random() + Random())) : 0.0f;
             if (!d_.diesel && c.burn == 0 && warm_ > 0.25f && Random() > 0.965f) c.burn = 0.5f + 1.3f * std::abs(Random()); // a late one: a pop
             if (d_.overrun > 0 && overrun && fuel) c.burn = Random() < float(2 * d_.overrun - 1) ? 0.10f + 0.45f * std::abs(Random()) : 0.0f; // carburettors: most turns miss, some do not
             // A diesel's charge lights all at once: the block is hit hard, relatively hardest when idling cold and lean.
@@ -511,7 +516,7 @@ Description NissanRb() { // Nissan's RB26: hard and metallic, brighter as it rev
     d.middle = {2.8, 21.5, 455}, d.tail = {0.887, 18, 410};
     d.catalyst = 0.899, d.chamberArea = 217, d.chamberA = 0.164, d.chamberB = 0.0801, d.wool = 0.542, d.silencerHz = 2680, d.toneHz = 219, d.edge = 0.0643;
     d.noise = 0.774, d.steepen = 0.948, d.intakeLevel = 0.166, d.blockLevel = 0.0502, d.uneven = 0.186, d.rough = 0.128;
-    d.idle = 600, d.limit = 8400, d.seed = 23;
+    d.idle = 600, d.limit = 8400, d.seed = 23, d.rbCut = true;
     return d;
 }
 
@@ -717,6 +722,7 @@ Description DescriptionOf(const Car& car) {
     d.chamberArea *= pipe, d.chamberA *= car.ownM54 ? 1 : vary(0.18), d.chamberB *= car.ownM54 ? 1 : vary(0.18);
     if (!car.ownM54) for (double& r : d.runner) r *= vary(0.08);
     d.idle = std::max(car.idle, 250), d.limit = car.limit, d.seed = car.seed | 1;
+    d.tunedEcu = car.tunedEcu || car.racing;
     const double open = rally ? 0 : car.racing ? 1 : std::clamp(car.exhaustStage, 0, 3) / 3.0; // a freer silencer
     d.wool *= 1 - 0.55 * open, d.silencerHz *= 1 + 1.6 * open, d.toneHz *= 1 + 0.7 * open;
     if (open > 0.5) d.catalyst = std::max(d.catalyst, 0.75 + 0.2 * open);

@@ -1,11 +1,14 @@
-The first public release
-Tuning Shop, Body Shop and Wheel Shop with parts modelled on real ones
-Dyno with a simple and an advanced screen: boost, ignition and fuel maps
-Parts wear out and break. A Workshop, a fault scanner and Backyard Mods
-Used cars with hidden faults, a test drive and room to bargain
-Engine sounds calculated live, exhaust shots included
-Gauges and pause menu switches of every decade, and the real dials of 18 models
-Racing Licence: 30 new driving tests
-Street handling, drift contest, quarter mile, achievements and a photo mode
-GT4 cars and courses, converted from your own disc
-The whole game in English and Polish
+Our own driving physics is now the default (GT2 is still in F10)
+Split screen for two players, started from the map
+Tyres warm up and cool down, and that changes their grip
+Real dials for many more models, chosen and sized in the pause menu
+Rivals on three levels: Easy, Normal and Hard
+New Intake and Exhaust departments, a timing kit and a water pump. More parts for the Alfa 147 and 156
+ABS only in cars that really had it, and as a kit in the shop
+New asphalt and kerbs, tyre marks, exhaust flames right at the pipe and smooth pop-up headlamps
+Factory cars have a slow, gentle rev limiter. Tuned ones keep the fast one
+If Windows takes the picture away, the game sets it up again instead of closing. The screen stays awake while you play with a pad
+Every setting in F10 explains what it does. My Home has a Units page
+Depth of field blurs only the far scenery. Your car and the road stay sharp
+The launcher recommends a waiting update. The installer tries again after a lost connection
+New players start with better settings. If you already play, only the physics changes, once

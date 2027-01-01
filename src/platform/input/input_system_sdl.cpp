@@ -180,6 +180,7 @@ void InputSystem::Poll(int field, bool focused) {
     if (!focused) StopFeedback();
     SDL_GameControllerUpdate();
     if (rescan_ || field - lastScan_ >= 120) Rescan(field);
+    KeepButtons();
     for (size_t i = 0; i < devices_.size();) {
         Ps1PadFrame f;
         if (!devices_[i]->Poll(field, f)) {
@@ -195,6 +196,7 @@ void InputSystem::Poll(int field, bool focused) {
             frames_.erase(frames_.begin() + offset);
             lastActivity_.erase(lastActivity_.begin() + offset);
             rest_.erase(rest_.begin() + offset);
+            DeviceGone(i);
             continue;
         }
         if (!focused && !devices_[i]->Scripted()) {
@@ -218,6 +220,7 @@ void InputSystem::Poll(int field, bool focused) {
     }
     for (size_t i = 0; i < devices_.size(); ++i)
         if (const auto* pad = dynamic_cast<FakePad*>(devices_[i].get()); pad && pad->Port() == 1) best = int(i);
+    if (seated_) best = seats_[0].device;
     if (best != active_ && best >= 0) log_.push_back("port 1: " + devices_[size_t(best)]->Name());
     active_ = best;
     port1_ = active_ >= 0 ? frames_[size_t(active_)] : Ps1PadFrame{};
@@ -229,15 +232,18 @@ void InputSystem::Poll(int field, bool focused) {
             if (pad->Port() == 2) { second = int(i); break; }
         } else if (second < 0 || lastActivity_[i] > lastActivity_[size_t(second)]) second = int(i);
     }
+    if (seated_) second = seats_[1].device;
     port2Device_ = second;
     port2_ = second >= 0 ? frames_[size_t(second)] : Ps1PadFrame{};
     if (!actuatorsSet_) actuators_ = {};
     actuatorsSet_ = false;
     ApplyMotors();
+    FieldMotors2();
 }
 void InputSystem::SetActuators(const Actuators& a) { actuators_ = a; actuatorsSet_ = true; ApplyMotors(); }
 void InputSystem::ApplyMotors() {
     for (size_t i = 0; i < devices_.size(); ++i) {
+        if (seated_ && int(i) == port2Device_) continue; // ApplyMotors2
         const bool enabled = int(i) == active_ && (focused_ || devices_[i]->Scripted());
         devices_[i]->SetMotors(enabled ? actuators_.smallMotor : 0, enabled ? actuators_.largeMotor : 0, rumbleScale_);
     }

@@ -23,7 +23,18 @@ struct Valve { // how the boost leaves when the throttle shuts
     float sharp = 0.55f, air = 0.35f, sing = 0, thud = 0;      // the smaller `sharp`, the narrower its note
     float gulps = 0, after = 0, bounce = 0, wild = 0, dull = 0, owl = 0; // gulps a second: stu-tu-tu; after = the part let out before them; bounce = each comes back once; wild = how unlike each other they are; dull = Hz, what the pipework lets out; owl = a diesel's, which has no valve: the air rustles back through the wheel and flutters `gulps` times a second while its whistle sinks
 };
+// A rev limiter: seconds without a spark and with it, each and up to so much more; the bangs that follow, none of them at size 0.
+struct Limiter {
+    double dead, deadMore, lit, litMore;
+    float size = 0, length = 0, sharp = 0, more = 0;
+    float hushDead = 1, hushLit = 1; // the engine beneath
+    float left = 0, glide = 1;       // how much still burns while it cuts, and how fast each firing gets there
+    bool cracks = true;              // the first charge that burns again lights the exhaust
+};
+
 struct Description {
+    bool tunedEcu = false; // not the maker's limiter, which is a soft one
+    bool rbCut = false;    // a tuned one bangs without a hard cut
     int cylinders = 6;
     double bore = 84, stroke = 89.6, compression = 10.2;       // mm
     std::vector<double> firing;                                // each cylinder's firing point, degrees 0..720
@@ -116,6 +127,8 @@ private:
     float Volume(double angle) const; // cm3
     float LevelNow() const;
     void Charge(double rpm, float throttle, bool fuel);
+    Limiter limiter_{};
+    float spark_ = 1;
     bool Spark(double rpm);
     float Bangs();
     void Sample(double rpm, float throttle, bool fuel, float& out);
@@ -178,6 +191,7 @@ struct Car {
     int cc = 0;                  // 0 = unknown
     int idle = 800, limit = 7000;
     bool diesel = false, racing = false;
+    bool tunedEcu = false;       // an aftermarket computer, or the maker's with another map
     int exhaustStage = 0;        // 0..3 of the bought silencers
     bool sr20 = false;           // Nissan's SR20
     enum Own { kNone, kJz, kRb, k4a, kB16, kEvo2, k13b, kAlfaV6 } own = kNone; // famous engines with a voice of their own

@@ -67,6 +67,7 @@ type Ctl struct {
 	copy  []core.Copy
 	toast int
 	leave time.Time
+	asked bool       // the update was recommended already
 	from  app.Screen // where About was opened
 	came  app.Screen // where the report page was opened
 	setup bool
@@ -269,7 +270,7 @@ func (c *Ctl) Enter() {
 
 func (c *Ctl) Back() {
 	c.mu.Lock()
-	ok := c.has("back")
+	ok := c.has("back") || c.s.Screen == app.Ask
 	c.mu.Unlock()
 	if ok {
 		c.Click("back")
@@ -357,6 +358,10 @@ func (c *Ctl) Click(id string) {
 		c.say("Address copied.")
 	case "discs":
 		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover, s.Err = app.Discs, "", "", "" })
+	case "release":
+		c.Host.Open(core.Repo + "/releases")
+	case "security":
+		c.Host.Open("windowsdefender://history") // the page the player needs; Microsoft lists the address in its help
 	case "retry":
 		c.work()
 	case "log":
@@ -375,9 +380,20 @@ func (c *Ctl) Click(id string) {
 					return
 				}
 			}
+			if c.recommend() {
+				return
+			}
+			c.play()
+		}
+	case "playnow":
+		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover = app.Home, "play", "" })
+		if !busy && !running {
 			c.play()
 		}
 	case "update":
+		if scr == app.Ask {
+			c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover = app.Home, "play", "" })
+		}
 		if !busy {
 			c.update(c.m)
 		}
@@ -696,7 +712,9 @@ func (c *Ctl) work() {
 		c.Host.Guard(false)
 		if err != nil {
 			log.Line("stopped: " + err.Error())
-			c.change(func(s *app.State) { s.Screen, s.Err, s.Focus = app.Failed, core.Explain(err), "retry" })
+			c.change(func(s *app.State) {
+				s.Screen, s.Err, s.Blocked, s.Focus = app.Failed, core.Explain(err), core.BlockedFile(err), "retry"
+			})
 			return
 		}
 		log.Line("done")
@@ -1018,8 +1036,8 @@ var options = []struct {
 }{
 	{"window", "Display mode", "Press Alt+Enter in the game to switch.", "full", []string{"full", "window"}, []string{"Full screen", "Windowed"}},
 	{"render_height", "Resolution", "Choose a lower resolution if the game runs slowly.", "0", []string{"720", "1080", "0", "1440", "2160"}, []string{"720p, fastest", "1080p", "Same as the screen", "1440p", "4K, for fast graphics cards"}},
-	{"msaa", "Anti-aliasing", "Smooths jagged edges. Lowers performance slightly.", "1", []string{"1", "2", "4", "8"}, []string{"Off", "2x", "4x", "8x"}},
-	{"draw_distance", "View distance", "How far the track is drawn.", "original", []string{"original", "all"}, []string{"Original", "Maximum"}},
+	{"msaa", "Anti-aliasing", "Smooths jagged edges. Lowers performance slightly.", "2", []string{"1", "2", "4", "8"}, []string{"Off", "2x", "4x", "8x"}},
+	{"draw_distance", "View distance", "How far the track is drawn.", "all", []string{"original", "all"}, []string{"Original", "Maximum"}},
 	{"vsync", "Vertical sync", "Prevents screen tearing. Turn it off to reduce input delay.", "1", []string{"0", "1"}, []string{"Off", "On"}},
 }
 
@@ -1179,6 +1197,9 @@ func (c *Ctl) update(m *core.Manifest) {
 			c.renew()
 			c.finish(ctx)
 		}
+		if err == nil && c.in.SpareMissing(m.Version) {
+			return "Version " + m.Version + " is installed, but your antivirus blocked the new launcher.", nil
+		}
 		return "Version " + m.Version + " is installed. Your saves were backed up.", err
 	})
 }
@@ -1208,6 +1229,19 @@ func (c *Ctl) get(v string) {
 		}
 		c.update(m)
 	}()
+}
+
+// recommend shows the waiting update before the game starts, once each time the launcher is opened. An update that is
+// not known, because there is no connection or the check is still going on, holds nobody up.
+func (c *Ctl) recommend() bool {
+	show := false
+	c.change(func(s *app.State) {
+		if s.Update != nil && !c.asked {
+			show, c.asked = true, true
+			s.Screen, s.Focus, s.Hover = app.Ask, "update", ""
+		}
+	})
+	return show
 }
 
 func (c *Ctl) play() {

@@ -19,30 +19,36 @@ static size_t Different(const std::vector<uint32_t>& a, const std::vector<uint32
     return out ? 0 : in;
 }
 int main(int argc, char** argv) {
+    using namespace gt2view::period;
     TrimSetup setup;
     setup.has[kTrimLights] = setup.has[kTrimMap] = setup.has[kTrimTcs] = true, setup.oneMap = "Factory ECU", setup.tcsGains = std::vector<uint8_t>(50, 1), setup.tcs = 5;
     Check(!OnPanel(setup, kTrimMap), "a car with one map has a cover there");
     Check(NextOnPanel(setup, kTrimMap, 0) == kTrimLights && NextOnPanel(setup, kTrimLights, 1) == kTrimTcs && NextOnPanel(setup, kTrimTcs, 1) == kTrimLights && NextOnPanel(setup, kTrimLights, -1) == kTrimTcs, "covers are passed over");
     setup.oneMap = nullptr, setup.has.fill(true);
+    Check(!OnPanel(setup, kPanelGauges) && !OnPanel(setup, kPanelSize), "no gauges to choose: covers");
+    setup.gaugeSet = 3, setup.gaugeSize = 80;
+    Check(SwitchStateOf(setup, nullptr, {}, kPanelGauges, k90s).says.starts_with("GAUGES OF THE CAR, 2ND SET ") && SwitchStateOf(setup, nullptr, {}, kPanelSize, k90s).says.starts_with("GAUGE SIZE 80% "), "they say what is set");
     int item = kTrimMap;
-    for (int i = 0; i < kTrimItems; i++) Check(item == kPanelOrder[size_t(i)], "the order on the panel"), item = NextOnPanel(setup, item, 1);
+    for (int i = 0; i < kPanelItems; i++) Check(item == kPanelOrder[size_t(i)], "the order on the panel"), item = NextOnPanel(setup, item, 1);
     Check(item == kTrimMap, "round to the first");
-    using namespace gt2view::period;
     Check(SwitchDecade(k60s) == 0 && SwitchDecade(k90sVag) == 3 && SwitchDecade(kNone) == 4, "the decades");
     for (int d = 0; d < 5; d++) {
         SwitchPanel panel;
         SwitchState s;
-        s.decade = d, s.has.fill(true), s.item = d == 0 ? int(kTrimMap) : d == 1 ? int(kTrimColour) : d == 2 ? int(kTrimAntilag) : d == 3 ? int(kTrimPops) : int(kTrimTcs);
-        s.map = d % 4, s.antilag = d % 3, s.overrun = .2 * d, s.tcs = 1 - .2 * d, s.colour = d, s.valve = d % 2, s.lights = d != 1, s.diesel = d == 3, s.says = "MAP NORMAL     Safe for a whole race";
+        s.decade = d, s.has.fill(true), s.item = d == 0 ? int(kTrimMap) : d == 1 ? int(kTrimColour) : d == 2 ? int(kTrimAntilag) : d == 3 ? int(kPanelSize) : int(kPanelGauges);
+        s.map = d % 4, s.antilag = d % 3, s.overrun = .2 * d, s.tcs = 1 - .2 * d, s.colour = d, s.valve = d % 2, s.lights = d != 1, s.diesel = d == 3, s.size = .125, s.says = "GAUGE SIZE 80%     This car remembers it";
         Check(panel.Step(s), "the first picture");
         Check(!panel.Step(s), "nothing to do while nothing changes");
         if (argc > 1) Save(panel.Picture(), SwitchPanel::W, SwitchPanel::H, std::string(argv[1]) + "/panel" + std::to_string(d) + ".ppm");
         const auto was = panel.Picture();
         s.colour = (s.colour + 1) % kGaugeColours, panel.Step(s);
-        Check(Different(was, panel.Picture(), 603, 18, 792, 171) > 100, "a click changes the colour of the gauges' button only");
+        Check(Different(was, panel.Picture(), 666, 18, 824, 171) > 100, "a click changes the colour of the gauges' button only");
         const auto then = panel.Picture();
         s.map = (s.map + 1) % 4, panel.Step(s);
-        Check(Different(then, panel.Picture(), 36, 18, 225, 171) > 100, "the name of the map on its button only");
+        Check(Different(then, panel.Picture(), 36, 18, 194, 171) > 100, "the name of the map on its button only");
+        const auto narrow = panel.Picture();
+        for (s.size = 1; panel.Step(s);) {}
+        Check(Different(narrow, panel.Picture(), 315, 322, 702, 477) > 100, "the slider of the size runs in its slot only");
         s.tcs = .5;
         int steps = 0;
         while (panel.Step(s) && steps < 100) steps++;

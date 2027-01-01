@@ -2,6 +2,7 @@
 #include "online_controls.h"
 #include <cmath>
 #include "pc_overlay.h"
+#include "units_page.h"
 #include "title_caption.h"
 #include "release_number.h"
 #include <charconv>
@@ -83,6 +84,10 @@ gt2::vr::DrivingSettings drivingSettings;
 gt2::vr::ControlBindings controlBindings;
 bool rightStickPedals = false, rightStickLook = true, dpadTunes = true, headlightsOn = false, tvReplays = true, tutorial = true;
 int gaugeColour = 0;
+std::map<std::string, CarGauges> carGauges; // by car id
+std::string gaugesCar; // that is driven
+int gaugeKind = 0;     // its
+
 gt2::vr::ControlBindings desktopBindings = gt2::vr::DesktopBindings();
 gt2::input::KeyboardBindings keyboardBindings;
 bool desktopCustom = false;
@@ -224,11 +229,15 @@ void Save() {
         out << "race_laps_multiplier=" << careerLapsMultiplier << '\n';
         out << "career_tyre_wear_scale=" << careerTyreWearScale << '\n';
         out << "cpu_handicap=" << int(aiCatchUp) << '\n';
-        out << "cpu_modern=" << int(cpuVariation) << '\n';
+        out << "tyre_heat=" << int(tyreHeat) << '\n';
+        out << "tyre_degrees=" << int(tyreDegrees) << '\n';
+        out << "cpu_level=" << cpuLevel << '\n';
         out << "yellow_flags=" << int(yellowFlags) << '\n';
         out << "backyard_events=" << backyardEvents << '\n';
         out << "fuel_use=" << int(fuelUse) << '\n';
         out << "consumption_unit=" << consumptionUnit << '\n';
+        out << "weight_unit=" << (gt2::pounds ? "lb" : "kg") << '\n';
+        out << "torque_unit=" << (gt2::footPounds ? "lbft" : "nm") << "\nboost_unit=" << (gt2::psi ? "psi" : "bar") << "\ntemperature_unit=" << (gt2::fahrenheit ? "f" : "c") << '\n';
         out << "gt4_model_set=" << int(gt4ModelSet) << '\n';
         if (raceView >= 0) out << "race_view=" << raceView << "\nrace_view_version=2\n";
         for(const auto& [key,height]:carSeatHeights) out << "cockpit_car_height_" << key << '=' << height << '\n';
@@ -253,7 +262,8 @@ void Save() {
         out << "vr_brake_reverse=" << int(controlBindings.brakeReverse) << "\nvr_steering_stick=" << controlBindings.steeringStick << '\n';
         for (size_t i=0;i<controlBindings.source.size();++i) out << "vr_binding_" << i << '=' << controlBindings.source[i] << '\n';
         for (const auto& setting : hudSettings) out << setting.key << '=' << int(hudVisibility.*setting.member) << '\n';
-        out << "hud_gauge_body=" << hudVisibility.gaugeSurround << "\nhud_gauge_size=" << hudVisibility.gaugeSize << '\n';
+        out << "hud_gauge_body=" << hudVisibility.gaugeSurround << "\nhud_gauge_size=" << hudVisibility.gaugeSize << "\nhud_gauge_sizes=2\n";
+        for (const auto& [id, g] : carGauges) out << "car_gauges_" << id << '=' << g.kind << ',' << g.body << ',' << g.size << ',' << g.colour << '\n';
         out << "profiler=" << int(profiler) << "\n";
         out << "vr_foveation=" << foveation << "\n";
 #ifdef __ANDROID__
@@ -272,7 +282,7 @@ void Save() {
             << "\nlamp_volume=" << int(gt2::pc::lampVolume)
             << "\nlamp_shadows=" << int(gt2::pc::lampShadows)
             << "\nlamp_damage=" << int(gt2::pc::lampDamage)
-            << "\npc_street_physics=" << int(gt2::pc::streetPhysics)
+            << "\npc_street_physics=" << int(gt2::pc::streetPhysics) << "\npc_street_usual=1"
             << "\ncar_sound_gain=" << int(gt2::pc::carSoundGain)
             << "\nexpanded_garage=" << int(gt2::pc::expandedGarage)
             << "\nskip_race_replays=" << int(gt2::pc::skipRaceReplays)
@@ -300,23 +310,25 @@ void LoadOverlaySettings(const std::string& basePath) {
     refreshProfiles = {};
 #endif
     adaptive = 60; rumble = 50; vrScale = -1; vrRefresh = 72; profiler = false; foveation = 2;
-    hudVisibility = kDefaultHudVisibility; drivingSettings = {}; controlBindings = {}; introLowerCm = 200;
+    hudVisibility = kDefaultHudVisibility; carGauges.clear(); gaugesCar.clear(); gaugeKind = 0; drivingSettings = {}; controlBindings = {}; introLowerCm = 200;
     cockpitSettings = {};
     raceView = -1;
     bool legacyOpenView = false;
+    int gaugeSizes = 0;
     carSeatHeights.clear();
     raceOpponents = 5;
     raceOpponentSource = 0;
     careerLapsMultiplier = 1;
     careerTyreWearScale = 0;
     aiCatchUp = false;
-    cpuVariation = true;
-    yellowFlags = true;
+    yellowFlags = tyreHeat = tyreDegrees = true;
+    cpuLevel = 1;
     fuelUse = true;
     backyardEvents = 1;
     consumptionUnit = 1;
+    gt2::pounds = gt2::footPounds = gt2::psi = gt2::fahrenheit = false;
     gt4ModelSet = gt2::Gt4ModelSetInstalled();
-    desktopBindings = gt2::vr::DesktopBindings(); desktopCustom = false; rightStickPedals = false; rightStickLook = dpadTunes = true; headlightsOn = false; tvReplays = true; gaugeColour = 0;
+    desktopBindings = gt2::vr::DesktopBindings(); desktopCustom = false; rightStickPedals = false; rightStickLook = dpadTunes = true; headlightsOn = true; tvReplays = true; gaugeColour = 0;
     keyboardBindings = {};
     metricUnits = -1;
     playStationIntro = true;
@@ -341,8 +353,8 @@ void LoadOverlaySettings(const std::string& basePath) {
     gt2::pc::lampQuality = 0;
     gt2::pc::skipRaceReplays = false;
     gt2::pc::carSoundGain = false;
-    gt2::pc::streetPhysics = false;
-    gt2::pc::expandedGarage = false;
+    gt2::pc::streetPhysics = true; // the game's usual physics; the headless tools, which never come here, keep the original
+    gt2::pc::expandedGarage = true;
     gt2::pc::turboSectionFix = gt2::pc::TurboSectionFix::kAuto;
     settingsPath = basePath + ".overlay";
     {
@@ -354,6 +366,7 @@ void LoadOverlaySettings(const std::string& basePath) {
         gt2::shell::VrPreferences(gt2::shell::MigrateRaceViewPreferences(gt2::shell::ReadPreferences(gt2::shell::sharedVrSettingsPath))));
     auto graphics = CurrentGraphics();
     bool courses = false, cars = false;
+    bool streetUsual = false; // settings from before Street was the usual physics hold the old one: they start on Street once, later choices stay
     std::string line;
     while (std::getline(in, line)) {
         const auto eq = line.find('=');
@@ -371,10 +384,16 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "race_laps_multiplier") careerLapsMultiplier=gt2::shell::ValidLapsMultiplier(std::atoi(value.c_str()));
         else if (key == "career_tyre_wear_scale") careerTyreWearScale=gt2::shell::ValidTyreWearScale(std::atoi(value.c_str()));
         else if (key == "cpu_handicap") aiCatchUp = value == "1";
-        else if (key == "cpu_modern") cpuVariation = value == "1";
+        else if (key == "tyre_heat") tyreHeat = value == "1";
+        else if (key == "tyre_degrees") tyreDegrees = value == "1";
+        else if (key == "cpu_level") cpuLevel = std::clamp(std::atoi(value.c_str()), 0, 2);
         else if (key == "yellow_flags") yellowFlags = value == "1";
         else if (key == "backyard_events") backyardEvents = std::clamp(std::atoi(value.c_str()), 0, 2);
         else if (key == "fuel_use") fuelUse = value == "1";
+        else if (key == "weight_unit") gt2::pounds = value == "lb";
+        else if (key == "torque_unit") gt2::footPounds = value == "lbft";
+        else if (key == "boost_unit") gt2::psi = value == "psi";
+        else if (key == "temperature_unit") gt2::fahrenheit = value == "f";
         else if (key == "consumption_unit") consumptionUnit = std::clamp(std::atoi(value.c_str()), 0, 3);
         else if (key == "gt4_model_set") gt4ModelSet = value == "1";
         else if (key == "cockpit") legacyOpenView = value == "0";
@@ -394,6 +413,12 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "cockpit_side_mirrors") cockpitSettings.sideMirrors = value == "1";
         else if (key == "cockpit_mirror") cockpitSettings.mirror = value == "1";
         else if (key == "hud_gauge_body") hudVisibility.gaugeSurround = std::clamp(std::atoi(value.c_str()), 0, 2);
+        else if (key.starts_with("car_gauges_")) {
+            CarGauges g;
+            if (std::sscanf(value.c_str(), "%d,%d,%d,%d", &g.kind, &g.body, &g.size, &g.colour) == 4)
+                carGauges[key.substr(11)] = {std::clamp(g.kind, 0, 7), std::clamp(g.body, 0, 2), std::clamp(g.size, 70, 150), std::clamp(g.colour, 0, 4)};
+        }
+        else if (key == "hud_gauge_sizes") gaugeSizes = std::atoi(value.c_str());
         else if (key == "hud_gauge_size") hudVisibility.gaugeSize = std::clamp(std::atoi(value.c_str()), 70, 150);
         else if (key == "cockpit_mirror_scale") cockpitSettings.mirrorScalePercent = std::clamp(std::atoi(value.c_str()), CockpitSettings::kMinMirrorScalePercent, CockpitSettings::kMaxMirrorScalePercent);
         else if (key == "vr_ps1_intro") playStationIntro = value != "0";
@@ -462,6 +487,7 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "lamp_shadows") gt2::pc::lampShadows = value == "1";
         else if (key == "lamp_damage") gt2::pc::lampDamage = value == "1";
         else if (key == "pc_street_physics") gt2::pc::streetPhysics = value == "1";
+        else if (key == "pc_street_usual") streetUsual = value == "1";
         else if (key == "car_sound_gain") gt2::pc::carSoundGain = value == "1";
         else if (key == "expanded_garage") gt2::pc::expandedGarage = value == "1";
         else if (key == "skip_race_replays") gt2::pc::skipRaceReplays = value == "1";
@@ -475,6 +501,11 @@ void LoadOverlaySettings(const std::string& basePath) {
             }
             if (!hudKey) graphics.Parse(key, value);
         }
+    }
+    if (!streetUsual) gt2::pc::streetPhysics = true;
+    if (gaugeSizes < 2) { // before, the size went from one car to the next: now every car starts the same
+        hudVisibility.gaugeSize = CarGauges{}.size;
+        for (auto& [id, g] : carGauges) g.size = CarGauges{}.size;
     }
     if (raceView < 0 && legacyOpenView) raceView = 4;
     // Dev override: GT2_VISUAL_DAMAGE=0 forces the dents off regardless of the saved preference.
@@ -514,6 +545,7 @@ int RaceOpponentCount() { return raceOpponents; }
 int CareerLapsMultiplier() { return careerLapsMultiplier; }
 int CareerTyreWearScale() { return careerTyreWearScale; }
 void SetRaceOpponentCount(int count,bool persist) { raceOpponents=gt2::shell::ValidOpponentCount(count);if(persist)Save(); }
+void SetCpuLevel(int level) { if (level != cpuLevel) cpuLevel = std::clamp(level, 0, 2), Save(); }
 bool OverlayGt4ModelSet() { return gt4ModelSet; }
 const gt2view::HudVisibility& OverlayHudVisibility() { return hudVisibility; }
 bool OverlayMetricUnits(bool fallback) { return metricUnits < 0 ? fallback : metricUnits != 0; }
@@ -538,8 +570,44 @@ bool OverlayTutorial() { return tutorial; }
 void SetOverlayTutorial(bool on) { if (on != tutorial) tutorial = on, Save(); }
 bool OverlayTvReplays() { return tvReplays; }
 int OverlayGaugeColour() { return gaugeColour; }
-void SetOverlayGaugeColour(int colour) { if (colour != gaugeColour) gaugeColour = colour, Save(); }
+CarGauges OverlayCarGauges() { return {gaugeKind, hudVisibility.gaugeSurround, hudVisibility.gaugeSize, gaugeColour}; }
+void SetOverlayCarGauges(CarGauges g) {
+    gaugeKind = g.kind, hudVisibility.gaugeSurround = g.body, hudVisibility.gaugeSize = g.size, gaugeColour = g.colour;
+    if (!gaugesCar.empty()) carGauges[gaugesCar] = g;
+}
+void TakeCarGauges(const std::string& id) {
+    if (id == gaugesCar) return;
+    gaugesCar = id;
+    CarGauges g = OverlayCarGauges();
+    g.kind = 0, g.size = CarGauges{}.size; // every car starts with the same size, whatever the last one had
+    if (const auto found = carGauges.find(id); found != carGauges.end()) g = found->second;
+    SetOverlayCarGauges(g);
+}
+void KeepCarGauges() { Save(); }
+void SetOverlayGaugeColour(int colour) {
+    if (colour == gaugeColour) return;
+    CarGauges g = OverlayCarGauges();
+    g.colour = colour, SetOverlayCarGauges(g), Save();
+}
 bool OverlayHeadlights() { return headlightsOn; }
+UnitsChoice OverlayUnits() {
+    return {OverlayMetricUnits(baseMetricUnits), gt2::kilowatts ? gt2::PowerUnits::kKw : gt2::metricPower ? gt2::PowerUnits::kPs : gt2::PowerUnits::kHp, gt2::pounds, gt2::footPounds, gt2::psi, gt2::fahrenheit, consumptionUnit};
+}
+void SetOverlayUnits(const UnitsChoice& choice) {
+    const UnitsChoice was = OverlayUnits();
+    if (choice == was) return;
+    if (choice.kmh != was.kmh) metricUnits = choice.kmh;
+    gt2::pounds = choice.lb, gt2::footPounds = choice.footPounds, gt2::psi = choice.psi, gt2::fahrenheit = choice.fahrenheit, consumptionUnit = choice.fuel;
+    if (choice.power != was.power) {
+        gt2::powerUnits = choice.power, gt2::ApplyPowerUnits();
+        try {
+            auto settings = gt2::shell::PcSettings::Load(baseSettingsPath);
+            settings.powerUnits = gt2::powerUnits;
+            if (!baseSettingsPath.empty()) settings.Save(baseSettingsPath);
+        } catch (const std::exception& e) { std::printf("units: %s\n", e.what()); }
+    }
+    Save();
+}
 void SetOverlayHeadlights(bool on) { if (on != headlightsOn) headlightsOn = on, Save(); }
 bool OverlayRightStickPedals() { return rightStickPedals; }
 bool OverlayRightStickLook() { return rightStickLook && !rightStickPedals; }
@@ -1280,7 +1348,7 @@ void ShowWheelSettings(GameWindow& w) {
 
 // The main menu rows: explicit indices, so moving a page does not shift the handlers.
 enum : int { kMainGraphics = 0, kMainOptions, kMainHud, kMainContent, kMainControls, kMainCockpit, kMainRace, kMainCampaign, kMainResume, kMainQuit };
-constexpr int kRaceVolumeRow = 11;    // of the race settings: opens the car volumes
+constexpr int kRaceVolumeRow = 13;    // of the race settings: opens the car volumes
 
 // GT2+ stock-turbo Turbo section: Auto follows the disc, On applies it everywhere, Off keeps the retail menu.
 const char* TurboSectionLabel() {
@@ -1485,11 +1553,13 @@ void ShowSettingsMenu(GameWindow& window) {
                 "Career laps: x"+std::to_string(careerLapsMultiplier),
                 "Career tyre wear: "+(careerTyreWearScale ? "x"+std::to_string(careerTyreWearScale) : std::string("OFF")),
                 "CPU Handicap: "+std::string(aiCatchUp ? "ON" : "OFF"),
-                "CPU Skill: "+std::string(cpuVariation ? "Modern" : "Original"),
+                std::string("Rivals: ")+kCpuLevels[cpuLevel],
                 "Yellow flags: "+std::string(yellowFlags ? "ON" : "OFF"),
+                "Tyre temperature: "+std::string(tyreHeat ? "ON" : "OFF"),
+                std::string("Tyre gauge: ")+(tyreDegrees ? "Colour and degrees" : "Colour only"),
                 "Fuel use: "+std::string(fuelUse ? "ON" : "OFF"),
                 std::string("Fuel consumption: ")+(consumptionUnit==1 ? "l/100 km" : consumptionUnit==2 ? "UK mpg" : consumptionUnit==3 ? "US mpg" : "OFF")};
-            rows.push_back(racePhysicsLabel ? racePhysicsLabel() : std::string("Physics: ") + (gt2::pc::streetPhysics ? "Street" : "GT2"));
+            rows.push_back(racePhysicsLabel ? racePhysicsLabel() : std::string("Physics: ") + (gt2::pc::streetPhysics ? "Danger to Manifold" : "GT2"));
             rows.push_back(std::string("Engine sound: ") + (engineAudioMode == 1 ? "GT4" : engineAudioMode == 2 ? "Hybrid" : engineAudioMode == 3 ? "Computed" : "GT2"));
             rows.push_back("Engine, spool and blow-off volume...");
             rows.push_back(gt2::audio::useGt4Music ? "Music: GT4" : "Music: GT2");
@@ -1564,7 +1634,7 @@ void ShowSettingsMenu(GameWindow& window) {
             rows.push_back(std::string("Speed units: ") + (OverlayMetricUnits(baseMetricUnits) ? "km/h" : "mph"));
             for (const auto& setting : hudSettings)
                 rows.push_back(std::string(setting.label) + ": " + (hudVisibility.*setting.member ? "ON" : "OFF"));
-            rows.push_back(std::string("Power units: ") + (gt2::powerUnits == gt2::PowerUnits::kPs ? "PS" : gt2::powerUnits == gt2::PowerUnits::kHp ? "hp" : "Auto (GT2+ PS)"));
+            rows.push_back(std::string("Power units: ") + (gt2::powerUnits == gt2::PowerUnits::kPs ? "PS" : gt2::powerUnits == gt2::PowerUnits::kKw ? "kW" : gt2::powerUnits == gt2::PowerUnits::kHp ? "hp" : "Auto (GT2+ PS)"));
             rows.push_back("Back");
         }
         if (!vr && title.starts_with("GT2 VR")) title.replace(0, 6, "GT2");
@@ -1875,17 +1945,19 @@ void ShowSettingsMenu(GameWindow& window) {
                         status = selected == 0 ? "Saved. Engines and exhaust pops of all cars, heard on resume." : "Saved. All cars and engine sounds, heard on resume.";
                     }
                 } else if (page == 16) {
-                    const int physicsRow = 9;
+                    const int physicsRow = 11;
                     const int carSoundRow = int(rows.size()) - 3, eventsRow = carSoundRow + 1;
                     if (selected==0 && direction) raceOpponents=gt2::shell::StepOpponentCount(raceOpponents,direction);
                     if (selected==1 && direction) raceOpponentSource=(raceOpponentSource+direction+3)%3;
                     if (selected==2 && direction) careerLapsMultiplier=gt2::shell::StepLapsMultiplier(careerLapsMultiplier,direction);
                     if (selected==3 && direction) careerTyreWearScale=gt2::shell::StepTyreWearScale(careerTyreWearScale,direction);
                     if (selected==4 && direction) aiCatchUp=!aiCatchUp;
-                    if (selected==5 && direction) cpuVariation=!cpuVariation;
+                    if (selected==5 && direction) cpuLevel=(cpuLevel+direction+3)%3;
                     if (selected==6 && direction) yellowFlags=!yellowFlags;
-                    if (selected==7 && direction) { fuelUse=!fuelUse; status="Saved. Applies from the next race."; }
-                    if (selected==8 && direction) { consumptionUnit=(consumptionUnit+direction+4)%4; status="Saved. Beside our gauges, for the cars of your garage."; }
+                    if (selected==7 && direction) { tyreHeat=!tyreHeat; status="Saved. From the next race, for your car only. Licences and time trials never have it."; }
+                    if (selected==8 && direction) { tyreDegrees=!tyreDegrees; status="Saved. The fill is the tread left, the colour is the temperature."; }
+                    if (selected==9 && direction) { fuelUse=!fuelUse; status="Saved. Applies from the next race."; }
+                    if (selected==10 && direction) { consumptionUnit=(consumptionUnit+direction+4)%4; status="Saved. Beside our gauges, for the cars of your garage."; }
                     if (selected==int(rows.size())-1 && accept) { page=0; selected=kMainRace; }
                     else if (selected == carSoundRow - 1 && direction) {
                         gt2::audio::useGt4Music = !gt2::audio::useGt4Music;
@@ -1919,17 +1991,17 @@ void ShowSettingsMenu(GameWindow& window) {
                         if (racePhysicsToggle) status = racePhysicsToggle(direction);
                         else {
                             gt2::pc::streetPhysics = !gt2::pc::streetPhysics;
-                            status = gt2::pc::streetPhysics ? "Saved. Street: one physics for grip and drift, for your car only." : "Saved. The original GT2 physics.";
+                            status = gt2::pc::streetPhysics ? "Saved. Danger to Manifold: our own physics, for your car only." : "Saved. The original GT2 physics.";
                         }
                     }
-                    else if(selected==physicsRow) status = "GT2 is the original. Street is one physics for grip and drift, for your car only.";
+                    else if(selected==physicsRow) status = "Danger to Manifold is our physics for grip and drift, for your car only. GT2 is the original.";
                     else status=selected==0 ? "Saved. Applies to the next Arcade race or GT Mode road event / championship."
                         : selected==1 ? "Saved. Opponent catalogue applies to offline Arcade races."
                         : selected==2 ? "Saved. Career laps apply to the next GT Mode event or championship race."
                         : selected==3 ? "Saved. Career tyre wear applies to the next GT Mode event or championship race."
                         : selected==4 ? "Saved. CPU Handicap applies to the next Arcade race or GT Mode race."
                         : selected==6 ? "Saved. After an accident everybody runs on reduced power and nobody overtakes there."
-                        : "Saved. CPU Skill applies to the next offline Arcade race or GT Mode race. Network races always use the Original AI.";
+                        : "Saved. The rivals' level from the next race. Online races keep the original ones.";
                 } else if (page == 13) {
                     const int importRow = discImportAvailable ? 1 : -1;
                     const int hdRow = discImportAvailable ? 2 : 1;
@@ -1949,13 +2021,13 @@ void ShowSettingsMenu(GameWindow& window) {
                 } else if (page == 4) {
                     if (selected == count - 1) { page = 0; selected = 0; }
                     else if (selected == count - 2 && direction) {
-                        gt2::powerUnits = gt2::PowerUnits((int(gt2::powerUnits) + direction + 3) % 3);
+                        gt2::powerUnits = gt2::PowerUnits((int(gt2::powerUnits) + direction + 4) % 4);
                         gt2::ApplyPowerUnits();
                         try {
                             gt2::shell::PcSettings settings = gt2::shell::PcSettings::Load(baseSettingsPath);
                             settings.powerUnits = gt2::powerUnits;
                             if (!baseSettingsPath.empty()) settings.Save(baseSettingsPath);
-                            status = std::string("Saved. Power units: ") + (gt2::powerUnits == gt2::PowerUnits::kPs ? "PS" : gt2::powerUnits == gt2::PowerUnits::kHp ? "hp" : "Auto (GT2+ PS)") + ".";
+                            status = std::string("Saved. Power units: ") + (gt2::powerUnits == gt2::PowerUnits::kPs ? "PS" : gt2::powerUnits == gt2::PowerUnits::kKw ? "kW" : gt2::powerUnits == gt2::PowerUnits::kHp ? "hp" : "Auto (GT2+ PS)") + ".";
                         } catch (const std::exception& e) { status = std::string("Not saved: ") + e.what(); }
                     }
                     else if (selected == 0 && direction) { metricUnits = !OverlayMetricUnits(baseMetricUnits); status = "Saved. Speed units apply on resume."; }

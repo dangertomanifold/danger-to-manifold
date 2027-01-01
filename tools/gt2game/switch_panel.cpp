@@ -39,12 +39,15 @@ int SwitchDecade(int style) {
     return style == k60s ? 0 : style == k70s ? 1 : style == k80s ? 2 : style == k90s || style == k90sVag ? 3 : 4;
 }
 
-bool OnPanel(const TrimSetup& setup, int item) { return setup.has[size_t(item)] && (item != kTrimMap || setup.Maps()); }
+bool OnPanel(const TrimSetup& setup, int item) {
+    if (item >= kTrimItems) return item == kPanelGauges ? setup.gaugeSet >= 0 : setup.gaugeSize > 0;
+    return setup.has[size_t(item)] && (item != kTrimMap || setup.Maps());
+}
 
 int NextOnPanel(const TrimSetup& setup, int item, int way) {
-    int at = int(std::ranges::find(kPanelOrder, item) - kPanelOrder.begin()) % kTrimItems;
-    if (way) at = (at + way + kTrimItems) % kTrimItems;
-    for (int i = 0; i < kTrimItems && !OnPanel(setup, kPanelOrder[size_t(at)]); i++) at = (at + (way < 0 ? kTrimItems - 1 : 1)) % kTrimItems;
+    int at = int(std::ranges::find(kPanelOrder, item) - kPanelOrder.begin()) % kPanelItems;
+    if (way) at = (at + way + kPanelItems) % kPanelItems;
+    for (int i = 0; i < kPanelItems && !OnPanel(setup, kPanelOrder[size_t(at)]); i++) at = (at + (way < 0 ? kPanelItems - 1 : 1)) % kPanelItems;
     return kPanelOrder[size_t(at)];
 }
 
@@ -52,7 +55,7 @@ SwitchState SwitchStateOf(const TrimSetup& setup, const std::pair<gt2::dyno::Par
     namespace dyno = gt2::dyno;
     SwitchState s;
     s.decade = SwitchDecade(periodStyle), s.item = item;
-    for (int i = 0; i < kTrimItems; i++) s.has[size_t(i)] = OnPanel(setup, i);
+    for (int i = 0; i < kPanelItems; i++) s.has[size_t(i)] = OnPanel(setup, i);
     if (tune) {
         const dyno::Map now = dyno::Trimmed(tune->second, tune->first, trim);
         const std::string_view name = dyno::ModeName(now);
@@ -63,6 +66,12 @@ SwitchState SwitchStateOf(const TrimSetup& setup, const std::pair<gt2::dyno::Par
     if (!setup.tcsGains.empty()) s.tcs = std::clamp(double(setup.Tcs(trim)) / double(setup.tcsGains.size()), 0., 1.);
     s.valve = trim.valve >= 0 ? trim.valve != 0 : setup.valve;
     s.lights = setup.lights, s.colour = std::clamp(setup.colour, 0, kGaugeColours - 1), s.clearing = setup.clearing;
+    s.size = (std::clamp(setup.gaugeSize, 70, 150) - 70) / 80.;
+    if (item >= kTrimItems) {
+        static constexpr const char* kSets[] = {"GAUGES OF THE CAR", "GAUGES OF THE DECADE", "GAUGES OF THE 2000S", "GAUGES OF THE CAR, 2ND SET", "GAUGES OF THE CAR, 3RD SET", "GAUGES OF THE CAR, 4TH SET", "GAUGES OF THE CAR, 5TH SET", "GAUGES OF THE CAR, 6TH SET"}; // as in GaugeKind
+        s.says = (item == kPanelGauges ? std::string(kSets[std::clamp(setup.gaugeSet, 0, 7)]) : "GAUGE SIZE " + std::to_string(setup.gaugeSize) + "%") + "     This car remembers it";
+        return s;
+    }
     const TrimText text = TrimTextOf(setup, tune, trim, item);
     for (const auto& [t, chosen] : text.items) if (chosen) s.says = t;
     if (!text.detail.empty()) s.says += "     " + text.detail;
@@ -80,10 +89,11 @@ bool SwitchPanel::Step(const SwitchState& state) {
     };
     const double antilag = state.antilag / 2.;
     bool changed = picture_.empty() || !(state == state_);
-    if (picture_.empty() || sheet_ != state.decade) overrun_ = state.overrun, tcs_ = state.tcs, antilag_ = antilag, changed = true;
+    if (picture_.empty() || sheet_ != state.decade) overrun_ = state.overrun, tcs_ = state.tcs, antilag_ = antilag, size_ = state.size, changed = true;
     changed |= to(overrun_, state.overrun);
     changed |= to(tcs_, state.tcs);
     changed |= to(antilag_, antilag);
+    changed |= to(size_, state.size);
     if (!changed) return false;
     state_ = state;
     if (sheet_ != state.decade) {
@@ -133,17 +143,18 @@ void SwitchPanel::Paint() {
     };
     const auto has = [&](int item) { return s.has[size_t(item)]; };
     const auto chosen = [&](int item) { return has(item) && s.item == item; };
-    const auto button = [&](int slot, int item, int sx, int sy) {
-        if (has(item)) put(sx, sy, 168, 136, 32 + slot * 168, 16);
-        if (chosen(item)) put(slot * 168, 1312, 168, 136, 32 + slot * 168, 16);
+    const auto button = [&](int slot, int item, int sx, int sy, int litX, int litY) {
+        if (has(item)) put(sx, sy, 140, 136, 32 + slot * 140, 16);
+        if (chosen(item)) put(litX, litY, 140, 136, 32 + slot * 140, 16);
     };
     put(0, 0, 904, 496, 0, 0);
     static constexpr int kMapAt[4][2] = {{840, 632}, {1008, 632}, {840, 1312}, {1008, 1312}};
-    button(0, kTrimMap, kMapAt[s.map][0], kMapAt[s.map][1]);
-    button(1, kTrimValve, s.valve ? 168 : 0, 496);
-    button(2, kTrimLights, s.lights ? 504 : 336, 496);
-    button(3, kTrimColour, s.colour * 168, 632);
-    button(4, kTrimScanner, s.clearing ? 840 : 672, 496);
+    button(0, kTrimMap, kMapAt[s.map][0], kMapAt[s.map][1], 0, 1312);
+    button(1, kTrimValve, s.valve ? 168 : 0, 496, 168, 1312);
+    button(2, kTrimLights, s.lights ? 504 : 336, 496, 336, 1312);
+    button(3, kPanelGauges, 1056, 768, 1056, 904);
+    button(4, kTrimColour, s.colour * 168, 632, 504, 1312);
+    button(5, kTrimScanner, s.clearing ? 840 : 672, 496, 672, 1312);
     if (has(kTrimPops)) {
         put(s.diesel ? 264 : 0, 768, 264, 272, 16, 160);
         if (chosen(kTrimPops)) s.diesel ? put(0, 1040, 264, 272, 16, 160) : put(792, 768, 264, 272, 16, 160);
@@ -154,16 +165,25 @@ void SwitchPanel::Paint() {
         if (chosen(kTrimTcs)) put(264, 1040, 264, 272, 624, 160);
         hand(756 * 1.125, 296 * 1.125, tcs_);
     }
-    if (has(kTrimAntilag)) {
-        put(872, 1040, 344, 136, 280, 208);
-        put(s.antilag * 344, 1448, 344, 48, 280, 208 + 40);
-        if (chosen(kTrimAntilag)) put(872, 1176, 344, 136, 280, 208);
-        const double x = (280 + 56 + antilag_ * 232 - 32) * 1.125, left = std::floor(x);
-        const int top = Px(208 + 92 - 40) - 0;
+    constexpr int kSlideX = 280, kAntilagY = 152, kSizeY = 286;
+    const auto tab = [&](double way, int y) { // of a slider, where it stands
+        const double x = (kSlideX + 56 + way * 232 - 32) * 1.125, left = std::floor(x);
+        const int top = Px(y + 92 - 40);
         for (int j = 0; j < Px(80); j++) for (int i = 1; i < Px(64) - 1; i++) {
             float p[4];
             sample(1080 * 1.125 + i - (x - left), j, p), over(int(left) + i, top + j, p);
         }
+    };
+    if (has(kTrimAntilag)) {
+        put(872, 1040, 344, 136, kSlideX, kAntilagY);
+        put(s.antilag * 344, 1448, 344, 48, kSlideX, kAntilagY + 40);
+        if (chosen(kTrimAntilag)) put(872, 1176, 344, 136, kSlideX, kAntilagY);
+        tab(antilag_, kAntilagY);
+    }
+    if (has(kPanelSize)) {
+        put(528, 1040, 344, 136, kSlideX, kSizeY);
+        if (chosen(kPanelSize)) put(528, 1176, 344, 136, kSlideX, kSizeY);
+        tab(size_, kSizeY);
     }
     const auto& f = page::font::kSmall;
     const int foot = Px(440);

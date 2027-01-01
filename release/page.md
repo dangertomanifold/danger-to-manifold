@@ -1,6 +1,25 @@
 **You're still playing Gran Turismo 2. Danger to Manifold just takes it further.**
 
-The first public release of a free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning. The game, launcher and installer are in English and Polish; some of the original game's screens are in English only.
+A free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning. The game, launcher and installer are in English and Polish; some of the original game's screens are in English only.
+
+## New in 1.1
+
+Already have the game? Open the launcher and press **Update**. Your saves stay.
+
+- Our own driving physics is now the default (GT2 is still in F10)
+- Split screen for two players, started from the map
+- Tyres warm up and cool down, and that changes their grip
+- Real dials for many more models, chosen and sized in the pause menu
+- Rivals on three levels: Easy, Normal and Hard
+- New Intake and Exhaust departments, a timing kit and a water pump. More parts for the Alfa 147 and 156
+- ABS only in cars that really had it, and as a kit in the shop
+- New asphalt and kerbs, tyre marks, exhaust flames right at the pipe and smooth pop-up headlamps
+- Factory cars have a slow, gentle rev limiter. Tuned ones keep the fast one
+- If Windows takes the picture away, the game sets it up again instead of closing. The screen stays awake while you play with a pad
+- Every setting in F10 explains what it does. My Home has a Units page
+- Depth of field blurs only the far scenery. Your car and the road stay sharp
+- The launcher recommends a waiting update. The installer tries again after a lost connection
+- New players start with better settings. If you already play, only the physics changes, once
 
 ## Before you download
 
@@ -20,6 +39,8 @@ You also need 64-bit Windows, a graphics card with Vulkan, about 30 GB of free s
 
 The installer is not signed, so Windows may show a blue SmartScreen window. Get the file only from this page.
 
+Some antivirus programs, including Microsoft Defender, may block the installer or the launcher with a name such as `Trojan:Win32/Bearfoos.A!ml`. We believe this is a false alarm: the program is new and unsigned, and that name comes from an automatic guess, not from a known virus. Do not turn your antivirus off for it. You can read the source here, build the launcher yourself with `launcher/build.sh` and compare its SHA-256 with the file below.
+
 ## What is in it
 
 - **Tuning:** a Tuning Shop, Body Shop and Wheel Shop with parts modelled on real ones
@@ -27,13 +48,13 @@ The installer is not signed, so Windows may show a blue SmartScreen window. Get 
 - **Wear:** engine, turbo, tyres, brakes and gearbox wear out and can be repaired in the Workshop
 - **Used cars:** they can have hidden faults. Check them with a scanner and a test drive, then bargain over the price
 - **Sound:** engine sounds are calculated for each engine, without recordings
-- **Dashboards:** gauges and pause menu switches that match the age of the car, with gauges modelled on the real ones for 18 cars
+- **Dashboards:** gauges and pause menu switches that match the age of the car, with gauges modelled on the real ones for dozens of cars
 - **Licences:** 30 new driving tests, the Racing Licence
-- **Driving:** optional Street handling, a drift contest, the quarter mile, achievements and a photo mode
+- **Driving:** our own physics or the original one, split screen, a drift contest, the quarter mile, achievements and a photo mode
 
 ## Work in progress
 
-This is a hobby project, so expect bugs. Use **Report a bug** in the launcher, open an issue here, or write to dangertomanifold.mod@gmail.com. The launcher backs up your saves and installs updates.
+This is a hobby project, so expect bugs and save regularly. Use **Report a bug** in the launcher, open an issue here, or write to dangertomanifold.mod@gmail.com. The launcher backs up your saves and installs updates.
 
 ## Credits
 

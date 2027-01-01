@@ -1,5 +1,6 @@
 #include "gt2formats/car_wear.h"
 #include "gt2formats/backyard_mods.h"
+#include "gt2formats/engine_extras.h"
 #include "gt2formats/part_prices.h"
 
 #include <algorithm>
@@ -63,6 +64,7 @@ Wear After(Wear w, const dyno::Parts& fitted, const dyno::Map* map, const Use& u
         engine *= strain.engine, turbo *= strain.turbo;
         if (causes && (strain.engine > 1 || strain.turbo > 1 || strain.injectors > 1)) causes->backyard = fitted.backyard;
     }
+    engine *= extras::WearShare(parts, parts.ZoneRpm(dyno::kZones - 1)), turbo *= extras::TurboWearShare(parts);
     if (w.injectors > kClogged) engine += .003 * (w.injectors - kClogged) / (1 - kClogged); // it runs lean, a diesel's nozzle dribbles
     if (causes) causes->clutch = clutch > .005, causes->oil = w.oil > .8;
     const double old = 1 + 5 * std::pow(std::max(0.0, w.oil - .6) / .4, 2); // used oil

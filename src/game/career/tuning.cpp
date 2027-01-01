@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "gt2formats/abs_parts.h"
 #include "gt2formats/vtec.h"
 #include "gt2formats/car_wear.h"
 #include "gt2formats/dyno_tune.h"
@@ -577,7 +578,7 @@ int32_t GetSetting(const TuneSheet& s, int32_t setting, SettingValue* out, const
     case kSettingTcs: {
         if (s.stage[kTuneTcs] < 1) return -1;
         const uint8_t* row = SlotRow(s, 0x1618, 0x10, s.stage[kTuneTcs]);
-        out[0].value = c[0x75];
+        out[0].value = abs::Level(s.config);
         out[0].max = row[0x0E];
         out[0].min = row[0x0D];
         return 1;
@@ -637,7 +638,7 @@ void SetSetting(TuneSheet& s, int32_t setting, const SettingValue* v, int32_t co
         for (int32_t i = 0; i < count; i++) c[d.exe.Get<int32_t>(d.exe.Sim(0x800915A0u) + uint32_t(int32_t(v[i].field)) * 4)] = uint8_t(v[i].value);
         break;
     case kSettingAsm: c[0x74] = v0; break;
-    case kSettingTcs: c[0x75] = v0; break;
+    case kSettingTcs: c[0x75] = abs::WithLevel(c[0x75], v0); break;
     case kSettingDownforce: c[0x52] = v0; c[0x53] = v1; break;
     default: break;
     }
@@ -686,7 +687,7 @@ void DefaultSetting(TuneSheet& s, int32_t setting, const CareerData& d) { // 0x8
     case kSettingLsdAccel: { const uint8_t* r = SlotRow(s, 0x1640, 0x20, s.stage[kTuneLsd]); c[0x70] = r[0x10]; c[0x71] = r[0x1A]; break; }
     case kSettingLsdDecel: { const uint8_t* r = SlotRow(s, 0x1640, 0x20, s.stage[kTuneLsd]); c[0x72] = r[0x13]; c[0x73] = r[0x1D]; break; }
     case kSettingAsm: c[0x74] = SlotRow(s, 0x15F0, 0x10, s.stage[kTuneAsm])[0x0B]; break;
-    case kSettingTcs: c[0x75] = SlotRow(s, 0x1618, 0x10, s.stage[kTuneTcs])[0x0C]; break;
+    case kSettingTcs: c[0x75] = abs::WithLevel(c[0x75], SlotRow(s, 0x1618, 0x10, s.stage[kTuneTcs])[0x0C]); break;
     case kSettingDownforce: { const uint8_t* r = SlotRow(s, 0x1550, 0x1C, s.stage[kTuneRacingModify]); c[0x52] = r[0x12]; c[0x53] = r[0x15]; break; }
     default: break;
     }

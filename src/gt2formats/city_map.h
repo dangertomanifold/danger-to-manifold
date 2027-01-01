@@ -30,6 +30,7 @@ inline constexpr Place kPlaces[] = {
     {0, 0x1FFD9, true, 278, 336, 307, 378}, // save
     {0, 0x1FFD8, true, 324, 336, 353, 378}, // load
     {0, 0x1FFD5, true, 381, 336, 410, 378}, // menu
+    {0, 0x1FFD2, true, 183, 243, 216, 290}, // two players
 };
 inline constexpr Place kDistrictPlaces[] = { // with the second districts
     {0, 0x869, false, 172, 30, 205, 77}, // north
@@ -52,6 +53,7 @@ inline constexpr Place kDistrictPlaces[] = { // with the second districts
     {0, 0x1FFD9, true, 278, 336, 307, 378}, // save
     {0, 0x1FFD8, true, 324, 336, 353, 378}, // load
     {0, 0x1FFD5, true, 381, 336, 410, 378}, // menu
+    {0, 0x1FFD2, true, 183, 243, 216, 290}, // two players
     {0, 0x1E000, true, 462, 53, 487, 89}, // east2
     {0, 0x1E001, true, 206, 41, 231, 77}, // north2
     {0, 0x1E002, true, 361, 269, 385, 305}, // south2
@@ -63,4 +65,8 @@ const Image& Picture(int number); // from licence_page::kFirstPicture on a page 
                                   // decoded once; of the cities the last one is kept, until the next call for another
 // GT2_OLD_MAPS: "1" shows the disc's maps again, "cities" only those of the cities.
 bool Old(bool cities);
+// The split-screen race with a friend (tools/gt2game/two_players.h). This switch takes it out of the game: its sign, its place on
+// the map and with them the only way in. GT2_NO_SPLIT=1 does the same without a new build.
+inline constexpr bool kTwoPlayers = true;
+bool TwoPlayers();
 } // namespace gt2::city_map

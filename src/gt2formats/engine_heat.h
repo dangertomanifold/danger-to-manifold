@@ -13,6 +13,7 @@
 
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/dyno_tune.h"
+#include "gt2formats/engine_extras.h"
 
 namespace gt2 {
 
@@ -45,6 +46,7 @@ struct EngineHeat {
         if (!parts || !map) return t;
         static constexpr double kBoostHeat[] = {11, 6, 4, 7}; // per bar, by Parts::intercooler: none, front mount, race core, as sold
         t += (parts->original ? 6 : kBoostHeat[std::clamp(parts->intercooler, 0, 3)]) * std::max(0.0, n.boost) * n.load;
+        t -= extras::Cooling(*parts, n.boost) * n.load * n.revs; // the uprated pump moves more water the harder it runs
         t += 26 * (dyno::RaceHeat(*map) - 1) + (n.knock ? 14 : 0);
         if (parts->backyard & backyard::Bit(backyard::kSwitch)) t -= 5; // the fan never stops
         t += 42 * Hard(map) * n.load * n.revs;

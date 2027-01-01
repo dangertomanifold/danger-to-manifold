@@ -20,7 +20,7 @@ const PL = {
   "bodge": "Backyard Mods",
   "bodge2": "Tanie, garażowe przeróbki do starych aut. Niektóre mogą uszkodzić auto.",
   "slide": "Drift",
-  "slide2": "Tryb jazdy Street do wyboru, spawany dyfer i zawody driftowe.",
+  "slide2": "Nasza własna fizyka jazdy, spawany dyfer i zawody driftowe.",
   "mile": "Ćwierć mili",
   "mile2": "Przejazd w pojedynkę albo z rywalem. Gra zapisuje 100 najlepszych wyników.",
   "discs": "Potrzebne są własne płyty",
@@ -37,6 +37,7 @@ const PL = {
   "i3b": "Instalator konwertuje auta i tory. Na szybkim komputerze trwa to około 20 minut, na wolnym do półtorej godziny. Obrazy płyt nie są zmieniane.",
   "i4": "Graj",
   "i4b": "Uruchom grę z launchera. Launcher robi też kopie zapisów i instaluje aktualizacje.",
+  "av": "Instalator jest nowy i nie ma podpisu cyfrowego, więc Microsoft Defender lub inny antywirus może go niesłusznie zablokować. Nie wyłączaj antywirusa. <a href=\"https://github.com/dangertomanifold/danger-to-manifold/blob/main/docs/INSTALL.md#problems\">Zobacz, co zrobić</a> (po angielsku).",
   "news": "Co nowego",
   "fan": "Danger to Manifold to nieoficjalny projekt fanowski. Nie jest powiązany z Sony Interactive Entertainment ani Polyphony Digital i nie ma ich poparcia. Gran Turismo to ich znak towarowy.",
   "free": "Jest darmowy i zbudowany na <a href=\"https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc\">gt-2-pc</a>. Zobacz <a href=\"https://github.com/dangertomanifold/danger-to-manifold/blob/main/CREDITS.md\">autorów i licencje</a>, <a href=\"https://github.com/dangertomanifold/danger-to-manifold\">kod źródłowy</a> albo <a href=\"https://github.com/dangertomanifold/danger-to-manifold/issues\">zgłoś problem</a>. Bez konta na GitHubie? <a href=\"mailto:dangertomanifold.mod@gmail.com\">Napisz do nas</a>. Jeśli masz prawa do czegoś, co tu jest, i chcesz to zmienić lub usunąć, napisz na <a href=\"mailto:dangertomanifold.mod@gmail.com\">dangertomanifold.mod@gmail.com</a>."

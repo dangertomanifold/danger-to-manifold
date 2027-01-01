@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -79,6 +80,54 @@ void Present(GameWindow& window, const page::Canvas& c) {
     window.EndFrame(PageItems(renderer), {}, std::chrono::nanoseconds(16'683'333));
     std::copy_n(clear, 3, renderer.clearColor);
 }
+// The card a little smaller than the screen, in a blue frame with a soft light around it; its own stripe and foot are left out.
+void Framed(page::Canvas& c) {
+    constexpr int kFromX = 8, kFromW = page::Canvas::W - kFromX, kFromH = 608; // of the card
+    constexpr int kX = 72, kY = 40, kW = page::Canvas::W - 2 * kX, kH = (kW * kFromH + kFromW / 2) / kFromW;
+    constexpr double kRound = 20, kBorder = 3;
+    const std::vector<uint32_t> card = c.px;
+    const auto steps = [](int from, int size, int to, int limit) { // four neighbours for each pixel of a side (Catmull-Rom)
+        struct Step { int at[4]; double part[4]; };
+        std::vector<Step> out(static_cast<size_t>(to));
+        for (int i = 0; i < to; i++) {
+            const double at = from + (i + .5) * size / to - .5, t = at - std::floor(at);
+            const double part[] = {((-.5 * t + 1) * t - .5) * t, (1.5 * t - 2.5) * t * t + 1, ((-1.5 * t + 2) * t + .5) * t, (.5 * t - .5) * t * t};
+            for (int k = 0; k < 4; k++) out[size_t(i)].at[k] = std::clamp(int(std::floor(at)) + k - 1, from, limit), out[size_t(i)].part[k] = part[k];
+        }
+        return out;
+    };
+    const auto across = steps(kFromX, kFromW, kW, page::Canvas::W - 1), down = steps(0, kFromH, kH, kFromH - 1);
+    std::vector<float> rows(size_t(kW) * kFromH * 3);
+    for (int y = 0; y < kFromH; y++)
+        for (int x = 0; x < kW; x++)
+            for (int s = 0; s < 3; s++) {
+                double v = 0;
+                for (int k = 0; k < 4; k++) v += across[size_t(x)].part[k] * (card[size_t(y) * page::Canvas::W + size_t(across[size_t(x)].at[k])] >> s * 8 & 255);
+                rows[(size_t(y) * kW + size_t(x)) * 3 + size_t(s)] = float(v);
+            }
+    for (int y = 0; y < page::Canvas::H; y++) {
+        const double t = double(y) / page::Canvas::H;
+        const uint32_t back = page::Rgb(int(13 - 5 * t), int(16 - 7 * t), int(26 - 11 * t));
+        for (int x = 0; x < page::Canvas::W; x++) {
+            uint32_t& d = c.px[size_t(y) * page::Canvas::W + size_t(x)];
+            const double qx = std::abs(x + .5 - kX - kW / 2.) - kW / 2. + kRound, qy = std::abs(y + .5 - kY - kH / 2.) - kH / 2. + kRound;
+            const double far = std::hypot(std::max(qx, 0.), std::max(qy, 0.)) + std::min(std::max(qx, qy), 0.) - kRound; // from the frame's outer edge
+            d = far > 0 ? page::Mix(back, page::kMain, .30 * std::exp(-far / 12)) : back;
+            if (far < 1 - kBorder) {
+                const int u = std::clamp(x - kX, 0, kW - 1), v = std::clamp(y - kY, 0, kH - 1);
+                int rgb[3];
+                for (int s = 0; s < 3; s++) {
+                    double sum = 0;
+                    for (int k = 0; k < 4; k++) sum += down[size_t(v)].part[k] * rows[(size_t(down[size_t(v)].at[k]) * kW + size_t(u)) * 3 + size_t(s)];
+                    rgb[s] = std::clamp(int(sum + .5), 0, 255);
+                }
+                d = page::Rgb(rgb[0], rgb[1], rgb[2]);
+            }
+            const double line = std::clamp(.5 - far, 0., 1.) * std::clamp(far + kBorder + .5, 0., 1.);
+            if (line > 0) d = page::Mix(d, page::kMain, line);
+        }
+    }
+}
 bool PutCard(page::Canvas& c) {
     try {
         const size_t number = NextCard();
@@ -101,12 +150,10 @@ void ShowLoading(GameWindow& window, const std::string& title) {
     if (!window.BeginFrame()) return;
     page::Canvas c;
     if (PutCard(c)) {
-        c.Box(8, 610, page::Canvas::W - 8, page::Canvas::H - 610, page::Rgb(9, 10, 16)); // the foot: what is loading
-        c.Box(8, 610, page::Canvas::W - 8, 2, page::Rgb(44, 52, 74));
-        const std::string wait = "Loading...";
-        const bool wide = page::Canvas::Width(page::font::kLarge, title) > 900;
-        c.Text(wide ? page::font::kMedium : page::font::kLarge, 53, wide ? 646 : 635, title, page::kText);
-        c.Text(page::font::kMedium, page::Canvas::W - 48, 646, wait, page::kMain, 2);
+        Framed(c);
+        const bool wide = page::Canvas::Width(page::font::kLarge, title) > 900; // what is loading, under the frame
+        c.Text(wide ? page::font::kMedium : page::font::kLarge, 76, wide ? 638 : 627, title, page::kText);
+        c.Text(page::font::kMedium, page::Canvas::W - 76, 638, "Loading...", page::kMain, 2);
     } else {
         PutMark(c);
         c.Text(page::font::kMedium, page::Canvas::W / 2, 450, title, page::kText, 1);

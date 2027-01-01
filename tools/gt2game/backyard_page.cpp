@@ -312,9 +312,9 @@ std::vector<uint32_t> BackyardPage::Draw() const {
     }
     int y = Wrapped(c, small, kX, kTop + 384, kW, words.text, kText) + 6;
     // What it does, as it really is.
-    std::string figures = Format("%d > %d %s", DisplayPower(it.on ? it.power : power_), DisplayPower(it.on ? power_ : it.power), metricPower ? "PS" : "hp") + Format("     %d > %d Nm", it.on ? it.torque : torque_, it.on ? torque_ : it.torque);
-    if (it.kg != kg_) figures += Format("     %d > %d kg", it.on ? it.kg : kg_, it.on ? kg_ : it.kg);
-    const int now = DisplayPower(it.on ? it.power : power_), then = DisplayPower(it.on ? power_ : it.power);
+    std::string figures = Format("%d > %d %s", DisplayPower(it.on ? it.power : power_), DisplayPower(it.on ? power_ : it.power), PowerWord()) + Format("     %d > %d Nm", it.on ? it.torque : torque_, it.on ? torque_ : it.torque);
+    if (it.kg != kg_) figures += Format("     %d > %d %s", DisplayWeight(it.on ? it.kg : kg_), DisplayWeight(it.on ? kg_ : it.kg), WeightWord());
+    const int now = it.on ? it.power : power_, then = it.on ? power_ : it.power;
     c.Text(small, kX, y, "On the dyno: ", kDim), c.Text(small, kX + 150, y, figures, !it.works && !it.on ? kDim : then > now ? kGood : then < now ? kBad : kWarn), y += 30;
     dyno::Parts alone;
     alone.backyard = it.mod == kPartWorn || Placebo(it.mod) ? 0 : backyard::Bit(it.mod), alone.luck = luck_, alone.diesel = diesel_, alone.factoryTurbo = turbo_;

@@ -39,6 +39,7 @@ var (
 	cv     = ui.New()
 	c      *ctl.Ctl
 	dirty  atomic.Bool
+	late   int // ticks a redraw has been waiting for its message
 	hidden atomic.Bool
 	pix    []byte
 	hand   uintptr
@@ -62,8 +63,8 @@ const (
 type host struct{}
 
 func (host) Redraw() {
-	if wnd != 0 && !dirty.Swap(true) {
-		call(user, "PostMessageW", wnd, wmApp, 0, 0)
+	if wnd != 0 && !dirty.Swap(true) && call(user, "PostMessageW", wnd, wmApp, 0, 0) == 0 {
+		dirty.Store(false) // Windows did not take the message; the next change asks again
 	}
 }
 func (host) Quit()     { call(user, "PostMessageW", wnd, 0x12, 0, 0) }
@@ -594,8 +595,11 @@ func proc(h, m, w, l uintptr) uintptr {
 		return 1
 	case wmApp:
 		dirty.Store(false)
+		late = 0
 		draw()
 		return 0
+	case 0x7E, 0x218: // DISPLAYCHANGE, POWERBROADCAST: the screen was off or is another one now
+		host{}.Redraw()
 	case wmShow:
 		hidden.Store(w == 0)
 		if w == 0 {
@@ -666,6 +670,14 @@ func proc(h, m, w, l uintptr) uintptr {
 	case 0x113: // TIMER
 		if w == 1 {
 			pad()
+			// A redraw whose message got lost would leave the picture as it is for good.
+			if !dirty.Load() {
+				late = 0
+			} else if late++; late > 33 {
+				dirty.Store(false)
+				late = 0
+				draw()
+			}
 		} else if on := guard.Load(); on {
 			call(k32, "SetThreadExecutionState", 0x80000001)
 		} else {

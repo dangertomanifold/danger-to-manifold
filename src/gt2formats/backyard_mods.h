@@ -88,6 +88,7 @@ constexpr void FitScrew(CarConfig& c, bool on) {
 
 uint32_t Sold(const CarParamTables& tables, const CarConfig& config);   // what can be done to this car at all
 uint32_t Fitted(const CarParamTables& tables, const CarConfig& config); // but for those from kMagnets on
+bool AirCooled(uint32_t carId);
 uint32_t Active(const CarParamTables& tables, const CarConfig& config, const dyno::Parts& parts); // without those a real part has made useless
 void Fit(const CarParamTables& tables, CarConfig& config, int mod, bool on); // takes RivalOf(mod) off
 

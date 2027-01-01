@@ -23,7 +23,12 @@ engine=piston(14,6)+piston(58,24)+f'<path d="M4 88H96V96H4Z" fill="{K}"/>'
 suspension=(f'<g transform="rotate(28 50 50)"><rect x="46" y="0" width="8" height="100" fill="{K}"/><rect x="34" y="10" width="32" height="7" rx="2" fill="{K}"/><rect x="34" y="74" width="32" height="7" rx="2" fill="{K}"/><rect x="41" y="50" width="18" height="40" rx="3" fill="{K}"/>'
  +''.join(f'<path d="M31 {y+9}L69 {y}" stroke="{K}" stroke-width="7.500" stroke-linecap="round"/><path d="M33 {y+8.500}L67 {y+.500}" stroke="{A}" stroke-width="1.600"/>' for y in range(20,68,13))+f'<circle cx="50" cy="2" r="6" fill="{K}"/><circle cx="50" cy="97" r="7" fill="{K}"/><circle cx="50" cy="97" r="2.600" fill="{A}"/></g>')
 others=(f'<path d="M26 6Q40 2 54 6L60 54Q44 62 26 56Q20 30 26 6Z" fill="{K}"/><path d="M26 58Q46 66 64 56L92 66Q96 78 88 84H36Q24 78 26 58Z" fill="{K}"/><path d="M33 14Q41 11 48 14L52 46Q42 50 33 47Q29 30 33 14Z" fill="none" stroke="{A}" stroke-width="2.400"/><path d="M36 10L42 44M46 10L49 44M50 70L84 74" stroke="{A}" stroke-width="3"/><path d="M34 90H92" stroke="{K}" stroke-width="6"/>')
-ICON=dict(muffler=muffler,brakes=brakes,engine=engine,drivetrain=drivetrain,turbo=turbo,suspension=suspension,tires=tires,others=others)
+chip=(f'<rect x="22" y="22" width="56" height="56" rx="6" fill="{K}"/>'+''.join(f'<path d="M{a} 6V94M6 {a}H94" stroke="{K}" stroke-width="6" stroke-linecap="round"/>' for a in(32,44,56,68))
+ +f'<rect x="28.500" y="28.500" width="43" height="43" rx="3" fill="none" stroke="{A}" stroke-width="2.400"/><path d="M54 33L37 53H48L45 67L63 46H52Z" fill="{A}"/>')
+# An open cone filter on a bend of pipe: the pleats, the rubber ring, the cap.
+intake=(f'<path d="M4 90V66Q4 44 26 44H40V68H32Q28 68 28 72V90Z" fill="{K}"/><path d="M0 82H32V93H0Z" fill="{K}"/><path d="M38 38H48V74H38Z" fill="{K}"/><path d="M47 34L86 20Q92 18 94 24Q99 56 94 88Q92 94 86 92L47 78Z" fill="{K}"/>'
+ +''.join(f'<path d="M51 {56+a*3.6:.1f}L86 {56+a*6.4:.1f}" stroke="{A}" stroke-width="2.300" stroke-linecap="round"/>' for a in range(-4,5))+f'<path d="M43 42V70" stroke="{A}" stroke-width="2.200"/><path d="M5 87.500H27" stroke="{A}" stroke-width="2.200"/>')
+ICON=dict(electronics=chip,intake=intake,muffler=muffler,brakes=brakes,engine=engine,drivetrain=drivetrain,turbo=turbo,suspension=suspension,tires=tires,others=others)
 CAR=f'<path fill="{K}" d="M14 44Q14 34 26 32L44 20Q52 16 66 16Q82 16 92 30L108 34Q116 36 115 47H106A11 11 0 0 0 84 47H48A11 11 0 0 0 26 47H15Z"/><circle cx="37" cy="48" r="7.500" fill="{K}"/><circle cx="95" cy="48" r="7.500" fill="{K}"/>'
 flag=''.join(f'<rect x="{12+i*15.2:.1f}" y="{12+j*15.2:.1f}" width="15.400" height="15.400" fill="{K}"/>' for i in range(5) for j in range(5) if (i+j)%2==0)
 cup=f'<path fill="{K}" d="M27 12H73V20H90Q90 46 66 52Q62 60 55 63V74H66V82H72V90H28V82H34V74H45V63Q38 60 34 52Q10 46 10 20H27ZM18 27Q20 39 30 43Q27 35 27 27ZM82 27H73Q73 35 70 43Q80 39 82 27Z"/>'
@@ -55,22 +60,22 @@ def common(crumbs):
     out.append(f'<g transform="translate(262 {by+16})" filter="url(#drop)"><rect width="150" height="82" rx="12" fill="url(#amber)"/><g transform="translate(75 41) scale(-1 1)"><circle cx="-18" cy="-24" r="7" fill="{K}"/><path d="M-44-6L-34-16L-20-14L-10-4L0-5M-21-13L-28 5L-16 12L-19 26M-28 5L-34 15L-48 15" fill="none" stroke="{K}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path fill="{K}" d="M8-7H34V-19L58-1L34 17V5H8Z"/></g></g>'); place['exit']=(262,by+16,412,by+98,12)
     out.append(f'<text x="604" y="{by+70}" font-size="42" fill="url(#type)">DAYS</text><circle cx="736" cy="{by+56}" r="27" fill="url(#amber)"/><text x="736" y="{by+69}" font-size="36" text-anchor="middle" fill="{K}">Cr</text><g transform="translate(1078 {by+22})"><rect width="128" height="70" rx="12" fill="url(#amber)"/>{CAR}</g>')
     return out,place
-DEP=[('muffler','MUFFLER',0x70C,[('MUFFLER & AIR CLEANER',0x70B)]),('brakes','BRAKES',0,[('BRAKES',0x6EB),('BRAKE BALANCE CONTROLLER',0x6EC)]),
- ('engine','ENGINE',0,[('COMPUTER',0x706),('ENGINE BALANCING',0x700),('PORT & POLISH',0x705),('FUEL',0x1FFDE),('NA TUNE-UP',0x702),('DISPLACEMENT',0x701),('IGNITION',0x1FFDD)]),
+DEP=[('muffler','EXHAUST',0x70C,[('HEADERS & EXHAUST',0x70B)]),('brakes','BRAKES',0,[('BRAKES',0x6EB),('BRAKE BALANCE CONTROLLER',0x6EC)]),
+ ('engine','ENGINE',0,[('FORGED INTERNALS',0x700),('PORT & POLISH',0x705),('FUEL',0x1FFDE),('TIMING KIT',0x1FFD0),('NA TUNE-UP',0x702),('DISPLACEMENT',0x701),('IGNITION',0x1FFDD),('WATER PUMP',0x1FFCF)]),
  ('drivetrain','DRIVETRAIN',0,[('TRANSMISSION',0x6F5),('CLUTCH',0x6EF),('FOR PROFESSIONALS',0x6FC),('FLYWHEEL',0x6F4),('DRIVESHAFT',0x6FE)]),
  ('turbo','TURBO',0,[('TURBO KITS',0x725),('INTERCOOLER',0x723)]),('suspension','SUSPENSION',0,[('SUSPENSION KITS',0x717),('FOR PROFESSIONALS',0x715)]),
  ('tires','TIRES',0,[('SPORTS TIRES',0x71F),('RACING SLICK TIRES',0x71B),('DIRT RACING TIRES',0x71A),('FOR PROFESSIONALS',0x719)]),
- ('others','OTHERS',0,[('WEIGHT REDUCTION',0x711),('RACING MODIFICATION',0x70D),('FOR PROFESSIONALS',0x710)])]
+ ('others','OTHERS',0,[('WEIGHT REDUCTION',0x711),('RACING MODIFICATION',0x70D)])]
 def hub():
     out,place=common(['SHOP','TUNE UP'])
     out.append(f'<g filter="url(#drop)">{plate(750,292,420,56,28,"red")}</g>'+words('PARTS LINEUP',960,337,46,'middle',2,'#fff',False))
     s=164; pitch=250
-    for i,(icon,name,_,_) in enumerate(DEP):
-        x=960+(i%4-1.5)*pitch-s/2; y=(381,632)[i//4]
-        out.append(tile(x,y,s,ICON[icon])+words(name,x+s/2,y+s+43,46,'middle',1.2)); place[f'{0x1FFE0+i}']=(x,y,x+s,y+s,14)
+    tiles=[(d[0],d[1],0x1FFE0+i) for i,d in enumerate(DEP)]; tiles.insert(7,('electronics','ELECTRONICS',0x1FFDF)); tiles.insert(0,('intake','INTAKE',0x1FFD1)) # five over five
+    for i,(icon,name,to) in enumerate(tiles):
+        x=960+(i%5-2)*pitch-s/2; y=(381,632)[i//5]
+        out.append(tile(x,y,s,ICON[icon])+words(name,x+s/2,y+s+43,46,'middle',1.2)); place[f'{to}']=(x,y,x+s,y+s,14)
     wrench=f'<path fill="{K}" d="M86 24L72 38L62 36L60 26L74 12Q56 6 46 20Q41 29 45 40L16 78Q8 90 18 98Q28 105 37 94L62 55Q76 58 84 47Q91 36 86 24Z"/>'
-    dial=f'<circle cx="50" cy="52" r="42" fill="{K}"/>'+''.join(f'<rect x="47.500" y="14" width="5" height="{13}" fill="{A}" transform="rotate({a} 50 52)"/>' for a in(-120,-80,-40,0,40,80,120))+f'<path d="M45 56L72 30L55 62Z" fill="{A}"/>'
-    for t,to,x,art in(('SERVICE',0x1FFE8,960-290,wrench),('GAUGES',0x1FFDF,960+14,dial)):
+    for t,to,x,art in(('SERVICE',0x1FFE8,960-138,wrench),):
         out.append(f'<g filter="url(#drop)">{plate(x,884,276,58,29,"amber")}<g transform="translate({x+22} {884+5}) scale(.46)">{art}</g></g><text x="{x+158}" y="928" font-size="44" text-anchor="middle" letter-spacing="2" fill="{K}">{t}</text>'); place[f'{to}']=(x,884,x+276,942,29)
     return out,place,[]
 def department(i):

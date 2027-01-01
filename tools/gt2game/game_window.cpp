@@ -204,13 +204,14 @@ bool GameWindow::BeginFrame() {
     pad2_ = input_.Port2();
     uint16_t keys2 = 0;
     for (const auto& [bit, key] : kPlayer2Keys)
-        if (KeyHeld(key)) keys2 = uint16_t(keys2 | bit);
+        if (!input_.Seated() && KeyHeld(key)) keys2 = uint16_t(keys2 | bit);
     if (keys2 && pad2_.type == gt2::input::kTypeNone) pad2_.type = gt2::input::kTypeDigital;
     pad2_.buttons = uint16_t(pad2_.buttons | keys2);
     pad2_=menuRelease_.Filter(pad2_,1);
     if (pad2_.type == gt2::input::kTypeNone) pad2_.type = gt2::input::kTypeDigital; // the keyboard is always there
     pad2Pressed_ = uint16_t(pad2_.buttons & ~pad2Previous_);
     pad2Previous_ = pad2_.buttons;
+    PollSeats();
     if (onlineEmotes_ && !overlayActive_ && !(buttons & ps1::kStart)) {
         auto consumeEmote=[](gt2::input::Ps1PadFrame& p,bool touch) {
             if(p.buttons & ps1::kL3) p.buttons &= ~(ps1::kL3 | (touch?ps1::kSelect:0));
@@ -239,6 +240,35 @@ bool GameWindow::BeginFrame() {
     return !backend_->Closed();
 }
 
+void GameWindow::PollSeats() {
+    static constexpr std::pair<uint16_t, int> kSeatKeys[] = {
+        {ps1::kUp, 'W'}, {ps1::kUp, keys::kUp}, {ps1::kDown, 'S'}, {ps1::kDown, keys::kDown}, {ps1::kLeft, 'A'}, {ps1::kLeft, keys::kLeft},
+        {ps1::kRight, 'D'}, {ps1::kRight, keys::kRight}, {ps1::kCross, keys::kReturn}, {ps1::kSquare, keys::kEscape}, {ps1::kSquare, keys::kBack},
+        {ps1::kTriangle, keys::kTab}};
+    for (size_t p = 0; p < 2; p++) {
+        const auto& seat = input_.SeatOf(p);
+        const int who = !seat.taken ? -2 : seat.keyboard ? -1 : seat.device;
+        const uint16_t before = who == seatWho_[p] ? seatHeld_[p] : uint16_t(0xFFFF); // the press that took the seat is not one of its own
+        seatWho_[p] = who;
+        uint16_t held = 0;
+        if (input_.Seated() && seat.keyboard) {
+            for (const auto& [bit, key] : kSeatKeys)
+                if (KeyHeld(key)) held = uint16_t(held | bit);
+        } else if (input_.Seated() && seat.device >= 0) {
+            const auto& f = p == 0 ? input_.Port1() : input_.Port2();
+            held = f.buttons;
+            if (f.type == gt2::input::kTypeAnalog) {
+                if (f.analog[2] < 0x30) held |= ps1::kLeft;
+                if (f.analog[2] > 0xD0) held |= ps1::kRight;
+                if (f.analog[3] < 0x30) held |= ps1::kUp;
+                if (f.analog[3] > 0xD0) held |= ps1::kDown;
+            }
+        }
+        seatHeld_[p] = held;
+        seatPressed_[p] = uint16_t(held & ~before);
+    }
+}
+
 void GameWindow::OpenNativeMenu() {
     overlayActive_ = true;
     backend_->SetVrMenuActive(true);
@@ -261,6 +291,7 @@ void GameWindow::BlockMenuInputUntilRelease() {
     padPrevious_=pad_.buttons;pad2Previous_=pad2_.buttons;
     pressedNow_.clear();keyPressedNow_.clear();scriptHeld_.clear();
     padPressed_=pad2Pressed_=0;
+    seatPressed_[0]=seatPressed_[1]=0;
     menuShortcuts_.pause=menuShortcuts_.settings=menuShortcuts_.menu=false;
 }
 

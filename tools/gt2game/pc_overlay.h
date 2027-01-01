@@ -23,6 +23,12 @@ void LoadOverlaySettings(const std::string& baseSettingsPath);
 bool OverlayRightStickPedals();
 int OverlayGaugeColour(); // of our boost and AFR gauges, 0 = as made (trim_board.h)
 void SetOverlayGaugeColour(int colour);
+// The gauges as one car has them: chosen in the pause menu, kept with the model. A car that was never set starts with the body, size and colour of the last one.
+struct CarGauges { int kind = 0, body = 1, size = 80, colour = 0; bool operator==(const CarGauges&) const = default; }; // kind: GaugeKind of period_cars.h
+void TakeCarGauges(const std::string& id); // this car is driven now
+CarGauges OverlayCarGauges();
+void SetOverlayCarGauges(CarGauges gauges); // of the car that is driven; the caller saves with KeepCarGauges
+void KeepCarGauges();
 bool OverlayHeadlights(); // as the player left them
 void SetOverlayHeadlights(bool on);
 bool OverlayTvReplays(); // replays through our television camera (tv_camera.h) instead of the original's own
@@ -50,11 +56,15 @@ int RaceOpponentCount();
 int CareerLapsMultiplier(); // GT Mode laps multiplier: 1 (default), 2, 4 or 8
 int CareerTyreWearScale(); // GT Mode tyre-wear scale: 0 off (default), 1, 2, 4 or 8 (the endurance pace x N)
 void SetRaceOpponentCount(int count, bool persist = false);
+void SetCpuLevel(int level); // race_options.h cpuLevel, kept
 int OverlayRaceView(); // -1 before the player has selected a view; 0 cockpit, 1 hood, 2/3 chase, 4 hidden car.
 void RememberRaceView(int view);
 bool OverlayGt4ModelSet();
 const gt2view::HudVisibility& OverlayHudVisibility();
 bool OverlayMetricUnits(bool fallback);
+struct UnitsChoice;
+UnitsChoice OverlayUnits(); // units_page.h
+void SetOverlayUnits(const UnitsChoice& choice); // in use at once, and kept
 int OverlayVrScale(); // -1 unless the player saved an eye scale
 int OverlayRumbleStrength(); // 0..100 percent
 void ShowPcOverlay(GameWindow& window, const std::vector<gt2view::DrawItem>& background, size_t sceneCount);

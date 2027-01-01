@@ -1,3 +1,4 @@
+#include "gt2formats/units.h"
 #include "page_canvas.h"
 #include "quarter_mile.h"
 
@@ -18,7 +19,7 @@ std::vector<uint32_t> DrawSlip(const Slip& slip) {
     // The time, and what it is worth.
     Panel(c, kLeft, kTop, kW, kHigh);
     constexpr int kMiddle = kLeft + kW / 2;
-    c.Text(small, kMiddle, kTop + 18, Format("402 m with %d HP and ", slip.power) + Thousands(slip.kg) + " kg", kDim, 1);
+    c.Text(small, kMiddle, kTop + 18, Format("402 m with %d %s and ", gt2::FromHistoryPower(slip.power), gt2::PowerWordUp()) + gt2::WeightText(slip.kg), kDim, 1);
     c.Text(large, kMiddle, kTop + 54, seconds(run.Time(), 3), kMain, 1);
     c.Text(medium, kMiddle, kTop + 132, Format("%.1f km/h", run.Speed()), kText, 1);
     const bool red = slip.reaction < 0;
@@ -81,7 +82,7 @@ std::vector<uint32_t> DrawSlip(const Slip& slip) {
         const auto& o = slip.before[slip.before.size() - 1 - i];
         y += 36;
         c.Text(small, kRight + 30, y, Format("Day %u", o.day), kText), c.Text(small, kRight + 140, y, NameOf(o.who), kDim);
-        c.Text(small, kRight + 325, y, Format("%d HP", o.power), kDim, 2);
+        c.Text(small, kRight + 325, y, Format("%d %s", gt2::FromHistoryPower(o.power), gt2::PowerWordUp()), kDim, 2);
         c.Text(small, kRight + 425, y, seconds(o.ms, 3), &o == best ? kGood : kText, 2), c.Text(small, kRight + kW - 30, y, Format("%.1f km/h", o.kmh), kText, 2);
     }
     y = 608;
@@ -113,7 +114,7 @@ std::vector<uint32_t> DrawBoard(const Slip& slip, int first) {
         while (!car.empty() && Canvas::Width(small, car) > 385) car.pop_back();
         const int ty = y + 6;
         c.Text(small, kPlace, ty, Format("%d", i + 1), now ? kBack : i < 3 ? kMain : kDim, 2);
-        c.Text(small, kCar, ty, car, ink), c.Text(small, kWho, ty, NameOf(p.who), dim), c.Text(small, kPower, ty, Format("%d HP", p.power), dim, 2);
+        c.Text(small, kCar, ty, car, ink), c.Text(small, kWho, ty, NameOf(p.who), dim), c.Text(small, kPower, ty, Format("%d %s", gt2::FromHistoryPower(p.power), gt2::PowerWordUp()), dim, 2);
         c.Text(small, kTo100, ty, p.to100 > 0 ? Format("%.2f s", p.to100 / 1000.0) : "-", dim, 2);
         c.Text(small, kSpeed, ty, Format("%.1f km/h", p.kmh), dim, 2), c.Text(small, kDay, ty, Format("%u", p.day), dim, 2);
         c.Text(small, kTime, ty, Format("%.3f s", p.ms / 1000.0), ink, 2);
@@ -151,8 +152,8 @@ std::vector<uint32_t> DrawRivals(const Field& field, const Choice& choice) {
         while (!car.empty() && Canvas::Width(small, car) > 570) car.pop_back();
         const int ty = y + 6;
         c.Text(small, kX + 30, ty, car, ink), c.Text(small, kLevel, ty, r.level, dim);
-        if (r.power) c.Text(small, kPower, ty, Format("%d HP", r.power), dim, 2);
-        if (r.kg) c.Text(small, kWeight, ty, Thousands(r.kg) + " kg", dim, 2);
+        if (r.power) c.Text(small, kPower, ty, Format("%d %s", gt2::FromHistoryPower(r.power), gt2::PowerWordUp()), dim, 2);
+        if (r.kg) c.Text(small, kWeight, ty, gt2::WeightText(r.kg), dim, 2);
         if (r.ms) c.Text(small, kTime, ty, Format("%.1f s", r.ms / 1000.0), ink, 2);
     }
     if (count > kRivalRows) {
@@ -210,7 +211,7 @@ std::vector<uint32_t> DrawDuelSlip(const DuelSlip& slip) {
     int y = 250;
     c.Text(small, kYou, y, name(slip.cars[0]), kMain, 2), c.Text(small, kOther, y, name(slip.cars[1]), kText, 2);
     y += 32;
-    for (int car = 0; car < 2; car++) c.Text(small, car ? kOther : kYou, y, Format("%d HP, ", slip.power[car]) + Thousands(slip.kg[car]) + " kg", kDim, 2);
+    for (int car = 0; car < 2; car++) c.Text(small, car ? kOther : kYou, y, Format("%d %s, ", gt2::FromHistoryPower(slip.power[car]), gt2::PowerWordUp()) + gt2::WeightText(slip.kg[car]), kDim, 2);
     const auto line = [&](const std::string& what, const std::string& you, const std::string& other, int better, bool strong = false) { // better: 0 you, 1 the rival
         y += 33;
         c.Box(kX + 24, y - 4, kW - 48, 1, kLine);

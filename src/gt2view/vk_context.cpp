@@ -103,10 +103,19 @@ VkContext::VkContext(const Existing& existing)
       multiview_(existing.multiview), astc_(existing.astc) {}
 
 VkContext::~VkContext() {
-    if (!owns_) return;
+    if (!owns_ || lost_) return; // (a stopped driver can crash in its own clean-up; the process ends anyway)
     if (device_) vkDestroyDevice(device_, nullptr);
     if (surface_) vkDestroySurfaceKHR(instance_, surface_, nullptr);
     if (instance_) vkDestroyInstance(instance_, nullptr);
+}
+
+void VkContext::RenewSurface() {
+    if (surface_) vkDestroySurfaceKHR(instance_, surface_, nullptr);
+    surface_ = VK_NULL_HANDLE;
+    VkWin32SurfaceCreateInfoKHR wsi{VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR};
+    wsi.hinstance = GetModuleHandleA(nullptr);
+    wsi.hwnd = static_cast<HWND>(window_);
+    Check(vkCreateWin32SurfaceKHR(instance_, &wsi, nullptr, &surface_), "vkCreateWin32SurfaceKHR(again)");
 }
 
 bool VkContext::WindowExtent(VkExtent2D& extent) const {

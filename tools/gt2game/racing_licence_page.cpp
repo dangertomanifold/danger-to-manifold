@@ -215,7 +215,7 @@ std::vector<uint32_t> Draw(const Before& s) {
     c.Text(small, x + 20, 156, "CAR", kFaint);
     c.Text(medium, x + 20, 182, Fit(medium, s.car, w - 40), Grey(255));
     constexpr const char* kDrives[] = {"FR", "FF", "4WD", "MR", "RR"};
-    c.Text(small, x + 20, 226, Format("%s, ", s.drive >= 0 && s.drive < 5 ? kDrives[s.drive] : "") + Format(gt2::DisplayPowerText("%d hp").c_str(), gt2::DisplayPower(s.power)) + Format(", %d kg", s.kg), kDim);
+    c.Text(small, x + 20, 226, Format("%s, ", s.drive >= 0 && s.drive < 5 ? kDrives[s.drive] : "") + Format(gt2::DisplayPowerText("%d hp").c_str(), gt2::DisplayPower(s.power)) + ", " + gt2::WeightText(s.kg), kDim);
     c.Text(small, x + w - 20, 226, "Standing start", kDim, 2);
     Field(c, x, 276, w, 148);
     c.Text(small, x + 20, 286, "RULES", kFaint);
@@ -226,9 +226,13 @@ std::vector<uint32_t> Draw(const Before& s) {
     c.Text(small, x + 20, 446, "TARGET TIMES", kFaint);
     for (int i = 0; i < 3; i++) Medal(c, 3 - i, x + 38 + i * 198, 520, 1), c.Text(medium, x + 68 + i * 198, 500, Result(t, t.times[size_t(i)]), Grey(255));
 
-    Button(c, 40, 588, 386, "Start", s.selected == 0);
-    Button(c, 446, 588, 388, t.rules & rl::kThird ? "Gearbox:  3rd only" : t.rules & rl::kManual ? "Gearbox:  Manual only" : s.manual ? "Gearbox:  Manual" : "Gearbox:  Automatic", s.selected == 1, (t.rules & (rl::kManual | rl::kThird)) != 0);
-    Button(c, 854, 588, 386, "Back", s.selected == 2);
+    const int count = s.Buttons(), wide = (1200 - 20 * (count - 1)) / count;
+    const std::string gears = t.rules & rl::kThird ? "3rd only" : t.rules & rl::kManual ? "Manual only" : s.manual ? "Manual" : "Automatic";
+    const bool forced = (t.rules & (rl::kManual | rl::kThird)) != 0;
+    for (int i = 0; i < count; i++) {
+        const std::string text = i == 0 ? "Start" : i == 1 ? "Gearbox:  " + gears : i == count - 1 ? "Back" : "Watch the gold lap";
+        Button(c, 40 + i * (wide + 20), 588, wide, text, s.selected == i, i == 1 && forced);
+    }
     Footer(c, s.trouble.empty() ? "{S}Choose     {A}Select     {X}Back" : s.trouble);
     return std::move(c.px);
 }

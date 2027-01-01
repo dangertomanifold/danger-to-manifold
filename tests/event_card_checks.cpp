@@ -58,6 +58,14 @@ int main(int argc, char** argv) try {
         Check(a != plain && a != b, "the question does not show");
         if (!out.empty()) Save(out + "/event-question-" + std::to_string(dialog) + ".png", b);
     }
+    std::set<std::vector<uint32_t>> levels{plain};
+    for (int level : {0, 1, 2}) {
+        EventCard c = card;
+        c.rivals = level;
+        const auto page = DrawEventCard(c);
+        Check(levels.insert(page).second, "the rivals' level does not show");
+        if (!out.empty()) Save(out + "/event-rivals-" + std::to_string(level) + ".png", page);
+    }
     card.info = {}, card.info.races = 5, card.info.race = 1, card.rows.fill(true), card.selected = 0; // nothing known: still a page
     const auto empty = DrawEventCard(card);
     if (!out.empty()) Save(out + "/event-empty.png", empty);

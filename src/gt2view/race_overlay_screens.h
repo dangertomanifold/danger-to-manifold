@@ -72,12 +72,15 @@ struct PauseMenu {
     int8_t counter = -1;
     bool photo = false; // ours: a "Photo mode" row between the two
     bool menu = false;  // ours: a "Game Menu" row above Exit (the F10 menu)
-    static constexpr int kPhoto = 2, kMenu = 3;
-    int Rows() const { return 2 + photo + menu; }
+    bool gauges = false; // ours: a "Gauges" row above that one; it opens `page`
+    std::vector<std::string> page; // ours: the rows of the gauges' page in place of the menu's, as they are shown; the last one goes back
+    static constexpr int kPhoto = 2, kMenu = 3, kGauges = 4;
+    int Rows() const { return page.empty() ? 2 + photo + gauges + menu : int(page.size()); }
+    int RowOf(int code) const; // where kPhoto, kGauges or kMenu stands
     void Open() { selection = 0, counter = 0; }
     bool IsOpen() const { return counter >= 0; }
     // 0x80029D6C: one field of input (bit 0 up, bit 1 down, 0x10A00 choose: cross / circle / start). Returns -1 while
-    // open, 0 = Continue, 1 = Exit, kPhoto, kMenu (the menu is closed then).
+    // open, 0 = Continue, 1 = Exit, kPhoto, kGauges, kMenu (the menu is closed then).
     int Update(bool up, bool down, bool choose);
 };
 std::vector<Gp0Prim> BuildPauseFrame(const RaceOverlayAssets& a, const PauseMenu& menu);

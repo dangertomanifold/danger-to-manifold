@@ -397,7 +397,7 @@ std::vector<uint32_t> Showroom::DrawHall() const {
         for (int i = first, y = kY + 107; i < std::min(count, first + kNames); i++, y += 31) {
             const Car& car = cars_[size_t(list_[size_t(i)])];
             const bool on = i == car_;
-            const std::string power = std::to_string(DisplayPower(car.power)) + " hp";
+            const std::string power = std::to_string(DisplayPower(car.power)) + " " + PowerWord();
             if (on) Amber(c, kX + 12, y - 1, kW - 24, 29, 6);
             if (Owned(car.id)) c.Arc(kX + kW - 104, y + 13, 0, 4, -181, 181, on ? Rgb(20, 90, 20) : kGood);
             c.Text(small, kX + 20, y, Fit(small, car.shortName, kW - 134), on ? Grey(10) : kText);
@@ -438,7 +438,7 @@ std::vector<uint32_t> Showroom::DrawSalon() const {
     constexpr int kX = 28, kW = 484, kPriceX = kX + kW - 26, kPowerX = kPriceX - 100, kYearX = kPowerX - 62, kNameX = kX + 24;
     Glass(c, kX, kTop - 4, kW, kBottom - kTop + 40, 14, .85);
     const auto head = [&](int x, const char* s, int by) { c.Text(small, x, kTop + 6, s, sort_ == by ? kMain : kDim, by == kName ? 0 : 2); };
-    head(kNameX, "Car", kName), head(kYearX, "Year", kYear), head(kPowerX, "hp", kPower), head(kPriceX, "$", kPrice);
+    head(kNameX, "Car", kName), head(kYearX, "Year", kYear), head(kPowerX, PowerWord(), kPower), head(kPriceX, "$", kPrice);
     c.Box(kX + 16, kListTop - 6, kW - 32, 2, kMain);
     const int count = int(list_.size()), first = FirstRow(car_, count);
     for (int i = first; i < std::min(count, first + kRows); i++) {
@@ -469,16 +469,16 @@ std::vector<uint32_t> Showroom::DrawSalon() const {
         // Its figures beside the best of the garage.
         int power = 1, mass = 1;
         double load = .1;
-        const auto each = [&](const Car& k) { return double(k.mass) / std::max(1, DisplayPower(std::max(1, k.power))); };
+        const auto each = [&](const Car& k) { return LoadShown(k.mass, k.power); };
         for (const Car& k : cars_) power = std::max(power, k.power), mass = std::max(mass, k.mass), load = std::max(load, each(k));
         const auto bar = [&](int column, const char* what, const std::string& value, double part) {
             const int x = kIn + column * kCol, w = kCol - 20, y = kY + 66;
             c.Text(small, x, y, what, kDim), c.Text(small, x + w, y, value, kText, 2);
             c.Box(x, y + 29, w, 6, Grey(60)), AmberBar(c, x, y + 29, int(w * std::clamp(part, .02, 1.0)), 6);
         };
-        bar(0, "Power", std::to_string(DisplayPower(car->power)) + " hp", double(car->power) / power);
-        bar(1, "Weight", Thousands(car->mass) + " kg", double(car->mass) / mass);
-        bar(2, "Weight / hp", Format("%.1f kg", each(*car)), each(*car) / load);
+        bar(0, "Power", std::to_string(DisplayPower(car->power)) + " " + PowerWord(), double(car->power) / power);
+        bar(1, "Weight", WeightText(car->mass), double(car->mass) / mass);
+        bar(2, (std::string("Weight / ") + PowerWord()).c_str(), Format("%.1f ", each(*car)) + WeightWord(), each(*car) / load);
         const auto fact = [&](int column, const char* what, const std::string& value) {
             const int x = kIn + column * kCol;
             c.Text(small, x, kY + 108, what, kDim), c.Text(small, x + kCol - 20, kY + 108, value, kText, 2);
@@ -551,8 +551,8 @@ std::vector<uint32_t> Showroom::Draw() const {
     const int kListX = wide_ ? kMakeX : 282, kListW = wide_ ? 744 : 502, kPriceX = kListX + kListW - 16, kPowerX = kPriceX - 110, kYearX = kPowerX - (wide_ ? 190 : 58);
     const int nameX = kListX + (dealer_ ? 58 : 10), nameW = kYearX - 52 - nameX;
     const auto head = [&](int x, const char* s, int by) { c.Text(small, x, kTop + 6, s, sort_ == by ? kMain : kDim, by == kName ? 0 : 2); };
-    head(nameX, "Car", kName), head(kYearX, "Year", kYear), head(kPowerX, "hp", kPower), head(kPriceX, "$", kPrice);
-    if (wide_) c.Text(small, kYearX + 60, kTop + 6, "Drive", kDim, 2), c.Text(small, kYearX + 130, kTop + 6, "kg", kDim, 2);
+    head(nameX, "Car", kName), head(kYearX, "Year", kYear), head(kPowerX, PowerWord(), kPower), head(kPriceX, "$", kPrice);
+    if (wide_) c.Text(small, kYearX + 60, kTop + 6, "Drive", kDim, 2), c.Text(small, kYearX + 130, kTop + 6, WeightWord(), kDim, 2);
     const int first = FirstRow(car_, int(list_.size()));
     for (int i = 0; i < kRows && first + i < int(list_.size()); i++) {
         const Car& car = cars_[size_t(list_[size_t(first + i)])];
@@ -584,13 +584,13 @@ std::vector<uint32_t> Showroom::Draw() const {
             const int x = kCarX + column * 150, at = y + row * 58;
             c.Text(small, x, at, what, kDim), c.Text(small, x, at + 24, value, kText);
         };
-        fact(0, 0, "Power", std::to_string(DisplayPower(car->power)) + " hp");
-        fact(1, 0, "Weight", Thousands(car->mass) + " kg");
+        fact(0, 0, "Power", std::to_string(DisplayPower(car->power)) + " " + PowerWord());
+        fact(1, 0, "Weight", WeightText(car->mass));
         fact(2, 0, "Year", car->year ? std::to_string(car->year) : "-");
         const int ps = std::max(1, car->power);
         fact(0, 1, "Drive", kDrives[car->drive]);
         fact(1, 1, "Gearbox", car->gears > 0 ? std::to_string(car->gears) + "-speed" : "Racing");
-        fact(2, 1, "Weight / hp", Format("%.1f kg", double(car->mass) / std::max(1, DisplayPower(ps))));
+        fact(2, 1, (std::string("Weight / ") + PowerWord()).c_str(), Format("%.1f ", LoadShown(car->mass, ps)) + WeightWord());
         y += 122;
         if (car->paints.size() > (car->paint >= 0 ? 0u : 1u)) {
             const std::string name = size_t(paint_) < car->paintNames.size() ? car->paintNames[size_t(paint_)] : "";

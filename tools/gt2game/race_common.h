@@ -80,6 +80,7 @@ struct RaceData {
     int courseIndex = -1;                    // .crsinfo entry of the track
     std::string trackName;                   // crsobj/<name>.tro
     bool simulationEvent = false; // Native GT event; distinguishes its replay damage from Arcade.
+    bool street = false;          // the player's car runs on the Street physics (recorded into its replay)
     bool catchUpEnabled = true;   // the AI catch-up enable the race was loaded with (recorded into its replay)
     bool cpuVariationEnabled = false; // the "CPU Variation" enable the race was loaded with (recorded into its replay)
     int tyreWearScale = 0;        // the tyre-wear scale the race actually ran with (0 = none); recorded into its replay

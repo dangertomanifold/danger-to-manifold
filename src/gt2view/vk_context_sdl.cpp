@@ -124,10 +124,15 @@ VkContext::VkContext(const Existing& e)
       owns_(false), shadingRate_(e.shadingRate), dynamicRendering_(e.dynamicRendering && !ForceRenderPassPath()), multiview_(e.multiview),
       astc_(e.astc) {}
 VkContext::~VkContext() {
-    if (!owns_) return;
+    if (!owns_ || lost_) return; // (a stopped driver can crash in its own clean-up; the process ends anyway)
     if (device_) vkDestroyDevice(device_, nullptr);
     if (surface_) vkDestroySurfaceKHR(instance_, surface_, nullptr);
     if (instance_) vkDestroyInstance(instance_, nullptr);
+}
+void VkContext::RenewSurface() {
+    if (surface_) vkDestroySurfaceKHR(instance_, surface_, nullptr);
+    surface_ = VK_NULL_HANDLE;
+    if (!SDL_Vulkan_CreateSurface(static_cast<SDL_Window*>(window_), instance_, &surface_)) throw std::runtime_error(SDL_GetError());
 }
 bool VkContext::WindowExtent(VkExtent2D& extent) const {
     if (!window_) return false;

@@ -78,7 +78,8 @@ struct Before {
     int power = 0, kg = 0, drive = 0;
     rl::Mark mark;
     bool manual = false;
-    int selected = 0;                            // 0 start, 1 gearbox, 2 exit
+    int Buttons() const { return rl::GoldLapOf(*test) ? 4 : 3; }
+    int selected = 0;                            // 0 start, 1 gearbox, 2 the gold lap if there is one, the last one: exit
     std::string trouble;
 };
 struct After {

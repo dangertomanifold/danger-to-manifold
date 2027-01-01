@@ -425,7 +425,7 @@ void ApplyTractionControl(CarBody& body, int32_t gain, int32_t gripFalloff, int3
     body.effectiveThrottle = int16_t(MulLo(factor, throttle) >> 12);
 }
 
-void ApplyBrakeAssist(CarBody& body, const uint8_t* scratch, int32_t yawBrakeGain, int32_t yawBrakeThreshold, uint8_t slideSensitivity) { // 0x8003DBE8
+void ApplyBrakeAssist(CarBody& body, const uint8_t* scratch, int32_t yawBrakeGain, int32_t yawBrakeThreshold, uint8_t slideSensitivity, bool lockUps) { // 0x8003DBE8
     // The car's slide measures, written by the tick (0x8003E0C4) into its scratchpad work block.
     const uint8_t* work = scratch + kScratchCarBlocks + uint32_t(body.carIndex) * sizeof(CarScratch);
     int16_t slideMeasure, slideAngle;
@@ -454,6 +454,12 @@ void ApplyBrakeAssist(CarBody& body, const uint8_t* scratch, int32_t yawBrakeGai
             w.brakeInput = int16_t(brake);
         }
     }
+    // Ours, a car without ABS: the last part of the pedal asks for more than the tyres hold, and the less the pass below may
+    // do about it the further the pedal goes. A little less pedal gives the wheel back. The rear wheels always lag behind
+    // the front ones, as a brake bias does, and a button, which has no "a little less", stops just short of it.
+    constexpr int32_t kLockFrom = 0xE00;
+    if (lockUps && body.brakeButton)
+        for (Wheel& w : body.wheels) w.brakeInput = int16_t(std::min<int32_t>(w.brakeInput, kLockFrom));
     // Anti-lock pass: scale each braking wheel by its grip force and how far its slip ratio is below the threshold.
     for (uint32_t wheel = 0; wheel < 4; wheel++) {
         Wheel& w = body.wheels[wheel];
@@ -462,12 +468,17 @@ void ApplyBrakeAssist(CarBody& body, const uint8_t* scratch, int32_t yawBrakeGai
         const uint32_t axle = wheel >> 1;
         const int32_t slipGain = MulLo(w.slipScale, body.absSlipGain[axle]) >> 12;
         const int32_t loadTerm = MulLo(w.gripForce, body.brakeLoadFactor[axle]) >> 12;
-        const int32_t slipTerm = MulLo(w.slipRatio - thresholds[wheel], slipGain) >> 12;
-        int32_t factor = MulLo(loadTerm, 0x1000 - slipTerm) >> 12;
+        int32_t slipTerm = MulLo(w.slipRatio - thresholds[wheel], slipGain) >> 12, loadShare = loadTerm;
+        if (lockUps && brake > kLockFrom) {
+            const int32_t past = std::min(0x1000, MulLo(brake - kLockFrom, 0x1000) / (0x1000 - kLockFrom));
+            if (slipTerm > 0) slipTerm = MulLo(slipTerm, 0x1000 - (axle ? past / 2 : past * 15 / 16)) >> 12;
+            if (!axle) loadShare = Add(loadTerm, MulLo(loadTerm, past * 3 / 10) >> 12);
+        } else if (lockUps && w.slipRatio > 0x999) slipTerm = Add(slipTerm, (w.slipRatio - 0x999) * 5); // a wheel that stood still picks up again
+        int32_t factor = MulLo(loadShare, 0x1000 - slipTerm) >> 12;
         if (factor < 0) factor = 0;
         else if (factor > 0x1000) factor = 0x1000;
         int32_t result = MulLo(factor, brake) >> 12;
-        if (result == 0) result = 1;
+        if (result == 0 && !(lockUps && w.slipRatio > 0x999)) result = 1; // any torque at all holds a wheel that stands still
         w.brakeInput = int16_t(result);
     }
 }
@@ -642,9 +653,11 @@ void UpdatePlayerInput(CarBody& body, const PadRecord& pad, GearRequest& request
     }
     // ---- brake
     if (pad.flags & 4) {
+        if (body.lockUps) body.brakeButton = 0;
         body.brake = int16_t(pad.brake);
         if (int16_t(pad.brake) != 0) body.brake = int16_t((int16_t(pad.brake) * 7 >> 3) + 0x200);
     } else if (pad.brake != 0) {
+        if (body.lockUps) body.brakeButton = 1;
         const int32_t brake = int32_t(uint16_t(body.brake)) + tuning.brakeRise;
         body.brake = int16_t(brake);
         if (int16_t(brake) > 0x1000) body.brake = 0x1000;

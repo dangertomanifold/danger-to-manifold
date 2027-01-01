@@ -16,6 +16,7 @@
 #include "game_window.h"
 #include "pc_overlay.h"
 #include "release_number.h"
+#include "crash_log.h"
 #include "../gt2mac/launch_protocol.h"
 #include "platform/os/paths.h"
 #include "game/shell/shared_vr_settings.h"
@@ -43,6 +44,7 @@ int main(int argc, char** argv) {
     SetDiscImportAvailable(launcher && std::string(launcher) == "1");
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
+    LogCrashes();
     releaseNumber = ReleaseNumber(std::getenv("GT2_RELEASE"), argc > 0 ? argv[0] : nullptr);
     gt2view::blueHud = !gt2::ui::Old();
     if (!releaseNumber.empty()) std::printf("player: release %s\n", releaseNumber.c_str());
@@ -133,7 +135,7 @@ int main(int argc, char** argv) {
         if (DescribeDiscSelection(preferred).saveMode == "arcade" && std::filesystem::exists(root / "simulation" / "disc.raw2352"))
             preferred = "simulation"; // ours: SelectGameDisc starts it by itself
         gt2::shell::InitializeSharedVrSettings(saves,
-            "units=kmh\nframe_rate=display\ndraw_distance=all\nmirror_draw_distance=all\ntexture_filter=smooth\n", "");
+            "units=kmh\nlamp_glow=1\nlamp_volume=1\nrace_view=3\nrace_view_version=2\n" + gt2::shell::GraphicsSettings::Usual().Serialize(), ""); // only without a file of it: nobody's choices change
         const RecommendedMemory memory = ApplyRecommendedMemory((saves / "settings.txt").string()); // before the overlay
         if (memory.memoryTooLow) {
             std::fprintf(stderr, "GT2 cannot start: not enough video memory (%s).\n", memory.reason.c_str());

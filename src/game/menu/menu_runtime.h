@@ -146,6 +146,7 @@ public:
     static constexpr int kService = 0x50; // the "part" that opens the Tuning Shop's service
     static constexpr int kGauges = 0x60;  // the one that opens its electronics, the gauges among them
     static constexpr int kFuel = 0x70, kIgnition = 0x74; // ... its fuel and its ignition parts
+    static constexpr int kIntake = 0x78, kTiming = 0x7A, kWaterPump = 0x7B; // ... its intake, its timing kit and its water pump
     virtual bool OpenParts(int /*kind*/) { return false; }
     virtual bool OpenAdverts() { return false; } // the used cars
     virtual bool OpenSetup(int /*garageIndex*/) { return false; } // ours: the settings of a garage car
@@ -158,10 +159,12 @@ public:
     virtual bool OpenRims() { return false; } // ours: its wheels, without the Body Shop before them
     virtual bool OpenCard(bool) { return false; } // ours: the game to the memory card, true = back from it
     virtual bool OpenAchievements() { return false; } // ours: their page, over My Home
+    virtual bool OpenUnits() { return false; }        // ... and the units'
     virtual bool OpenGameMenu() { return false; } // ours: the program's own menu, over the map
     virtual bool OpenDealer(uint32_t /*page*/) { return false; } // ours: a make's cars, GT2's and GT4's (MenuPages::DealerOf)
     virtual bool OpenRacingLicence() { return false; } // ours: the licence centre in place of the disc's, from the map
     virtual bool OpenQuarterMile() { return false; } // ours: the quarter mile in place of the machine test's pages
+    virtual bool OpenTwoPlayers() { return false; } // ours: a race with a friend on a split screen
     virtual bool OpenCircuits() { return false; } // ours: the GT4 course list with the current car
     virtual bool DynoReady() { return false; } // the map shows the dyno instead of the car wash
     // 0x80013A28 / 0x80021BEC: the wheel id of a wheel shop code and its colour byte for the current car.
@@ -233,12 +236,16 @@ public:
     std::function<bool()> onQuarterMile;
     bool OpenRacingLicence() override { return onRacingLicence && onRacingLicence(); }
     std::function<bool()> onRacingLicence;
+    bool OpenTwoPlayers() override { return onTwoPlayers && onTwoPlayers(); }
+    std::function<bool()> onTwoPlayers;
     bool OpenCard(bool load) override { return onCard && onCard(load); }
     std::function<bool(bool)> onCard;
     bool OpenGameMenu() override { return onGameMenu && onGameMenu(); }
     std::function<bool()> onGameMenu;
     bool OpenAchievements() override { return onAchievements && onAchievements(); }
     std::function<bool()> onAchievements;
+    bool OpenUnits() override { return onUnits && onUnits(); }
+    std::function<bool()> onUnits;
     std::function<bool()> onWheels, onRims; // false = the disc's pages
     std::function<bool(bool)> onShowroom; // true = our own builds
     std::function<bool(uint32_t)> onDealer; // false = no dealer's page

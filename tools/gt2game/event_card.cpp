@@ -5,6 +5,7 @@
 #include "gt2formats/track.h"
 #include "gt2formats/units.h"
 #include "page_canvas.h"
+#include "race_options.h"
 
 namespace gt2game {
 using namespace page;
@@ -22,7 +23,7 @@ void Field(Canvas& c, int x, int y, int w, int h, std::string_view name) { // a 
         for (int i = 0; i < w - 16; i++) c.Blend(x + 8 + i, y + 8 + j, Rgb(46, 112, 210), std::pow(1 - double(i) / (w - 16), .8));
     c.Text(font::kSmall, x + 20, y + 9, name, Grey(255));
 }
-std::string Hp(int ps) { return std::to_string(gt2::DisplayPower(ps)) + " hp"; }
+std::string Hp(int ps) { return std::to_string(gt2::DisplayPower(ps)) + " " + gt2::PowerWord(); }
 } // namespace
 
 // The course from above, turned so that its longer side fills the wider field.
@@ -50,10 +51,10 @@ void DrawCourse(Canvas& c, const EventCardInfo& info, int x, int y, int w, int h
             c.Line(p[0], p[1] + low, q[0], q[1] + low, pass == 0 ? Rgb(12, 34, 64) : pass == 1 ? kMain : Grey(255), (pass == 2 ? 2.4 : 9) * size);
         }
     // The start: a mark across the road and the way they drive.
-    const auto p = at(0);
+    const auto p = at(info.mark);
     size_t next = 1;
-    auto q = at(next);
-    while (next + 1 < line.size() && std::hypot(q[0] - p[0], q[1] - p[1]) < 14 * size) q = at(++next);
+    auto q = at(info.mark + next);
+    while (next + 1 < line.size() && std::hypot(q[0] - p[0], q[1] - p[1]) < 14 * size) q = at(info.mark + ++next);
     const double d = std::max(1e-6, std::hypot(q[0] - p[0], q[1] - p[1])), dx = (q[0] - p[0]) / d, dy = (q[1] - p[1]) / d;
     const double across = 13 * size;
     c.Line(p[0] - dy * across, p[1] + dx * across, p[0] + dy * across, p[1] - dx * across, kBack, 9 * size), c.Line(p[0] - dy * across, p[1] + dx * across, p[0] + dy * across, p[1] - dx * across, Grey(255), 5 * size);
@@ -69,12 +70,17 @@ bool OldRaceMenu() {
     return old;
 }
 
-void SetCourse(EventCardInfo& info, const gt2::Track& track) {
-    info.line.clear(), info.lapKm = track.courseLength / 65536.0 / 1000, info.ring = false;
-    size_t at = 0;
+void SetCourse(EventCardInfo& info, const gt2::Track& track, int64_t mark) {
+    info.line.clear(), info.lapKm = track.courseLength / 65536.0 / 1000, info.ring = false, info.mark = 0;
+    const int64_t length = std::max<int64_t>(track.courseLength, 1);
+    const auto forward = [&](int64_t from, int64_t to) { return ((to - from) % length + length) % length; };
+    size_t at = 0, segment = 0;
+    double part = -1; // of the way from the point `segment` to the next one
     for (size_t k = 0; k < track.chunks.size(); k++) { // along the course; a road beside it (the pits) has no place in this chain
         const auto& chunk = track.chunks[at];
         info.line.push_back({float(chunk.origin[0] / 65536.0), float(-chunk.origin[2] / 65536.0)});
+        if (chunk.next < track.chunks.size() && part < 0)
+            if (const int64_t span = forward(chunk.distance, track.chunks[chunk.next].distance), to = forward(chunk.distance, mark); to < span) segment = k, part = double(to) / double(span);
         if (chunk.next == 0) { info.ring = true; break; }
         if (chunk.next >= track.chunks.size() || chunk.next == at) break;
         at = chunk.next;
@@ -83,11 +89,17 @@ void SetCourse(EventCardInfo& info, const gt2::Track& track) {
         const auto& a = info.line.front();
         const auto& b = info.line.back();
         info.ring = std::hypot(a[0] - b[0], a[1] - b[1]) < 150;
+        const size_t next = segment + 1;
+        if (next == info.line.size() && !info.ring) part = 0; // an open road has no way from its end to its start
+        const auto p = info.line[segment], q = info.line[next % info.line.size()];
+        if (part > .98) info.mark = next % info.line.size();
+        else if (part < .02) info.mark = segment;
+        else info.line.insert(info.line.begin() + std::ptrdiff_t(next), {float(p[0] + (q[0] - p[0]) * part), float(p[1] + (q[1] - p[1]) * part)}), info.mark = next;
     }
 }
 
-EventCard EventCardOf(const EventCardInfo& info, const gt2::screens::EventMenuView& view) {
-    return {info, view.rowEnabled, view.list.selection, view.dialog, view.dialog == 1 ? view.exitBar.cursor : view.dialog == 2 ? view.transmissionBar.cursor : 0};
+EventCard EventCardOf(const EventCardInfo& info, const gt2::screens::EventMenuView& view, int rivals) {
+    return {info, view.rowEnabled, view.list.selection, rivals, view.dialog, view.dialog == 1 ? view.exitBar.cursor : view.dialog == 2 ? view.transmissionBar.cursor : 0};
 }
 
 double EventCardFade(const gt2::screens::EventMenuView& view) {
@@ -126,6 +138,17 @@ std::vector<uint32_t> DrawEventCard(const EventCard& card) {
         if (on) c.cursor[0] = kX + kW - 34, c.cursor[1] = y + h / 2 - 4;
     }
 
+    // How good the opponents are: left and right, wherever the menu's light stands.
+    if (card.rivals >= 0) {
+        Field(c, kX, 548, kW, 102, "RIVALS' LEVEL");
+        for (int k = 0; k < 3; k++) {
+            const int x = kX + 14 + k * 114;
+            const bool on = k == card.rivals;
+            c.Round(x, 596, 108, 40, 20, on ? kMain : Grey(44));
+            c.Text(font::kSmall, x + 54, 596 + (40 - font::kSmall.height) / 2, kCpuLevels[k], on ? Grey(16) : kDim, 1);
+        }
+    }
+
     // The course.
     constexpr int left = 440, mid = 850, right = 1240;
     Field(c, left, 92, mid - left - 14, 400, "COURSE");
@@ -160,7 +183,7 @@ std::vector<uint32_t> DrawEventCard(const EventCard& card) {
         const std::string& name = s.field[0].name;
         const bool wide = Canvas::Width(font::kMedium, name) > mid - left - 50;
         c.Text(wide ? font::kSmall : font::kMedium, left + 20, wide ? 552 : 547, Fit(wide ? font::kSmall : font::kMedium, name, mid - left - 50), kText);
-        c.Text(font::kSmall, left + 20, 588, Hp(s.field[0].power) + "     " + Thousands(s.mass) + " kg     " + kDrives[std::clamp(s.drive, 0, 4)], kDim);
+        c.Text(font::kSmall, left + 20, 588, Hp(s.field[0].power) + "     " + gt2::WeightText(s.mass) + "     " + kDrives[std::clamp(s.drive, 0, 4)], kDim);
         if (s.powerLimit > 0) c.Text(font::kSmall, left + 20, 616, "Power limit " + Hp(s.powerLimit), kWarn);
     }
     Field(c, mid, 506, right - mid, 144, series ? "PRIZES OF THIS RACE" : "PRIZES");
@@ -180,7 +203,7 @@ std::vector<uint32_t> DrawEventCard(const EventCard& card) {
         const char* const words[2][2] = {{"Yes", "No"}, {"Automatic", "Manual"}};
         for (int k = 0; k < 2; k++) Pill(c, x + 24 + k * 192, y + 92, 180, 52, words[card.dialog == 1 ? 0 : 1][k], (card.choice != 0) == (k == 1));
         Footer(c, card.dialog == 1 ? "{S} Choose     {A} Select     {X} Back" : "{S} Choose     {A} Start     {X} Back");
-    } else Footer(c, "{U} Menu     {A} Select");
+    } else Footer(c, card.rivals >= 0 ? "{U} Menu     {S} Rivals     {A} Select" : "{U} Menu     {A} Select");
     return std::move(c.px);
 }
 } // namespace gt2game

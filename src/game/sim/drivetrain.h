@@ -122,7 +122,7 @@ void ApplyTractionControl(CarBody& body, int32_t gain, int32_t gripFalloff, int3
 // from the scratchpad (0x1F800090 / 0x1F800092 + car * 0x90 where car = body + 0x45C). `slideSensitivity` is
 // the overlay constant 0x80046EE8 (percent, 100 in the attract race); `yawBrakeGain` / `yawBrakeThreshold`
 // come from body + 0x458 / 0x45A for the player or from the AI table.
-void ApplyBrakeAssist(CarBody& body, const uint8_t* scratch, int32_t yawBrakeGain, int32_t yawBrakeThreshold, uint8_t slideSensitivity);
+void ApplyBrakeAssist(CarBody& body, const uint8_t* scratch, int32_t yawBrakeGain, int32_t yawBrakeThreshold, uint8_t slideSensitivity, bool lockUps = false);
 
 // Clutch engagement request from the pedals and the engine state (original: 0x8002F92C, called for cars with
 // more than one forward gear).
