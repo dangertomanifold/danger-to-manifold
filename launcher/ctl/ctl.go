@@ -67,6 +67,7 @@ type Ctl struct {
 	copy  []core.Copy
 	toast int
 	leave time.Time
+	asked bool       // the update was recommended already
 	from  app.Screen // where About was opened
 	came  app.Screen // where the report page was opened
 	setup bool
@@ -269,7 +270,7 @@ func (c *Ctl) Enter() {
 
 func (c *Ctl) Back() {
 	c.mu.Lock()
-	ok := c.has("back")
+	ok := c.has("back") || c.s.Screen == app.Ask
 	c.mu.Unlock()
 	if ok {
 		c.Click("back")
@@ -375,9 +376,20 @@ func (c *Ctl) Click(id string) {
 					return
 				}
 			}
+			if c.recommend() {
+				return
+			}
+			c.play()
+		}
+	case "playnow":
+		c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover = app.Home, "play", "" })
+		if !busy && !running {
 			c.play()
 		}
 	case "update":
+		if scr == app.Ask {
+			c.change(func(s *app.State) { s.Screen, s.Focus, s.Hover = app.Home, "play", "" })
+		}
 		if !busy {
 			c.update(c.m)
 		}
@@ -1208,6 +1220,19 @@ func (c *Ctl) get(v string) {
 		}
 		c.update(m)
 	}()
+}
+
+// recommend shows the waiting update before the game starts, once each time the launcher is opened. An update that is
+// not known, because there is no connection or the check is still going on, holds nobody up.
+func (c *Ctl) recommend() bool {
+	show := false
+	c.change(func(s *app.State) {
+		if s.Update != nil && !c.asked {
+			show, c.asked = true, true
+			s.Screen, s.Focus, s.Hover = app.Ask, "update", ""
+		}
+	})
+	return show
 }
 
 func (c *Ctl) play() {

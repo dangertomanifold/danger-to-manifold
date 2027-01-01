@@ -24,7 +24,7 @@ var words = []string{
 }
 
 // Shown early, so that everybody sees it.
-const Early = "This mod is a work in progress and may contain bugs. To report one, press Report a bug in the launcher."
+const Early = "This mod is a work in progress and may contain bugs. Save regularly. To report one, press Report a bug in the launcher."
 
 const last = "See you at the next car meet."
 

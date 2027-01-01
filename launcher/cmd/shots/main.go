@@ -39,6 +39,7 @@ func main() {
 		f.Close()
 	}
 	shot("launcher", app.Home, "versions")
+	shot("ask", app.Ask, "update")
 	shot("versions", app.Versions, "")
 	shot("news", app.News, "")
 	shot("graphics", app.Graphics, "")

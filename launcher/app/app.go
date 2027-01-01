@@ -27,6 +27,7 @@ const (
 	Done
 	Failed
 	Report
+	Ask // Play was pressed while an update is waiting
 )
 
 // Topics are what a bug report can be about.
@@ -245,6 +246,8 @@ func (s *State) Draw(c *Canvas) {
 	switch s.Screen {
 	case Home:
 		s.home(c)
+	case Ask:
+		s.ask(c)
 	case Versions, News, Graphics, Saves, About, Report:
 		s.page(c)
 	case Discs:
@@ -271,6 +274,26 @@ func (s *State) Draw(c *Canvas) {
 		c.Text(Bold, 17, W/2, y+29, 0, White, s.Toast)
 	}
 	window(c, s)
+}
+
+// ask recommends the update before the game starts. The launcher stays visible behind it, but takes no clicks.
+func (s *State) ask(c *Canvas) {
+	s.home(c)
+	c.Hits = nil
+	c.Box(0, 0, W, H, 0, A(Back, 200))
+	v, size := "", ""
+	if s.Update != nil {
+		v, size = s.Update.Version, s.UpdSize
+	}
+	c.Box(300, 226, 680, 268, 14, C{20, 26, 38, 255})
+	c.Edge(300, 226, 680, 268, 14, 1.6, Blue)
+	c.Text(Title, 44, 336, 290, -1, White, "Update available")
+	c.Text(Bold, 17, 944, 274, 1, White, "Version "+v)
+	c.Text(Regular, 15, 944, 296, 1, Soft, size)
+	c.Text(Regular, 18, 336, 340, -1, White, "We recommend installing the update before you play.")
+	c.Text(Regular, 16, 336, 368, -1, Soft, "Your saves are backed up first.")
+	plain(c, s, "playnow", "Play without updating", 336, 412, 240, 52)
+	primary(c, s, "update", "Update", 764, 408, 180, 60, 36, true)
 }
 
 func (s *State) home(c *Canvas) {
@@ -508,7 +531,7 @@ func (s *State) notice(c *Canvas) {
 	s.steps(c, 1)
 	panel(c, 40, 140, 1200, 420)
 	c.Box(40, 162, 5, 376, 2, Blue)
-	y := c.Para(Title, 46, 84, 214, 1080, 54, White, "This mod is still in development and may contain bugs.")
+	y := c.Para(Title, 46, 84, 214, 1080, 54, White, "This mod is still in development and may contain bugs. Save regularly.")
 	c.Para(Regular, 20, 84, y-4, 1080, 30, Soft, "Bugs are fixed in new versions. Your saves are backed up before every update.")
 	c.Lines(1, Line, 84, 326, 1196, 326)
 	c.Text(Title, 38, 84, 386, -1, White, "If you find a bug, please report it.")

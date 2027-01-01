@@ -18,7 +18,7 @@ Already have the game? Open the launcher and press **Update**. Your saves stay.
 - Pop-up headlamps of GT4 cars rise and fold away smoothly
 - Every setting in F10 explains what it does. My Home has a Units page
 - Depth of field blurs only the far scenery. Your car and the road stay sharp
-- The installer tries again after a lost connection and says what is wrong
+- The launcher recommends a waiting update. The installer tries again after a lost connection
 - New players start with better settings. If you already play, only the physics changes, once
 
 ## Before you download
@@ -52,7 +52,7 @@ The installer is not signed, so Windows may show a blue SmartScreen window. Get 
 
 ## Work in progress
 
-This is a hobby project, so expect bugs. Use **Report a bug** in the launcher, open an issue here, or write to dangertomanifold.mod@gmail.com. The launcher backs up your saves and installs updates.
+This is a hobby project, so expect bugs and save regularly. Use **Report a bug** in the launcher, open an issue here, or write to dangertomanifold.mod@gmail.com. The launcher backs up your saves and installs updates.
 
 ## Credits
 

@@ -10,5 +10,5 @@ Factory cars have a slow, gentle rev limiter. Tuned ones keep the fast one
 Pop-up headlamps of GT4 cars rise and fold away smoothly
 Every setting in F10 explains what it does. My Home has a Units page
 Depth of field blurs only the far scenery. Your car and the road stay sharp
-The installer tries again after a lost connection and says what is wrong
+The launcher recommends a waiting update. The installer tries again after a lost connection
 New players start with better settings. If you already play, only the physics changes, once

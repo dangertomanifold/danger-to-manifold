@@ -10,7 +10,7 @@ the cars enthusiasts care about. It is built on
 port released under the MIT License.
 
 **[Download for Windows](https://github.com/dangertomanifold/danger-to-manifold/releases/latest)** and follow the
-[installation guide](docs/INSTALL.md). It is a hobby project and still work in progress, so expect bugs.
+[installation guide](docs/INSTALL.md). It is a hobby project and still work in progress, so expect bugs and save regularly.
 
 ## You need your own discs
 

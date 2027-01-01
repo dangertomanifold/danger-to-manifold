@@ -32,6 +32,15 @@ Dostępne: {n}
 Update available
 Dostępna aktualizacja
 
+We recommend installing the update before you play.
+Zalecamy zainstalowanie aktualizacji przed grą.
+
+Your saves are backed up first.
+Najpierw powstanie kopia zapisów gry.
+
+Play without updating
+Graj bez aktualizacji
+
 Updating
 Aktualizowanie
 
@@ -191,8 +200,8 @@ Brak uprawnień do zapisu w tym folderze. Wybierz inny.
 Work in progress
 Wersja w trakcie rozwoju
 
-This mod is still in development and may contain bugs.
-Mod jest nadal rozwijany i może zawierać błędy.
+This mod is still in development and may contain bugs. Save regularly.
+Mod jest nadal rozwijany i może zawierać błędy. Zapisuj grę regularnie.
 
 Bugs are fixed in new versions. Your saves are backed up before every update.
 Błędy są poprawiane w nowych wersjach. Przed każdą aktualizacją tworzona jest kopia zapisów.
@@ -648,8 +657,8 @@ Niech turbo wstaje wcześnie, a uszczelka pod głowicą trzyma.
 Drive it. Break it. Fix it. Love it.
 Jeździj. Psuj. Naprawiaj. Kochaj.
 
-This mod is a work in progress and may contain bugs. To report one, press Report a bug in the launcher.
-Mod jest w trakcie rozwoju i może zawierać błędy. Aby zgłosić błąd, naciśnij Zgłoś błąd w launcherze.
+This mod is a work in progress and may contain bugs. Save regularly. To report one, press Report a bug in the launcher.
+Mod jest w trakcie rozwoju i może zawierać błędy. Zapisuj grę regularnie. Aby zgłosić błąd, naciśnij Zgłoś błąd w launcherze.
 
 See you at the next car meet.
 Do zobaczenia na następnym spocie.

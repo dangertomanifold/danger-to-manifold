@@ -10,5 +10,5 @@ Fabryczne auta mają wolną, łagodną odcinkę. Tuningowane zostają przy szybk
 Chowane lampy aut z GT4 wysuwają się i chowają płynnie
 Każde ustawienie w F10 mówi, co robi. W Moim domu jest strona Jednostki
 Głębia ostrości rozmywa tylko daleki krajobraz. Auto i droga zostają ostre
-Instalator ponawia próbę po utracie połączenia i mówi, co jest nie tak
+Launcher poleca najpierw aktualizację, a instalator ponawia próbę po utracie połączenia
 Nowi gracze zaczynają z lepszymi ustawieniami. Jeśli już grasz, raz zmieni się tylko fizyka
