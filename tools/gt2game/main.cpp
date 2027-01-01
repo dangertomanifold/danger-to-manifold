@@ -140,7 +140,7 @@ int main(int argc, char** argv) {
         // What a new install starts with and older ones do not: an update must never change anybody's settings.
         if (fresh) for (const char* disc : {"arcade", "simulation"}) {
             const auto path = saves / disc / "settings.txt.overlay";
-            if (!std::filesystem::exists(path)) gt2::shell::WritePreferences(path, "career_tyre_wear_scale=1\n");
+            if (!std::filesystem::exists(path)) gt2::shell::WritePreferences(path, "career_tyre_wear_scale=1\ngt4_music=2\n");
         }
         const RecommendedMemory memory = ApplyRecommendedMemory((saves / "settings.txt").string()); // before the overlay
         if (memory.memoryTooLow) {

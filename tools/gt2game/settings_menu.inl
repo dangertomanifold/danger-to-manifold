@@ -298,7 +298,7 @@ struct Menu {
             std::error_code error;
             const bool there = !gt2::gt4ModelSetRoot.empty() && std::filesystem::is_regular_file(gt2::gt4ModelSetRoot / "music/0.ads", error);
             Option& o = Add("Music", there ? "The songs of the menus and races." : "GT4's songs play once you import them from your own GT4 disc.");
-            o.labels = {"GT2", "GT4", "GT2 and GT4"}, o.get = [] { return gt2::audio::musicChoice.load(); }, o.set = [](int v) { gt2::audio::musicChoice = v; }, o.usual = 0, o.when = When::kResume;
+            o.labels = {"GT2", "GT4", "GT2 and GT4"}, o.get = [] { return gt2::audio::musicChoice.load(); }, o.set = [](int v) { gt2::audio::musicChoice = v; }, o.usual = gt2::audio::kBothMusic, o.when = When::kResume;
         }
     }
     void BuildScreen() {
