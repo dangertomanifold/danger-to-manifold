@@ -1148,7 +1148,7 @@ void Hud::Banner(const HudFrame& f) {
         renderer_.UploadExternalTexture(kBannerTexelBase, uint32_t(f.banner->size()), f.banner->data());
         bannerVersion_ = f.bannerVersion;
     }
-    const bool large = f.bannerH != kBannerH && f.bannerFine == 1;
+    const bool large = !f.bannerMiddle && f.bannerH != kBannerH && f.bannerFine == 1;
     const float across = float(f.bannerW), down = float(f.bannerH), scale = f.bannerSide ? down / 126 : f.bannerPause ? 4.057f : large ? across / 200 : f.bannerMiddle ? 2.5f : f.bannerTop ? 2.6f : f.bannerHigh ? 3.6f : 4.6f * f.bannerFine;
     const float w = across / scale, h = down / scale, x = f.bannerPause ? -w * (1 - f.bannerShown) : f.bannerSide ? 14 : 160 - w / 2, y = f.bannerSide ? 56 : f.bannerPause ? (h < 40 ? 232 : 240) - h : large ? 52 : f.bannerMiddle ? 120 - h / 2 : f.bannerTop ? 12 : f.bannerHigh ? 62 : 236 - h;
     Quad q;

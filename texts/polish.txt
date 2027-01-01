@@ -17748,3 +17748,15 @@ The music starts with the race
   Muzyka rusza razem z wyścigiem
 Up: the next one, down: the previous one
   W górę następny, w dół poprzedni
+Only one per race
+  Tylko jeden na wyścig
+Last time and I mean it
+  Ostatni raz, mówię poważnie
+MONEY SHIFT: GEARBOX WRECKED
+  MONEY SHIFT: SKRZYNIA ROZWALONA
+Should have installed the NoShift Downshift Lockout
+  Trzeba było założyć blokadę redukcji NoShift
+Or learn to downshift like a real man
+  Albo nauczyć się redukować jak prawdziwy facet
+The gearbox is wrecked.
+  Skrzynia rozwalona.

@@ -117,8 +117,8 @@ struct DriveLog {
         bool stops = false; // the engine is done for
     };
     std::vector<Fault> faults;
-    int moneyShifts = 0;     // of the player, each costs half a gearbox
-    int reverses = 0;        // ... and so does reverse on the move
+    int moneyShifts = 0;     // of the player, each costs the gearbox
+    int reverses = 0;        // reverse on the move, each costs half of it
     double tyreStress = 1;   // how much faster hot tyres wore, on the average (game/sim/tyre_heat.h)
     double freshTyresKm = -1; // where the crew last changed the player's tyres
     gt2::wear::RoadEnd road; // the player's car at the end

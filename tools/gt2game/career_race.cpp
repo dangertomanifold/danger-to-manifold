@@ -328,7 +328,7 @@ std::vector<std::string> WearCar(career::CareerState& state, career::GarageCar& 
     chassis::Wear rolled = chassis::After(start->chassis, start->kit, km, fresh ? std::max(0.0, km - drive.freshTyresKm) : km, fresh, drive.tyreStress);
     if (crackedDiscs) rolled.discs = 0;
     if (drive.moneyShifts + drive.reverses > 0 && start->kit.Has(chassis::kGearbox)) { // gear_guard.h
-        rolled.more[chassis::kGearbox] = std::min(1.0, rolled.more[chassis::kGearbox] + (drive.moneyShifts + drive.reverses) * chassis::kMoneyShift);
+        rolled.more[chassis::kGearbox] = std::min(1.0, rolled.more[chassis::kGearbox] + drive.moneyShifts * chassis::kMoneyShift + drive.reverses * chassis::kReverse);
         lines.push_back(std::string(drive.moneyShifts ? "MONEY SHIFT" : "REVERSE AT SPEED") + ": the gearbox is " + std::to_string(int(std::lround(rolled.more[chassis::kGearbox] * 100))) + "% worn. The Workshop rebuilds it.");
     }
     career::history::KeepChassis(car, rolled, state.record.days);

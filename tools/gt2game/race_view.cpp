@@ -988,7 +988,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     WheelDrivingAids wheelDrivingAids;
     WheelGearbox wheelGearbox;
     GearGuard gearGuard; // a downshift the engine could not take
-    struct { int until = 0; bool broke = false, reverse = false; } moneyShift; // its notice in the middle of the screen
+    struct { int until = 0; bool broke = false, reverse = false; int saved = 0; } moneyShift; // its notice in the middle of the screen
     int reverseGrinds = 0; // until this step: the teeth of reverse, which did not go in
     bool wheelGrinds = false; // the lever was pushed into a gear without the clutch
     int shiftRequest = 0;
@@ -1580,7 +1580,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                                  known, known && !config.testDrive};
         const auto what = gearGuard.Step(asked, race.CarAt(localCar).body, car);
         using What = GearGuard::What;
-        if (what == What::kWarned) moneyShift = {steps + 75, false}, std::printf("money shift prevented: step %d\n", steps);
+        if (what == What::kWarned) moneyShift = {steps + 110, false, false, gearGuard.Saved()}, std::printf("money shift prevented: step %d, %d this race\n", steps, gearGuard.Saved());
         if (what == What::kReverseWarned) moneyShift = {steps + 75, false, true}, reverseGrinds = steps + 14, std::printf("reverse at speed: step %d\n", steps);
         shiftForced = what == What::kForced, reverseForced = what == What::kReverseBroke;
     };
@@ -1591,14 +1591,15 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const bool reverse = std::exchange(reverseForced, false), shift = std::exchange(shiftForced, false);
         if (!trouble.own || (!reverse && (!shift || race.CarAt(localCar).body.gear != gearGuard.Gear()))) return;
         double& worn = trouble.own->chassis.more[chassis::kGearbox];
-        worn = std::min(1.0, worn + chassis::kMoneyShift), (reverse ? drive.reverses : drive.moneyShifts)++;
+        const double cost = reverse ? chassis::kReverse : chassis::kMoneyShift;
+        worn = std::min(1.0, worn + cost), (reverse ? drive.reverses : drive.moneyShifts)++;
         for (auto& [car, now] : trouble.chassis)
             if (car == localCar) now.more = chassis::SymptomsOf(trouble.own->chassis, trouble.own->kit), fault({.step = 0, .car = car, .chassis = now, .grind = true});
         if (config.bangers && localCar < bangers.cars.size()) {
             auto& own = bangers.cars[localCar];
-            own.base.more = chassis::SymptomsOf(trouble.own->chassis, trouble.own->kit), own.car.Hurt(banger::kGearbox, chassis::kMoneyShift), bangerLog(reverse ? "Reverse at speed" : "Money shift", "Half the gearbox is gone.");
+            own.base.more = chassis::SymptomsOf(trouble.own->chassis, trouble.own->kit), own.car.Hurt(banger::kGearbox, cost), bangerLog(reverse ? "Reverse at speed" : "Money shift", reverse ? "Half the gearbox is gone." : "The gearbox is wrecked.");
         }
-        trouble.felt |= 1u << chassis::kGearbox, moneyShift = {steps + 105, true, reverse};
+        trouble.felt |= 1u << chassis::kGearbox, moneyShift = {steps + (reverse ? 105 : 190), true, reverse};
         career::feats::Unlock(reverse ? career::feats::kRacingR : career::feats::kDearShift);
         std::printf("%s: step %d, gearbox %.0f%% used\n", reverse ? "reverse at speed" : "money shift", steps, worn * 100);
     };
@@ -4249,11 +4250,13 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 hf.visibility.lap = hf.visibility.records = hf.visibility.messages = false; // laps and their times mean nothing here
             } else
             if (steps < moneyShift.until && !replaying && body.finishFlag == 0) {
-                if (const std::string text = std::string(moneyShift.reverse ? "reverse" : "money shift") + (moneyShift.broke ? "" : " prevented"); text != bannerText) {
+                if (const std::string text = std::string(moneyShift.reverse ? "reverse" : "money shift") + (moneyShift.broke ? "" : " prevented " + std::to_string(moneyShift.saved)); text != bannerText) {
                     bannerText = text, bannerVersion++;
-                    const char* const title = moneyShift.reverse ? moneyShift.broke ? "R IS FOR REPAIR" : "R IS NOT FOR RACE" : moneyShift.broke ? "MONEY SHIFT" : "MONEY SHIFT PREVENTED";
-                    banner = WarningBoard(title, moneyShift.broke ? "Gearbox damage 50%. The Workshop rebuilds it" : "Don't test your luck");
+                    if (moneyShift.reverse) banner = moneyShift.broke ? WarningBoard("R IS FOR REPAIR", "Gearbox damage 50%. The Workshop rebuilds it") : WarningBoard("R IS NOT FOR RACE", "Don't test your luck");
+                    else if (moneyShift.broke) banner = WarningBoard("MONEY SHIFT: GEARBOX WRECKED", "Should have installed the NoShift Downshift Lockout", "Or learn to downshift like a real man");
+                    else banner = WarningBoard("MONEY SHIFT PREVENTED", moneyShift.saved == 1 ? "Only one per race" : moneyShift.saved ? "Last time and I mean it" : "Don't test your luck");
                 }
+                if (moneyShift.broke && !moneyShift.reverse) hf.bannerH = kLongBoardH;
                 hf.banner = &banner, hf.bannerVersion = bannerVersion, hf.bannerMiddle = true;
             } else
             if (fuel.on && body.finishFlag == 0 && (fuel.dry || (fuel.warned >= 0 && steps - fuel.warned < 180 && !pit.open))) {

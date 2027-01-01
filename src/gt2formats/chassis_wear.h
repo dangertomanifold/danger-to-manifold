@@ -32,7 +32,7 @@ struct Kit { // what the car has on
 };
 constexpr int kTyres = 0x90, kPads = 0x91, kDiscs = 0x92, kFirstMore = 0x93; // in the Workshop's numbering, the others from kFirstMore on
 constexpr double kBald = .8, kThinPads = .75, kWarped = .7; // from here on the player is told
-constexpr double kMoneyShift = .5; // of the gearbox, for a downshift far over the rev limit (tools/gt2game/gear_guard.h)
+constexpr double kMoneyShift = 1, kReverse = .5; // of the gearbox, for a downshift far over the rev limit and for reverse on the move (tools/gt2game/gear_guard.h)
 constexpr double kTired = .7; // the same for the others
 
 constexpr const char* MoreName(int part, bool diesel) {
@@ -83,6 +83,7 @@ inline Symptoms SymptomsOf(const Wear& w, const Kit& kit) {
     const auto bad = [&](int part, double from, double most) { return kit.Has(part) ? int(std::lround(most * std::pow(std::clamp((w.more[size_t(part)] - from) / (1 - from), 0.0, 1.0), 1.3))) : 0; };
     Symptoms s;
     s.dampers = bad(kDampers, .2, 88), s.lock = bad(kDiff, .4, 90), s.grind = bad(kGearbox, .5, 60), s.miss = bad(kGearbox, .78, 30), s.shake = bad(kShaft, .5, 100);
+    if (const double ruin = kit.Has(kGearbox) ? std::clamp((w.more[kGearbox] - .9) / .1, 0.0, 1.0) : 0; ruin > 0) s.grind += int(std::lround(35 * ruin)), s.miss += int(std::lround(45 * ruin)); // a wrecked one hardly takes a gear
     s.drag = bad(kGearbox, .5, 3) + bad(kDiff, .5, 3) + bad(kShaft, .5, 4) + bad(kExhaust, .4, 9);
     s.leak = bad(kCooler, .4, 60), s.pump = bad(kPump, .4, 55), s.plugs = kit.diesel ? 0 : bad(kPlugs, .5, 22), s.cold = kit.diesel ? bad(kPlugs, .5, 45) : 0;
     s.drag += kit.odd.power, s.shake = std::max(s.shake, kit.odd.shake);
