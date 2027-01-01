@@ -1,6 +1,7 @@
 #include "pc_overlay.h"
 // GT-mode career races: headless (--career) and from the menus (see career_race.h).
 #include "career_race.h"
+#include "drive_record.h"
 #include "loading.h"
 #include "race_notes.h"
 #include "dyno_history.h"
@@ -2310,10 +2311,12 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
             show.saveGame = [&] { RunSaveGameScreen(*ctx.window, *ctx.panels, disc, vol, s, ctx.card1Path, ctx.card2Path); };
             // The race's replay (the race view's recorded stream): the menu's Replay (state 11 -> 12 -> 13 -> 6) and Save Replay.
             std::optional<ReplayFile> replay;
+            ro.manual = r.manual; // the gearbox chosen before the start, not the command line's
             if (!r.recordedStream.empty()) replay = eventReplay(BuildReplayFile(vol, rd, plan->grid.size(), ro, ReplayStream::FromBytes(r.recordedStream)));
+            if (replay) replay->drive = PackDriveRecord(r.drive);
             show.replay = replay.has_value() || !r.sessionReplay.stream.empty();
             const sim::PlayerResults raceResults = r.playerResults;
-            if (replay && r.drive.switches.empty() && r.drive.trims.empty() && r.drive.faults.empty() && r.drive.dry < 0 && std::ranges::all_of(r.drive.pits, [](const PitOrder& p) { return p.work.frames == 0; })) // a card's replay holds the pad only
+            if (replay)
                 show.saveReplay = [&](const LentMenu& lent) {
                     RunSaveReplayScreen(*ctx.window, *ctx.panels, disc, vol, Panels::Screen::kSettings, *replay, rd.params[0], raceResults, ctx.card1Path, ctx.card2Path,
                                         &eventTail, lent);
@@ -2323,6 +2326,7 @@ bool RunMenuRace(const DiscImage& disc, const GtfsVolume& vol, career::CareerSav
                 postMusic.reset(); // the replay race opens its own output
                 RaceData replayData;
                 BuildEventRace(disc, vol, data, *plan, race, replayData);
+                if (!replayData.transmissions.empty()) replayData.transmissions[0] = uint8_t(r.manual);
                 RaceViewConfig replayView = ctx.view;
                 replayView.hudMode = 2;
                 replayView.driveReplay = &r.drive;

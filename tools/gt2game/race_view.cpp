@@ -4,6 +4,7 @@
 #include "platform/xr/vr_input_merge.h"
 // The interactive race in the game window (see race_view.h). The frame loop is the former main.cpp race loop.
 #include "race_view.h"
+#include "drive_record.h"
 #include "drift_contest.h"
 #include "racing_licence.h"
 #include "drift_driver.h"
@@ -323,6 +324,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     size_t nextChange = 1;
     // Ours, the B-Spec driver. `drive` is the running race's log, `playbackDrive` that of the race a replay shows.
     DriveLog drive, playbackDrive, lastDrive;
+    RaceOptions activeOptions = raceOptions; // as driven: with the gearbox chosen before the start
     size_t nextSwitch = 0, nextPit = 0, nextCall = 0, nextFault = 0;
     // Ours, the pit crew: what the next stop is to do. The car drives itself down the lane, so left and right choose.
     struct PitStop {
@@ -378,6 +380,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     bool driftShow = false; // the driver at the wheel goes sideways (drift_driver.h)
     drift::Driver drifter;
     if (config.driveReplay) playbackDrive = *config.driveReplay;
+    else if (config.replay && !config.replay->drive.empty()) { // a saved one brings it along
+        try { playbackDrive = UnpackDriveRecord(config.replay->drive); } catch (const std::exception& e) { std::printf("%s\n", e.what()); }
+    }
     std::vector<uint32_t> banner;
     SwitchPanel switches;
     std::string bannerText;
@@ -451,7 +456,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if (nativeRaceUsed || config.replayOut.empty() || replaying || replayWritten || replayDriver.stream.Frames() == 0) return;
         ReplayStream s = replayDriver.stream;
         s.End(false); // 0x800167D0: the last run flushed
-        const ReplayFile file = BuildReplayFile(vol, data, race.CarCount(), raceOptions, s);
+        ReplayFile file = BuildReplayFile(vol, data, race.CarCount(), activeOptions, s);
+        file.drive = PackDriveRecord(drive);
         // the original's replay file format (.gmr) or a memory card image (.mcd: the title's Replay Theater lists it)
         if (WriteReplayOut(config.replayOut, file, data.params.empty() ? nullptr : &data.params[0], disc)) {
             std::printf("replay: %d frames (%u bytes coded)\n", s.Frames(), unsigned(s.Used()));
@@ -1040,7 +1046,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     // The event menu's Test Run (RaceFlow): the race block as 0x80017098 leaves it (1 car, 100 laps, countdown 0, sub-mode 1);
     // "Start Race" puts the event's back (0x8001710C). The race set up by resetRace.
     size_t activeCars = carCount;
-    RaceOptions activeOptions = raceOptions;
+    activeOptions = raceOptions;
     const uint8_t eventGameMode = data.constants.gameMode;
     const gt2::sim::TyreWearConstants eventTyreWear = data.constants.wear;
     const int eventTyreWearScale = data.tyreWearScale;
@@ -2166,7 +2172,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     }
                     const uint8_t mode = data.constants.gameMode;
                     data.constants.gameMode = lastTestRun ? uint8_t(1) : eventGameMode; // race block + 0xA of that race
-                    const ReplayFile file = BuildReplayFile(vol, data, cars, o, ReplayStream::FromBytes(lastStream));
+                    ReplayFile file = BuildReplayFile(vol, data, cars, o, ReplayStream::FromBytes(lastStream));
+                    file.drive = PackDriveRecord(lastDrive);
                     data.constants.gameMode = mode;
                     flow->lentMenu = menuView;
                     flow->resetupMenu = [&] {
@@ -3058,6 +3065,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 for (size_t i = 0; i < race.CarCount(); i++)
                     if (race.RaceOrder()[i] == 0) result.orderPosition = int32_t(i + 1);
                 result.feats = watch.race;
+                result.manual = activeOptions.manual;
                 result.drive = drive, result.drivenSteps = drivenSteps, result.repairs = pit.repairs;
                 PrintPlayerResults(race);
                 racedOnce = true;

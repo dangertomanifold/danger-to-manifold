@@ -234,6 +234,7 @@ struct RaceViewResult {
     SessionReplay sessionReplay;
     std::vector<uint8_t> recordedStream;
     DriveLog drive;                           // the B-Spec driver's part of the race
+    bool manual = false;                      // the gearbox it was driven with: a replay needs the same
     struct Repair { double km; unsigned parts; };
     std::vector<Repair> repairs;              // at the pit stops (gt2formats/pit_work.h)
     int drivenSteps = 0; // without a drift show, which teaches nobody

@@ -130,6 +130,7 @@ struct ReplayPayload {
     bool lockUps = false;     // ours: cars without ABS lock their wheels (abs_parts.h)
     bool street = false;      // ours: the player's car ran on the Street physics (game/sim/street_physics.h)
     bool tyreHeat = false;    // ours: the temperatures of the tyres (game/sim/tyre_heat.h)
+    std::vector<uint8_t> drive; // ours: ReplayFile::drive, after the trailer: "G2DR", u32 size, the bytes
     uint8_t cpuLevel = 1; // the opponents: 0 easy, 1 normal, 2 hard
     bool yellowFlags = false; // ours: the marshals' yellow flags (game/sim/race_flags.h)
     int tyreWearScale = 0;            // the tyre-wear scale recorded with the race (native trailer bits 1..3; 0 without one)

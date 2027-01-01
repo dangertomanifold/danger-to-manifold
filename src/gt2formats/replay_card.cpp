@@ -272,6 +272,12 @@ std::vector<uint8_t> PackReplayPayload(const ReplayPayload& p) { // 0x80069948
                                         uint8_t((p.catchUpEnabled ? 1 : 0) | (EncodeTyreWearScale(p.tyreWearScale) << 1) |
                                                 (p.cpuVariationEnabled ? 0x10 : 0) | (p.yellowFlags ? 0x20 : 0) | (p.tyreHeat ? 0x40 : 0) | (p.lockUps ? 0x80 : 0))};
     put(trailer, trailer.size());
+    if (!p.drive.empty()) { // what the race had beside the pad; a reader that does not know it stops at the trailer
+        const uint32_t size = uint32_t(p.drive.size());
+        const std::array<uint8_t, 8> head{'G', '2', 'D', 'R', uint8_t(size), uint8_t(size >> 8), uint8_t(size >> 16), uint8_t(size >> 24)};
+        put(head, head.size());
+        put(p.drive, p.drive.size());
+    }
     return out;
 }
 
@@ -333,6 +339,10 @@ ReplayPayload UnpackReplayPayload(std::span<const uint8_t> bytes) { // 0x80069AC
             p.street = (trailer[6] & 1) != 0, p.kickdown = (trailer[6] & 2) != 0;
             p.cpuLevel = uint8_t(trailer[7] == 1 ? 0 : trailer[7] == 2 ? 2 : 1);
         }
+        if (at + 8 <= bytes.size() && std::memcmp(bytes.data() + at, "G2DR", 4) == 0) {
+            const std::vector<uint8_t> head = take(8);
+            p.drive = take(size_t(head[4]) | size_t(head[5]) << 8 | size_t(head[6]) << 16 | size_t(head[7]) << 24);
+        }
     }
     return p;
 }
@@ -355,7 +365,7 @@ ReplayFile ReplayPayload::ToReplayFile() const {
     r.cpuVariationEnabled = cpuVariationEnabled;
     r.cpuLevel = cpuLevel;
     r.yellowFlags = yellowFlags;
-    r.tyreHeat = tyreHeat, r.lockUps = lockUps, r.street = street, r.kickdown = kickdown;
+    r.tyreHeat = tyreHeat, r.lockUps = lockUps, r.street = street, r.kickdown = kickdown, r.drive = drive;
     r.tyreWearScale = tyreWearScale;
     r.stream = players[0].stream;
     if (GameMode() == 0 && players.size() > 1) r.stream2 = players[1].stream; // 0x80069AC4: the second player of mode 0
@@ -372,7 +382,7 @@ ReplayPayload PayloadOfReplay(const ReplayFile& replay, std::span<const uint8_t>
     p.cpuVariationEnabled = replay.cpuVariationEnabled;
     p.cpuLevel = replay.cpuLevel;
     p.yellowFlags = replay.yellowFlags;
-    p.tyreHeat = replay.tyreHeat, p.lockUps = replay.lockUps, p.street = replay.street, p.kickdown = replay.kickdown;
+    p.tyreHeat = replay.tyreHeat, p.lockUps = replay.lockUps, p.street = replay.street, p.kickdown = replay.kickdown, p.drive = replay.drive;
     p.tyreWearScale = replay.tyreWearScale;
     std::memcpy(p.race.data(), replay.raceBlock.data(), kReplayRaceBlockSize);
     for (size_t i = 0; i < replay.cars.size() && i < kReplayCars; i++)

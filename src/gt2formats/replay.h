@@ -156,6 +156,7 @@ struct ReplayFile {
     bool lockUps = false;     // ours: cars without ABS lock their wheels (abs_parts.h); false for every older file
     bool street = false;      // ours: the player's car ran on the Street physics (game/sim/street_physics.h); false for every older file
     bool tyreHeat = false;    // ours: the temperatures of the tyres (game/sim/tyre_heat.h); false for every older file
+    std::vector<uint8_t> drive; // ours: what the race had beside the pad (tools/gt2game/drive_record.h); empty = nothing
     uint8_t cpuLevel = 1; // the opponents: 0 easy, 1 normal, 2 hard
     bool yellowFlags = false; // ours: the marshals' yellow flags (game/sim/race_flags.h)
     // The PC tyre-wear scale the race was recorded with (native trailer bits 1..3; 0 for retail / legacy files):
