@@ -142,6 +142,18 @@ std::vector<uint32_t> AchievementsPage::Draw() const {
     return std::move(c.px);
 }
 
+std::vector<uint32_t> ToastPixels(const page::Canvas& c) { // the top left corner with round edges and a little of the picture behind
+    std::vector<uint32_t> out(size_t(kToastW) * kToastH);
+    for (int y = 0; y < kToastH; y++)
+        for (int x = 0; x < kToastW; x++) {
+            const double dx = std::max({12 - (x + .5), x + .5 - (kToastW - 12), 0.0}), dy = std::max({12 - (y + .5), y + .5 - (kToastH - 12), 0.0});
+            const uint32_t v = c.px[size_t(y) * Canvas::W + size_t(x)] & 0xFFFFFF;
+            const double solid = v == (Rgb(7, 9, 12) & 0xFFFFFF) ? .93 : 1;
+            out[size_t(y) * kToastW + size_t(x)] = v | uint32_t(std::lround(255 * solid * std::clamp(12.5 - std::hypot(dx, dy), 0.0, 1.0))) << 24;
+        }
+    return out;
+}
+
 std::vector<uint32_t> DrawAchievementToast(int id, int unlocked) {
     Canvas c;
     const auto &small = font::kSmall, &medium = font::kMedium;
@@ -153,14 +165,6 @@ std::vector<uint32_t> DrawAchievementToast(int id, int unlocked) {
     c.Text(small, kToastW - 20, 12, Format("%d / %d", unlocked, int(feats::kCount)), Rgb(196, 201, 207), 2);
     c.Text(medium, 136, 44, Shorter(medium, a.name, kToastW - 156), kText);
     c.Text(small, 136, 92, Shorter(small, a.how, kToastW - 156), Rgb(226, 229, 232));
-    std::vector<uint32_t> out(size_t(kToastW) * kToastH);
-    for (int y = 0; y < kToastH; y++)
-        for (int x = 0; x < kToastW; x++) {
-            const double dx = std::max({12 - (x + .5), x + .5 - (kToastW - 12), 0.0}), dy = std::max({12 - (y + .5), y + .5 - (kToastH - 12), 0.0});
-            const uint32_t v = c.px[size_t(y) * Canvas::W + size_t(x)] & 0xFFFFFF;
-            const double solid = v == (Rgb(7, 9, 12) & 0xFFFFFF) ? .93 : 1;
-            out[size_t(y) * kToastW + size_t(x)] = v | uint32_t(std::lround(255 * solid * std::clamp(12.5 - std::hypot(dx, dy), 0.0, 1.0))) << 24;
-        }
-    return out;
+    return ToastPixels(c);
 }
 } // namespace gt2game

@@ -9,7 +9,7 @@ struct SteeringGeometry {
     int wheelDegrees = 900;
     int mechanicalTrailMm = 30;
     int patchHalfLengthMm = 80;
-    int referenceTorqueNm = 40;
+    int referenceTorqueNm = 50; // a fast car on good tyres comes to about that in its corners
 };
 struct ContactFeedback {
     bool grounded = false;
@@ -25,6 +25,7 @@ struct FeedbackFrame {
 struct SteeringMoments {
     std::array<float, 2> mechanicalNm{}, pneumaticNm{}, trailM{};
     float handwheelNm = 0, steeringRatio = 0;
+    float stiffnessNm = 0; // N m the handwheel moment changes with a radian of the handwheel; nothing where the tyres slide
     bool valid = true;
 };
 
@@ -65,9 +66,11 @@ inline SteeringMoments CalculateSteeringMoments(const FeedbackFrame& frame, cons
         result.trailM[i] = trail * travel;
         result.mechanicalNm[i] = fy * mechanicalTrail;
         result.pneumaticNm[i] = fy * result.trailM[i];
+        result.stiffnessNm += w.corneringStiffness * (mechanicalTrail + halfLength / 3.f) * std::max(0.f, 1.f - std::abs(fy) / w.lateralCapacityN) * std::clamp(w.rollingSpeed / 5, 0.f, 1.f) /
+            (result.steeringRatio * result.steeringRatio);
         result.handwheelNm += (result.mechanicalNm[i] + result.pneumaticNm[i]) / result.steeringRatio;
     }
-    if (!std::isfinite(result.handwheelNm)) { result = {}; result.valid = false; }
+    if (!std::isfinite(result.handwheelNm) || !std::isfinite(result.stiffnessNm)) { result = {}; result.valid = false; }
     return result;
 }
 }

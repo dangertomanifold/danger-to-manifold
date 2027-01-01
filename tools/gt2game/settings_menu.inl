@@ -415,9 +415,7 @@ struct Menu {
         Range("Heavy pedals (DualSense)", "How hard the triggers push back, like real pedals. 0% turns it off.", adaptive, 0, 100, 10, "%", 60, When::kResume);
         Head("Keyboard and wheel");
         Open("Keyboard", "Choose the keys for driving.", kKeys);
-#ifdef _WIN32
-        Press("Steering wheel, pedals, shifter", "Sets up a racing wheel step by step.", [this] { ShowWheelSettings(window); return std::string(); });
-#endif
+        if (WheelsWork()) Press("Steering wheel, pedals, shifter", "Force feedback, rotation, pedals, gears: everything live and explained.", [this] { ShowWheelFeel(window, scene > 0); return std::string(); });
     }
     void BuildGame() {
         Press("Saves and backups", "Copy, restore or start a career.", [this] { done = ShowCampaignManager(window); return std::string(); });

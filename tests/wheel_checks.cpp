@@ -10,9 +10,11 @@
 namespace w = gt2::input::wheel;
 void Check(bool ok, const char* message) { if (!ok) throw std::runtime_error(message); }
 bool Near(float a, float b) { return std::abs(a - b) < .002f; }
+#include "wheel_rig_checks.h"
 #include "steering_feedback_checks.h"
 #include "wheel_driving_aids_checks.h"
 int main() try {
+    WheelRigChecks(Check);
     {
         w::Settings savedRig;
         savedRig.enabled = true; savedRig.gearbox = 2; savedRig.ignoreShiftSpeed = true;

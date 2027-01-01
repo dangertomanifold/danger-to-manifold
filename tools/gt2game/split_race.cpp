@@ -7,6 +7,7 @@
 #include "wheel_shift_hint.h"
 #include "wheel_feedback.h"
 #include "wheel_driving_aids.h"
+#include "wheel_gearbox.h"
 
 #include "platform/os/keys.h"
 #include "platform/os/paths.h"
@@ -609,6 +610,8 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
     int steps = 0, shiftRequest = 0;
     WheelShiftHint wheelShiftHint;
     WheelDrivingAids wheelDrivingAids;
+    WheelGearbox wheelGearbox;
+    bool wheelGrinds = false; // the lever was pushed into a gear without the clutch
     WheelRaceTrace wheelTrace;
     std::vector<sim::PadRecord> pads(race.CarCount());
     bool finishLogged = false, replayEndLogged = false;
@@ -744,6 +747,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 }
                 if (p == 0 && !replaying && !seated) input::wheel::Apply(input::wheel::Config(), window.Input().Wheel().Current(), merged);
                 if (p == 0 && !replaying) input::wheel::ApplyRaceTransmission(merged, race.CarAt(0).body.transmissionMode == 1, race.CarAt(0).body.gear);
+                if (p == 0 && !replaying) wheelGrinds = wheelGearbox.Apply(merged, race.CarAt(0).body, input::wheel::Config());
                 if (p == 0 && !replaying) wheelDrivingAids.Apply(merged, race.CarAt(0).body, input::wheel::Config());
                 gt2::vr::ApplyDpadSteering(merged, f);
                 PreferDigitalSteering(merged); // the D-pad overrides an analogue stick that still has its axis flag
@@ -791,8 +795,8 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
             wheelShiftHint.Tick(race.WheelDirectionBlocked(0), race.CarAt(0).body.gear, !replaying);
             {
                 const auto& b = race.CarAt(0).body;
-                window.Input().Wheel().Feedback(WheelFeedbackOf(b),
-                    !replaying && b.raceState == 0);
+                window.Input().Wheel().Feedback(WheelFeedbackOf(b, race.StreetPhysics()),
+                    !replaying && b.raceState == 0, RoadFeelOf(b, race.Grinds(0) || wheelGrinds));
             }
             if (!replaying) wheelTrace.Sample(window.Input().Wheel(), pads[0], race.CarAt(0).body, steps, race.WheelDirectionBlocked(0));
             SplitHudCounter(race, hudCounter);

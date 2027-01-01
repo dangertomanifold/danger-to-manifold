@@ -237,6 +237,13 @@ bool GameWindow::BeginFrame() {
             pressedNow_.push_back('S');
         }
     }
+    // A racing wheel the game does not know: offered once, in the menus.
+    if (nativeMenuEnabled_ && !overlayActive_ && !VrMode() && !Scripted() && Focused() && lastScene_ == 0 && gt2::input::wheel::NewWheel(gt2::input::wheel::Config(), input_.Wheel().Devices())) {
+        overlayActive_ = true;
+        ShowWheelSetup(*this, true);
+        overlayActive_ = false;
+        BlockMenuInputUntilRelease();
+    }
     return !backend_->Closed();
 }
 

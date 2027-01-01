@@ -1,9 +1,15 @@
 #include "platform/input/wheel.h"
 #include "platform/input/input_diagnostics.h"
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cwchar>
+#include <fstream>
+#include <mutex>
+#include <sstream>
+#include <thread>
 #ifdef _WIN32
 #define DIRECTINPUT_VERSION 0x0800
 #include <windows.h>
@@ -11,6 +17,65 @@
 #endif
 
 namespace gt2::input::wheel {
+namespace {
+// What the motor needs to know, copied once a frame: its thread never touches the settings themselves.
+struct Motor {
+    WheelFeel feel;
+    int gain = 0, damping = 0;
+    AxisBinding axis;
+    float turns = 1;   // the rim's whole rotation in shares of the car's lock
+    float speed = 1;   // and in shares of 900 degrees, for the damping
+    float sign = 1;
+    bool on = false;
+};
+Motor MotorOf(const Settings& s) {
+    Motor m;
+    m.feel = s.feel, m.gain = s.gain, m.damping = s.damping, m.axis = s.axes[Steering];
+    m.axis.deadzone = 0, m.axis.saturation = 100, m.axis.curve = 100;
+    m.turns = float(s.steeringGeometry.wheelDegrees) / float(std::max(1, s.LockDegrees()));
+    m.speed = float(s.steeringGeometry.wheelDegrees) / 900.f;
+    m.sign = MotorSign(s);
+    m.on = s.enabled && s.feedback && s.gain > 0;
+    return m;
+}
+// The mixer and the rim's movement as the motor's thread follows them.
+struct Hands {
+    ForceMixer mixer;
+    Motor motor;
+    float at = 0, velocity = 0;
+    bool known = false;
+    float Mix(int raw, float dt) {
+        const float now = motor.axis.Valid(true) ? motor.axis.Map(raw, true) : 0;
+        if (known && dt > 0) velocity += (std::clamp((now - at) * motor.speed / dt, -20.f, 20.f) - velocity) * std::min(1.f, dt * 120);
+        at = now, known = true;
+        return motor.sign * mixer.Mix(dt, now * motor.turns, velocity, motor.feel, motor.gain, motor.damping);
+    }
+    void Lose() { known = false, velocity = 0; }
+};
+// GT2_TEST_WHEEL=<file>: a wheel that is not there, for checks without one. The file is read again every frame:
+//   usb 046d c24f / name G29 / force 1 / buttons <count> / axes <eight values, x = none> / down <pressed buttons>
+bool TestWheel(DeviceState& out) {
+    static const char* path = std::getenv("GT2_TEST_WHEEL");
+    if (!path) return false;
+    std::ifstream file(path);
+    if (!file) return false;
+    DeviceState d;
+    d.id = "test-wheel", d.name = "Test wheel", d.online = d.driving = true, d.hatCount = 1;
+    std::string line, key;
+    while (std::getline(file, line)) {
+        std::istringstream in(line);
+        if (!(in >> key)) continue;
+        if (key == "usb") { unsigned v = 0, p = 0; in >> std::hex >> v >> p; d.vendor = uint16_t(v), d.product = uint16_t(p); }
+        else if (key == "name") std::getline(in >> std::ws, d.name);
+        else if (key == "force") in >> d.forceCapable;
+        else if (key == "buttons") in >> d.buttonCount;
+        else if (key == "axes") { std::string v; for (int i = 0; i < kAxes && in >> v; ++i) if (v != "x") d.available[i] = true, d.axes[i] = std::clamp(std::atoi(v.c_str()), -32768, 32767); }
+        else if (key == "down") { int b; while (in >> b) if (b >= 0 && b < kButtons) d.buttons[b] = true; }
+    }
+    out = std::move(d);
+    return true;
+}
+}
 #ifdef _WIN32
 std::string InstanceId(const void* value) {
     const GUID& g = *static_cast<const GUID*>(value);
@@ -27,6 +92,8 @@ struct Handle {
     DeviceState state;
     std::array<bool, kAxes> forceAxes{};
     bool exclusive = false, effectRunning = false;
+    LONG sent = 0;
+    ULONGLONG startedAt = 0;
     bool savedAutocenter = false;
     DWORD autocenter = 0;
     int effectAxis = -1;
@@ -40,6 +107,10 @@ struct Handle {
     void Stop() {
         if (effect) { effect->Stop(); effect->Release(); effect = nullptr; }
         effectRunning = false; effectAxis = -1;
+    }
+    HRESULT Read(DIJOYSTATE2& js) {
+        const HRESULT poll = device->Poll();
+        return FAILED(poll) ? poll : device->GetDeviceState(sizeof(js), &js);
     }
 };
 void ReadAxes(Handle& h) {
@@ -61,9 +132,50 @@ struct Rig::Hardware {
     IDirectInput8A* input = nullptr;
     std::vector<std::unique_ptr<Handle>> handles;
     bool rescan = true, focused = false;
-    ULONGLONG scanAt = 0, forceAt = 0;
+    ULONGLONG scanAt = 0;
     std::string status = "FFB enabled - forces run only while driving";
-    ~Hardware() { handles.clear(); if (input) input->Release(); }
+    Hands hands;
+    float force = 0;
+    // The motor has a thread of its own: the physics gives a new torque 30 times a second, a hand feels several hundred.
+    // Everything above and every call to a device happens under the lock.
+    mutable std::mutex lock;
+    std::atomic<bool> quit{false};
+    std::thread thread;
+    ~Hardware() { quit = true; if (thread.joinable()) thread.join(); handles.clear(); if (input) input->Release(); }
+    void Run() {
+        if (thread.joinable()) return;
+        thread = std::thread([this] {
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, 2 /* high resolution, Windows 10 */, TIMER_ALL_ACCESS);
+            if (!timer) timer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
+            auto last = std::chrono::steady_clock::now();
+            while (!quit) {
+                LARGE_INTEGER due; due.QuadPart = -40000; // 4 ms
+                if (!timer || !SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE) || WaitForSingleObject(timer, 100) != WAIT_OBJECT_0) Sleep(4);
+                const auto now = std::chrono::steady_clock::now();
+                const float dt = std::chrono::duration<float>(now - last).count();
+                last = now;
+                std::lock_guard guard(lock);
+                Tick(dt);
+            }
+            if (timer) CloseHandle(timer);
+        });
+    }
+    void Tick(float dt) {
+        Handle* h = nullptr;
+        for (auto& o : handles) if (o->state.id == hands.motor.axis.device) h = o.get();
+        if (!h || !focused || !hands.motor.on || !hands.mixer.Running()) {
+            if (h && h->effectRunning) h->Stop();
+            hands.Lose(), force = 0;
+            return;
+        }
+        DIJOYSTATE2 js{};
+        const int axis = hands.motor.axis.axis;
+        if (!h->state.online || axis < 0 || axis >= kAxes || FAILED(h->Read(js))) { h->Stop(), hands.Lose(), force = 0; return; }
+        const LONG axes[] = {js.lX, js.lY, js.lZ, js.lRx, js.lRy, js.lRz, js.rglSlider[0], js.rglSlider[1]};
+        force = hands.Mix(int(axes[axis]), dt);
+        Send(*h, axis, force);
+    }
     void Enumerate() {
         if (!input || !window) return;
         InputCallTimer timer("wheel device enumeration");
@@ -82,6 +194,7 @@ struct Rig::Hardware {
             if (FAILED(input->CreateDevice(i.guidInstance, &h->device, nullptr))) continue;
             if (FAILED(h->device->SetDataFormat(&c_dfDIJoystick2)) || FAILED(h->device->SetCooperativeLevel(window, DISCL_BACKGROUND | DISCL_NONEXCLUSIVE))) continue;
             h->state.id = id; h->state.name = i.tszProductName;
+            h->state.driving = LOBYTE(i.dwDevType) == DI8DEVTYPE_DRIVING;
             DIPROPDWORD identity{}; identity.diph = {sizeof(identity), sizeof(identity.diph), 0, DIPH_DEVICE};
             const DWORD pidvid = SUCCEEDED(h->device->GetProperty(DIPROP_VIDPID, &identity.diph)) ? identity.dwData : i.guidProduct.Data1;
             h->state.vendor = LOWORD(pidvid); h->state.product = HIWORD(pidvid);
@@ -104,13 +217,14 @@ struct Rig::Hardware {
             handles.push_back(std::move(h));
         }
     }
-    void Stop() { for (auto& h : handles) h->Stop(); forceAt = 0; }
+    void Stop() { for (auto& h : handles) h->Stop(); hands.Lose(), force = 0; }
     void Poll(bool focus, std::vector<DeviceState>& states) {
         InputCallTimer timer("wheel hardware poll (including enumeration/acquire)");
+        std::lock_guard guard(lock);
         focused = focus;
         const auto now = GetTickCount64();
         if (rescan && now >= scanAt) { Enumerate(); rescan = false; scanAt = now + 250; }
-        if (!focus || (forceAt && now - forceAt > 150)) Stop();
+        if (!focus) hands.mixer.Reset(), Stop();
         states.clear();
         const auto& c = Config();
         for (auto& h : handles) {
@@ -122,14 +236,10 @@ struct Rig::Hardware {
                 else status = "FFB access unavailable; close other wheel software";
             }
             DIJOYSTATE2 js{};
-            auto read = [&]() {
-                const HRESULT poll = h->device->Poll();
-                return FAILED(poll) ? poll : h->device->GetDeviceState(sizeof(js), &js);
-            };
-            HRESULT hr = read();
+            HRESULT hr = h->Read(js);
             if (hr == DIERR_NOTACQUIRED || hr == DIERR_INPUTLOST) {
                 hr = h->device->Acquire();
-                if (SUCCEEDED(hr)) hr = read();
+                if (SUCCEEDED(hr)) hr = h->Read(js);
             }
             if (h->state.online != bool(SUCCEEDED(hr))) {
                 char result[32]; std::snprintf(result, sizeof(result), " HRESULT=%08lx", static_cast<unsigned long>(hr));
@@ -149,48 +259,45 @@ struct Rig::Hardware {
             states.push_back(h->state);
         }
     }
-    void Force(float force) {
-        InputCallTimer timer("wheel FFB driver update");
-        const auto& binding = Config().axes[Steering];
-        if (!focused) { Stop(); return; }
-        for (auto& h : handles) if (h->state.id == binding.device) {
-            if (!h->state.online || !h->exclusive || binding.axis < 0 || binding.axis >= kAxes || !h->forceAxes[binding.axis]) {
-                h->Stop(); status = "No FFB actuator on the assigned steering axis"; return;
+    void Send(Handle& h, int axisIndex, float value) {
+        if (!h.exclusive || !h.forceAxes[axisIndex]) { h.Stop(); status = "No FFB actuator on the assigned steering axis"; return; }
+        if (h.effectAxis != axisIndex) h.Stop();
+        const ULONGLONG now = GetTickCount64();
+        DWORD axis = offsets[axisIndex]; LONG direction = 10000;
+        DICONSTANTFORCE constant{LONG(std::clamp(value, -1.f, 1.f) * 10000)};
+        DIEFFECT effect{}; effect.dwSize = sizeof(effect); effect.dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+        effect.dwDuration = 500000; // the driver lets go after half a second when the game stalls
+        effect.dwGain = 10000; effect.dwTriggerButton = DIEB_NOTRIGGER; effect.cAxes = 1;
+        effect.rgdwAxes = &axis; effect.rglDirection = &direction;
+        effect.cbTypeSpecificParams = sizeof(constant); effect.lpvTypeSpecificParams = &constant;
+        HRESULT hr = DI_OK;
+        if (!h.effect) {
+            InputCallTimer timer("wheel FFB effect creation");
+            DIPROPDWORD property{}; property.diph = {sizeof(property), sizeof(property.diph), 0, DIPH_DEVICE};
+            if (!h.savedAutocenter && SUCCEEDED(h.device->GetProperty(DIPROP_AUTOCENTER, &property.diph))) {
+                h.autocenter = property.dwData; h.savedAutocenter = true;
             }
-            if (h->effectAxis != binding.axis) h->Stop();
-            DWORD axis = offsets[binding.axis]; LONG direction = 10000;
-            DICONSTANTFORCE constant{LONG(std::clamp(force, -1.f, 1.f) * 10000)};
-            DIEFFECT effect{}; effect.dwSize = sizeof(effect); effect.dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
-            effect.dwDuration = 200000; // Driver-enforced 200 ms expiry also covers a stalled application.
-            effect.dwGain = 10000; effect.dwTriggerButton = DIEB_NOTRIGGER; effect.cAxes = 1;
-            effect.rgdwAxes = &axis; effect.rglDirection = &direction;
-            effect.cbTypeSpecificParams = sizeof(constant); effect.lpvTypeSpecificParams = &constant;
-            HRESULT hr = DI_OK;
-            if (!h->effect) {
-                DIPROPDWORD property{}; property.diph = {sizeof(property), sizeof(property.diph), 0, DIPH_DEVICE};
-                if (!h->savedAutocenter && SUCCEEDED(h->device->GetProperty(DIPROP_AUTOCENTER, &property.diph))) {
-                    h->autocenter = property.dwData; h->savedAutocenter = true;
-                }
-                property.dwData = DIPROPAUTOCENTER_OFF;
-                h->device->SetProperty(DIPROP_AUTOCENTER, &property.diph);
-                hr = h->device->CreateEffect(GUID_ConstantForce, &effect, &h->effect, nullptr);
-                h->effectAxis = binding.axis;
-            } else hr = h->effect->SetParameters(&effect, DIEP_TYPESPECIFICPARAMS);
-            if (SUCCEEDED(hr) && h->effect) hr = h->effect->Start(1, 0);
-            if (FAILED(hr)) { h->Stop(); status = "FFB driver rejected constant force (check PC mode)"; }
-            else { h->effectRunning = true; forceAt = GetTickCount64(); status = "Force feedback ready"; }
-            return;
-        }
-        status = "Steering device disconnected";
+            property.dwData = DIPROPAUTOCENTER_OFF;
+            h.device->SetProperty(DIPROP_AUTOCENTER, &property.diph);
+            hr = h.device->CreateEffect(GUID_ConstantForce, &effect, &h.effect, nullptr);
+            h.effectAxis = axisIndex, h.startedAt = 0;
+        } else if (constant.lMagnitude != h.sent) hr = h.effect->SetParameters(&effect, DIEP_TYPESPECIFICPARAMS);
+        h.sent = constant.lMagnitude;
+        if (SUCCEEDED(hr) && h.effect && (!h.startedAt || now - h.startedAt > 200)) hr = h.effect->Start(1, 0), h.startedAt = now;
+        if (FAILED(hr)) { h.Stop(); status = "FFB driver rejected constant force (check PC mode)"; }
+        else { h.effectRunning = true; status = "Force feedback ready"; }
     }
 };
 #else
 std::string InstanceId(const void*) { return {}; }
 struct Rig::Hardware {
     std::string status = "USB wheels are supported on Windows PC / PCVR";
-    void Poll(bool, std::vector<DeviceState>&) {}
-    void Stop() {}
-    void Force(float) {}
+    Hands hands;
+    float force = 0;
+    bool focused = true;
+    mutable std::mutex lock;
+    void Poll(bool focus, std::vector<DeviceState>& states) { focused = focus, states.clear(); }
+    void Stop() { hands.Lose(), force = 0; }
 };
 #endif
 Rig::Rig() : hardware_(std::make_unique<Hardware>()) {}
@@ -200,6 +307,7 @@ void Rig::Attach(void* window) {
     hardware_->window = static_cast<HWND>(window);
     if (!hardware_->input) DirectInput8Create(GetModuleHandleW(nullptr), DIRECTINPUT_VERSION, IID_IDirectInput8A, reinterpret_cast<void**>(&hardware_->input), nullptr);
     hardware_->rescan = true;
+    hardware_->Run();
 #else
     (void)window;
 #endif
@@ -210,6 +318,7 @@ void Rig::Rescan() {
 #endif
 }
 bool Rig::Claims(const std::string& id) const {
+    if (learning_) for (const auto& d : devices_) if (d.id == id && (d.driving || IsRacingDevice(d))) return true;
     if (!captureDevice_.empty() && captureDevice_ == id) return true;
     for (const auto& d : devices_) if (d.id == id && IsRacingDevice(d)) return true;
     if (!Config().enabled) return false;
@@ -221,48 +330,79 @@ bool Rig::Claims(const std::string& id) const {
 void Rig::Poll(bool focused) {
     hardware_->Poll(focused, devices_);
     const State previous = state_;
+    DeviceState test;
+    const bool tested = TestWheel(test);
+    if (tested) devices_.push_back(std::move(test));
 #ifdef _WIN32
-    if (AutoConfigure(Config(), devices_, autoStatus_)) {
-        try { SaveSettings(); saveError_.clear(); }
-        catch (const std::exception& e) { saveError_ = std::string("Could not save wheel setup: ") + e.what(); }
-        std::printf("wheel: profile %s\n", Config().profile.c_str());
-    }
-    navigation_ = Navigation(Config(), devices_, focused);
-    state_ = Resolve(Config(), devices_, focused);
-    if (previous.ready != state_.ready || previous.shifterDisconnected != state_.shifterDisconnected)
-        InputDiagnostic("wheel ready=" + std::to_string(state_.ready) + " shifter fallback=" + std::to_string(state_.shifterDisconnected));
+    const bool works = true;
 #else
-    state_ = {};
+    const bool works = tested;
 #endif
+    if (works) {
+        if (AutoConfigure(Config(), devices_, autoStatus_)) {
+            try { SaveSettings(); saveError_.clear(); }
+            catch (const std::exception& e) { saveError_ = std::string("Could not save wheel setup: ") + e.what(); }
+            std::printf("wheel: profile %s\n", Config().profile.c_str());
+        }
+        if (!Config().automatic) autoStatus_.clear(); // the player's own setup
+        navigation_ = Navigation(Config(), devices_, focused);
+        state_ = Resolve(Config(), devices_, focused);
+        if (previous.ready != state_.ready || previous.shifterDisconnected != state_.shifterDisconnected)
+            InputDiagnostic("wheel ready=" + std::to_string(state_.ready) + " shifter fallback=" + std::to_string(state_.shifterDisconnected));
+    } else state_ = {};
     for (int i = 0; i < ButtonCount; ++i) pressed_[i] = focused && state_.held[i] && !previous.held[i];
+    Tell(focused);
+    {
+        std::lock_guard guard(hardware_->lock);
+        hardware_->hands.motor = MotorOf(Config());
+        if (tested && hardware_->hands.motor.axis.device == "test-wheel") { // no thread for a wheel that is not there
+            const auto now = std::chrono::steady_clock::now();
+            const float dt = std::chrono::duration<float>(now - testedAt_).count();
+            testedAt_ = now;
+            const auto& m = hardware_->hands.motor;
+            hardware_->force = m.on && focused && hardware_->hands.mixer.Running() && m.axis.axis >= 0 ? hardware_->hands.Mix(devices_.back().axes[m.axis.axis], dt) : 0;
+        }
+    }
     if (!state_.ready || !Config().feedback) Stop();
 }
-void Rig::Stop() { hardware_->Stop(); filteredForce_ = 0; lastSteering_ = state_.steering; feedbackTime_ = {}; moments_ = {}; }
-void Rig::Feedback(const FeedbackFrame& frame, bool driving) {
-    if (!state_.ready || !Config().feedback || Config().gain <= 0 || !driving) { Stop(); return; }
-    const auto now = std::chrono::steady_clock::now();
-    const bool first = feedbackTime_ == std::chrono::steady_clock::time_point{};
-    const float elapsed = first ? 1.f / 30.f : std::chrono::duration<float>(now - feedbackTime_).count();
-    if (!first && elapsed < .001f) return; // catch-up physics must not amplify device derivatives
-    const float dt = std::clamp(elapsed, .001f, .1f);
-    float physicalSteering = state_.steering;
-    auto axis = Config().axes[Steering];
-    axis.deadzone = 0; axis.saturation = 100; axis.curve = 100;
-    for (const auto& device : devices_)
-        if (device.online && device.id == axis.device && axis.Valid(true)) physicalSteering = axis.Map(device.axes[axis.axis], true);
-    const float velocity = first || elapsed > .15f ? 0 : (physicalSteering - lastSteering_) / elapsed;
-    feedbackTime_ = now;
-    lastSteering_ = physicalSteering;
-    moments_ = CalculateSteeringMoments(frame, Config().steeringGeometry);
-    if (!moments_.valid) { Stop(); return; }
-    const float target = Force(moments_, velocity, Config());
-    const float slew = std::clamp(Config().gain, 0, 100) * .08f * dt;
-    filteredForce_ += std::clamp(target - filteredForce_, -slew, slew);
-    const float gain = std::clamp(Config().gain, 0, 100) * .01f;
-    filteredForce_ = std::clamp(filteredForce_, -gain, gain);
-    hardware_->Force(filteredForce_);
+// What the player should know when a wheel comes or goes.
+void Rig::Tell(bool focused) {
+    if (!focused) return;
+    const auto& c = Config();
+    const DeviceState* wheel = nullptr;
+    for (const auto& d : devices_) if (d.online && d.id == c.axes[Steering].device) wheel = &d;
+    const std::string now = wheel && state_.ready ? wheel->id : std::string();
+    if (now == noticed_) return;
+    if (!now.empty()) PostNotice({DeviceName(*wheel), c.feedback ? "Ready to drive, force feedback on" : "Ready to drive"}), lastName_ = DeviceName(*wheel);
+    else if (c.enabled) PostNotice({lastName_, wheel ? "Pedals disconnected" : "Wheel disconnected"});
+    noticed_ = now;
 }
+void Rig::Stop() {
+    std::lock_guard guard(hardware_->lock);
+    if (hardware_->hands.mixer.Trying()) return; // the settings let the player feel one effect
+    hardware_->hands.mixer.Reset(), hardware_->Stop(), moments_ = {};
+}
+void Rig::Feedback(const FeedbackFrame& frame, bool driving, const RoadFeel& road) {
+    const auto& c = Config();
+    if (!state_.ready || !c.feedback || c.gain <= 0 || !driving) { Stop(); return; }
+    moments_ = CalculateSteeringMoments(frame, c.steeringGeometry);
+    if (!moments_.valid) { Stop(); return; }
+    const float torque = AligningShare(moments_, c);
+    history_.push_back(ForceMixer::Soft(torque) * float(c.gain) * .01f);
+    while (history_.size() > 180) history_.pop_front();
+    std::lock_guard guard(hardware_->lock);
+    hardware_->hands.mixer.Step(torque, road, moments_.stiffnessNm * 7.854f / float(std::max(1, c.steeringGeometry.referenceTorqueNm)) * std::pow(float(c.steeringGeometry.wheelDegrees) / 900.f, 2.f));
+}
+void Rig::Try(MixerSource source) {
+    if (!state_.ready || !Config().feedback) return;
+    std::lock_guard guard(hardware_->lock);
+    hardware_->hands.motor = MotorOf(Config());
+    hardware_->hands.mixer.Try(source);
+}
+std::vector<float> Rig::ForceHistory() const { return {history_.begin(), history_.end()}; }
+float Rig::OutputForce() const { std::lock_guard guard(hardware_->lock); return hardware_->force; }
 std::string Rig::Status() const {
+    std::lock_guard guard(hardware_->lock);
 #ifdef _WIN32
     if (!saveError_.empty()) return saveError_;
     if (!Config().enabled) return Config().automatic ? "Connect your wheel to start" : "Wheel input is off";

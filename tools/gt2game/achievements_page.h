@@ -18,5 +18,7 @@ private:
     int money_, days_, category_ = 0, top_ = 0;
 };
 inline constexpr int kToastW = 680, kToastH = 136;
+namespace page { struct Canvas; }
+std::vector<uint32_t> ToastPixels(const page::Canvas& c);
 std::vector<uint32_t> DrawAchievementToast(int id, int unlocked); // kToastW x kToastH, straight alpha
 } // namespace gt2game

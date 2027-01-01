@@ -45,6 +45,7 @@
 #include "wheel_shift_hint.h"
 #include "wheel_feedback.h"
 #include "wheel_driving_aids.h"
+#include "wheel_gearbox.h"
 #include "xr_field_pacing.h"
 #include "graphics_options.h"
 #include "menu_race_setup.h"
@@ -935,6 +936,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     WheelRaceTrace wheelTrace;
     WheelShiftHint wheelShiftHint;
     WheelDrivingAids wheelDrivingAids;
+    WheelGearbox wheelGearbox;
+    bool wheelGrinds = false; // the lever was pushed into a gear without the clutch
     int shiftRequest = 0;
     int cameraMode = 0; // --old-camera only
 
@@ -1180,7 +1183,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         drive = {}, heatSteps = 0;
         driveToggle = !replaying && config.bspec && driverStarts;
         wheelShiftHint.Reset();
-        wheelDrivingAids.Reset();
+        wheelDrivingAids.Reset(), wheelGearbox.Reset(), wheelGrinds = false;
         pads.assign(race.CarCount(), sim::PadRecord{});
     };
 
@@ -2650,6 +2653,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             if (!replaying) {
                 input::wheel::Apply(input::wheel::Config(), window.Input().Wheel().Current(), replayDriver.pad);
                 input::wheel::ApplyRaceTransmission(replayDriver.pad, race.CarAt(localCar).body.transmissionMode == 1, race.CarAt(localCar).body.gear);
+                wheelGrinds = wheelGearbox.Apply(replayDriver.pad, race.CarAt(localCar).body, input::wheel::Config());
                 wheelDrivingAids.Apply(replayDriver.pad, race.CarAt(localCar).body, input::wheel::Config());
                 if (replayDriver.pad.wheel) pads[localCar] = PadOfFrame(FrameOfPad(replayDriver.pad), replayDriver.pedalTable);
             }
@@ -2782,8 +2786,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             wheelShiftHint.Tick(race.WheelDirectionBlocked(localCar), race.CarAt(localCar).body.gear, !replaying && phase == Phase::kRacing);
             {
                 const auto& b = race.CarAt(localCar).body;
-                window.Input().Wheel().Feedback(WheelFeedbackOf(b),
-                    !replaying && phase == Phase::kRacing && b.raceState == 0);
+                window.Input().Wheel().Feedback(WheelFeedbackOf(b, race.StreetPhysics()),
+                    !replaying && phase == Phase::kRacing && b.raceState == 0, RoadFeelOf(b, race.Grinds(localCar) || wheelGrinds));
             }
             if (!replaying) wheelTrace.Sample(window.Input().Wheel(), pads[localCar], race.CarAt(localCar).body, steps, race.WheelDirectionBlocked(localCar));
             enterPressedForShell = 0;
@@ -2958,7 +2962,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             stepsSinceListener++;
             if (raceAudio && (race.CutsOut(localCar) || race.Grinds(localCar))) raceAudio->SetMisfire(true);
             else if (raceAudio) raceAudio->SetMisfire(trouble.misfire);
-            if (raceAudio) raceAudio->SetGrinding(race.Grinds(localCar));
+            if (raceAudio) raceAudio->SetGrinding(race.Grinds(localCar) || (wheelGrinds && !replaying));
             if (raceAudio) raceAudio->SetEngineMode(engineAudioMode), raceAudio->SetLevels({engineVolume, spoolVolume, blowOffVolume}), raceAudio->SetExhaustValve(localCar, trims.now.valve >= 0 ? trims.now.valve != 0 : trims.setup.valve);
             if (raceAudio && engine.tune) raceAudio->SetOverrun(localCar, dyno::Overrun(dyno::WithPops(engine.tune->second, trims.now.pops, trims.now.overrun)));
             if (raceAudio && listenerValid) {
@@ -3525,7 +3529,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             const bool blendInstruments = interp && !PoseJump(previous.poses[localCar], race.Pose(localCar));
             const float steer = float(blendInstruments ? LerpInt(previous.steerAngle, body.steerAngle, at) : body.steerAngle);
             const float turn = body.steerLock ? std::clamp(steer / float(body.steerLock), -1.f, 1.f) : 0.f;
-            const float degrees = window.Input().Wheel().Current().ready ? float(input::wheel::Config().steeringGeometry.wheelDegrees) : 360.f;
+            const float degrees = window.Input().Wheel().Current().ready ? float(input::wheel::Config().LockDegrees()) : 360.f;
             const float rpm = float(blendInstruments ? LerpInt(previous.rpm, body.engineRpm, at) : body.engineRpm);
             const float speed = float(blendInstruments ? LerpInt(previous.speedReadout, body.speedReadout, at) : body.speedReadout) * .01609344f;
             float authoredWheelAngle=turn * degrees * .00872664626f;

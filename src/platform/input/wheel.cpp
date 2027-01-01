@@ -65,6 +65,8 @@ std::string Settings::Serialize() const {
     out << "defaults " << autoFeedback << ' ' << autoGearbox << '\n';
     out << "driving_aids " << tractionControl << ' ' << countersteer << '\n';
     out << "ignore_shift_speed " << ignoreShiftSpeed << '\n';
+    out << "feel " << feel.minimum << ' ' << feel.kerbs << ' ' << feel.road << ' ' << feel.slip << '\n';
+    out << "lock " << lockDegrees << '\n' << "crunch " << crunch << '\n' << "asked " << std::quoted(asked) << '\n' << "first_rig " << firstRig << '\n';
     out << "steering_model " << steeringGeometry.wheelDegrees << ' ' << steeringGeometry.mechanicalTrailMm << ' '
         << steeringGeometry.patchHalfLengthMm << ' ' << steeringGeometry.referenceTorqueNm << '\n';
     for (size_t i = 0; i < navigation.size(); ++i) out << "nav " << i << ' ' << std::quoted(navigation[i].device) << ' ' << navigation[i].button << '\n';
@@ -100,6 +102,21 @@ Settings Settings::Parse(const std::string& text) {
         } else if (key == "ignore_shift_speed") {
             int value;
             if (in >> value) result.ignoreShiftSpeed = value == 1;
+        } else if (key == "feel") {
+            WheelFeel f;
+            if (in >> f.minimum >> f.kerbs >> f.road >> f.slip)
+                result.feel = {std::clamp(f.minimum, 0, 30), std::clamp(f.kerbs, 0, 100), std::clamp(f.road, 0, 100), std::clamp(f.slip, 0, 100)};
+        } else if (key == "lock") {
+            int value;
+            if (in >> value) result.lockDegrees = value <= 0 ? 0 : std::clamp(value, 180, 2520);
+        } else if (key == "crunch") {
+            int value;
+            if (in >> value) result.crunch = value == 1;
+        } else if (key == "first_rig") {
+            int value;
+            if (in >> value) result.firstRig = value == 1;
+        } else if (key == "asked") {
+            in >> std::quoted(result.asked);
         } else if (key == "steering_model") {
             int degrees, trail, patch, torque;
             if (in >> degrees >> trail >> patch >> torque) {
@@ -154,7 +171,7 @@ State Resolve(const Settings& settings, const std::vector<DeviceState>& devices,
         state.held[i] = d && b.button >= 0 && b.button < kButtons && d->buttons[b.button];
     }
     state.ready = ready;
-    if (ready) { state.steering = values[0]; state.throttle = values[1]; state.brake = values[2]; state.clutch = values[3]; }
+    if (ready) { state.steering = std::clamp(values[0] * float(settings.steeringGeometry.wheelDegrees) / float(settings.LockDegrees()), -1.f, 1.f); state.throttle = values[1]; state.brake = values[2]; state.clutch = values[3]; }
     return state;
 }
 void Apply(const Settings& settings, const State& state, LogicalPad& pad) {
@@ -200,12 +217,22 @@ void ApplyRaceTransmission(LogicalPad& pad, bool manual, int currentGear) {
     // Forward gears are automatic. Explicit R/1 requests carry the player's
     // speed-interlock policy; holding reverse keeps it engaged under throttle.
 }
-float Force(const SteeringMoments& moments, float steeringVelocity, const Settings& settings) {
-    if (!settings.enabled || !settings.feedback || !moments.valid || !std::isfinite(moments.handwheelNm) || !std::isfinite(steeringVelocity)) return 0;
-    const float aligning = moments.handwheelNm / std::clamp(settings.steeringGeometry.referenceTorqueNm, 1, 100);
-    const float sign = settings.invertForce ? -1.f : 1.f;
+float AligningShare(const SteeringMoments& moments, const Settings& settings) {
+    if (!settings.enabled || !settings.feedback || !moments.valid || !std::isfinite(moments.handwheelNm)) return 0;
+    const auto& g = settings.steeringGeometry;
+    return moments.handwheelNm / float(std::clamp(g.referenceTorqueNm, 1, 100)) * float(g.wheelDegrees) / 900.f;
+}
+float MotorSign(const Settings& settings) {
     const auto& axis = settings.axes[Steering];
-    const float physicalSign = axis.right < axis.rest ? -1.f : 1.f;
-    return physicalSign * std::clamp(sign * aligning - steeringVelocity * std::clamp(settings.damping, 0, 100) * .002f, -1.f, 1.f) * std::clamp(settings.gain, 0, 100) * .01f;
+    return (axis.right < axis.rest ? -1.f : 1.f) * (settings.invertForce ? -1.f : 1.f);
+}
+namespace { std::deque<Notice> notices; }
+void PostNotice(Notice notice) {
+    if (notices.size() < 4) notices.push_back(std::move(notice));
+}
+bool TakeNotice(Notice& out) {
+    if (notices.empty()) return false;
+    out = std::move(notices.front()), notices.pop_front();
+    return true;
 }
 }

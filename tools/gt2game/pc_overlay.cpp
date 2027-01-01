@@ -831,7 +831,7 @@ bool ShowCampaignManager(GameWindow& window) {
     return changed;
 }
 
-#ifdef _WIN32
+#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__)) // on Linux for the checks with a wheel that is not there
 void ShowWheelAdvanced(GameWindow& window) {
     using namespace gt2::input::wheel;
     auto& rig = window.Input().Wheel();
@@ -2323,6 +2323,13 @@ std::string SelectGameDisc(const std::string& root, const std::string& preferred
     return {};
 }
 
+void ShowWheelDevices(GameWindow& window) {
+#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__))
+    ShowWheelSettings(window);
+#else
+    (void)window;
+#endif
+}
 void ShowPcOverlay(GameWindow& window, const std::vector<gt2view::DrawItem>& last, size_t scene) {
     pauseStrip.clear();
     static const bool oldMenu = [] { const char* v = std::getenv("GT2_OLD_F10"); return v && *v == '1'; }();

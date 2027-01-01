@@ -16874,3 +16874,319 @@ Left, Right  Change     Enter  OK     Del  Default     PgUp, PgDn  Section     E
   Lewo, Prawo  Zmień     Enter  OK     Del  Domyślne     PgUp, PgDn  Dział     Esc  Wróć
 {S} Change     {A} OK     {Y} Default     {LB}{RB} Section     {B} Back
   {S} Zmień     {A} OK     {Y} Domyślne     {LB}{RB} Dział     {B} Wróć
+
+== tools/gt2game/wheel_feel_page.cpp, wheel_feel_screen.cpp
+Force feedback, rotation, pedals, gears: everything live and explained.
+  Opór kierownicy, obrót, pedały, biegi: wszystko na żywo i opisane.
+Force feedback
+  Opór kierownicy
+The motor turns the wheel with the forces of the front tyres. Off: the wheel moves freely.
+  Silnik w kierownicy (force feedback) oddaje siły z przednich opon. Wyłączony: kierownica kręci się luźno.
+Strength
+  Siła
+How strong everything is, of all your wheel can do.
+  Jak mocne jest wszystko razem, 100% to całe możliwości twojej kierownicy.
+heavier steering
+  cięższa kierownica
+lighter, easier on the arms
+  lżejsza, ręce się mniej męczą
+Minimum force
+  Siła minimalna
+Lifts small forces over the friction inside the wheel. Wheels with gears or a belt need it, direct drive does not.
+  Podbija małe siły, które giną w oporach kierownicy. Potrzebna przy zębatkach i pasku, przy direct drive nie.
+you feel more around the middle; too high and it rattles
+  więcej czuć na wprost; za dużo i kierownica klekocze
+softer middle
+  spokojniejszy środek
+Kerbs
+  Tarki
+The shake when a front wheel runs over a kerb.
+  Drgania, gdy przednie koło jedzie po tarce.
+harder knocks
+  mocniejsze uderzenia
+smoother
+  łagodniej
+Road
+  Droga
+Bumps, grass, gravel and hits.
+  Nierówności, trawa, żwir i uderzenia.
+every bump in your hands
+  każda nierówność w rękach
+a calm wheel
+  spokojna kierownica
+Tyre slip
+  Poślizg opon
+A fine shiver when the front tyres start to slide, on top of the steering that goes light.
+  Drobne drżenie, gdy przednie opony zaczynają się ślizgać. Kierownica robi się wtedy też lżejsza.
+you notice the limit sooner
+  szybciej czuć granicę przyczepności
+only the steering goes light
+  kierownica tylko robi się lekka
+Damping
+  Tłumienie
+Resistance to quick turns of the wheel.
+  Opór przy szybkich ruchach kierownicą.
+calm and heavy
+  spokojnie i ciężko
+quick and lively
+  szybko i żywo
+Force direction
+  Kierunek siły
+Change it only when the wheel pulls away from the middle while you drive.
+  Zmień tylko wtedy, gdy w czasie jazdy kierownica ucieka od środka.
+Usual
+  Zwykły
+Reversed
+  Odwrócony
+Wheel rotation
+  Obrót kierownicy
+How far your wheel turns from end to end. Enter the angle set in the wheel's own program on your PC, 900° for most.
+  Ile kierownica obraca się od oporu do oporu. Wpisz kąt ustawiony w programie kierownicy na komputerze, zwykle 900°.
+Full lock at
+  Pełny skręt przy
+How far you turn the wheel until the front wheels are turned all the way.
+  O ile obracasz kierownicę, zanim przednie koła skręcą do końca.
+calmer, more precise
+  spokojniej i dokładniej
+quicker steering, less arm work
+  szybszy skręt, mniej kręcenia
+Whole rotation
+  Cały obrót
+Steering response
+  Reakcja na skręt
+How the first part of the turn works. 100% is even all the way, like a real car.
+  Jak działa początek skrętu. 100% to równo przez cały obrót, jak w prawdziwym aucie.
+gentler around the middle
+  łagodniej koło środka
+sharper around the middle
+  ostrzej koło środka
+Steering dead zone
+  Martwa strefa skrętu
+A part around the middle that does nothing. Only for a worn wheel with play in it.
+  Kawałek koło środka, który nic nie robi. Tylko dla zużytej kierownicy z luzem.
+more play
+  większy luz
+0% is best
+  0% jest najlepsze
+Countersteering help
+  Pomoc w kontrowaniu
+Steers against a slide for you. Off: you do it all yourself.
+  Kontruje poślizg za ciebie. Wyłączona: cała robota po twojej stronie.
+Takes back the gas when the driven wheels spin, as the electronics of a modern car.
+  Ujmuje gazu, gdy napędzane koła buksują, jak elektronika w nowszym aucie.
+less wheelspin
+  mniej buksowania
+0 is off
+  0 to wyłączona
+Pedals
+  Pedały
+How far the pedal moves before anything happens.
+  Ile pedał się rusza, zanim coś się stanie.
+a resting foot does nothing
+  oparta stopa nic nie robi
+reacts to the lightest touch
+  reaguje na lekkie dotknięcie
+How far you press for all of it. Lower it when a stiff pedal never gets to 100%.
+  Jak głęboko wciskasz, żeby było 100%. Zmniejsz, gdy twardy pedał nigdy tyle nie daje.
+the whole travel
+  cały skok pedału
+everything earlier, with less force
+  wszystko wcześniej i lżej
+How the pedal's travel is shared out. 100% is even.
+  Jak rozkłada się skok pedału. 100% to równo.
+gentler at the start
+  łagodniej na początku
+stronger at the start
+  mocniej na początku
+Gas: dead zone
+  Gaz: martwa strefa
+Gas: all of it at
+  Gaz: 100% przy
+Gas: response
+  Gaz: reakcja
+Brake: dead zone
+  Hamulec: martwa strefa
+Brake: all of it at
+  Hamulec: 100% przy
+Brake: response
+  Hamulec: reakcja
+Clutch: dead zone
+  Sprzęgło: martwa strefa
+Clutch: all of it at
+  Sprzęgło: 100% przy
+Clutch: response
+  Sprzęgło: reakcja
+Gears with
+  Biegi zmienia
+What changes the gears with a manual gearbox. The race's own choice: paddles with MT, nothing with AT.
+  Czym zmieniasz biegi przy ręcznej skrzyni. Wybór z wyścigu: łopatki przy MT, nic przy AT.
+The race's choice
+  Wybór z wyścigu
+H-shifter
+  Lewarek H
+Clutch pedal
+  Pedał sprzęgła
+The third pedal parts the engine from the wheels. Turn it on only when you have one. An H-shifter turns it on by itself.
+  Trzeci pedał odłącza silnik od kół. Włącz go tylko, gdy go masz. Lewarek H włącza go sam.
+Gears need the clutch
+  Biegi ze sprzęgłem
+With an H-shifter and a clutch pedal: a gear pushed in without the clutch grinds and the car stays in neutral. Matched revs go in, too.
+  Lewarek H i pedał sprzęgła: bieg bez sprzęgła zgrzyta, a auto zostaje na luzie. Wchodzi też przy dobranych obrotach.
+Buttons, H-shifter, devices
+  Przyciski, lewarek H, urządzenia
+Teach the game your shifter, the buttons on the wheel, or pick another set of pedals.
+  Naucz grę lewarka i przycisków na kierownicy albo wybierz inne pedały.
+Setup
+  Ustawianie
+Set up the wheel step by step
+  Ustaw kierownicę krok po kroku
+Turn the wheel, press the pedals, done. For a wheel the game did not recognise, or when something works the wrong way.
+  Kręcisz, wciskasz pedały i gotowe. Dla kierownicy, której gra nie zna, albo gdy coś działa na odwrót.
+Recognise it again
+  Rozpoznaj od nowa
+Forgets the buttons and pedals you taught and uses the game's own list of wheels.
+  Zapomina nauczone przyciski i pedały, używa listy kierownic z gry.
+Normal settings
+  Ustawienia normalne
+Puts the strength, the effects and the pedals back to what suits your kind of wheel.
+  Przywraca siłę, efekty i pedały do wartości dobrych dla twojej kierownicy.
+More:
+  Więcej:
+Less:
+  Mniej:
+Arrows  change     Tab  feel it     Esc  back
+  Strzałki  zmień     Tab  poczuj     Esc  wróć
+Arrows  change     Enter  OK     Esc  back
+  Strzałki  zmień     Enter  OK     Esc  wróć
+{U}choose     {S}change     {Y}feel it     {X}back
+  {U}wybierz     {S}zmień     {Y}poczuj     {X}wróć
+{U}choose     {S}change     {A}OK     {X}back
+  {U}wybierz     {S}zmień     {A}OK     {X}wróć
+No wheel connected
+  Kierownica niepodłączona
+Gas
+  Gaz
+Shift up
+  Bieg w górę
+Shift down
+  Bieg w dół
+Reverse
+  Wsteczny
+Handbrake
+  Hamulec ręczny
+What you feel now
+  To teraz czujesz
+Force, last 6 seconds
+  Siła z ostatnich 6 sekund
+Drive a few corners and come back here
+  Przejedź kilka zakrętów i zajrzyj tu znowu
+New steering wheel
+  Nowa kierownica
+The game does not know this wheel by heart. Show it the wheel and the pedals: it takes half a minute and is asked only once.
+  Gra nie zna układu tej kierownicy. Pokaż jej skręt i pedały: to pół minuty, a pytanie pada tylko raz.
+Enter  set it up     Esc  not now
+  Enter  ustaw     Esc  nie teraz
+{A}set it up     {X}not now
+  {A}ustaw     {X}nie teraz
+Turn the wheel to the left
+  Skręć kierownicę w lewo
+About a quarter of a turn, and hold it there.
+  Około ćwierć obrotu i przytrzymaj.
+Press the gas to the floor
+  Wciśnij gaz do podłogi
+All the way down, then let it go.
+  Do samego końca, potem puść.
+Press the brake hard
+  Wciśnij mocno hamulec
+Press the clutch
+  Wciśnij sprzęgło
+All the way down, then let it go. No clutch pedal? Skip it.
+  Do samego końca, potem puść. Nie ma sprzęgła? Pomiń.
+Pull the right paddle
+  Pociągnij prawą łopatkę
+The one for the next gear. No paddles? Skip it.
+  Tę od biegu w górę. Nie ma łopatek? Pomiń.
+Pull the left paddle
+  Pociągnij lewą łopatkę
+The one for the gear below.
+  Tę od biegu w dół.
+Press your OK button
+  Wciśnij przycisk OK
+Any button on the wheel. It will confirm in the menus.
+  Dowolny przycisk na kierownicy. Będzie zatwierdzać w menu.
+Press your Back button
+  Wciśnij przycisk Wróć
+Another button on the wheel, to leave the menus.
+  Inny przycisk na kierownicy, do wychodzenia z menu.
+Ready!
+  Gotowe!
+Try it: turn the wheel and press the pedals. An H-shifter is taught under Buttons, H-shifter, devices.
+  Sprawdź: pokręć i wciśnij pedały. Lewarek H ustawisz w pozycji Przyciski, lewarek H, urządzenia.
+Good. Now let it go
+  Dobrze. Teraz puść
+Enter  save     Esc  throw away
+  Enter  zapisz     Esc  odrzuć
+{A}save     {X}throw away
+  {A}zapisz     {X}odrzuć
+Enter  skip     Esc  stop
+  Enter  pomiń     Esc  przerwij
+Esc  stop
+  Esc  przerwij
+{A}skip     {X}stop
+  {A}pomiń     {X}przerwij
+{X}stop
+  {X}przerwij
+Saved. Have a good drive!
+  Zapisano. Szerokiej drogi!
+The game sets the wheel up by itself again
+  Gra znowu sama ustawia kierownicę
+Normal settings are back
+  Przywrócono ustawienia normalne
+Connect the wheel first
+  Najpierw podłącz kierownicę
+Turn force feedback on first
+  Najpierw włącz opór kierownicy
+Ready to drive, force feedback on
+  Gotowa do jazdy, opór włączony
+Ready to drive
+  Gotowa do jazdy
+Pedals disconnected
+  Pedały odłączone
+Wheel disconnected
+  Kierownica odłączona
+
+== src/platform/input/wheel_hardware.cpp, wheel_profiles.cpp
+No FFB actuator on the assigned steering axis
+  Ta kierownica nie ma silnika na osi skrętu
+FFB driver rejected constant force (check PC mode)
+  Sterownik odrzucił siłę. Sprawdź tryb PC na kierownicy
+Force feedback ready
+  Opór gotowy
+Connect your wheel to start
+  Podłącz kierownicę
+Wheel input is off
+  Kierownica jest wyłączona
+Return to the game window to use wheel controls
+  Wróć do okna gry
+Shifter disconnected - using paddles; reconnect to restore H-pattern
+  Lewarek odłączony, działają łopatki
+Check connected devices or open Guided setup
+  Sprawdź kable albo ustaw kierownicę krok po kroku
+Inputs ready - force feedback is off
+  Gotowa, opór wyłączony
+FFB enabled - forces run only while driving
+  Gotowa, opór działa w czasie jazdy
+FFB access unavailable; close other wheel software
+  Inny program trzyma kierownicę. Zamknij go
+Steering device disconnected
+  Kierownica odłączona
+Choose your pedal set in Devices
+  Wybierz pedały w urządzeniach
+Reconnect the selected USB pedals
+  Podłącz wybrane pedały USB
+Choose your shifter in Devices
+  Wybierz lewarek w urządzeniach
+Reconnect the selected USB shifter
+  Podłącz wybrany lewarek USB
+Choose rim buttons in Devices, or learn your buttons
+  Wybierz przyciski kierownicy w urządzeniach albo naucz grę swoich

@@ -42,7 +42,7 @@ When enabled and ready, the wheel owns the player's driving controls; gamepads a
 
 ## Driving assists
 
-Open **Racing wheel / pedals / shifter -> Driving assists**. The defaults are **Traction control 0/5**, **Countersteering assistance Weak**, and **Ignore gear-change speed Off**. Existing saved choices are retained. These options apply to live wheel input in both discs, single-player and player 1 of split-screen; they save with the wheel preferences.
+Open **Racing wheel / pedals / shifter -> Driving assists**. The defaults are **Traction control 0/5**, **Countersteering assistance Off**, and **Ignore gear-change speed Off**. Existing saved choices are retained. These options apply to live wheel input in both discs, single-player and player 1 of split-screen; they save with the wheel preferences.
 
 - **Traction control 0..5** reduces accelerator input when a grounded driven tyre spins beyond its native peak-slip threshold. Higher levels intervene sooner and more strongly. Throttle returns progressively when grip recovers. Level 0 disables it.
 - **Countersteering assistance Off / Weak / Strong** adds a limited, gradual steering correction when the moving car's rear slides out. It does not add grip or directly rotate the car. Reverse, neutral, handbrake driving and post-race AI control bypass both helpers.
@@ -54,19 +54,23 @@ With a wheel in **AT**, rolling backwards without throttle no longer selects rev
 
 ## Force feedback
 
-Recognized wheels enable **Force feedback** when their driver advertises it; your explicit on/off choice is preserved. It can also be changed in the wheel submenu. The initial strength is **25%** and can be changed from 0 to 100%. The backend requires a DirectInput constant-force actuator on the assigned steering axis. Steering/pedals still work on devices without force feedback.
+Recognized wheels enable **Force feedback** when their driver advertises it; your explicit on/off choice is preserved. The first wheel also brings the usual values for its motor: gears 85% strength and 10% minimum force, belts 70% and 5%, direct drive 35% and none. The backend requires a DirectInput constant-force actuator on the assigned steering axis. Steering/pedals still work on devices without force feedback.
 
-Feedback uses the moment from each front tyre: the native lateral force acts through a mechanical trail and a pneumatic trail computed with a brush contact model. The pneumatic trail shrinks as the patch slides, each unloaded wheel loses its contribution, and reverse travel swaps the pneumatic leading edge. Sideslip can therefore turn the released wheel away from centre. There is no added centre spring: a stationary wheel is not forcibly straightened just because a race starts. Damping opposes measured physical wheel motion and does not invert with **Invert aligning force**.
+Feedback uses the moment from each front tyre: the lateral force acts through a mechanical trail and a pneumatic trail computed with a brush contact model. The pneumatic trail shrinks as the patch slides, each unloaded wheel loses its contribution, and reverse travel swaps the pneumatic leading edge. Sideslip can therefore turn the released wheel away from centre. There is no added centre spring.
 
-**Steering model** exposes saved parameters: wheel rotation (match the driver's total angle/SEN), mechanical trail, reference contact half-length and torque reference. Defaults are 900 degrees, 30 mm, 80 mm and 40 Nm. GT2 supplies loads, forces, tyre curves and road-wheel lock; its current port does not supply measured caster geometry or contact-patch dimensions for every car. The trail and patch defaults are generic model parameters, not recovered vehicle specifications. Torque reference is the calculated handwheel torque corresponding to maximum requested FFB, not the motor's advertised torque. Lowering it strengthens feedback and increases clipping; the existing FFB strength remains the output cap.
+The physics gives a new torque 30 times a second. A thread of its own (`wheel_hardware.cpp`, `wheel_mixer.h`) draws it out into a smooth line about 250 times a second, allows for what the rim did since the last step, so that a rim let go comes to rest instead of swinging, and adds the kerbs, the road, sliding front tyres and a grinding gearbox. Forces near the motor's limit are bent, not cut. Past the car's full lock the rim meets a soft stop.
 
-The model runs from the game's 30 Hz physics, with elapsed-time damping and output slew limiting. It does not reproduce detailed steering-linkage compliance, static tyre twist, caster jacking or power-assistance maps.
+**F10, Controls, Steering wheel, pedals, shifter** lists every setting with a sentence on what it does, and shows the wheel, the pedals and the force of the last six seconds live. Tab (or Y) plays the chosen effect for about a second; hold the rim. **Set up the wheel step by step** learns a wheel the catalogue does not know from a turn to the left, a press of each pedal and a few buttons; the menus offer it once for each unknown wheel.
 
-Forces stop in menus, on pause, focus loss, device loss and exit. Each driver effect expires after 200 ms unless the game refreshes it. Other programs holding exclusive access to the wheel can prevent FFB; close them and rescan. There is no motor test in the settings menu, so assigning axes cannot start an unexpected force effect.
+With an H-shifter, a clutch pedal and MT, a gear pushed in without the clutch grinds and the car stays in neutral (`wheel_gearbox.h`). Matched revs (within 12%) go in without it. **Gears need the clutch** turns this off.
+
+`GT2_TEST_WHEEL=<file>` adds a wheel that is not there, for checks without one; the format stands in `wheel_hardware.cpp`.
+
+Forces stop in menus, on pause, focus loss, device loss and exit. Each driver effect expires after 500 ms unless the game refreshes it. Other programs holding exclusive access to the wheel can prevent FFB; close them and rescan. Assigning axes never starts a force; only the effect test does.
 
 ## First hardware check
 
-For a Fanatec Gran Turismo DD Pro with pedals connected to the base: the base/pedals should be automatic. If a separate USB shifter is not mapped automatically, run the H-pattern wizard. Check that the three main live indicators move correctly. For the first force-direction check, use a comfortable base torque limit and the initial 25% game strength. Check centring direction, release/reapply throttle, braking, neutral/reverse and pause. Repeat in PCVR with the same saved profile.
+For a Fanatec Gran Turismo DD Pro with pedals connected to the base: the base/pedals should be automatic. If a separate USB shifter is not mapped automatically, run the H-pattern wizard. Check that the three main live indicators move correctly. For the first force-direction check, use a comfortable base torque limit and a low game strength. Check centring direction, release/reapply throttle, braking, neutral/reverse and pause. Repeat in PCVR with the same saved profile.
 
 When reporting a problem, include device names from the menu, PC/compatibility mode, driver version, connection layout, the action that failed and `wheel-settings.txt` from the save root. The Windows console prints detected device IDs and whether the driver advertises FFB.
 
