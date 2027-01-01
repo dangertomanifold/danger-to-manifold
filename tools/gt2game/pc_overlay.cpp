@@ -34,6 +34,7 @@
 #include "game_window.h"
 #include "loading.h"
 #include "page_canvas.h"
+#include "rally_board.h"
 #include "gt2view/movie_view.h"
 #include "game/shell/race_field.h"
 #include "disc_launch.h"

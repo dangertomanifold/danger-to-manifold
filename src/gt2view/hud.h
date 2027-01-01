@@ -12,11 +12,14 @@
 #include "gt2view/scene_renderer.h"
 #include "gt2view/hud_visibility.h"
 #include "gt2view/race_gauges.h"
+#include "gt2view/race_words.h"
 #include "gt2view/tyre_gauge.h"
 
 namespace gt2view {
 // ours: the race's words and figures in the blue of the mod's menus instead of the disc's orange. The player sets it once.
 inline bool blueHud = false;
+// ours: those words in our own lettering on panels (race_words.h), the tyres of every race as in tyre_gauge.h.
+inline bool ownWords = false;
 
 // What the HUD shows in one frame (filled by the game from RaceSim). The fields are the original's inputs of the
 // HUD routines (0x8002E63C and callees, docs/formats/hud.md); times are 1/1000 s, -1 = none.
@@ -165,6 +168,9 @@ public:
     static constexpr uint32_t kMapTexelBase = kSmokeTexelBase - uint32_t(kMapTexelsW) * kMapTexelsH;
     static constexpr uint32_t kTagTexelBase = kMapTexelBase - uint32_t(kPadTagW) * kPadTagH;
     static constexpr uint32_t kTyreTexelBase = kTagTexelBase - uint32_t(kTyreAtlasW) * kTyreAtlasH;
+    // The words of the race: behind the 2048 x 1280 of the pause menu and the results in the store of the city map, which no race shows.
+    static constexpr uint32_t kWordTexelBase = SceneRenderer::kHdMenuTexelBase + 2048 * 1280;
+    static_assert(kWordTexelBase + uint32_t(kWordAtlasW) * kWordAtlasH <= SceneRenderer::kHdUiTexelBase);
     static constexpr uint32_t kGaugeFlags = kTextured | kExternalTexture | kReconstructedUi | kModelClampU | kModelClampV; // filtered, straight alpha
     static constexpr int kFrameWidth = 320, kFrameHeight = 240;
 
@@ -252,7 +258,13 @@ private:
     void LapBlock(const HudFrame& f, int x, int y);        // 0x8002C76C
     void PadTag(const HudFrame& f);
     void OwnCourseMap(const HudFrame& f);
-    void OwnTyres(const HudFrame& f);
+    void OwnTyres(const std::array<TyreState, 4>& tyres, double x, double y, bool figures);
+    void TyresAt(const HudFrame& f, int x, int y); // the original's panel, or its wheels as in tyre_gauge.h
+    void FitWords(float windowAspect);
+    void PutWords();
+    std::string WarningText(const HudFrame& f) const;
+    RaceWords words_;
+    uint64_t wordsRevision_ = 0; // of the store they share with the map
     bool haveTyreAtlas_ = false;
     void PutGauge(const GaugeQuad& g, uint32_t page, int w, int h);
     void CourseMapPanel(const HudFrame& f, int x, int y);  // 0x80029064

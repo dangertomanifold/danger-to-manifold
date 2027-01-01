@@ -67,6 +67,8 @@
 #include "gt2view/race_menu_views.h"
 #include "gt2view/race_record_screens.h"
 #include "gt2view/race_session_screens.h"
+#include "after_race_view.h"
+#include "pause_panel_view.h"
 #include "gt2view/race_result_screens.h"
 #include "gt2view/title_view.h"
 #include "panel.h"
@@ -850,6 +852,16 @@ private:
 PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRaceShow& show, bool autoAdvance,
                                 const std::function<void(int)>& music = {}) {
     const RaceMenuAssets& a = panels.MenuAssets(Panels::Screen::kSettings);
+    // Ours: the pages as stickers (after_race_view.h). They stand there complete, without the disc's two seconds of lines coming in.
+    const bool ours = PausePanelView::Used(VrMode());
+    AfterRaceView picture;
+    std::optional<AfterRacePage> page;
+    std::optional<screens::PostRaceModel> shownModel;
+    int rest = 0; // fields without buttons at the start of a page: a press meant for the page before
+    const auto ahead = [&](screens::PostRaceView& v, auto&& done) {
+        if (ours) for (int i = 0; i < 600 && !done(); i++) v.Update(nullptr);
+        v.sounds.clear(), rest = ours ? 18 : 0;
+    };
     enum class Stage { kWaitResults, kResults, kWaitBonus, kBonus, kWaitMenu, kMenu, kLeave };
     screens::PostRaceFlow flow;
     Stage stage = Stage::kWaitResults;
@@ -882,6 +894,7 @@ PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRa
                 {
                     auto v = std::make_unique<screens::ResultsView>(a);
                     v->Setup(*show.results);
+                    ahead(*v, [&] { return v->done != 0; });
                     flow.Switch(std::move(v));
                 }
                 return true;
@@ -900,6 +913,7 @@ PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRa
                 {
                     auto v = std::make_unique<screens::BonusView>(a);
                     v->Setup(*show.bonus);
+                    ahead(*v, [&] { return v->t >= 120; }); // then the money is counted
                     flow.Switch(std::move(v));
                 }
                 return true;
@@ -917,7 +931,12 @@ PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRa
             case Stage::kWaitMenu:
                 stage = Stage::kMenu;
                 if (!show.menu) continue;
-                flow.Switch(makeMenu(true));
+                {
+                    auto v = makeMenu(true);
+                    int fields = 0;
+                    ahead(*v, [&] { return fields++ >= 60; });
+                    flow.Switch(std::move(v));
+                }
                 return true;
             case Stage::kMenu:
                 if (auto* v = dynamic_cast<screens::PostRaceMenuView*>(flow.Current())) {
@@ -965,8 +984,11 @@ PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRa
                                       menu->rows[size_t(menu->list.selection)].action == -2); // the dev aid goes on: not Replay / Save Replay
             pad.pressed |= disabledRow ? menu_list_pad::kDown : menu_list_pad::kCross;
         }
+        if (rest > 0) rest--, pad.pressed = 0;
         const int left = flow.Update(&pad);
         if (flow.Current()) panels.Sounds(flow.Current()->sounds); // the view's 0x80060840 requests of this field
+        if (auto* v = ours && left != 1 ? dynamic_cast<screens::BonusView*>(flow.Current()) : nullptr; v && v->remaining == 0 && v->t > 146) // the money is counted
+            for (int i = 0; i < 60 && !v->done; i++) v->Update(nullptr);
         panels.SoundFrame();
         if (left == 1 && !next()) {
             closed = false;
@@ -974,6 +996,18 @@ PostRaceChoice RunPostRaceViews(GameWindow& window, Panels& panels, const PostRa
         }
         std::vector<gt2view::DrawItem> items;
         panels.Clear();
+        if (ours) {
+            if (flow.Current()) {
+                if (auto now = AfterRaceView::PageOf(*flow.Current(), show.menu ? &*show.menu : nullptr)) page = std::move(now), shownModel = flow.Current()->Model();
+            }
+            if (page && stage != Stage::kLeave) {
+                picture.Append(window.Renderer(), items, *page);
+                const auto size = window.Renderer().Extent();
+                if (shownModel) panels.AppendModel(AfterRaceView::Placed(*shownModel, *page, size.width, size.height), show.carId, show.paint, window.Renderer().AspectRatio(), items);
+            }
+            window.EndFrame(items);
+            continue;
+        }
         size_t modelAt = 0;
         std::optional<screens::PostRaceModel> model;
         std::vector<MenuPrim> frame = flow.Frame(a, modelAt, model); // with the 3D car / trophy (0x80048754)

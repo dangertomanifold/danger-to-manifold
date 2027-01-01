@@ -331,6 +331,28 @@ void Panels::FitWheels(uint32_t car) { // as the garage page does it (menu_mode.
     }
 }
 
+bool Panels::DressModel() {
+    if (!modelView_) {
+        modelView_ = std::make_unique<gt2view::MenuCarView>(renderer_, vol_, carAssets_);
+        modelView_->SetFrameSize(gt2::RaceMenuAssets::kScreenWidth, gt2::RaceMenuAssets::kScreenHeight);
+    }
+    const bool loaded = modelView_->Use(model_->trophy ? gt2::PackCarId("gtprz") : modelCar_, model_->carWheels, !model_->trophy && model_->carWheels && modelCar_ == wheelCar_ ? look_ : 0);
+    if (loaded) modelView_->SetLowering(!model_->trophy && model_->carWheels && modelCar_ == wheelCar_ ? springDrop_ : std::array<float, 2>{}), modelView_->SetStyling(!model_->trophy && modelCar_ == wheelCar_ ? styling_ : uint16_t(0));
+    if (loaded) FitWheels(model_->trophy || !model_->carWheels ? 1u : modelCar_); // 1: no car, so the next one is fitted again
+    // The reflection pass: the car's samples the course's map left in VRAM by the race (page 9, CLUT 0x7FD7, model
+    // +9 = 0x40); the trophy's map (0x80059800 uploads it with the model) is not loaded: no pass. The licence BONUS's
+    // plate is drawn by 0x80048528 (no car draw): no reflection, shadow or generated wheels.
+    modelView_->SetReflection(model_->envPage, model_->envClut, model_->trophy || !model_->carWheels ? uint8_t(0) : model_->reflection);
+    modelView_->SetShadow(!model_->trophy && model_->carWheels); // 0x80048528 (the trophy / the plate) draws no ground shadow
+    return loaded;
+}
+
+void Panels::AppendModel(const gt2::screens::PostRaceModel& model, uint32_t carId, int paint, float windowAspect, std::vector<gt2view::DrawItem>& items) {
+    model_ = model, modelCar_ = carId, modelPaint_ = paint;
+    if (DressModel()) modelView_->Append(items, model_->Projection(true), model_->trophy ? 0 : modelPaint_, windowAspect, false);
+    model_.reset();
+}
+
 void Panels::Append(float windowAspect, std::vector<gt2view::DrawItem>& items) {
     // The race overlay's menus and its race screens need different images at the same VRAM places (arc_font.tim vs
     // font/racefont.dat at (384, 0), as in the console while each is shown): the rows are re-uploaded on a change.
@@ -348,18 +370,7 @@ void Panels::Append(float windowAspect, std::vector<gt2view::DrawItem>& items) {
             modelFrame_->SetFrameSize(gt2::RaceMenuAssets::kScreenWidth, gt2::RaceMenuAssets::kScreenHeight);
             modelFrame_->SetInterpolatedPolygons(true); // as PanelView draws them (the dithered headers' pixel runs do not fit)
         }
-        if (!modelView_) {
-            modelView_ = std::make_unique<gt2view::MenuCarView>(renderer_, vol_, carAssets_);
-            modelView_->SetFrameSize(gt2::RaceMenuAssets::kScreenWidth, gt2::RaceMenuAssets::kScreenHeight);
-        }
-        const bool loaded = modelView_->Use(model_->trophy ? gt2::PackCarId("gtprz") : modelCar_, model_->carWheels, !model_->trophy && model_->carWheels && modelCar_ == wheelCar_ ? look_ : 0);
-        if (loaded) modelView_->SetLowering(!model_->trophy && model_->carWheels && modelCar_ == wheelCar_ ? springDrop_ : std::array<float, 2>{}), modelView_->SetStyling(!model_->trophy && modelCar_ == wheelCar_ ? styling_ : uint16_t(0));
-        if (loaded) FitWheels(model_->trophy || !model_->carWheels ? 1u : modelCar_); // 1: no car, so the next one is fitted again
-        // The reflection pass: the car's samples the course's map left in VRAM by the race (page 9, CLUT 0x7FD7, model
-        // +9 = 0x40); the trophy's map (0x80059800 uploads it with the model) is not loaded: no pass. The licence BONUS's
-        // plate is drawn by 0x80048528 (no car draw): no reflection, shadow or generated wheels.
-        modelView_->SetReflection(model_->envPage, model_->envClut, model_->trophy || !model_->carWheels ? uint8_t(0) : model_->reflection);
-        modelView_->SetShadow(!model_->trophy && model_->carWheels); // 0x80048528 (the trophy / the plate) draws no ground shadow
+        const bool loaded = DressModel();
         gt2::MenuFrame frame;
         frame.prims = screen_;
         frame.layer3dAt = modelAt_;

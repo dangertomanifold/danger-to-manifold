@@ -562,50 +562,19 @@ struct Menu {
             }
     }
 
-    // ---- the picture
-    static constexpr int kPanelW = 800, kSideW = 218, kListX = 236, kListW = 544, kListY = 78, kRow = 33, kShown = 11, kHelpY = 454, kHelpH = 200;
-    Canvas c;
-    std::vector<uint32_t> sent;
+    // ---- the picture (rally_board.h), in units of a 1920 x 1080 screen
+    using Board = rally::Board;
+    static constexpr double kSideX = 66, kSideW = 330, kSideStep = 76, kSideH = 64, kListX = 432, kListW = 796, kListY = 168, kRow = 57, kRowH = 50, kHelpY = 808, kHelpH = 214, kText = 27, kSmall = 24;
+    static constexpr double kEdgeTop = 1356, kEdgeFoot = 1250; // the page's leaning edge: the race begins there
+    static constexpr int kShown = 11;
+    Board c{8, 8, 1}, ground{8, 8, 1};
+    bool sending = false;
+    static constexpr const rally::font::Face &kHeavy = rally::font::kBold, &kPlain = rally::font::kPlain;
 
-    static std::vector<std::string> Lines(const font::Font& f, std::string_view text, int width, int first = 0) { // the first line begins that much further right
-        text = gt2::lang::Tr(text);
-        std::vector<std::string> out;
-        std::string line, word;
-        const auto put = [&] {
-            if (word.empty()) return;
-            if (Canvas::Width(f, line.empty() ? word : line + " " + word) > width - (out.empty() ? first : 0) && (!line.empty() || (first && out.empty()))) out.push_back(std::exchange(line, ""));
-            line += (line.empty() ? "" : " ") + std::exchange(word, "");
-        };
-        for (const char ch : text) if (ch == ' ') put(); else word += ch;
-        put();
-        if (!line.empty()) out.push_back(line);
-        return out;
-    }
-    static std::string Fitted(const font::Font& f, std::string s, int width) {
-        s = gt2::lang::Tr(s);
-        if (Canvas::Width(f, s) <= width) return s;
-        while (s.size() > 1 && (Canvas::Width(f, s + "...") > width || (uint8_t(s.back()) & 0x80))) s.pop_back();
-        return s + "...";
-    }
-    void Icon(int id, double x, double y, uint32_t ink) {
-        const auto l = [&](double a, double b, double d, double e) { c.Line(x + a * .62, y + b * .62, x + d * .62, y + e * .62, ink, 2); };
-        const auto ring = [&](double a, double b, double r, double from = -181, double to = 181) { c.Arc(x + a * .62, y + b * .62, r * .62 - 1, r * .62 + 1, from, to, ink); };
-        switch (id) {
-        case kResume: for (int i = 0; i < 11; i++) c.Line(x - 4 + i, y - 8 + i * .73, x - 4 + i, y + 8 - i * .73, ink, 1.6); break;
-        case kGraphics: l(-21, -15, 21, -15), l(20, -15, 20, 10), l(-20, -15, -20, 10), l(-21, 10, 21, 10), l(0, 10, 0, 17), l(-11, 17, 11, 17); break;
-        case kRace:
-            l(-15, -18, -15, 19), l(-15, -17, 17, -17), l(17, -17, 17, 4), l(-15, 4, 17, 4);
-            for (int a = 0; a < 4; a++) for (int b = 0; b < 3; b++) if ((a + b) % 2 == 0) c.Box(int(x - 9 + a * 5), int(y - 11 + b * 4.6), 5, 5, ink);
-            break;
-        case kSound: l(-19, -6, -10, -6), l(-19, 6, -10, 6), l(-19, -6, -19, 6), l(-10, -6, 0, -15), l(-10, 6, 0, 15), l(0, -15, 0, 15), ring(0, 0, 11, 45, 135), ring(0, 0, 19, 45, 135); break;
-        case kScreen: ring(0, 5, 19, -120, 120), l(0, 5, 10, -7), ring(0, 5, 3); break;
-        case kView: ring(0, 0, 19), ring(0, 0, 5), l(-18, -4, -4, -1), l(18, -4, 4, -1), l(0, 5, 0, 19); break;
-        case kControls: l(-16, -12, 16, -12), l(-16, -12, -23, 12), l(16, -12, 23, 12), l(-23, 12, -18, 15), l(23, 12, 18, 15), l(-18, 15, -8, 6), l(18, 15, 8, 6), l(-8, 6, 8, 6), l(-14, -2, -5, -2), l(-9.5, -6, -9.5, 2), ring(9, -2, 2.5); break;
-        case kGame: l(-22, 2, -17, -9), l(-17, -9, 13, -9), l(13, -9, 22, 2), l(-22, 2, 22, 2), l(-22, 2, -22, 10), l(22, 2, 22, 10), l(-22, 10, 22, 10), ring(-12, 12, 5), ring(12, 12, 5); break;
-        case kCheats: for (int i = 0; i < 5; i++) { const double a = i * 1.2566 - 1.5708, b = a + 2.5133; l(20 * std::cos(a), 20 * std::sin(a), 20 * std::cos(b), 20 * std::sin(b)); } break;
-        case kQuit: ring(0, 1, 15, 35, 181), ring(0, 1, 15, -181, -35), l(0, -17, 0, 0); break;
-        default: break;
-        }
+    static rally::Icon SignOf(int id) {
+        using I = rally::Icon;
+        static constexpr I kSigns[] = {I::kPlay, I::kScreen, I::kFlag, I::kSound, I::kDial, I::kEye, I::kPad, I::kCar, I::kStar, I::kPower};
+        return kSigns[std::clamp(id, 0, int(std::size(kSigns)) - 1)];
     }
     static const char* Seen(When when, bool race) {
         switch (when) {
@@ -616,157 +585,229 @@ struct Menu {
         default: return "Works at once";
         }
     }
-    void Row(const Option& o, int y, bool on) {
-        const auto& f = font::kSmall;
-        const int ty = y + (kRow - 3 - f.height) / 2, right = kListX + kListW - 12;
+    void Chevron(double x, double y, rally::Ink ink) { c.Line({x - 6, y - 9}, {x + 3, y}, 4, ink), c.Line({x + 3, y}, {x - 6, y + 9}, 4, ink); }
+    void Row(const Option& o, double y, bool on) {
+        const double line = y + kRowH / 2 + kText * .343;
+        double right = kListX + kListW - 20;
         if (o.heading) {
-            c.Text(f, kListX + 4, ty + 3, o.name, page::kMain);
-            const int x = kListX + 16 + Canvas::Width(f, o.name);
-            c.Box(x, y + kRow / 2 + 2, kListX + kListW - x, 1, page::kMainDark);
+            const double w = c.Text(kHeavy, 30, kListX + 2, y + kRowH - 11, o.name, rally::kDark);
+            c.Box(kListX + w + 20, y + kRowH - 23, kListW - w - 20, 4, rally::kRed);
             return;
         }
         const bool dead = !o.locked.empty();
-        c.Round(kListX, y, kListW, kRow - 3, 6, on ? page::kMain : Rgb(27, 30, 40));
-        const uint32_t ink = on ? Rgb(6, 10, 20) : dead ? Grey(112) : page::kText;
-        int room = kListW - 24;
+        c.Plate(kListX, y, kListW, kRowH, on ? rally::kRed : dead ? rally::kPale : rally::kWhite, 4, on ? 7 : 0, rally::kDark, 0);
+        const rally::Ink ink = on ? rally::kWhite : dead ? rally::kGrey : rally::kDark, strong = on ? rally::kWhite : dead ? rally::kGrey : rally::kBlue;
         if (!o.labels.empty() || !o.value.empty()) {
             const int at = o.labels.empty() ? -1 : std::clamp(o.get(), 0, int(o.labels.size()) - 1);
-            const std::string shown = at >= 0 ? o.labels[size_t(at)] : o.value;
-            const bool own = o.usual >= 0 && at != o.usual, arrows = on && !dead && (at >= 0 || o.step);
-            int x = right;
-            if (o.opens >= 0) c.Line(x - 8, y + 9, x - 2, y + 15, ink, 2), c.Line(x - 2, y + 15, x - 8, y + 21, ink, 2), x -= 20;
-            if (arrows) Triangle(x - 4, y + 15, 1, ink);
-            if (at >= 0 || o.step) x -= 18;
-            const std::string text = Fitted(f, shown, 250);
-            c.Text(f, x, ty, text, on ? ink : dead ? Grey(112) : own ? page::kMain : Grey(204), 2);
-            x -= Canvas::Width(f, text);
+            const bool arrows = on && !dead && (at >= 0 || o.step);
+            if (o.opens >= 0) Chevron(right - 4, y + kRowH / 2, strong), right -= 28;
+            if (arrows) c.Triangle(right - 6, y + kRowH / 2, 20, 1, strong);
+            if (at >= 0 || o.step) right -= 28;
+            const double end = right;
+            right -= c.Text(kHeavy, kText, right, line, Board::Fitted(kHeavy, kText, at >= 0 ? o.labels[size_t(at)] : o.value, 380), strong, 2);
             if (o.slider) {
-                const int w = 150, bx = right - 18 - 74 - w, n = int(o.labels.size()) - 1;
-                c.Round(bx, y + 12, w, 6, 3, on ? Rgb(34, 84, 156) : Rgb(52, 57, 72)), c.Round(bx, y + 12, std::max(6, w * at / std::max(1, n)), 6, 3, on ? ink : page::kMain);
-                x = bx;
+                const double w = 220, x = end - 112 - w, part = w * at / std::max(1, int(o.labels.size()) - 1);
+                c.Slab(x, y + kRowH / 2 - 8, w, 16, on ? rally::Rgb(120, 12, 20) : rally::kPale), c.Slab(x, y + kRowH / 2 - 8, std::max(6., part), 16, strong), right = x;
             }
-            if (arrows) Triangle(x - 14, y + 15, -1, ink), x -= 22;
-            room = x - kListX - 24;
-        } else if (o.opens >= 0) c.Line(right - 8, y + 9, right - 2, y + 15, ink, 2), c.Line(right - 2, y + 15, right - 8, y + 21, ink, 2), room -= 20;
-        c.Text(f, kListX + 12, ty, Fitted(f, o.name, room), ink);
+            if (arrows) c.Triangle(right - 20, y + kRowH / 2, 20, -1, strong), right -= 34;
+        } else if (o.opens >= 0) Chevron(right - 4, y + kRowH / 2, strong), right -= 28;
+        const double room = right - kListX - 40, size = Board::Size(kHeavy, kText, o.name, room, 22);
+        c.Text(kHeavy, size, kListX + 20, line, Board::Fitted(kHeavy, size, o.name, room), ink);
     }
-    void Triangle(int x, int y, int to, uint32_t ink) { for (int i = 0; i < 7; i++) c.Line(x + to * (i - 3), y - 6 + i, x + to * (i - 3), y + 6 - i, ink, 1.2); }
 
     // The parts of the race's screen, drawn small; the chosen one is lit.
     void Schematic(int chosen) {
-        constexpr int X = 836, Y = 120, W = 408, H = 230;
+        constexpr double X = 1376, Y = 214, W = 500, H = 282, K = W / 408;
         using H_ = gt2view::HudVisibility;
-        c.Round(X - 14, Y - 44, W + 28, H + 58, 12, page::kBack), c.Round(X - 14, Y - 44, W + 28, H + 58, 12, page::kMainDark, 2);
-        c.Text(font::kSmall, X, Y - 36, "Your screen in a race", page::kText);
-        for (int y = 0; y < H; y++) c.Box(X, Y + y, W, 1, y < H * 45 / 100 ? page::Mix(Rgb(24, 30, 46), Rgb(44, 54, 78), y / (H * .45)) : Rgb(22, 26, 24));
-        for (int y = H * 45 / 100; y < H; y++) { const double t = (y - H * .45) / (H * .55); c.Box(X + int(W / 2 - 6 - t * 150), Y + y, int(12 + t * 300), 1, Rgb(52, 54, 60)); }
-        c.Round(X + W / 2 - 34, Y + 140, 68, 40, 10, Rgb(96, 100, 112)), c.Round(X + W / 2 - 26, Y + 128, 52, 26, 10, Rgb(70, 74, 86));
+        c.Plate(X - 16, Y - 70, W + 32, H + 86, rally::kWhite, 6, 12, rally::kDark, 0);
+        c.Text(kHeavy, Board::Size(kHeavy, 30, "Your screen in a race", W, 20), X, Y - 22, "Your screen in a race", rally::kDark);
+        c.Only(X, Y, W, H);
+        c.Box(X, Y, W, H * .45, rally::Rgb(88, 104, 150)), c.Box(X, Y + H * .45, W, H * .55, rally::Rgb(48, 58, 52));
+        c.Poly({{X + W / 2 - 8, Y + H * .45}, {X + W / 2 + 8, Y + H * .45}, {X + W / 2 + 210, Y + H}, {X + W / 2 - 210, Y + H}}, rally::Rgb(74, 78, 88));
+        c.Slab(X + W / 2 - 42, Y + 172, 84, 48, rally::kWhite, 0), c.Slab(X + W / 2 - 32, Y + 156, 64, 24, rally::Rgb(40, 46, 60), 0);
+        for (int i : {0, 1}) c.Box(X + W / 2 - 38 + i * 58, Y + 186, 18, 10, rally::kRed), c.Box(X + W / 2 - 36 + i * 54, Y + 220, 18, 12, rally::kDark);
         const auto on = [&](bool H_::*member) { return hudVisibility.*member; };
-        const auto ink = [&](int part) { return part == chosen ? page::kMain : Grey(214); };
-        const auto text = [&](int part, int x, int y, const char* s, int align = 0) { c.Text(font::kSmall, X + x, Y + y, s, ink(part), align); };
-        const auto frame = [&](int part, bool shown, int x, int y, int w, int h) { if (part == chosen) c.Round(X + x, Y + y, w, h, 6, shown ? page::kMain : page::kMainDark, 2); };
-        const auto dial = [&](int part, int x, int y, int r) { c.Arc(X + x, Y + y, 0, r, -181, 181, Rgb(12, 14, 20)), c.Arc(X + x, Y + y, r - 2, r, -181, 181, ink(part)), c.Line(X + x, Y + y, X + x + r * .5, Y + y - r * .6, page::kTag, 2); };
-        frame(3, on(&H_::lap), 6, 4, 104, 56); if (on(&H_::lap)) text(3, 12, 6, "Lap 1/2"), text(3, 12, 30, "0:54.9");
-        frame(4, on(&H_::records), W - 110, 4, 104, 56); if (on(&H_::records)) text(4, W - 12, 6, "Best", 2), text(4, W - 12, 30, "1:22.4", 2);
-        frame(7, on(&H_::mirror), 142, 4, 124, 34); if (on(&H_::mirror)) c.Round(X + 146, Y + 8, 116, 26, 4, ink(7)), c.Round(X + 148, Y + 10, 112, 22, 3, Rgb(60, 72, 92));
-        frame(8, on(&H_::messages), 130, 44, 148, 28); if (on(&H_::messages)) text(8, W / 2, 45, "Split 0:31.0", 1);
-        frame(10, on(&H_::countdown), 160, 74, 88, 26); if (on(&H_::countdown)) for (int i = 0; i < 3; i++) c.Arc(X + 182 + i * 22, Y + 87, 0, 8, -181, 181, i < 2 ? page::kTag : Grey(60));
-        frame(9, on(&H_::warnings), 120, 102, 168, 27); if (on(&H_::warnings)) c.Text(font::kSmall, X + W / 2, Y + 102, "WRONG WAY", 9 == chosen ? page::kMain : page::kWarn, 1);
-        frame(6, on(&H_::tyres), W - 50, 72, 44, 52); if (on(&H_::tyres)) for (int i = 0; i < 4; i++) c.Round(X + W - 42 + i % 2 * 18, Y + 78 + i / 2 * 22, 11, 18, 3, 6 == chosen ? page::kMain : page::kGood);
-        frame(2, on(&H_::map), 8, 92, 84, 74);
-        if (on(&H_::map)) { static constexpr int p[][2] = {{20, 150}, {16, 118}, {34, 100}, {56, 122}, {82, 130}, {80, 154}, {20, 150}}; for (int i = 0; i < 6; i++) c.Line(X + p[i][0], Y + p[i][1], X + p[i + 1][0], Y + p[i + 1][1], ink(2), 3); c.Arc(X + 56, Y + 122, 0, 5, -181, 181, page::kTag); }
-        frame(1, on(&H_::turbo), 8, 176, 60, 50); if (on(&H_::turbo)) dial(1, 38, 201, 20);
-        frame(11, on(&H_::meters), 76, 196, 70, 30); if (on(&H_::meters)) c.Box(X + 82, Y + 202, 58, 7, ink(11)), c.Box(X + 82, Y + 213, 34, 7, 11 == chosen ? page::kMain : page::kTag);
-        frame(5, on(&H_::lapDelta), W - 84, 128, 66, 26); if (on(&H_::lapDelta)) c.Text(font::kSmall, X + W - 50, Y + 128, "-0.4", 5 == chosen ? page::kMain : page::kGood, 1);
-        frame(0, on(&H_::gauges), W - 134, 158, 128, 70);
-        if (on(&H_::gauges)) { dial(0, W - 40, 194, 29); if (hudVisibility.e46Gauges && !hudVisibility.classicGauges) dial(0, W - 102, 194, 29); else text(0, W - 104, 190, "127", 1); }
+        // A little plate with its words; the chosen one is red, and only a red line when it is off.
+        const auto plate = [&](int part, bool shown, double x, double y, double w, double h, const char* first = nullptr, const char* second = nullptr) {
+            x = X + x * K, y = Y + y * K, w *= K, h *= K;
+            const bool lit = part == chosen;
+            if (shown) c.Plate(x, y, w, h, lit ? rally::kRed : rally::kWhite, 3);
+            else if (lit) for (int i = 0; i < 4; i++) c.Box(i == 1 ? x + w - 4 : x, i == 2 ? y + h - 4 : y, i < 2 ? 4 : w, i < 2 ? h : 4, rally::kRed);
+            if (!shown || !first) return;
+            const rally::Ink ink = lit ? rally::kWhite : rally::kDark;
+            const double size = second ? h * .36 : h * .6;
+            for (const char* s : {first, second}) if (s) c.Text(kHeavy, Board::Size(kHeavy, size, s, w - 14, 9), x + w / 2, y + (second ? s == first ? h * .44 : h * .84 : h * .71), s, ink, 1, rally::kLean);
+        };
+        const auto dial = [&](int part, double x, double y, double r) {
+            x = X + x * K, y = Y + y * K, r *= K;
+            const bool lit = part == chosen;
+            c.Disc(x, y, r, lit ? rally::kRed : rally::kWhite), c.Disc(x, y, r - 4, rally::kDark), c.Line({x, y}, {x + r * .5, y - r * .6}, 4, lit ? rally::kWhite : rally::kRed);
+        };
+        plate(3, on(&H_::lap), 10, 6, 100, 50, "Lap 1/2", "0:54.9"), plate(4, on(&H_::records), W / K - 112, 6, 100, 50, "Best", "1:22.4");
+        plate(7, on(&H_::mirror), 142, 6, 124, 30);
+        if (on(&H_::mirror)) c.Slab(X + 147 * K, Y + 11 * K, 114 * K, 20 * K, rally::Rgb(120, 134, 168));
+        plate(8, on(&H_::messages), 134, 42, 140, 26, "Split 0:31.0");
+        if (!on(&H_::countdown)) plate(10, false, 164, 74, 80, 24);
+        else for (int i = 0; i < 3; i++) c.Disc(X + (182 + i * 22) * K, Y + 86 * K, 10 * K, chosen == 10 ? rally::kRed : rally::kDark), c.Disc(X + (182 + i * 22) * K, Y + 86 * K, 7 * K, i < 2 ? rally::kYellow : rally::kWhite);
+        plate(9, on(&H_::warnings), 128, 102, 152, 24, "WRONG WAY");
+        if (!on(&H_::tyres)) plate(6, false, W / K - 52, 72, 44, 52);
+        else for (int i = 0; i < 4; i++) c.Box(X + W - (44 - i % 2 * 20) * K, Y + (76 + i / 2 * 24) * K, 14 * K, 21 * K, rally::kDark), c.Box(X + W - (42 - i % 2 * 20) * K, Y + (78 + i / 2 * 24) * K, 10 * K, 17 * K, chosen == 6 ? rally::kRed : rally::kGreen);
+        if (!on(&H_::map)) plate(2, false, 8, 92, 84, 74);
+        else {
+            static constexpr double p[][2] = {{20, 150}, {16, 118}, {34, 100}, {56, 122}, {82, 130}, {80, 154}, {20, 150}};
+            for (const double w : {10., 5.}) for (int i = 0; i < 6; i++) c.Line({X + p[i][0] * K, Y + p[i][1] * K}, {X + p[i + 1][0] * K, Y + p[i + 1][1] * K}, w, w > 6 ? rally::kDark : chosen == 2 ? rally::kRed : rally::kWhite);
+            c.Disc(X + 56 * K, Y + 122 * K, 8, rally::kDark), c.Disc(X + 56 * K, Y + 122 * K, 5, rally::kYellow);
+        }
+        if (on(&H_::turbo)) dial(1, 38, 201, 20); else plate(1, false, 10, 178, 56, 46);
+        plate(11, on(&H_::meters), 74, 196, 70, 28);
+        if (on(&H_::meters)) c.Slab(X + 82 * K, Y + 202 * K, 54 * K, 6 * K, chosen == 11 ? rally::kWhite : rally::kGreen), c.Slab(X + 82 * K, Y + 212 * K, 32 * K, 6 * K, chosen == 11 ? rally::kWhite : rally::kRed);
+        plate(5, on(&H_::lapDelta), W / K - 84, 130, 66, 24, "-0.4");
+        if (!on(&H_::gauges)) plate(0, false, W / K - 134, 158, 128, 68);
+        else {
+            dial(0, W / K - 40, 192, 29);
+            if (hudVisibility.e46Gauges && !hudVisibility.classicGauges) dial(0, W / K - 102, 192, 29);
+            else plate(0, true, W / K - 132, 190, 56, 28, "127");
+        }
+        c.Everywhere();
+    }
+
+    // The line of the buttons: {A} and the like are the pad's.
+    void Hints(std::string_view text, double x, double y, double room) {
+        text = gt2::lang::Tr(text);
+        const auto letter = [](std::string_view n) { return n == "A" || n == "B" || n == "X" || n == "Y"; };
+        const auto arrows = [](std::string_view n) { return n == "U" || n == "S" || n == "D"; };
+        const auto each = [&](double size, bool draw) { // gives the width
+            double at = x;
+            for (size_t i = 0; i < text.size();) {
+                const size_t open = std::min(text.find('{', i), text.size()), close = text.find('}', open);
+                const std::string_view part = text.substr(i, open - i);
+                if (draw) c.Text(kHeavy, size, at, y, part, rally::kWhite);
+                at += Board::Width(kHeavy, size, part);
+                if (close == text.npos) break;
+                const std::string_view n = text.substr(open + 1, close - open - 1);
+                i = close + 1;
+                const double r = size * .72, cy = y - size * .343;
+                if (letter(n)) {
+                    if (draw) {
+                        const double cx = at + r, k = r * .46;
+                        const rally::Ink ink = n == "A" ? rally::kGreen : n == "B" ? rally::kRed : n == "X" ? rally::kBlue : rally::kYellow;
+                        c.Disc(cx, cy, r, rally::kWhite), c.Disc(cx, cy, r - 3, page::sonyPad ? rally::Rgb(50, 56, 70) : ink);
+                        if (!page::sonyPad) c.Text(kHeavy, size * .84, cx, cy + size * .29, n, n == "Y" ? rally::kDark : rally::kWhite, 1);
+                        else if (n == "A") c.Line({cx - k, cy - k}, {cx + k, cy + k}, 3, rally::Rgb(124, 178, 232)), c.Line({cx - k, cy + k}, {cx + k, cy - k}, 3, rally::Rgb(124, 178, 232));
+                        else if (n == "B") c.Ring(cx, cy, k * 1.1, 3, 0, 360, rally::Rgb(240, 110, 100));
+                        else if (n == "X") { const rally::Ink p = rally::Rgb(236, 150, 200); c.Line({cx - k, cy - k}, {cx + k, cy - k}, 3, p), c.Line({cx + k, cy - k}, {cx + k, cy + k}, 3, p), c.Line({cx + k, cy + k}, {cx - k, cy + k}, 3, p), c.Line({cx - k, cy + k}, {cx - k, cy - k}, 3, p); }
+                        else { const rally::Ink p = rally::Rgb(110, 214, 180); c.Line({cx, cy - k * 1.2}, {cx + k * 1.1, cy + k * .7}, 3, p), c.Line({cx + k * 1.1, cy + k * .7}, {cx - k * 1.1, cy + k * .7}, 3, p), c.Line({cx - k * 1.1, cy + k * .7}, {cx, cy - k * 1.2}, 3, p); }
+                    }
+                    at += 2 * r + size * .3;
+                    continue;
+                }
+                const std::string_view label = arrows(n) ? "" : Canvas::Label(n);
+                const double w = arrows(n) ? size * 1.7 : Board::Width(kHeavy, size * .8, label) + size * .7;
+                if (draw) {
+                    c.Slab(at + 3, cy - r, w, 2 * r, rally::kWhite), c.Slab(at + 6, cy - r + 3, w - 6, 2 * r - 6, rally::Rgb(50, 56, 70));
+                    const double cx = at + 3 + w / 2, t = size * .5;
+                    if (n == "S" || n == "D") c.Triangle(cx - t * .75, cy, t, -1, rally::kWhite), c.Triangle(cx + t * .75, cy, t, 1, rally::kWhite);
+                    if (n == "U" || n == "D") for (int s : {-1, 1}) c.Poly({{cx - t * .5, cy + s * t * .2}, {cx, cy + s * t * 1.1}, {cx + t * .5, cy + s * t * .2}}, rally::kWhite);
+                    if (!label.empty()) c.Text(kHeavy, size * .8, cx, cy + size * .28, label, rally::kWhite, 1);
+                }
+                at += w + size * .45;
+            }
+            return at - x;
+        };
+        each(std::clamp(26 * room / std::max(1., each(26, false)), 15., 26.), true);
     }
 
     void Draw() {
-        std::fill(c.px.begin(), c.px.end(), page::kBack);
-        const auto& f = font::kSmall;
         const bool race = scene > 0, pad = PadHints(window);
-        // Its name over the blue line, as on the shops' pages.
-        c.Text(font::kLarge, 24, 2, "Game Menu", Grey(214));
-        c.Line(0, 62, 330, 62, page::kMain, 3), c.Line(330, 62, 352, 40, page::kMain, 3);
-        if (const std::string version = ReleaseText(); !version.empty()) c.Text(f, kPanelW - 22, 26, version, page::kDim, 2);
-        for (int i = 0; i < kSections; i++) {
-            const int y = kListY + 4 + i * 53;
-            const bool on = i == section;
-            const uint32_t back = on ? inside ? page::kMainDeep : page::kMain : Rgb(20, 22, 31), ink = on && !inside ? Rgb(6, 10, 20) : page::kText;
-            c.Round(14, y, kSideW - 14, 46, 8, back);
-            if (on && inside) c.Round(14, y, kSideW - 14, 46, 8, page::kMain, 2);
-            Icon(i, 40, y + 23, i == kQuit && !on ? page::kTag : ink), c.Text(f, 66, y + 10, kNames[i], ink);
+        const auto size = window.Renderer().Extent();
+        const double scale = std::clamp(std::min(size.width / 1920., size.height / 1080.), .5, 1.333);
+        if (ground.unit != scale || ground.W < 100) { // the page itself stays as it is
+            ground = Board(1920, 1080, scale);
+            ground.Dots(0, 0, 1920, 1080);
+            if (race) { // clear beyond the leaning edge
+                for (int y = 0; y < ground.H; y++) {
+                    const double x = (kEdgeTop + (kEdgeFoot - kEdgeTop) * (y + .5) / ground.H) * scale;
+                    for (int i = int(x); i < ground.W; i++) ground.px[size_t(y) * size_t(ground.W) + size_t(i)] &= 0xFFFFFFu;
+                }
+                ground.Line({kEdgeTop, 0}, {kEdgeFoot, 1080}, 8, rally::kDark);
+            }
+            ground.Swoosh(0, 560, 1920, 560);
+            ground.Slab(-40, 1030, 1290, 60, rally::kDark);
+            // The last column and row can be covered in part; they go on to the edge of a screen that is not 16:9.
+            for (int y = 0; y < ground.H; y++) ground.px[size_t(y + 1) * size_t(ground.W) - 1] = ground.px[size_t(y + 1) * size_t(ground.W) - 2];
+            std::copy_n(ground.px.end() - 2 * ground.W, ground.W, ground.px.end() - ground.W);
         }
-        c.Box(kSideW + 8, kListY, 1, 580, page::kMainDeep);
+        c = ground;
+        c.Text(rally::font::kTitle, 104, 56, 120, "Game Menu", rally::kDark);
+        if (const std::string version = ReleaseText(); !version.empty()) c.Text(kHeavy, 24, kListX + kListW, 120, version, rally::kGrey, 2);
+        for (int i = 0; i < kSections; i++) {
+            const double y = kListY + i * kSideStep, x = kSideX - (i == section && !inside ? 14 : 0), middle = y + kSideH / 2;
+            const bool on = i == section;
+            c.Plate(x, y, kSideW, kSideH, on ? inside ? rally::kBlue : rally::kRed : rally::kWhite, 4, on && !inside ? 7 : 0);
+            c.Sign(SignOf(i), x + 42, middle, 28, on ? rally::kWhite : i == kQuit ? rally::kRed : rally::kBlue, rally::kLean);
+            c.Text(kHeavy, Board::Size(kHeavy, 27, kNames[i], kSideW - 92, 18), x + 68, middle + 9, kNames[i], on ? rally::kWhite : rally::kDark, 0, rally::kLean);
+        }
         const int n = int(options.size());
-        int y = kListY;
+        double y = kListY;
         const int shown = sub >= 0 ? kShown - 1 : kShown;
-        if (sub >= 0) c.Text(f, kListX + 4, y + 1, std::string(kNames[section]) + "  /  " + kNames[sub], page::kMain), y += kRow;
+        if (sub >= 0) {
+            const double w = c.Text(kHeavy, 30, kListX + 2, y + 32, std::string(gt2::lang::Tr(kNames[section])) + "  /  ", rally::kGrey);
+            c.Text(kHeavy, 30, kListX + 2 + w, y + 32, kNames[sub], rally::kDark), y += kRow;
+        }
         if (n == 0) {
-            c.Text(font::kMedium, kListX + 8, y + 12, kNames[section], page::kText);
-            int ty = y + 66;
-            for (const auto& line : Lines(f, kSays[section], kListW - 16)) c.Text(f, kListX + 8, ty, line, Grey(204)), ty += 28;
+            c.Text(rally::font::kTitle, 60, kListX, y + 52, kNames[section], rally::kDark);
+            double ty = y + 104;
+            for (const auto& line : Board::Lines(kPlain, 30, kSays[section], kListW)) c.Text(kPlain, 30, kListX + 2, ty, line, rally::kDark), ty += 42;
         }
         if (inside) {
             top = std::clamp(top, std::max(0, row - shown + 1), row);
             if (top > 0 && row == top && options[size_t(top - 1)].heading) top--;
         } else top = 0;
         top = std::clamp(top, 0, std::max(0, n - shown));
-        for (int i = top; i < std::min(n, top + shown); i++) Row(options[size_t(i)], y + (i - top) * kRow, inside && i == row);
+        for (int i = top; i < std::min(n, top + shown); i++) if (!(inside && i == row)) Row(options[size_t(i)], y + (i - top) * kRow, false);
+        if (inside && row < n) Row(options[size_t(row)], y + (row - top) * kRow, true); // above its neighbours, for its shadow
         if (n > shown) {
-            const int h = shown * kRow, bar = std::max(24, h * shown / n);
-            c.Box(kPanelW - 14, y, 4, h, Rgb(27, 30, 40)), c.Box(kPanelW - 14, y + (h - bar) * top / (n - shown), 4, bar, page::kMain);
+            const double h = shown * kRow - (kRow - kRowH), bar = std::max(40., h * shown / n);
+            c.Box(kListX + kListW + 14, y, 10, h, rally::kPale), c.Box(kListX + kListW + 14, y + (h - bar) * top / (n - shown), 10, bar, rally::kDark);
         }
         // What it does, in a sentence, and when.
         if (n) {
-            c.Round(kListX, kHelpY, kListW, kHelpH, 10, Rgb(14, 17, 26)), c.Round(kListX, kHelpY, kListW, kHelpH, 10, page::kMainDark, 2);
+            c.Box(kListX, kHelpY, kListW, kHelpH, rally::kDark);
+            const double left = kListX + 24, wide = kListW - 48;
             const Option* o = inside ? &options[size_t(row)] : nullptr;
-            c.Text(f, kListX + 16, kHelpY + 8, o ? o->name : kNames[section], page::kMain);
-            if (o && !o->labels.empty()) c.Text(f, kListX + kListW - 16, kHelpY + 8, Seen(o->when, race), page::kDim, 2);
-            int ty = kHelpY + 38;
-            for (const auto& line : Lines(f, o ? o->help : kSays[section], kListW - 32)) if (ty < kHelpY + 90) c.Text(f, kListX + 16, ty, line, page::kText), ty += 27;
+            const double when = o && !o->labels.empty() ? c.Text(kPlain, 21, left + wide, kHelpY + 34, Seen(o->when, race), rally::kSilver, 2) + 20 : 0;
+            c.Text(kHeavy, 26, left, kHelpY + 35, Board::Fitted(kHeavy, 26, o ? o->name : kNames[section], wide - when), rally::kYellow);
+            double ty = kHelpY + 67;
+            const auto lines = Board::Lines(kPlain, kSmall, o ? o->help : kSays[section], wide);
+            for (size_t i = 0; i < std::min(lines.size(), size_t(2)); i++) c.Text(kPlain, kSmall, left, ty, lines[i], rally::kWhite), ty += 30;
             // ... and what the value it stands on means: the others' words come with left and right.
             if (const size_t at = o && o->get ? size_t(std::max(0, o->get())) : 0; o && at < o->each.size() && !o->each[at].empty()) {
-                const std::string value = std::string(gt2::lang::Tr(at < o->labels.size() ? o->labels[at] : o->value)) + ":";
-                ty += 10, c.Box(kListX + 16, ty - 5, kListW - 32, 1, page::kMainDark);
-                c.Text(f, kListX + 16, ty, value, page::kMain);
-                int x = kListX + 16 + Canvas::Width(f, value + " ");
-                for (const auto& line : Lines(f, o->each[at], kListW - 32, x - kListX - 16)) if (ty < kHelpY + 150) c.Text(f, x, ty, line, page::kText), ty += 27, x = kListX + 16;
+                ty += 6;
+                double first = c.Text(kHeavy, kSmall, left, ty, std::string(gt2::lang::Tr(at < o->labels.size() ? o->labels[at] : o->value)) + ":", rally::kYellow) + 10;
+                for (const auto& line : Board::Lines(kPlain, kSmall, o->each[at], wide, first)) if (ty < kHelpY + kHelpH - 36) c.Text(kPlain, kSmall, left + first, ty, line, rally::kWhite), ty += 30, first = 0;
             }
             std::string foot = !said.empty() ? said : o && !o->locked.empty() ? o->locked : o && o->usual >= 0 && !o->labels.empty() ? (o->get() == o->usual ? "Default setting" : "Default: " + o->labels[size_t(o->usual)]) : "";
             const bool alarm = armed || said.starts_with("Not saved");
-            c.Text(f, kListX + 16, kHelpY + kHelpH - 38, Fitted(f, foot, kListW - 32), alarm ? page::kWarn : !said.empty() ? page::kGood : page::kDim);
+            c.Text(kPlain, 21, left, kHelpY + kHelpH - 14, Board::Fitted(kPlain, 21, foot, wide), alarm ? rally::kYellow : !said.empty() ? rally::Rgb(110, 226, 140) : rally::kSilver);
         }
         // The buttons.
         std::string hints;
         if (capture >= 0) hints = "Press the new key     Esc  Keep the old one";
         else if (pad) hints = inside ? "{S} Change     {A} OK     {Y} Default     {LB}{RB} Section     {B} Back" : "{U} Choose     {A} Open     {B} Back to the game";
         else hints = inside ? "Left, Right  Change     Enter  OK     Del  Default     PgUp, PgDn  Section     Esc  Back" : "Up, Down  Choose     Enter  Open     Esc  Back to the game";
-        c.Text(f, 24, 684, Fitted(f, hints, kPanelW - 40), page::kDim);
-        const int part = inside && section == kScreen && sub < 0 && n ? options[size_t(row)].hud : -1;
-        const bool drawing = section == kScreen;
-        if (drawing) Schematic(part);
-        else if (section == kGraphics) {
-            const std::string text = race ? "Your race, live" : "Open this menu in a race to see changes live";
-            const int w = Canvas::Width(f, text) + 36;
-            c.Round(1264 - w, 16, w, 34, 17, Rgb(12, 15, 24)), c.Round(1264 - w, 16, w, 34, 17, race ? page::kMain : page::kMainDark, 2), c.Text(f, 1246, 20, text, page::kText, 2);
-        }
-        // Clear outside the panels; the edge of the big one is a blue line.
-        c.Box(kPanelW - 2, 0, 2, Canvas::H, page::kMainDark);
-        sent = c.px;
-        const auto keep = [&](int x, int yy) {
-            if (x < kPanelW) return 244u;
-            if (drawing && x >= 822 && x < 1258 && yy >= 76 && yy < 364) return 244u;
-            if (!drawing && section == kGraphics && yy >= 16 && yy < 50 && c.px[size_t(yy) * Canvas::W + size_t(x)] != page::kBack) return 255u;
-            return race ? 0u : 150u;
-        };
-        for (int yy = 0; yy < Canvas::H; yy++)
-            for (int x = 0; x < Canvas::W; x++) {
-                uint32_t& p = sent[size_t(yy) * Canvas::W + size_t(x)];
-                const uint32_t a = keep(x, yy);
-                p = (p & 0xFFFFFFu) | (p == page::kBack || a < 244 ? a : 255u) << 24;
+        Hints(hints, 60, 1064, 1160);
+        if (section == kScreen) Schematic(inside && sub < 0 && n ? options[size_t(row)].hud : -1);
+        else {
+            if (!race) { // nothing to look at behind it: the sign of the section
+                c.Plate(1430, 250, 360, 360, rally::kWhite, 10, 18, rally::kShade), c.Sign(SignOf(section), 1610, 430, 230, section == kQuit ? rally::kRed : rally::kBlue, rally::kLean);
             }
+            if (section == kGraphics) {
+                const std::string text = race ? "Your race, live" : "Open this menu in a race to see changes live";
+                const double px = Board::Size(kHeavy, 26, text, 490, 18), w = Board::Width(kHeavy, px, text) + 44;
+                c.Plate(1884 - w, 30, w, 48, race ? rally::kGreen : rally::kWhite, 4), c.Text(kHeavy, px, 1884 - w / 2, 54 + px * .343, text, race ? rally::kWhite : rally::kDark, 1, rally::kLean);
+            }
+        }
+        sending = true;
     }
 
     // The race's picture moved to the right, so that the car stands beside the panel.
@@ -775,23 +816,24 @@ struct Menu {
         scenes = scene;
         const float aspect = window.Renderer().AspectRatio(), kx = std::min(1.f, 16.f / 9.f / aspect), ky = std::min(1.f, aspect / (16.f / 9.f));
         if (scene) {
-            const float shift = kx * float(kPanelW) / float(Canvas::W);
+            const float shift = kx * .67f;
             for (auto& it : items) for (int k = 0; k < 4; k++) it.mvp[k * 4] += shift * it.mvp[k * 4 + 3];
         }
-        // Over a race in the place of the menus' pages, which it does not show: the gauges, the map and the smoke lie behind it.
-        // Over a menu behind its page.
-        const uint32_t kTexels = gt2view::MovieView::kTexelBase + (scene ? 0 : 2048 * 1024);
+        // In the store of the menus' large pictures: a race does not use it, and a menu behind this page brings its own back afterwards.
+        constexpr uint32_t kTexels = gt2view::SceneRenderer::kHdMenuTexelBase;
         auto& r = window.Renderer();
-        if (!sent.empty()) r.UploadExternalTexture(kTexels, uint32_t(sent.size()), sent.data()), sent.clear();
+        if (sending) r.UploadExternalTexture(kTexels, uint32_t(c.px.size()), c.px.data()), r.MarkHdPictureUploaded(), rally::pages++, sending = false;
         std::vector<gt2view::SceneVertex> vertices;
         for (int i : {0, 1, 2, 0, 2, 3}) {
             const bool right = i == 1 || i == 2, low = i >= 2;
             gt2view::SceneVertex v{};
-            v.pos[0] = right ? kx : -kx, v.pos[1] = low ? ky : -ky, v.pos[2] = 1;
-            v.texel[0] = right ? float(Canvas::W) : 0, v.texel[1] = low ? float(Canvas::H) : 0;
+            // The whole screen: on one that is not 16:9 the edge of the page goes on to the sides (or up and down).
+            const float outX = (1 / kx - 1) * .5f * float(c.W), outY = (1 / ky - 1) * .5f * float(c.H);
+            v.pos[0] = right ? 1.f : -1.f, v.pos[1] = low ? 1.f : -1.f, v.pos[2] = 1;
+            v.texel[0] = right ? float(c.W) + outX : -outX, v.texel[1] = low ? float(c.H) + outY : -outY;
             v.color[0] = v.color[1] = v.color[2] = 1;
             v.flags = gt2view::kTextured | gt2view::kExternalTexture | gt2view::kReconstructedUi | gt2view::kModelClampU | gt2view::kModelClampV;
-            v.page = kTexels, v.clut = uint32_t(Canvas::W) | uint32_t(Canvas::H) << 16;
+            v.page = kTexels, v.clut = uint32_t(c.W) | uint32_t(c.H) << 16;
             vertices.push_back(v);
         }
         r.SetVertices(vertexBase, vertices);
@@ -810,6 +852,7 @@ struct Menu {
         triggers.Begin(window.Pad().pressureL2 / 255.f, window.Pad().pressureR2 / 255.f);
         bool first = true, dirty = true;
         auto controls = page::controls;
+        double shownAt = 0;
         while (!done && !window.Closed()) {
             if (!first) {
                 if (!window.BeginFrame()) break;
@@ -839,6 +882,7 @@ struct Menu {
         draw:
             if (done) break;
             if (controls != page::controls) controls = page::controls, dirty = true;
+            if (const auto size = window.Renderer().Extent(); std::min(size.width / 1920., size.height / 1080.) != shownAt) shownAt = std::min(size.width / 1920., size.height / 1080.), dirty = true;
             if (dirty) {
                 Build();
                 if (!options.empty()) row = std::clamp(row, 0, int(options.size()) - 1);

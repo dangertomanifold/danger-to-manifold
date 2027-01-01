@@ -12198,6 +12198,26 @@ hud:Total Time
   Czas łączny
 hud:Lap Time
   Czas okr.
+hud:Position
+  Miejsce
+hud:Steering
+  Skręt
+hud:Throttle
+  Gaz
+hud:Brake
+  Hamulec
+hud:Handbrake
+  Ręczny
+hud:place
+  miejsce
+hud:Fastest lap
+  Najszybsze okr.
+hud:Balance
+  Stan konta
+hud:After the race
+  Po wyścigu
+hud:Bonus
+  Bonus
 hud:Record
   Rekord
 hud:Best Lap

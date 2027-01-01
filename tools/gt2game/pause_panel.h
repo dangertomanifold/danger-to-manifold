@@ -1,6 +1,6 @@
 #pragma once
-// The menu of the pause and the tables after the finish as pictures of our own: the menus' letters and blue on near black, sharp at any
-// size of the window (the disc's letters are 14 rows high). The rows and what they do stay those of gt2::raceui.
+// The menu of the pause and the tables after the finish as pictures of our own, in the rally look (rally_board.h), drawn at the size they
+// have on the screen. The rows and what they do stay those of gt2::raceui.
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -33,7 +33,7 @@ struct PanelPicture { // straight alpha, 8 bits a channel
     int w = 0, h = 0;
     std::vector<uint32_t> px;
 };
-inline constexpr int kPanelScreen = 1250; // the rows of a whole screen in these pictures' pixels
-PanelPicture DrawPausePanel(const PausePanel& p);
-PanelPicture DrawResultPanel(const ResultPanel& p);
+// `scale`: pixels for one unit of a 1920 x 1080 screen. Their hard shadow belongs to the picture.
+PanelPicture DrawPausePanel(const PausePanel& p, double scale);
+PanelPicture DrawResultPanel(const ResultPanel& p, double scale);
 } // namespace gt2game

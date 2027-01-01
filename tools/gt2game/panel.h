@@ -44,6 +44,8 @@ public:
     // (ignored for the trophy).
     void FullScreenModel(std::vector<gt2::MenuPrim> prims, Screen which, size_t modelAt, const std::optional<gt2::screens::PostRaceModel>& model, uint32_t carId,
                          int paint);
+    // Ours: that model alone, over a picture the caller has drawn itself (after_race_view.h).
+    void AppendModel(const gt2::screens::PostRaceModel& model, uint32_t carId, int paint, float windowAspect, std::vector<gt2view::DrawItem>& items);
     // Ours: the wheels fitted to that car (CarConfig +0x00) on the pages after the race; the race's own scene has them already.
     void SetCarWheels(uint32_t carId, uint32_t word, uint32_t look = 0, std::array<float, 2> springDrop = {}, uint16_t styling = 0) { styling_ = styling, wheelCar_ = carId, wheelWord_ = word, springDrop_ = springDrop, look_ = look, wheelsShown_ = 0; }
     const gt2::RaceMenuAssets& MenuAssets(Screen which) const { return which == Screen::kLicence ? licenceAssets_ : settingsAssets_; }
@@ -125,6 +127,7 @@ private:
     uint16_t styling_ = 0;
     uint32_t wheelCar_ = 0, wheelWord_ = 0, wheelsShown_ = 0; // wheelsShown_: the car the view has them on
     void FitWheels(uint32_t car);
+    bool DressModel(); // loads and dresses model_ for modelView_
 };
 
 // gt2game <disc> --race-screen-check <pause | licence-end> <capture.txt> <out.png> [state]: our frame of a race overlay

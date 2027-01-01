@@ -36,6 +36,7 @@
 #include <fstream>
 #include <iomanip>
 #include <limits>
+#include <map>
 #include <stdexcept>
 #include <thread>
 
@@ -83,6 +84,7 @@
 #include "gt2formats/road_feel.h"
 #include "gt2formats/fuel_parts.h"
 #include "gt2formats/gauge_parts.h"
+#include "gt2formats/gtmode_tables.h"
 #include "game_window.h"
 #include "manifold_board.h"
 #include "notice_board.h"
@@ -249,6 +251,19 @@ gt2::raceui::RaceEndState RaceEndOf(const sim::RaceSim& race, const RaceFlow& fl
 
 void SetLapStore(const std::filesystem::path& folder) { lapStore = folder; }
 
+// The name in the game's car list, or the text itself when it is not the id of a car (a name can have five letters too).
+static std::string NameOfCarId(const GtfsVolume& vol, const std::string& id) {
+    std::string name = id;
+    try {
+        const CarInfoDirectory cars = CarInfoDirectory::Load(vol);
+        if (const CarInfoRecord* car = cars.FindBase(PackCarId(id)); car && !car->rawName.empty()) name = car->rawName;
+    } catch (const std::exception&) {
+    }
+    for (char& c : name)
+        if (uint8_t(c) >= 0x80) c = 'e'; // as in the career: the race font has no Latin-1 accents
+    return name;
+}
+
 RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& disc, const GtfsVolume& vol, RaceData& data, size_t carCount,
                            const RaceOptions& raceOptions, const RaceViewConfig& config, RaceFlow* flow) {
     SceneRenderer& renderer = window.Renderer();
@@ -273,6 +288,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     if (localCar >= carCount || (online && (flow || config.sessionReplay || config.replay || config.ghostReplay || !config.replayOut.empty())))
         throw std::invalid_argument("invalid online race presentation configuration");
     const std::string carId = data.carIds.empty() ? std::string() : data.carIds[localCar];
+    std::map<std::string, std::string> replayNames; // car id -> the name a replay shows
     RaceViewResult result;
 
     // Race music (game/audio/race_music.h, 0x800299D8): the executable's track table; the pre-race intro raises the
@@ -4005,6 +4021,11 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                          : flow && followedCar < flow->carNames.size() ? flow->carNames[followedCar] // the race slot's name (+ 0x90) in the replays of the menus' races
                          : followedCar < data.carIds.size() ? data.carIds[followedCar] // a replay file: the followed slot's name
                                                             : carId;
+            // The title's demos and replays from a file know the cars by their id: show the name.
+            if (hf.replay && hf.carName.size() == 5) {
+                const auto known = replayNames.find(hf.carName);
+                hf.carName = known != replayNames.end() ? known->second : (replayNames[hf.carName] = NameOfCarId(vol, hf.carName));
+            }
             hf.lapCount = activeOptions.laps;
             hf.lap = body.lap;                           // car + 0x634
             hf.position = int(int8_t(body.racePosition)); // car + 0x77C

@@ -1,5 +1,6 @@
 #include "gt2view/hud.h"
 #include "gt2view/period_gauges.h"
+#include "gt2view/race_words_layout.h"
 
 #include "gt2formats/generated_world.h"
 #include "gt2formats/translate.h"
@@ -898,6 +899,11 @@ void Hud::StartDisplay(const HudFrame& f) {
     Glyphs(s, color);
 }
 
+std::string Hud::WarningText(const HudFrame& f) const {
+    if (f.messageCode < 1 || f.messageCode > 12 || warningTokens_[0] == 0) return {};
+    return strings_.At(warningTokens_[size_t(f.messageCode - 1)]);
+}
+
 // 0x8002E204 (x 160, y 182): the warning line of car + 0x790 (codes 1..12 through the jump table 0x8002F320; other
 // codes an empty string), large font centred, colour 0x020C1879 with the context's blend bits cleared (mode 0).
 void Hud::Warning(const HudFrame& f, int x, int y) {
@@ -908,8 +914,8 @@ void Hud::Warning(const HudFrame& f, int x, int y) {
         Glyphs(s, 0x20C1879);
         return;
     }
-    if (f.messageCode < 1 || f.messageCode > 12 || warningTokens_[0] == 0) return;
-    const std::string text = strings_.At(warningTokens_[size_t(f.messageCode - 1)]);
+    const std::string text = WarningText(f);
+    if (text.empty()) return;
     std::vector<gt2::HudFontSprite> s;
     large_.Text(text, x - (large_.TextWidth(text, 0) >> 1), y, 0, s);
     for (gt2::HudFontSprite& g : s) g.tpage = uint16_t(g.tpage & ~0x60);
@@ -1103,12 +1109,13 @@ void Hud::Build(const HudFrame& f, float windowAspect, std::vector<DrawItem>& it
     packets_.clear();
     quads_.clear();
     ownGauges_ = !f.visibility.classicGauges;
+    FitWords(windowAspect);
     if (!f.bannerAlone) ViewHud(f);
     Banner(f);
     ownGauges_ = false; // the 2 player views keep the original's gauges
     // 0x8002E818 (the dispatcher 0x800293D4 calls it for every game mode but 0): in a replay the caption "Replay" and the name of
     // the followed car's entry (captured attract race: RECT 64, colour 606060).
-    if (f.replay && f.gameMode != 0 && !f.bannerAlone) {
+    if (f.replay && f.gameMode != 0 && !f.bannerAlone && !ownWords) {
         visible_ = f.visibility.replay;
         std::vector<gt2::HudFontSprite> s;
         text_.Text(strings_.At(strings_.Find("Replay")), 16, 210, 0, s);
@@ -1128,6 +1135,7 @@ void Hud::Build2PFull(const HudFrame& f, int revLimitCar0, int revLimitCar1, flo
     }
     packets_.clear();
     quads_.clear();
+    FitWords(windowAspect);
     ViewHud(f);
     Emit(windowAspect, items);
 }
@@ -1179,14 +1187,47 @@ void Hud::OwnGauges(const HudFrame& f) {
     for (const GaugeQuad& g : quads) PutGauge(g, kGaugeTexelBase, kGaugeAtlas, kGaugeAtlasH);
 }
 
-void Hud::OwnTyres(const HudFrame& f) {
+void Hud::OwnTyres(const std::array<TyreState, 4>& tyres, double x, double y, bool figures) {
     if (!haveTyreAtlas_) {
         const auto atlas = PaintTyreAtlas();
         renderer_.UploadExternalTexture(kTyreTexelBase, uint32_t(atlas.size()), atlas.data());
         haveTyreAtlas_ = true;
     }
-    const int at = ownGauges_ ? tyreX_ : 0x128, x = !f.tyreFigures ? at : at == 0x128 ? 0x120 : at - 6; // room for the figures
-    for (const GaugeQuad& g : BuildTyres(*f.tyres, x, ownGauges_ ? tyreY_ : 0x7C, f.tyreFigures)) PutGauge(g, kTyreTexelBase, kTyreAtlasW, kTyreAtlasH);
+    for (const GaugeQuad& g : BuildTyres(tyres, x, y, figures && !ownWords)) PutGauge(g, kTyreTexelBase, kTyreAtlasW, kTyreAtlasH);
+    if (figures && ownWords) words::TyreFigures(words_, tyres, ownGauges_ && tyreX_ < 160 ? RaceWords::kLeft : RaceWords::kRight, x, y);
+}
+
+void Hud::TyresAt(const HudFrame& f, int x, int y) {
+    if (f.tyres) { // room for the figures
+        OwnTyres(*f.tyres, !f.tyreFigures ? x : x == 0x128 ? (ownWords ? 0x11C : 0x120) : x - 6, y, f.tyreFigures);
+        return;
+    }
+    if (!ownWords) { TyrePanel(f, x, y); return; }
+    std::array<TyreState, 4> tyres; // the colours the original has for the state of a wheel, as bright as ours
+    for (size_t w = 0; w < 4; w++) {
+        const auto c = ColorOf(WearStageColor(int(int8_t(f.wheelWearStage[w]))));
+        tyres[w].colour = std::array<uint8_t, 3>{uint8_t(40 + c[0] * 210 / 126), uint8_t(35 + c[1] * 180 / 126), uint8_t(35 + c[2] * 210 / 126)};
+        tyres[w].damage = f.wheelDamage[w] / 255.0;
+    }
+    OwnTyres(tyres, x, y, false);
+}
+
+void Hud::FitWords(float windowAspect) {
+    words_.Clear();
+    if (!ownWords) return;
+    const bool anew = words_.Fit(std::min(1.0f / float(kFrameHeight), windowAspect / float(kFrameWidth)) * float(renderer_.Extent().height));
+    if (!anew && wordsRevision_ == renderer_.HdPictureRevision()) return;
+    renderer_.UploadExternalTexture(kWordTexelBase, uint32_t(words_.Atlas().size()), words_.Atlas().data());
+    renderer_.MarkHdPictureUploaded(); // the map is sent again when it is next on the screen, and then the words
+    wordsRevision_ = renderer_.HdPictureRevision();
+}
+
+void Hud::PutWords() {
+    for (const RaceWords::Quad& w : words_.quads) {
+        PutGauge(w, kWordTexelBase, kWordAtlasW, kWordAtlasH);
+        gaugeQuads_.back().anchor = w.edge == RaceWords::kLeft ? kAnchorLeft : w.edge == RaceWords::kRight ? kAnchorRight : kAnchorCentre;
+    }
+    words_.Clear();
 }
 
 void Hud::PutGauge(const GaugeQuad& g, uint32_t page, int w, int h) {
@@ -1224,19 +1265,30 @@ void Hud::OwnCourseMap(const HudFrame& f) {
 void Hud::ViewHud(const HudFrame& f) {
     // 0x8002E63C, in the original's order of insertion into the ordering table.
     anchor_ = kAnchorCentre;
-    visible_ = f.visibility.countdown; StartDisplay(f);
-    visible_ = f.visibility.warnings; Warning(f, 0xA0, 0xB6);
-    visible_ = f.visibility.messages; Messages(f, 0xA0, 0x60);
+    if (ownWords) {
+        if (f.visibility.countdown) words::Start(words_, f, 0x6E);
+        if (f.visibility.warnings) words::Warning(words_, f, WarningText(f), 0xA0, 0xB6);
+        if (f.visibility.messages) words::Messages(words_, f, 0xA0, 0x60);
+    } else {
+        visible_ = f.visibility.countdown; StartDisplay(f);
+        visible_ = f.visibility.warnings; Warning(f, 0xA0, 0xB6);
+        visible_ = f.visibility.messages; Messages(f, 0xA0, 0x60);
+    }
     const bool full = !f.replay || f.replayView != 0;
     if (f.visibility.meters || (f.replay && f.replayView == 2)) { // 0x8002E6DC: our in-race option, or Replay Info level 2 (independent of replay config)
         anchor_ = kAnchorCentre;
         visible_ = true;
-        InputBars(f, 0xC0, 0xD0);     // 0x8002DA3C
-        InputSteering(f, 0x96, 0xCC); // 0x8002DBB0
+        if (ownWords) words::Inputs(words_, f, 0xA0, 0xBE);
+        else {
+            InputBars(f, 0xC0, 0xD0);     // 0x8002DA3C
+            InputSteering(f, 0x96, 0xCC); // 0x8002DBB0
+        }
     }
     if (full) {
         anchor_ = kAnchorRight;
-        visible_ = f.visibility.records; RecordPanel(f, 0x134, 0x10);
+        visible_ = f.visibility.records;
+        if (!ownWords) RecordPanel(f, 0x134, 0x10);
+        else if (visible_) words::Records(words_, f, 10);
         if (!ownGauges_) {
             visible_ = f.visibility.gauges; Needles(f, 0x114, 0xB4);
             visible_ = f.visibility.gauges; Tachometer(f, 0x114, 0xB4);
@@ -1245,8 +1297,7 @@ void Hud::ViewHud(const HudFrame& f) {
             OwnGauges(f);
         }
         visible_ = f.visibility.tyres;
-        if (!f.tyres) TyrePanel(f, ownGauges_ ? tyreX_ : 0x128, ownGauges_ ? tyreY_ : 0x7C);
-        else if (visible_) OwnTyres(f);
+        if (visible_ || (!f.tyres && !ownWords)) TyresAt(f, ownGauges_ ? tyreX_ : 0x128, ownGauges_ ? tyreY_ : 0x7C);
         anchor_ = kAnchorLeft;
         visible_ = f.visibility.map;
         PadTag(f);
@@ -1256,8 +1307,13 @@ void Hud::ViewHud(const HudFrame& f) {
         }
     }
     anchor_ = kAnchorLeft;
-    visible_ = f.visibility.lap; LapBlock(f, 0xC, 0x10);
+    visible_ = f.visibility.lap;
+    double below = 10;
+    if (!ownWords) LapBlock(f, 0xC, 0x10);
+    else if (visible_) below = words::Lap(words_, f, below);
+    if (ownWords && f.replay && f.gameMode != 0 && f.visibility.replay) words::Replay(words_, f, below);
     visible_ = true;
+    PutWords();
 }
 
 // 0x8002E908(view, car, camera) for car 0 then car 1: the 2 player Battle's HUD (game mode 0, the split screen of 0x800297F4),
@@ -1275,27 +1331,34 @@ void Hud::Build2P(const HudFrame& top, const HudFrame& bottom, float windowAspec
     }
     packets_.clear();
     quads_.clear();
+    FitWords(windowAspect);
     for (int car = 0; car < 2; car++) {
         const HudFrame& f = car == 0 ? top : bottom;
         anchor_ = kAnchorCentre;
-        if (car == 0) StartDisplay(f);
+        if (ownWords) {
+            if (car == 0) words::Start(words_, f, 0x6E);
+            words::Warning(words_, f, WarningText(f), 0xA0, car ? 0xC0 : 0x50);
+            words::Messages(words_, f, 0xA0, car ? 0x9C : 0x30);
+        } else if (car == 0) StartDisplay(f);
         anchor_ = kAnchorStretch;
         Tile(0, 0x77, 0x140, 2, 0xC6C6C6);
         anchor_ = kAnchorCentre;
-        Warning(f, 0xA0, car ? 0xC0 : 0x50);
-        Messages(f, 0xA0, car ? 0x9C : 0x30);
+        if (!ownWords) Warning(f, 0xA0, car ? 0xC0 : 0x50), Messages(f, 0xA0, car ? 0x9C : 0x30);
         const bool full = !f.replay || f.replayView != 0;
         if (full) {
             anchor_ = kAnchorRight;
-            RecordPanel(f, 0x134, car ? 0x7C : 0x10);
+            if (ownWords) words::Records(words_, f, car ? 0x7E : 10);
+            else RecordPanel(f, 0x134, car ? 0x7C : 0x10);
             Needles(f, 0x114, car ? 0xB4 : 0x44);
             Tachometer(f, 0x114, car ? 0xB4 : 0x44);
             TurboGauge(f, 0xE0, car ? 0xCC : 0x5C);
-            if (f.visibility.tyres) TyrePanel(f, 0x128, car ? 0x8C : 0x1C);
+            if (f.visibility.tyres) TyresAt(f, 0x128, car ? 0x8C : 0x1C);
         }
         anchor_ = kAnchorLeft;
-        LapBlock(f, 0xC, car ? 0x7C : 0x10);
+        if (ownWords) words::Lap(words_, f, car ? 0x7E : 10);
+        else LapBlock(f, 0xC, car ? 0x7C : 0x10);
     }
+    PutWords();
     Emit(windowAspect, items);
 }
 

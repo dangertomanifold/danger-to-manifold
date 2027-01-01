@@ -46,7 +46,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     LogCrashes();
     releaseNumber = ReleaseNumber(std::getenv("GT2_RELEASE"), argc > 0 ? argv[0] : nullptr);
-    gt2view::blueHud = !gt2::ui::Old();
+    gt2view::blueHud = gt2view::ownWords = !gt2::ui::Old();
     if (!releaseNumber.empty()) std::printf("player: release %s\n", releaseNumber.c_str());
 #ifndef __EMSCRIPTEN__
     if (argc > 1 && std::string(argv[1]) == "--diagnose") {

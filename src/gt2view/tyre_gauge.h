@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,7 @@ struct TyreState {
     int degrees = 0; // C
     double tread = 1; // 1 = new, 0 = worn out
     double damage = 0; // 0 .. 1, a red rim
+    std::optional<std::array<uint8_t, 3>> colour; // in place of the one of `heat`
 };
 
 // Blue, green, yellow, orange, red.
@@ -105,7 +107,7 @@ inline std::vector<GaugeQuad> BuildTyres(const std::array<TyreState, 4>& tyres, 
         const double w = kW + 2 * kEdge, h = kH + 2 * kEdge, left = x + (i & 1 ? 1.2 : -1.2 - w), top = y + (i & 2 ? 1 : -1 - h);
         if (t.damage > 0) quad(left - 1, top - 1, left + w + 1, top + h + 1, cell, 0, 2 * cell, kTyreAtlasH, {uint8_t(90 + 165 * std::min(t.damage, 1.0)), 25, 25});
         quad(left, top, left + w, top + h, 0, 0, cell, kTyreAtlasH, {255, 255, 255});
-        const auto colour = TyreHeatColour(t.heat);
+        const auto colour = t.colour ? *t.colour : TyreHeatColour(t.heat);
         std::array<uint8_t, 3> gone = colour; // the tread that is gone, a ghost of the colour
         for (auto& c : gone) c = uint8_t(c * 30 / 100);
         quad(left, top, left + w, top + h, cell, 0, 2 * cell, kTyreAtlasH, gone);
