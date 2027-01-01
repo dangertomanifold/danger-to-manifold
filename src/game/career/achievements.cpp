@@ -61,6 +61,8 @@ constexpr Info kInfos[] = {
     {"seller-nice", "Seller Seemed Nice", "Buy 3 hidden faults in a row", 5, 3},
     {"bald", "Bald Is Beautiful", "Win on completely bald tyres", 5},
     {"dear-shift", "Most Expensive Downshift", "Ignore the money shift warning", 5},
+    {"racing-r", "R for Racing", "Ask for reverse at speed, twice", 5},
+    {"no-abs", "Absolutely Bad Stopping", "The pedal is not a switch: 3 lock-ups, then the grass", 5},
 };
 static_assert(std::size(kInfos) == kCount);
 

@@ -1,10 +1,8 @@
-New look: pause, results, settings and city maps in one rally sticker style
-Banger Cup: a race for cheap wrecks that break down on the way. Look in Circuits
-Steering wheels: force feedback, H-shifter and a settings page. For testing, no real wheel has tried it yet
-Shifting down far too early can wreck the gearbox. Automatics kick down at full throttle
-Used-car adverts show the exact version, year, engine, gearbox, weight and factory power
-Replays show the drive as it was with a manual gearbox, and can always be saved. Replays saved before stay wrong
-Race words, tyres and the car's name in replays are redrawn
-Cars with paddles or a semi-automatic gearbox refuse a downshift that would over-rev the engine
-The launcher looks for updates by itself and has a Check for updates button
-Clearer steps when an antivirus blocks a file
+The rally sticker look now covers our other menu pages, dealers and shops too
+Famous film lines pop up in the game. Turn them off in F10
+Part and ECU brands now have joke names, such as Borshch and Bembro
+My Home is now called The Lock-Up, with a row of garages
+Achievement pop-ups have the new look
+Two players: both get our gauges, and the black bar before the start is gone
+The selected sign in dealers and in The Lock-Up has a yellow frame
+Saves work as before. Parts you own stay yours, only their names change

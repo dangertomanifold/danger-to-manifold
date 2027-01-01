@@ -4,6 +4,7 @@
 #include "game/sim/car_setup.h"
 #include "game/sim/drivetrain.h"
 #include "game/sim/race_sim.h"
+#include "gt2formats/shift_lockout.h"
 #include "gt2formats/engine_extra_art.h"
 #include "gt2formats/abs_parts.h"
 #include "gt2formats/vtec.h"
@@ -64,7 +65,7 @@ int main(int argc,char** argv){try{
     // Every part opens a shop that lists it, with all the stages of its kind.
     const auto atIntake=[&](int k){if(k<0x1D||k>0x20)return false;const PartsShop s(*garage,0,0x78,d,names,"BMW 330Ci",{});return std::any_of(s.Parts().begin(),s.Parts().end(),[&](const auto& p){return p.kind==k;});}; // stands with the intake (engine_extras_checks.cpp)
     std::erase_if(kinds,atIntake);
-    for(int k:kinds){auto s=open(k);Check(!s.Parts().empty()&&s.Parts()[size_t(s.Selected())].kind==k,"not selected: "+std::to_string(k));size_t same=0;for(int o:kinds){const auto slick=[](int t){return t>=0x28&&t<=0x2B;};same+=k>=0x25&&k<=0x2D&&k!=0x26?o==k||(slick(o)&&slick(k)):o!=0x25&&PartTuneStage(o).kind==PartTuneStage(k).kind;}const auto f=PartTuneStage(k).kind;const bool tyres=f==kTuneTyresFront||f==kTuneTyresRear;same+=f==kTuneLsd||k==0x25||k==1; /* + a drift part or the hydraulic handbrake */ if(tyres)same+=2; /* + the two widths */ Check(s.Parts().size()==same&&same<=6,"stages of "+std::to_string(k));for(const auto& p:s.Parts())Check(p.price>0||p.kind==0x68||p.kind==0x69,"price");}
+    for(int k:kinds){auto s=open(k);Check(!s.Parts().empty()&&s.Parts()[size_t(s.Selected())].kind==k,"not selected: "+std::to_string(k));size_t same=0;for(int o:kinds){const auto slick=[](int t){return t>=0x28&&t<=0x2B;};same+=k>=0x25&&k<=0x2D&&k!=0x26?o==k||(slick(o)&&slick(k)):o!=0x25&&PartTuneStage(o).kind==PartTuneStage(k).kind;}const auto f=PartTuneStage(k).kind;const bool tyres=f==kTuneTyresFront||f==kTuneTyresRear;same+=f==kTuneLsd||k==0x25||k==1||f==kTuneGearbox; /* + a drift part or the hydraulic handbrake or the lockout */ if(tyres)same+=2; /* + the two widths */ Check(s.Parts().size()==same&&same<=6,"stages of "+std::to_string(k));for(const auto& p:s.Parts())Check(p.price>0||p.kind==0x68||p.kind==0x69,"price");}
     {auto s=open(0x2E);Check(s.Parts().size()==4,"four turbo kits");save(s,"shop-turbo.png");Check(!s.Move(-1)&&s.Move(1)&&s.Move(1)&&s.Move(1)&&!s.Move(1),"moving");Check(!s.Accept()&&s.Refused(),"stage 4 on stock rods");save(s,"shop-turbo-refused.png");}
     {auto s=open(9);buy(s);}
     {auto s=open(0x31);const int before=s.PowerNow();buy(s);Check(s.PowerNow()>before,"turbo without power");save(s,"shop-turbo-fitted.png");s.Move(-3);buy(s);s.Move(3);Check(!s.Parts()[3].fitted&&s.Parts()[3].owned,"owned");const int32_t money=garage->money;Check(s.Accept()&&garage->money==money&&s.Parts()[3].fitted&&!s.Parts()[0].fitted,"owned part costs again");}
@@ -133,6 +134,18 @@ int main(int argc,char** argv){try{
              for(int k:{1,2,0}){PartsShop o(*garage,0,k,d,names,"Corolla Levin",pictures);if(!o.Parts().empty()&&!o.Parts()[0].fitted)fit(o);}Check(gt2::abs::KitFitted(c.config),"another part took the ABS off");
              Check(s.Accept()&&!gt2::abs::KitFitted(c.config)&&gt2::abs::KitOwned(c.config)&&s.Accept()&&gt2::abs::KitFitted(c.config),"on and off");}
             auto g=all(0,"Corolla Levin");to(g,"Brakes");save(g,"tuning-abs.png");*garage=*kept;}
+        {   // The downshift lockout: for cars with a clutch pedal, bought once, on and off, and nothing else of the car changes, nor do the parts that share its word.
+            const auto kept=std::make_unique<GarageBlock>(*garage);namespace lockout=gt2::lockout;
+            const auto has=[&](PartsShop& s){for(const auto& p:s.Parts())if(p.kind==0x6C)return true;return false;};
+            for(const char* id:{"z0812","z0798","ssv4n"}){bool there=true;try{fuelCar(id);}catch(const std::exception&){there=false;}if(there&&garage->count){PartsShop s(*garage,0,13,d,names,"with a computer",pictures);Check(!has(s),std::string("a lockout for ")+id);std::printf("no lockout for %s\n",id);}}
+            fuelCar("tlvon");auto& c=GarageCarAt(*garage,0);gt2::extras::Fit(c.config,gt2::extras::kPump,true);const auto config=c.config;const int32_t money=garage->money;
+            {PartsShop s(*garage,0,13,d,names,"Corolla Levin",pictures);Check(has(s)&&!lockout::Owned(c.config),"no lockout with the gearboxes");while(s.Parts()[size_t(s.Selected())].kind!=0x6C&&s.Move(1));const int32_t price=s.Parts()[size_t(s.Selected())].price;std::printf("lockout $%d\n",int(price));save(s,"shop-lockout.png");fit(s);
+             Check(lockout::Fitted(c.config)&&garage->money==money-price,"not fitted");save(s,"shop-lockout-fitted.png");
+             auto same=c.config;same.engineWord=config.engineWord;Check(!std::memcmp(&same,&config,sizeof same),"the lockout changed the car");
+             Check(gt2::extras::Fitted(c.config,gt2::extras::kPump)&&gt2::extras::AllFitted(c.config)==gt2::extras::AllFitted(config)&&gt2::extras::SoundIdOf(d.tables,c.config)==gt2::extras::SoundIdOf(d.tables,config),"the pump or the sound changed");
+             for(int k:{13,7,3}){PartsShop o(*garage,0,k,d,names,"Corolla Levin",pictures);if(!o.Parts().empty()&&!o.Parts()[0].fitted)fit(o);}MarkGarageForDyno(*garage,d.tables);Check(lockout::Fitted(c.config),"another part took the lockout off");
+             Check(s.Accept()&&!lockout::Fitted(c.config)&&lockout::Owned(c.config)&&s.Accept()&&lockout::Fitted(c.config)&&gt2::extras::Fitted(c.config,gt2::extras::kPump),"on and off");}
+            auto g=all(0,"Corolla Levin");to(g,"Gearbox");save(g,"tuning-lockout.png");*garage=*kept;}
         {   // Carburettors: the shop says that they pop.
             const auto kept=std::make_unique<GarageBlock>(*garage);
             for(size_t i=0;i<parts.Size();i++)if(const auto& p=parts.At(i);p.Require("car").AsString()=="zvg1n")names.SetPartText(PackCarId("zvg1n"),int(p.IntAt("kind")),{p.Require("name").AsString(),p.StringOr("text",""),p.StringOr("picture","")});

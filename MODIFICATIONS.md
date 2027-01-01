@@ -21,7 +21,9 @@ The screenshots and the release workflow of the original project are left out; i
 - **Steering wheels**: force feedback from our physics, an H-shifter and a settings page with a description of every slider
   ([docs/WHEELS.md](docs/WHEELS.md)). Not yet tried on a real wheel.
 - **Banger Cup**, a race for cheap worn-out cars; money shifts, semi-automatic gearboxes and kickdown.
-- **Rally sticker look** of the pause menu, results, settings and maps. `scripts/rally` and `scripts/race_words` make its letters and icons.
+- **Rally sticker look** of our pages, dealers, shops, pause menu, results, settings and maps. `scripts/rally` and `scripts/race_words` make its
+  letters, icons and pages.
+- **Joke names for the brands of parts and ECUs** (`src/gt2formats/brand_names.h`), put on when the data is loaded, so old saves keep working.
 - **"Did you know" cards** on the loading screens, 80 of them, drawn for this mod.
 - **Worn gearboxes** grind and miss gears, a worn driveshaft shakes the car. The cockpit view is there only in cars with a real interior.
 - **The conversion of a GT4 disc** is faster and carries on after an interruption.

@@ -17433,3 +17433,27 @@ No quotes, not on the results either.
   Bez tekstów, na wynikach też.
 Now and then, one at a time. Always in English.
   Od czasu do czasu, po jednym naraz. Zawsze po angielsku.
+NoShift Downshift Lockout
+  Blokada redukcji NoShift
+A solenoid on the shifter watches the revs. A lower gear that would take the engine over its limit does not go in, and neither does reverse on the move. No more money shifts.
+  Elektromagnes przy lewarku pilnuje obrotów. Niższy bieg, który przekręciłby silnik, nie wchodzi, tak samo wsteczny w trakcie jazdy. Koniec z money shiftami.
+R IS NOT FOR RACE
+  R NIE ZNACZY RACE
+R IS FOR REPAIR
+  R JAK REMONT
+R for Racing
+  R jak Racing
+Ask for reverse at speed, twice
+  Wrzuć wsteczny w trakcie jazdy, dwa razy
+REVERSE AT SPEED: the gearbox is #% worn. The Workshop rebuilds it.
+  WSTECZNY W TRAKCIE JAZDY: skrzynia zużyta w #%. Warsztat ją odbuduje.
+Reverse at speed
+  Wsteczny w trakcie jazdy
+Off the car. A money shift can break the gearbox again.
+  Zdjęte. Money shift znów może zepsuć skrzynię.
+Fitted. A gear that is too low stays out.
+  Założone. Za niski bieg nie wejdzie.
+Absolutely Bad Stopping
+  Bez ABS ani rusz
+The pedal is not a switch: 3 lock-ups, then the grass
+  Pedał to nie włącznik: 3 blokady kół i na trawę

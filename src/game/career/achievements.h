@@ -1,5 +1,5 @@
 #pragma once
-// Achievements: 45 of them, 15 hidden until they are done. The store is a small text file beside the saves, one for all careers; what
+// Achievements, the jokes among them hidden until they are done. The store is a small text file beside the saves, one for all careers; what
 // counts towards them (blow-offs, repairs, last places...) is kept there by name.
 #include <cstdint>
 #include <filesystem>
@@ -20,7 +20,8 @@ enum Id {
     kBarnFind, kTrustMe, kNotToday, kHardBargain, kLimpHome, kMoneyShift, kGoodAsNew,
     kPetrolhead, kEuroTrip, kHighMiler, kCompletionist,
     kRanWhenParked, kRollingCoal, kAllShow, kSundayDriver, kBestFriend, kCheckEngine, kStuTuTu, kParticipation, kPolish, kNoFuel, kWrongTool, kOneMorePull,
-    kSellerNice, kBald, kDearShift,
+    kSellerNice, kBald, kDearShift, kRacingR,
+    kNoAbs, // at the end of the hidden ones
     kCount
 };
 struct Info {

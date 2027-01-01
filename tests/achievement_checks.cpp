@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
     int total = 0;
     for (int i = 0; i < feats::kCount; i++) keys.insert(feats::Of(i).key);
     for (int c = 0; c < feats::kCategoryCount; c++) total += feats::Total(c);
-    Check(feats::kCount == 45 && keys.size() == 45 && total == 45 && feats::Total(feats::kLulz) == 15, "45, 15 hidden");
+    Check(int(keys.size()) == feats::kCount && total == feats::kCount, "every key once, every one in a category");
     auto car = std::make_unique<gt2::career::GarageCar>();
     car->config.word7E = 7, car->carId = 1;
     feats::Result r;
@@ -81,12 +81,12 @@ int main(int argc, char** argv) {
     feats::Unlock(feats::kStuTuTu);
     gt2game::AchievementsPage page(459230, 12);
     for (int c = 0; c < feats::kCategoryCount; c++) picture("ach" + std::to_string(c), page.Draw(), 1280, 720), page.Category(1);
-    Check(!page.Move(1), "eight cards need no scrolling"), page.Category(-1), Check(page.Move(1) && page.Move(9) && page.Top() == 4 && !page.Move(1), "eight rows of jokes");
+    Check(!page.Move(1), "eight cards need no scrolling"), page.Category(-1), Check(page.Move(1) && page.Move(99) && page.Top() == (feats::Total(feats::kLulz) + 1) / 2 - 4 && !page.Move(1), "the jokes scroll to their end");
     picture("ach-toast", gt2game::DrawAchievementToast(feats::kStuTuTu, feats::Unlocked()), gt2game::kToastW, gt2game::kToastH);
     for (int i = 0; i < feats::kCount; i++) if (i != feats::kCompletionist) feats::Unlock(i);
-    Check(feats::Has(feats::kCompletionist) && feats::Unlocked() == 45, "all of them");
+    Check(feats::Has(feats::kCompletionist) && feats::Unlocked() == feats::kCount, "all of them");
     std::ofstream(store, std::ios::app) << "done unknown 1\ndone\nat participation";
-    feats::SetStore(store), Check(feats::Unlocked() == 45, "a torn line");
+    feats::SetStore(store), Check(feats::Unlocked() == feats::kCount, "a torn line");
     picture("ach-all", page.Draw(), 1280, 720);
     std::filesystem::remove(store);
     { // the units' page, and that no unit touches what the game counts with

@@ -7,6 +7,7 @@
 #include "game/career/car_history.h"
 #include "game/career/results.h"
 #include "game/career/tuning.h"
+#include "gt2formats/shift_lockout.h"
 #include "gt2formats/abs_parts.h"
 #include "gt2formats/backyard_mods.h"
 #include "gt2formats/car_prices.h"
@@ -74,7 +75,7 @@ bool FromShop(const CarParamTables& t, uint32_t id, const CarConfig& c) {
                            &CarConfig::muffler, &CarConfig::intercooler, &CarConfig::activeStability, &CarConfig::tractionControl})
         if (c.*row != (*stock).*row) return true;
     return fuel::Fitted(c, fuel::kFuel) || fuel::Fitted(c, fuel::kIgnition) || fuel::ControllerFitted(c) || extras::AllFitted(c) || drift::HydroFitted(c) || drift::Fitted(c.byte7B, drift::kWelded) ||
-           drift::Fitted(c.byte7B, drift::kAngleKit) || (c.tcsLevel & abs::kFitted);
+           drift::Fitted(c.byte7B, drift::kAngleKit) || (c.tcsLevel & abs::kFitted) || lockout::Fitted(c);
 }
 
 std::vector<Need> Check(const CarParamTables& t, const GarageCar& car) {
