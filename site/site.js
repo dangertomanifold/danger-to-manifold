@@ -4,9 +4,9 @@ const REPO = "dangertomanifold/danger-to-manifold";
 
 const WORDS = { // what this script itself writes
   en: { decade: "Decade", gauges: "Gauges of a car from the %", switches: "Switches of a car from the %", decades: ["1960s", "1970s", "1980s", "1990s"],
-    none: "The first release is not out yet. Its notes will appear here.", more: "All notes on GitHub" },
+    none: "The first release is not out yet. Its notes will appear here.", more: "All notes on GitHub", version: "Version" },
   pl: { decade: "Dekada", gauges: "Zegary auta z dekady: %", switches: "Przełączniki auta z dekady: %", decades: ["Lata 60.", "Lata 70.", "Lata 80.", "Lata 90."],
-    none: "Pierwszego wydania jeszcze nie ma. Jego opis pojawi się tutaj.", more: "Wszystkie opisy na GitHubie (po angielsku)" },
+    none: "Pierwszego wydania jeszcze nie ma. Jego opis pojawi się tutaj.", more: "Wszystkie opisy na GitHubie (po angielsku)", version: "Wersja" },
 };
 const texts = [...document.querySelectorAll("[data-t]")], english = new Map(texts.map(e => [e, e.innerHTML]));
 let lang = "en", releases = [];
@@ -20,6 +20,7 @@ function speak(to, keep) {
   tabs.forEach((t, i) => t.textContent = WORDS[to].decades[i]);
   choose(tabs.find(t => t.getAttribute("aria-selected") === "true"));
   news();
+  version();
   if (keep) try { localStorage.setItem("lang", to); } catch {}
 }
 
@@ -46,9 +47,18 @@ tabs.forEach((tab, i) => {
   });
 });
 
-// A release's notes: the list under "What is in it", or all of its text. Always as plain text, whatever is in it.
+// The version behind the download buttons, always read from GitHub, so that it cannot be out of date.
+function version() {
+  const r = releases.find(r => !r.prerelease), file = r?.assets.find(a => a.name === INSTALLER);
+  if (!file) return;
+  const date = new Date(r.published_at).toLocaleDateString(lang === "pl" ? "pl-PL" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+  for (const p of document.querySelectorAll("[data-version]"))
+    p.textContent = `${WORDS[lang].version} ${r.tag_name.replace(/^v/, "")}, ${date}, ${Math.round(file.size / 1e6)} MB`;
+}
+
+// A release's notes: the list of what is new, or of what is in it, or all of its text. Always as plain text, whatever is in it.
 function notes(body) {
-  const part = body.split(/^## /m).find(p => p.startsWith("What is in it")) || body;
+  const parts = body.split(/^## /m), part = parts.find(p => p.startsWith("New in")) || parts.find(p => p.startsWith("What is in it")) || body;
   const items = part.split("\n").filter(l => /^[-*] /.test(l)).map(l => l.slice(2));
   const box = document.createElement(items.length ? "ul" : "p");
   if (items.length) for (const i of items) box.append(Object.assign(document.createElement("li"), { textContent: i.replaceAll("**", "") }));
@@ -79,5 +89,6 @@ fetch(`https://api.github.com/repos/${REPO}/releases?per_page=3`)
       for (const a of document.querySelectorAll("[data-download]")) a.href = `https://github.com/${REPO}/releases/latest/download/${INSTALLER}`;
     releases = list;
     news();
+    version();
   })
   .catch(() => {}); // offline or over GitHub's limit: the page's own words stay
