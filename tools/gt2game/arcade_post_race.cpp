@@ -16,6 +16,7 @@
 
 #include "game_window.h"
 #include "panel.h"
+#include "card_page_view.h"
 #include "gt2export/png_writer.h"
 #include "gt2formats/special_paint.h"
 #include "gt2formats/car_info.h"
@@ -588,6 +589,12 @@ ArcadePostRaceChoice RunArcadePostRace(GameWindow& window, const RaceMenuAssets&
             if (in.battle) car.AppendPair(layer, resultsModel ? 1 : 0, model->Projection(true), resultsModel ? in.winnerPaint : in.paint, aspect, squarePixels);
             else car.Append(layer, model->Projection(true), in.paint, aspect, squarePixels);
         });
+        if (const auto* card = VrMode() ? nullptr : dynamic_cast<const screens::CardView*>(stack.Top())) { // ours
+            static CardPageView picture;
+            shell::CardPage page = card->Manager().Page();
+            page.title = card->Title(), items.clear();
+            picture.Append(renderer, items, page);
+        }
         window.EndFrame(items, ShotPathOf("GT2_ARCADE_POST_SHOT", window.Field()), fieldTime);
         // Dev aid: GT2_ARCADE_POST_COMPARE="field:cap.vram.bin:side.png,..." - this field's frame against a capture.
         if (const char* spec = std::getenv("GT2_ARCADE_POST_COMPARE"); spec && *spec) {
@@ -820,6 +827,12 @@ ArcadeSessionOutcome RunArcadeSessionViews(GameWindow& window, const RaceMenuAss
         view.Build(frame, aspect, items, squarePixels, [&](std::vector<gt2view::DrawItem>& layer) {
             if (model && carLoaded) car.Append(layer, model->Projection(true), paint, aspect, squarePixels);
         });
+        if (const auto* card = VrMode() ? nullptr : dynamic_cast<const screens::CardView*>(stack.Top())) { // ours
+            static CardPageView picture;
+            shell::CardPage page = card->Manager().Page();
+            page.title = card->Title(), items.clear();
+            picture.Append(renderer, items, page);
+        }
         window.EndFrame(items, {}, fieldTime);
         // Dev aid: GT2_ARCADE_SESSION_COMPARE="field:cap.vram.bin:side.png,..." - this field's frame against a capture.
         if (const char* spec = std::getenv("GT2_ARCADE_SESSION_COMPARE"); spec && *spec) {

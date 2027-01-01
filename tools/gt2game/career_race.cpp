@@ -70,6 +70,7 @@
 #include "gt2view/race_record_screens.h"
 #include "gt2view/race_session_screens.h"
 #include "after_race_view.h"
+#include "card_page_view.h"
 #include "pause_panel_view.h"
 #include "gt2view/race_result_screens.h"
 #include "gt2view/title_view.h"
@@ -633,6 +634,7 @@ bool RunSaveGameScreen(GameWindow& window, Panels& panels, const DiscImage& disc
     view.UploadVram(assets.vram);
     shell::CardManager card(assets, shell::CardManager::kSaveGame, state, {shell::CardSlot{card1}, shell::CardSlot{card2}});
     RecordScreenPad input;
+    CardPageView picture;
     bool saved = false;
     while (window.BeginFrame()) {
         MenuListPad pad = input.Read(window);
@@ -645,7 +647,8 @@ bool RunSaveGameScreen(GameWindow& window, Panels& panels, const DiscImage& disc
         saved = saved || card.Saved();
         if (!running) break;
         std::vector<gt2view::DrawItem> items;
-        view.Build(card.Frame(), TitleAssets::kScreenWidth, window.Renderer().AspectRatio(), items);
+        if (PausePanelView::Used(VrMode())) picture.Append(window.Renderer(), items, card.Page());
+        else view.Build(card.Frame(), TitleAssets::kScreenWidth, window.Renderer().AspectRatio(), items);
         window.EndFrame(items);
     }
     panels.Upload(); // the panel rows held the title's VRAM
@@ -682,6 +685,8 @@ bool RunSaveReplayScreen(GameWindow& window, Panels& panels, const DiscImage& di
                                                     std::array<shell::CardSlot, 2>{shell::CardSlot{card1}, shell::CardSlot{card2}});
     view->Manager().SetSaveData(PackReplayPayload(payload), ReplayDescription(payload));
     screens::CardView* card = view.get();
+    const std::string title = card->Title();
+    CardPageView picture;
     screens::SessionViewStack stack; // the view manager: the card view enters (16 fields) like a pushed view
     if (menu.view) {
         stack.Start(std::make_unique<screens::BorrowedView>(*menu.view), false);
@@ -716,10 +721,18 @@ bool RunSaveReplayScreen(GameWindow& window, Panels& panels, const DiscImage& di
             leaving = true;
         }
         if (leaving && stack.Transition() == 0) break;
-        size_t modelAt = 0;
-        std::optional<screens::PostRaceModel> model;
         std::vector<gt2view::DrawItem> items;
         panels.Clear();
+        if (PausePanelView::Used(VrMode())) {
+            shell::CardPage page; // while it leaves: the title alone
+            if (!leaving) page = card->Manager().Page();
+            page.title = title;
+            picture.Append(window.Renderer(), items, page);
+            window.EndFrame(items);
+            continue;
+        }
+        size_t modelAt = 0;
+        std::optional<screens::PostRaceModel> model;
         std::vector<MenuPrim> frame = stack.Frame(a, modelAt, model);
         if (model && menu.carId != 0) panels.FullScreenModel(std::move(frame), screen, modelAt, model, menu.carId, menu.paint);
         else panels.FullScreen(std::move(frame), screen);

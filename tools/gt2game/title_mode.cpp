@@ -25,6 +25,7 @@
 #include "game/audio/mixer.h"
 #include "game/audio/music_player.h"
 #include "game/career/career_state.h"
+#include "card_page_view.h"
 #include "game/shell/title_copy.h"
 #include "game/shell/title_draw.h"
 #include "game/shell/title_menu.h"
@@ -394,6 +395,7 @@ int RunTitleMode(const DiscImage& disc, const GtfsVolume& vol, const TitleModeOp
     }
     std::unique_ptr<shell::OptionsScreen> optionsScreen;
     std::unique_ptr<shell::CardManager> card;
+    gt2game::CardPageView cardPicture;
     std::unique_ptr<shell::CopyReplayScreen> copyScreen; // the theater's Copy Replay (title_copy.h)
     TitleBoot boot;
     Screen screen = Screen::kTitle;
@@ -982,7 +984,9 @@ int RunTitleMode(const DiscImage& disc, const GtfsVolume& vol, const TitleModeOp
 
         if (sfx) sfx->Frame();
         std::vector<gt2view::DrawItem> items;
-        view->Build(prims, TitleAssets::kScreenWidth, renderer->AspectRatio(), items, options.squarePixels);
+        const bool ownCard = screen == Screen::kCard && card && options.compare.empty() && !gt2game::VrMode();
+        if (ownCard) cardPicture.Append(*renderer, items, card->Page());
+        else view->Build(prims, TitleAssets::kScreenWidth, renderer->AspectRatio(), items, options.squarePixels);
         if (screen == Screen::kTitle && options.compare.empty()) gt2game::AppendReleaseNumber(*renderer, items, float(title.Fade()) / 12); // as bright as the background (TitleMenu::Draw)
         std::string shotPath, comparePath;
         for (size_t k = 0; k < options.shots.size(); k++)

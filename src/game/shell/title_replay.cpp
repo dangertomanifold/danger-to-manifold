@@ -64,6 +64,44 @@ ReplayRowText ReplayRowText::Load(const GtfsVolume& vol, const TitleAssets& asse
     return t;
 }
 
+std::string ReplayRowKindName(const TitleAssets& assets, const ReplayCardEntry& entry) {
+    uint32_t kindText = kGhost;
+    if (!entry.Ghost()) {
+        switch (entry.GameMode()) {
+        case 0: kindText = kTwoPlayer; break;
+        case 1:
+        case 10: kindText = kTestRun; break;
+        case 3: kindText = kLicense; break;
+        case 6: kindText = kTimeTrial; break;
+        case 7: kindText = k400m; break;
+        case 8: kindText = k1000m; break;
+        case 9: kindText = kMaxSpeed; break;
+        default: kindText = kRace; break;
+        }
+    }
+    return assets.Text(kindText);
+}
+
+std::string ReplayRowCourse(const TitleAssets& assets, const ReplayRowText& text, const ReplayCardEntry& entry) {
+    std::string course;
+    if (entry.GameMode() == 3) { // the licence and test packed into +0x44 (0x801D589C of a licence race)
+        uint32_t licence = entry.CourseId() >> 16;
+        if (licence > 5) licence = 0;
+        course = Format(assets.Text(assets.exe.Get<uint32_t>(assets.exe.Sim(kLicenceFormats) + licence * 4)), int(entry.CourseId() & 0xFF));
+    } else { // 0x80060EB4 / 0x80060E94
+        size_t index = 0;
+        for (size_t i = 0; i < text.courses.entries.size(); i++)
+            if (text.courses.entries[i].fileId == entry.CourseId()) {
+                index = i;
+                break;
+            }
+        if (index < text.courses.entries.size()) course = text.courses.entries[index].name;
+    }
+    return course;
+}
+
+uint32_t ReplayRowLabel(int kind) { return kind == kReplayRowNewFile ? kNewFile : kind == kReplayRowOk ? kOkRow : kExitRow; }
+
 void DrawReplayRow(MenuOtSlot& ot, const TitleAssets& assets, const ReplayRowText& text, const ReplayRowStyle& style, const ReplayCardEntry* entry, int kind, int x, int y,
                    int alpha) {
     int t = 0x80 - alpha;
@@ -97,39 +135,11 @@ void DrawReplayRow(MenuOtSlot& ot, const TitleAssets& assets, const ReplayRowTex
         const std::string sectors = Format(assets.Text(kSectorFormat), entry->sectors);
         const int w = detailFont.NumberWidth(sectors, style.detailSpacing, 0);
         AddNumberText(ot, detailFont, sectors, x - (w - 0x7C), y + 0x26, style.detailSpacing, -2, 0, MenuListLerp(kSectorColour, 0, t, 0x80), 1);
-        uint32_t kindText = kGhost;
-        if (!entry->Ghost()) {
-            switch (entry->GameMode()) {
-            case 0: kindText = kTwoPlayer; break;
-            case 1:
-            case 10: kindText = kTestRun; break;
-            case 3: kindText = kLicense; break;
-            case 6: kindText = kTimeTrial; break;
-            case 7: kindText = k400m; break;
-            case 8: kindText = k1000m; break;
-            case 9: kindText = kMaxSpeed; break;
-            default: kindText = kRace; break;
-            }
-        }
-        marked(assets.Text(kindText), 0x48, x - 0x7A, y + 0xE);
-        std::string course;
-        if (entry->GameMode() == 3) { // the licence and test packed into +0x44 (0x801D589C of a licence race)
-            uint32_t licence = entry->CourseId() >> 16;
-            if (licence > 5) licence = 0;
-            course = Format(assets.Text(assets.exe.Get<uint32_t>(assets.exe.Sim(kLicenceFormats) + licence * 4)), int(entry->CourseId() & 0xFF));
-        } else { // 0x80060EB4 / 0x80060E94
-            size_t index = 0;
-            for (size_t i = 0; i < text.courses.entries.size(); i++)
-                if (text.courses.entries[i].fileId == entry->CourseId()) {
-                    index = i;
-                    break;
-                }
-            if (index < text.courses.entries.size()) course = text.courses.entries[index].name;
-        }
-        marked(course, 0xAC, x - 0x7A, y + 0x26);
+        marked(ReplayRowKindName(assets, *entry), 0x48, x - 0x7A, y + 0xE);
+        marked(ReplayRowCourse(assets, text, *entry), 0xAC, x - 0x7A, y + 0x26);
         marked(entry->CarName(), 0x94, x - 0x20, y + 0xE);
     } else if (kind >= kReplayRowNewFile && kind <= kReplayRowExit) {
-        const uint32_t label = kind == kReplayRowNewFile ? kNewFile : kind == kReplayRowOk ? kOkRow : kExitRow;
+        const uint32_t label = ReplayRowLabel(kind);
         AddText(ot, titleFont, assets.Text(label), x, y - 10, style.titleSpacing, MenuListLerp(kNewFileColour, 0, t, 0x80), 1, TextAlign::kCentre);
     }
     const uint32_t background = MenuListLerp(style.rowColour, 0, t, 0x80);

@@ -822,13 +822,14 @@ int CardManager::UpdateBar(Bar& b, const MenuListPad* pad, std::vector<int>& sou
 int CardManager::Status() const { return CardStatus(slots_[size_t(slot_)]); }
 
 void CardManager::ProgressReset(uint32_t total) { // 0x8006C04C
-    progressTotal_ = total;
+    progressTotal_ = progressLeft_ = total;
     progressVisible_ = 0;
     progress_.fill(-1);
 }
 
 void CardManager::ProgressUpdate(uint32_t remaining) { // 0x8006C074
     if (progressVisible_ < 0) return;
+    progressLeft_ = remaining;
     const uint32_t total = progressTotal_;
     int32_t done = int32_t(total - remaining);
     if (done < 0) done = 0;
@@ -1844,6 +1845,44 @@ std::vector<MenuPrim> CardManager::Frame() const {
     base.Emit(prims, 0x200);
     header.Emit(prims, 0x200);
     return prims;
+}
+
+CardPage CardManager::Page() const {
+    CardPage p;
+    if (mode_ == kSaveGame || mode_ == kLoadGame) p.title = assets_.Text(mode_ == kSaveGame ? 0x801BA44Du : 0x801BA45Du);
+    else if (mode_ == kLoadReplay || mode_ == kRenameReplay) p.title = assets_.Text(mode_ == kLoadReplay ? 0x801B99C7u : 0x801B99F0u);
+    if (exited_) return p;
+    if (state_ > 2) p.card = assets_.Text(slot_ == 0 ? kMemoryCard1 : kMemoryCard2);
+    for (const uint32_t line : {line1_, line2_}) if (line) p.lines.push_back(assets_.Text(line));
+    if (state_ == 1 && error_) p.error = assets_.Text(error_);
+    for (const Bar& b : bars_) {
+        if (b.anim < 0) continue;
+        p.bar = assets_.Text(b.title), p.options = {assets_.Text(b.label0), assets_.Text(b.label1)}, p.option = b.cursor;
+    }
+    if (progressVisible_ >= 0) p.progress = progressTotal_ ? int(8 * uint64_t(progressTotal_ - std::min(progressLeft_, progressTotal_)) / progressTotal_) : 8;
+    if (blocks_.anim >= 0) p.blocks = blocks_.value, p.leastBlocks = blocks_.min, p.mostBlocks = blocks_.max;
+    if (mode_ <= kLoadGhost && replayList_.state >= 0 && replayFile_) {
+        p.listed = true, p.row = replayList_.selection, p.deleting = deleteMode_;
+        for (const ReplayRow& r : replayRows_) {
+            CardPage::Row row;
+            row.file = r.kind == kReplayRowEntry, row.enabled = deleteMode_ ? row.file : r.enabled;
+            if (row.file) {
+                const ReplayCardEntry e = replayFile_->Entry(r.entry);
+                row.title = e.Title(), row.car = e.CarName(), row.sectors = FormatInt(assets_.Text(0x801EFCCDu), e.sectors);
+                if (replayText_) row.kind = ReplayRowKindName(assets_, e), row.course = ReplayRowCourse(assets_, *replayText_, e);
+            } else row.title = assets_.Text(ReplayRowLabel(r.kind));
+            p.rows.push_back(std::move(row));
+        }
+        if (state_ == 0x17 || state_ == 0x0A) {
+            p.hint = assets_.Text(kDeleteModeHint);
+            p.notes.push_back(FormatInt(assets_.Text(kTotalReplays), replayFile_->Count()));
+            if (mode_ == kSaveReplay) p.notes.push_back(FormatInt(assets_.Text(kNeedSectors), int((savePayload_.size() + 0x7F) >> 7)));
+            p.notes.push_back(FormatInt(assets_.Text(kSectorsFree), replayFile_->FreeSectors(), replayFile_->Total()));
+        }
+    }
+    if (state_ == 0x0B) p.hint = assets_.Text(kEditReplayFile);
+    if (keyboard_) keyboard_->Describe(p);
+    return p;
 }
 
 std::vector<MenuPrim> NoticeFrame(const TitleAssets& assets, const std::string& title, uint32_t colour, const std::string& line) {

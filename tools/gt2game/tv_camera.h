@@ -260,7 +260,7 @@ private:
     Shot shot_ = Shot::kNone, lastRide_ = Shot::kNone;
     uint32_t record_ = 0, count_ = 0;
     Vec eye_{}, forward_{0, 0, 1};
-    float yaw_ = 0, pitch_ = 0, yawRate_ = 0, pitchRate_ = 0, zoom_ = 5, size_ = .3f, arm_ = 1, floor_ = 0, side_ = 1, length_ = 6;
+    float yaw_ = 0, pitch_ = 0, yawRate_ = 0, pitchRate_ = 0, zoom_ = 5, hands_ = 0, size_ = .3f, arm_ = 1, floor_ = 0, side_ = 1, length_ = 6;
     // A placed camera: where it stands and the course distance (metres) at which its part ends.
     Vec placed_{};
     int placedChunk_ = 0, lastSide_ = 0;
@@ -571,7 +571,12 @@ private:
             shake = 1.6f + 5 * std::clamp((9 - now.distance) / 6, 0.f, 1.f) * std::clamp(Pace() / 45, 0.f, 1.f);
         }
         const float pixel = 1 / (4.5f * std::exp(zoom_)), t = float(std::fmod(seconds_, 3600)); // of a 1080 line picture
-        const float sway = Riding() ? 0.f : 3.2f;
+        // Hands that follow a car are never quite still. A car that stands needs no following: on the grid, where the
+        // replay waits for seconds, the same tremble reads as a shaking screen, so there the camera is on its tripod.
+        const float moving = std::clamp((Pace() - 1) / 14, 0.f, 1.f);
+        hands_ = cut_ ? moving : hands_ + (moving - hands_) * Ease(dt, .6f);
+        const float sway = Riding() ? 0.f : 3.2f * hands_;
+        shake *= hands_;
         yaw += pixel * (sway * (std::sin(t * 1.1f) + .6f * std::sin(t * 2.3f + 1)) + shake * std::sin(t * 31) * .5f * std::sin(t * 7.3f));
         pitch += pixel * (sway * (.7f * std::sin(t * .9f + 2) + .5f * std::sin(t * 1.9f)) + shake * std::sin(t * 37 + 1) * .5f * std::sin(t * 5.9f + 2));
         forward_ = {std::sin(yaw) * std::cos(pitch), std::sin(pitch), std::cos(yaw) * std::cos(pitch)};

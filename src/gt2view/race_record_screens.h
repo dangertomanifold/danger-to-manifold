@@ -78,6 +78,8 @@ public:
     // E1 0x220, the caret arrow (0x8006B988), E1 0x20 - all into `ot`.
     void Draw(MenuOtSlot& ot) const;
 
+    std::vector<std::string> Keys() const; // ours: the twelve rows of codes, then the texts CANCEL and OK
+
     std::function<void(int sound)> sound;
 
     // Descriptor (+00..+13).
@@ -163,6 +165,8 @@ public:
     bool Update(const MenuListPad* pad, bool active = true);
     // The frame's state with the career's record of the current test.
     RecordsState State(const career::CareerState& career) const;
+    std::vector<std::string> Keys() const; // ours: the twelve rows of codes, then the texts CANCEL and OK
+
     std::function<void(int sound)> sound;
     int licence = 5, test = 0, delay = 0, slide = -1, arrowPhase = 0;
     bool active = true;

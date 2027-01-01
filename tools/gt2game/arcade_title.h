@@ -93,6 +93,11 @@ private:
     std::array<gt2::shell::CardSlot, 2> slots_;
     std::unique_ptr<gt2::shell::OptionsScreen> options_;
     std::unique_ptr<gt2::shell::CardManager> card_;
+
+public:
+    const gt2::shell::CardManager* Card() const { return (sub_ == Sub::kNone && !boot_ && !options_) || sub_ == Sub::kCard ? card_.get() : nullptr; } // the one on the screen
+
+private:
     std::unique_ptr<gt2::shell::TitleBootLoad> boot_;
     struct Music;
     std::unique_ptr<Music> music_;

@@ -1796,7 +1796,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         std::printf("engine trim: step %d, map %d, boost %+d, ignition %+d, fuel %+d, antilag %d, tcs %d, pops %d (%d degrees), valve %d\n", steps, trim.mode, trim.boost, trim.ignition, trim.fuel, trim.antilag, trim.tcs, trim.pops, trim.overrun, trim.valve);
     };
     // The panel of the pause has two more that are not turned at the wheel: which gauges, and how large.
-    const auto gaugesAllowed = [&] { return hud && OverlayHudVisibility().gauges && !OverlayHudVisibility().classicGauges; };
+    const auto gaugesAllowed = [&] { return hud && !replaying && OverlayHudVisibility().gauges && !OverlayHudVisibility().classicGauges; };
     const auto fitPanel = [&] {
         const bool gauges = gaugesAllowed();
         const std::vector<int> rows = gaugeRows();

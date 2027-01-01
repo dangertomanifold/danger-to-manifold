@@ -139,6 +139,22 @@ int CardFindFile(const std::vector<uint8_t>& image, const std::string& name);
 // draw) as the card manager holds it at mgr + 0x6D8 (descriptor EXE 0x800921A0: the medium font, 16 x 38 cells, centre
 // (0xB0, 0xB0); +0x1E = 31 characters, +0x20 = 256 pixels, the name buffer mgr + 0x752). The widget itself is
 // gt2view/race_record_screens.h NameEntry (gt2screens); MakeCardKeyboard there builds this adapter.
+// Ours: what the card manager shows now, in words, for a picture of our own (gt2game's card_page_view.h). The texts are the disc's.
+struct CardPage {
+    struct Row { std::string title, kind, car, course, sectors; bool enabled = true, file = true; bool operator==(const Row&) const = default; };
+    std::string title, card, bar, hint, error;
+    std::vector<std::string> lines, options, notes;
+    int option = -1, progress = -1; // progress: 0 .. 8
+    std::vector<Row> rows;
+    int row = 0;
+    bool listed = false, deleting = false;
+    int blocks = -1, leastBlocks = 0, mostBlocks = 0;
+    std::vector<std::string> keys; // the keyboard: rows of 16 codes, then CANCEL and OK
+    std::string name;
+    int caret = 0, keyRow = 0, keyColumn = 0;
+    bool operator==(const CardPage&) const = default;
+};
+
 class CardKeyboard {
 public:
     virtual ~CardKeyboard() = default;
@@ -149,6 +165,7 @@ public:
     virtual int Update(const MenuListPad* pad, std::vector<int>& sounds) = 0;
     virtual void Draw(MenuOtSlot& ot) const = 0;                                      // 0x80073AFC
     virtual std::string Name() const = 0;
+    virtual void Describe(CardPage&) const {} // ours: the keys, when it is open
 };
 
 class CardManager {
@@ -169,6 +186,7 @@ public:
     // block (0x8006A278; 0x8006A348 only copies the pad configurations out).
     bool Update(const MenuListPad* pad);
     std::vector<MenuPrim> Frame() const; // header 0x8001191C + 0x80072B78
+    CardPage Page() const;               // ours
     // 0x80072B78 alone into the three OT slots it uses (base = the view's slot, then + 1, + 2): the race overlay's card views
     // (the race view manager draws their header).
     void Draw(MenuOtSlot& base, MenuOtSlot& fills, MenuOtSlot& gradients) const;
@@ -265,7 +283,7 @@ private:
     Band headerBand_;
     std::array<Bar, 11> bars_;     // mgr + 0x50 + k * 0x98 (BarIndex in title_screens.cpp)
     int transferLeft_ = 0;         // sectors of the running write / read
-    uint32_t progressTotal_ = 0, progressColour_ = 0;
+    uint32_t progressTotal_ = 0, progressColour_ = 0, progressLeft_ = 0;
     int16_t progressVisible_ = -1;
     std::array<int8_t, 32> progress_{};
     bool loaded_ = false, saved_ = false, exited_ = false;
