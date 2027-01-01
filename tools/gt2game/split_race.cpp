@@ -48,6 +48,7 @@
 #include "gt2vfs/gtfs.h"
 #include "gt2view/hud.h"
 #include "gt2view/particles.h"
+#include "racing_line_race.h"
 #include "tyre_marks_race.h"
 #include "gt2view/scene_assets.h"
 #include "graphics_options.h"
@@ -509,6 +510,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
     bool particles = config.particles;
     SmokePool smoke;
     TyreMarks tyreMarks;
+    std::array<RaceLine, 2> raceLines; // each player sees his own
     ImpactDebris debris;
     if (particles) {
         try {
@@ -838,6 +840,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
             }
             // the frame's renderer (0x800292A0): the split flag after the cameras' update
             viewDraw = SplitViewFrame(cameras[0].Camera(), cameras[1].Camera(), viewSplit);
+            for (size_t p = 0; p < 2; p++) raceLines[p].Step(race, p, data.shell.pointToPoint, replaying || data.constants.flag800A951C != 0 ? 0 : racingLine);
             if (graphics.tyreMarks)
                 for (size_t i = 0; i < carCount; i++) MarkRoad(tyreMarks, race, i, SmokeInputOf(race, i, wheelZ[i]));
             if (particles)
@@ -931,6 +934,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
                 tv.extendedDistance = float(graphics.drawDistance);
                 assets.AppendTrackItems(items, blended, vp, tv);
                 if (graphics.tyreMarks) AppendTyreMarks(tyreMarks, renderer, items, vp);
+                raceLines[size_t(view)].Append(renderer, items, vp, uint32_t(view));
                 for (size_t car = 0; car < carCount; car++) {
                     if (cam.hideTarget && car == cam.target) continue; // the driver view (0x800140A4: camera + 0x108)
                     if (graphics.drawDistance > 0 && int(car) != cam.target) {

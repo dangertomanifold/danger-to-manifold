@@ -254,6 +254,7 @@ struct Menu {
             Option& o = Switch("Physics", "How your car grips and slides.", gt2::pc::streetPhysics, true, When::kRace);
             o.labels = {"GT2", "Danger to Manifold"}, o.each = {kGt2Physics, kOurPhysics};
         }
+        Pick("Racing line", "Arrows on the road: the best way round, and where to brake at your speed.", {"Off", "Braking only", "All the way"}, racingLine, 0, When::kResume);
         Head("Rivals");
         const auto from = [&](const auto& choices, int& value, int usual, Option& o) {
             std::vector<int> v(std::begin(choices), std::end(choices));

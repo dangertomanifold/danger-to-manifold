@@ -236,6 +236,7 @@ void Save() {
         out << "tyre_degrees=" << int(tyreDegrees) << '\n';
         out << "cpu_level=" << cpuLevel << '\n';
         out << "yellow_flags=" << int(yellowFlags) << '\n';
+        out << "racing_line=" << racingLine << '\n';
         out << "backyard_events=" << backyardEvents << '\n';
         out << "fuel_use=" << int(fuelUse) << '\n';
         out << "consumption_unit=" << consumptionUnit << '\n';
@@ -326,6 +327,7 @@ void LoadOverlaySettings(const std::string& basePath) {
     careerTyreWearScale = 0;
     aiCatchUp = false;
     yellowFlags = tyreHeat = tyreDegrees = true;
+    racingLine = 0;
     cpuLevel = 1;
     fuelUse = true;
     backyardEvents = 1;
@@ -392,6 +394,7 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "tyre_degrees") tyreDegrees = value == "1";
         else if (key == "cpu_level") cpuLevel = std::clamp(std::atoi(value.c_str()), 0, 2);
         else if (key == "yellow_flags") yellowFlags = value == "1";
+        else if (key == "racing_line") racingLine = std::clamp(std::atoi(value.c_str()), 0, 2);
         else if (key == "backyard_events") backyardEvents = std::clamp(std::atoi(value.c_str()), 0, 2);
         else if (key == "fuel_use") fuelUse = value == "1";
         else if (key == "weight_unit") gt2::pounds = value == "lb";

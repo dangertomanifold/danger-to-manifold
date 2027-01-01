@@ -328,6 +328,20 @@ Turn Tyre temperature on first.
   Najpierw włącz temperaturę opon.
 Turn Tyre temperature on first, under Race.
   Najpierw włącz temperaturę opon w dziale Wyścig.
+Racing line
+  Linia jazdy
+Arrows on the road: the best way round, and where to brake at your speed.
+  Strzałki na drodze: najlepszy tor jazdy i miejsce hamowania przy tej prędkości.
+Braking only
+  Tylko hamowanie
+All the way
+  Na całej trasie
+Nothing is drawn on the road.
+  Na drodze nic nie widać.
+Arrows appear only before corners: yellow to ease off, red to brake.
+  Strzałki tylko przed zakrętami: żółte = odpuść gaz, czerwone = hamuj.
+Green to stay on the gas, yellow to ease off, red to brake. It knows your car and its tyres.
+  Zielone = gaz, żółte = odpuść, czerwone = hamuj. Liczone dla Twojego auta i jego opon.
 Yellow flags
   Żółte flagi
 After a crash everybody slows down there and nobody overtakes.

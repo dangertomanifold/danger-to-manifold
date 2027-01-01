@@ -10,5 +10,6 @@ inline bool fuelUse = true; // the player's garage car burns fuel in races and s
 inline int consumptionUnit = 1; // of the consumption beside the gauges: 0 = not shown, 1 = l/100 km, 2 = UK mpg, 3 = US mpg
 inline bool tyreHeat = true;    // tyres warm up, overheat and cool down: game/sim/tyre_heat.h, for the player only
 inline bool tyreDegrees = true; // the figures beside the tyres of the HUD
+inline int racingLine = 0; // ours: the line ahead of the player (racing_line.h): 0 off, 1 only where to brake, 2 all of it
 inline bool yellowFlags = true; // the marshals: reduced power and no overtaking at an accident (game/sim/race_flags.h)
 }

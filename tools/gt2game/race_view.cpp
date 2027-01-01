@@ -107,6 +107,7 @@
 #include "gt2vfs/gtfs.h"
 #include "gt2view/hud.h"
 #include "gt2view/particles.h"
+#include "racing_line_race.h"
 #include "tyre_marks_race.h"
 #include "gt2view/scene_assets.h"
 #include "gt2view/procedural_cockpit.h"
@@ -624,6 +625,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     // Our own smoke (smoke.h) in the original's place unless the HUD page asks for that one, and what the player's exhaust adds.
     SmokeCloud cloud;
     TyreMarks tyreMarks; // the rubber on the road, every car's
+    RaceLine raceLine;   // where to drive and where to brake (racing_line.h)
     ExhaustSmoke exhaustSmoke;
     ManifoldWarning manifold;
     bool cloudTextures = false;
@@ -1241,7 +1243,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         shellLog.Attach(race);
         raceMusic = initRaceMusic(&race.Shell().State());
         smoke.Reset();
-        tyreMarks.Reset(), cloud.Reset(), exhaustSmoke.Reset(), manifold.Reset(), engine.known = false, engine.heat = {}, engine.noted = 0, engine.eased = false;
+        raceLine.Reset(), tyreMarks.Reset(), cloud.Reset(), exhaustSmoke.Reset(), manifold.Reset(), engine.known = false, engine.heat = {}, engine.noted = 0, engine.eased = false;
         debris.Reset();
         exhaustFlame.Reset(), overrunFlame.Reset();
         standingsPrinted = false;
@@ -3066,6 +3068,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 // game mode 6 replays: the lap step the controls wrote (car + 0x21), read by 0x80013EF0 at the next tick
                 if (const int8_t step = raceCamera.TakeLapStep(0); step != 0 && data.shell.ghost) data.shell.ghost->replayLapStep = step;
             }
+            // The player's own drive only: not a replay, a demonstration, the computer at the wheel, a drift or a straight quarter mile.
+            raceLine.Step(race, localCar, data.shell.pointToPoint,
+                          replaying || data.constants.flag800A951C != 0 || race.Driven(localCar) || config.contest || config.duel ? 0 : racingLine);
             if (graphics.tyreMarks)
                 for (size_t i = 0; i < race.CarCount() && i < smokeWheelZ.size(); i++) MarkRoad(tyreMarks, race, i, SmokeInput(race, i, smokeWheelZ[i]));
             if (particles) // 0x800133F0 per car after the physics (frame driver 0x8003EBF0)
@@ -3735,6 +3740,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 for (size_t j=blendStart; j<blended.size(); ++j) blended[j].headlightReceiver=true;
             }
             if (graphics.tyreMarks) AppendTyreMarks(tyreMarks, renderer, items, vp); // under the cars and their shadows
+            if (!photo.on) raceLine.Append(renderer, items, vp);
         }
         AppendCourseObjects(assets, items, vp, courseObjects); // a mod course's glTF objects (mod_scene.h)
         float carMvp[16];
