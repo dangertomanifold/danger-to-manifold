@@ -156,7 +156,7 @@ const MenuPages::PartText& FuelText(int kind, const dyno::Parts& p) {
         {"Faucet Red Top Pump, Filter Ring", "An electric pump and a regulator keep the float bowls full under boost.", "fuel-pump"},
         {"Twin Faucet Pumps, Filter Ring", "Fuel to spare for the biggest turbo. A small one gains no more than with the smaller set.", "fuel-pump"}};
     static const MenuPages::PartText kFacet = {"Faucet Pump, Filter Ring Regulator", "Steady fuel for any carburettor. No more power, but the filter keeps the jets clean twice as long.", "fuel-pump"};
-    static const MenuPages::PartText kGlow = {"Posch Glow Plugs, Relay", "Easy cold starts. No more power, but the engine wears a little slower.", "ignition-plugs"};
+    static const MenuPages::PartText kGlow = {"Borshch Glow Plugs, Relay", "Easy cold starts. No more power, but the engine wears a little slower.", "ignition-plugs"};
     static const MenuPages::PartText kMsdNa = {"MSG Ignition Box, Blister Coil", "A stronger spark that lasts: this coil wears much slower than the stock one. The colder plugs come with it.", "ignition-box"};
     static const MenuPages::PartText kPlugs = {"NGO Iridium Plugs, One Step Colder", "The engine knocks later, so the dyno can add some ignition.", "ignition-plugs"};
     static const MenuPages::PartText kLumenition = {"Lumenation Ignition, Colder Plugs", "No points to wear out, and the engine knocks later. Set the distributor on the dyno to use it.", "ignition-plugs"};

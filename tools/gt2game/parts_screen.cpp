@@ -19,12 +19,60 @@
 #include "backyard_page.h"
 #include "workshop_page.h"
 #include "gt2formats/backyard_art.h"
+#include "gt2formats/brake_badge_art.h"
 #include "gt2formats/engine_extra_art.h"
 #include "parts_page.h"
 #include "platform/os/keys.h"
 
 namespace gt2game {
+namespace {
+// The caliper on the photograph of the brakes carries its maker's name. It is painted over, for parts of other makers; `badge`: ours goes on.
+void PaintCaliper(PartPicture& p, bool badge) {
+    if (p.width != 600 || p.height != 450) return;
+    constexpr double kX = 126, kY = 197, kAlongX = .3584, kAlongY = -.9336; // the middle of the emblem, and where the name runs
+    constexpr double kFrom = -25, kTo = 157, kHalf = 24, kSoft = 4;
+    const auto at = [&](double along, double across) -> double { // the grey of the metal there
+        const int x = int(kX + along * kAlongX - across * kAlongY + .5), y = int(kY + along * kAlongY + across * kAlongX + .5);
+        return double(p.px[size_t(y) * 600 + size_t(x)] & 0xFF);
+    };
+    std::vector<double> shade; // along the name, from its right side: bare metal, no edge of the caliper
+    for (int i = int(kFrom); i <= int(kTo); i++) {
+        std::array<double, 5> v;
+        for (int k = 0; k < 5; k++) v[size_t(k)] = at(i, 19 + k);
+        std::nth_element(v.begin(), v.begin() + 2, v.end()), shade.push_back(v[2]);
+    }
+    std::vector<double> smooth(shade.size());
+    for (size_t i = 0; i < shade.size(); i++) {
+        double sum = 0, n = 0;
+        for (size_t k = i < 12 ? 0 : i - 12; k < std::min(shade.size(), i + 13); k++) sum += std::min(shade[k], 24.), n++;
+        smooth[i] = sum / n;
+    }
+    for (int y = 0; y < 450; y++) for (int x = 0; x < 600; x++) {
+        const double along = (x - kX) * kAlongX + (y - kY) * kAlongY, across = -(x - kX) * kAlongY + (y - kY) * kAlongX;
+        const double inside = std::min({along - kFrom, kTo - along, kHalf - std::abs(across)});
+        if (inside <= 0) continue;
+        uint32_t& px = p.px[size_t(y) * 600 + size_t(x)];
+        const double share = std::min(1., inside / kSoft);
+        const auto grey = uint32_t(double(px & 0xFF) * (1 - share) + smooth[size_t(along - kFrom)] * share + .5);
+        px = 0xFF000000u | grey * 0x010101u;
+    }
+    if (!badge) return;
+    namespace art = gt2::brake_badge_art;
+    const gt2::PngImage ink = gt2::DecodePng({std::begin(art::kPng), std::end(art::kPng)});
+    for (int y = 0; y < int(ink.height); y++) for (int x = 0; x < int(ink.width); x++) {
+        uint32_t& px = p.px[size_t(y + art::kTop) * 600 + size_t(x + art::kLeft)];
+        const uint32_t share = ink.rgba[(size_t(y) * ink.width + size_t(x)) * 4];
+        px = 0xFF000000u | (((px & 0xFF) * (255 - share) + 236 * share + 127) / 255) * 0x010101u;
+    }
+}
+} // namespace
+
 PartPicture LoadPartPicture(const gt2::GtfsVolume& vol, const std::string& name) {
+    if (name == "brakes-bembro") {
+        PartPicture bare = LoadPartPicture(vol, "brakes");
+        PaintCaliper(bare, true);
+        return bare;
+    }
     PartPicture out;
     try {
         const auto* file = vol.Find("carparam/parts/" + name + ".png");
@@ -36,6 +84,7 @@ PartPicture LoadPartPicture(const gt2::GtfsVolume& vol, const std::string& name)
         out.px.resize(size_t(png.width) * size_t(png.height));
         for (size_t i = 0; i < out.px.size(); i++)
             out.px[i] = uint32_t(png.rgba[i * 4]) | uint32_t(png.rgba[i * 4 + 1]) << 8 | uint32_t(png.rgba[i * 4 + 2]) << 16 | 0xFF000000u;
+        if (name == "brakes") PaintCaliper(out, false);
     } catch (const std::exception& e) {
         std::printf("parts shop: picture %s: %s\n", name.c_str(), e.what());
         out = {};

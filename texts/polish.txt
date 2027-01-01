@@ -1780,8 +1780,8 @@ It blinks. It must be working.
   Mruga. Czyli działa.
 It still blinks in the drawer.
   W szufladzie mruga dalej.
-A 12 volt fan for the intake hose, from AliExpress. "JDM RACING +30HP UNIVERSAL".
-  Wentylatorek 12 V do dolotu, z AliExpress. "JDM RACING +30HP UNIVERSAL".
+A 12 volt fan for the intake hose, from AliExpert. "JDM RACING +30HP UNIVERSAL".
+  Wentylatorek 12 V do dolotu, z AliExpert. "JDM RACING +30HP UNIVERSAL".
 Bzzzzz.
   Bzzzzz.
 Now it dries your hair.
@@ -2146,12 +2146,10 @@ Performance chip, it blinks.
   Chip sportowy, mruga.
 Turbo! (electric)
   Turbo! (elektryczne)
-Extra turbo from AliExpress, 12 V.
-  Dodatkowe turbo z AliExpress, 12 V.
+Extra turbo from AliExpert, 12 V.
+  Dodatkowe turbo z AliExpert, 12 V.
 Big red brakes.
   Czerwone zaciski, hamuje samym wyglądem.
-BREMBOO brakes, stops on a coin.
-  Hamulce BREMBOO, staje w miejscu.
 backyard mods
   garażowe patenty
 another turbo
@@ -5052,7 +5050,7 @@ I counted your 'mods'. Then I sat in my van for a while.
   Policzyłem te patenty. Potem posiedziałem chwilę w busie.
 Is this a car or a school project?
   To jest auto czy praca na technikę?
-Halffords called. They want you to stop.
+Halfrauds called. They want you to stop.
   Dzwonili z motoryzacyjnego. Proszą, żeby przestać.
 There's WD-41, glue and a prayer in here. In that order.
   Jest tu WD-41, klej i modlitwa. W tej kolejności.
@@ -6058,8 +6056,8 @@ Over one hundred horsepower from every litre, without a turbo. The European M3 h
   Ponad sto koni z każdego litra, bez turbo. Europejskie M3 miało sześć przepustnic i podwójny VANOS, amerykańskie musiało się bez nich obejść i właściciele nigdy tego nie zapomnieli. To nosi splitter i skrzydło z M3 GT. Lubi obroty, więc mu na nie pozwól.
 Alfa dropped the biggest version of its most beautiful engine in front of the front wheels and hoped for the best. The wheels were not consulted. Six chrome pipes, a voice that needs no radio, and a steering wheel with a will of its own. Every mechanic knows the first part to buy.
   Alfa wsadziła największą wersję swojego najpiękniejszego silnika przed przednie koła i liczyła na szczęście. Kół nikt nie zapytał. Sześć chromowanych rur, głos, przy którym radio jest zbędne, i kierownica z własnym zdaniem. Każdy mechanik wie, jaką część kupić najpierw.
-The hot hatch that the accountants at the Volkswagen Group should have stopped. A bigger turbo, two intercoolers, brakes by Brambo and a price below the Golf. The tuners gave it another fifty horsepower before lunch. The front tyres are still complaining.
-  Hot hatch, którego księgowi grupy Volkswagena powinni byli zatrzymać. Większe turbo, dwa intercoolery, hamulce Brambo i cena niższa niż Golfa. Tunerzy dołożyli mu pięćdziesiąt koni jeszcze przed obiadem. Przednie opony narzekają do dziś.
+The hot hatch that the accountants at the Volkswagen Group should have stopped. A bigger turbo, two intercoolers, brakes by Bembro and a price below the Golf. The tuners gave it another fifty horsepower before lunch. The front tyres are still complaining.
+  Hot hatch, którego księgowi grupy Volkswagena powinni byli zatrzymać. Większe turbo, dwa intercoolery, hamulce Bembro i cena niższa niż Golfa. Tunerzy dołożyli mu pięćdziesiąt koni jeszcze przed obiadem. Przednie opony narzekają do dziś.
 The first Opel with the three letters OPC, put together near the Nurburgring. The head came from Cosworth, the wheels from motorsport and the driver usually from a Corsa. No turbo, just revs and little more than eleven hundred kilos. The turbo came later. You can have it now.
   Pierwszy Opel z trzema literami OPC, składany koło Nurburgringu. Głowica przyszła z Coswortha, felgi ze sportu, a kierowca zwykle z Corsy. Bez turbo, same obroty i niewiele ponad tysiąc sto kilo. Turbo przyszło później. Ty możesz je mieć od razu.
 Over three million were built in Poland, and everybody there has a story about one. It took families of four on holiday with the luggage on the roof. Two cylinders behind your back, air cooling, no radiator and no worries. A small car with very big memories.
@@ -7462,8 +7460,8 @@ Twin Faucet Pumps, Filter Ring
   Dwie pompy Faucet, Filter Ring
 Faucet Pump, Filter Ring Regulator
   Pompa Faucet, regulator Filter Ring
-Posch Duraterm Glow Plugs, Relay
-  Świece żarowe Posch Duraterm, przekaźnik
+Borshch Duraterm Glow Plugs, Relay
+  Świece żarowe Borshch Duraterm, przekaźnik
 MSG 6AL Ignition, Blaster Coil
   Zapłon MSG 6AL, cewka Blaster
 NGO Iridium Plugs, One Step Colder
@@ -9898,8 +9896,8 @@ The stock M computer, opened up.
   Seryjny komputer M, otwarty.
 More revs, a rough idle, no turbo.
   Więcej obrotów, nierówne wolne, bez turbo.
-The stock Posch computer, opened up.
-  Seryjny komputer Posch, otwarty.
+The stock Borshch computer, opened up.
+  Seryjny komputer Borshch, otwarty.
 Forged pistons and # mm forged rods.
   Kute tłoki i kute korby # mm.
 Made for the #i.
@@ -10164,8 +10162,8 @@ About # HP, all the stock engine can take.
   Około # HP, tyle zniesie seryjny silnik.
 All a # will give on the street.
   Tyle # odda na ulicy.
-The B58 loves a remap.
-  B58 uwielbia nowe mapy.
+The Borshch ECU of the B58 loves a remap.
+  ECU Borshch w B58 uwielbia nowe mapy.
 CP pistons, ZRQ rods and ARQ studs.
   Tłoki CP, korby ZRQ i szpilki ARQ.
 Air-to-air race manifold for big boost.
@@ -10178,8 +10176,8 @@ The stock catalyst is the big plug of the B58.
   # stopni i sztywniejsze sprężyny zaworowe.
 Billet wheel in the stock place.
   Frezowany wirnik w seryjnym miejscu.
-Remap for the N55.
-  Mapa do N55.
+Remap for the Borshch ECU of the N55.
+  Mapa do ECU Borshch w N55.
 Carrilla pistons and rods.
   Tłoki i korby Carrilla.
 Stock rods bend near # HP.
@@ -10808,8 +10806,8 @@ Old Renault cup wisdom.
   Stara mądrość z pucharu Renault.
 Bigger front discs and calipers from the Activa V6.
   Większe przednie tarcze i zaciski z Activa V6.
-Out with the electronic Lucas.
-  Elektroniczny Lucas out.
+Out with the electronic Lukas.
+  Elektroniczny Lukas out.
 Fuel screw and timing, set by hand on the dyno.
   Śruba dawki i kąt, ustawiane ręcznie na hamowni.
 Past # HP the head wants to leave.
@@ -10884,8 +10882,8 @@ All the gearbox wants to know about.
   O większej ilości skrzynia nie chce słyszeć.
 Front wheels, please forgive.
   Przednie koła, wybaczcie.
-Fresh discs and pads for the factory Brambo calipers, bigger at the front.
-  Nowe tarcze i klocki do fabrycznych zacisków Brambo, z przodu większe.
+Fresh discs and pads for the factory Bembro calipers, bigger at the front.
+  Nowe tarcze i klocki do fabrycznych zacisków Bembro, z przodu większe.
 Bigger cores in the stock places.
   Większe rdzenie w seryjnych miejscach.
 Helical limited slip for the #M.
@@ -10918,14 +10916,14 @@ The best way without a turbo.
   Najlepsza droga bez turbo.
 
 == put together in the code (d11)
-Posch Glow Plugs, Relay
-  Świece żarowe Posch, przekaźnik
+Borshch Glow Plugs, Relay
+  Świece żarowe Borshch, przekaźnik
 MSG Ignition Box, Blister Coil
   Zapłon MSG, cewka Blister
 Greedy Profet Boost Controller
   Kontroler boostu Greedy Profet
-BRAMBOO brakes, stops on a coin.
-  Hamulce BRAMBOO, staje na monecie.
+BEMBROO brakes, stops on a coin.
+  Hamulce BEMBROO, staje na monecie.
 Before you play
   Zanim zaczniesz
 You're still playing Gran Turismo 2.
@@ -13984,8 +13982,8 @@ B license
   Większe hamulce # mm Audi S4
 # mm Brakes from the # QV
   Hamulce # mm z # QV
-# mm Brambo Front Brakes
-  Przednie hamulce # mm Brambo
+# mm Bembro Front Brakes
+  Przednie hamulce # mm Bembro
 # mm Focus ST170 Brakes
   Hamulce # mm Focus ST170
 # mm Free-Flow Exhaust
@@ -14060,8 +14058,8 @@ B license
   Krótkie biegi #M
 #M Dog Engagement Kit
   Kłowe biegi #M
-#d Nozzles, Posch CP3 R90 Pump
-  Końcówki #d, pompa Posch CP3 R90
+#d Nozzles, Borshch CP3 R90 Pump
+  Końcówki #d, pompa Borshch CP3 R90
 #i Intake Manifold
   Kolektor ssący #i
 #si Intake and Throttle
@@ -14074,8 +14072,8 @@ ACE Street Disc Clutch
   Sprzęgło na ulicę ACE
 ACE Streetlite Flywheel
   Koło zamachowe ACE Streetlite
-AEN Engine Management
-  ECU AEN
+EAM Engine Management
+  ECU EAM
 AIRTEK Front Mount Intercooler
   Front mount AIRTEK
 AIRTEK Induction Kit
@@ -14114,8 +14112,8 @@ ATZ Lightened Flywheel
   Lekkie koło zamachowe ATZ
 Abarth #-Speed Swap
   Swap skrzyni Abarth, biegi: #
-Abarth Brambo Front Brakes
-  Przednie hamulce Abarth Brambo
+Abarth Bembro Front Brakes
+  Przednie hamulce Abarth Bembro
 Accord Type S Brakes
   Hamulce Accord Type S
 Activa Spheres and Anti-Roll
@@ -14312,8 +14310,8 @@ Big-Bore Piston Kit
   Tłoki big bore
 Big-Bore Sleeved Block
   Tulejowany blok big bore
-Bigger Nozzles, Posch CP3 Pump
-  Większe końcówki, pompa Posch CP3
+Bigger Nozzles, Borshch CP3 Pump
+  Większe końcówki, pompa Borshch CP3
 Bigger Nozzles, Pump of the #V JTD
   Większe końcówki, pompa z #V JTD
 Bilstain Adjustable Platforms
@@ -14348,18 +14346,18 @@ BorgMarner EFR # Turbo Kit
   Turbo kit BorgMarner EFR #
 Brake Bias Valve
   Zawór balansu hamulców
-Brambo # mm Four-Piston Kit
-  Kit Brambo # mm czterotłoczkowe
-Brambo # mm Front Brakes
-  Przednie hamulce Brambo # mm
-Brambo # mm Front Discs
-  Przednie tarcze Brambo # mm
-Brambo F50 Big Brake Kit
-  Big brake kit Brambo F50
-Brambo GT Big Brake Kit
-  Big brake kit Brambo GT
-Brambo Kit with Adjustable ABS
-  Kit Brambo + regulowany ABS
+Bembro # mm Four-Piston Kit
+  Kit Bembro # mm czterotłoczkowe
+Bembro # mm Front Brakes
+  Przednie hamulce Bembro # mm
+Bembro # mm Front Discs
+  Przednie tarcze Bembro # mm
+Bembro F50 Big Brake Kit
+  Big brake kit Bembro F50
+Bembro GT Big Brake Kit
+  Big brake kit Bembro GT
+Bembro Kit with Adjustable ABS
+  Kit Bembro + regulowany ABS
 Brian Grower # Cams
   Wałki Brian Grower #
 Bridge Port
@@ -14510,8 +14508,8 @@ Dog Race Kit, Precisian #
   Kit wyścigowy Dog, Precisian #
 DogRace Kit, Precisian #
   Kit DogRace, Precisian #
-Dolphi ECU Remap
-  Dolphi ECU, nowa mapa
+Delhi ECU Remap
+  Delhi ECU, nowa mapa
 Drexlar #-Way Differential
   Szpera Drexlar #-Way
 Drexlar Adjustable Differential
@@ -14528,18 +14526,18 @@ E46 #i Brake Upgrade
   Większe hamulce E46 #i
 EBK Greenstuff and SiR Front Discs
   EBK Greenstuff i przednie tarcze SiR
-EDC15 Remap
-  EDC15, nowa mapa
-EDC15C Remap
-  EDC15C, nowa mapa
-EDC15C2 Remap
-  EDC15C2, nowa mapa
-EDC15M Remap
-  EDC15M, nowa mapa
-EDC15V Remap
-  EDC15V, nowa mapa
-EDC16 Remap
-  EDC16, nowa mapa
+Borshch EDC15 Remap
+  Borshch EDC15, nowa mapa
+Borshch EDC15C Remap
+  Borshch EDC15C, nowa mapa
+Borshch EDC15C2 Remap
+  Borshch EDC15C2, nowa mapa
+Borshch EDC15M Remap
+  Borshch EDC15M, nowa mapa
+Borshch EDC15V Remap
+  Borshch EDC15V, nowa mapa
+Borshch EDC16 Remap
+  Borshch EDC16, nowa mapa
 EGR Delete and Clean Intake
   Usunięty EGR i czysty dolot
 EGR and Swirl Flap Delete
@@ -15060,8 +15058,8 @@ MA5 Dog Engagement Kit
   Kłowe biegi MA5
 ME5T Close-Ratio Gear Set
   Krótkie biegi ME5T
-ME7.# Custom Tune
-  ME7.#, własne strojenie
+Borshch ME7.# Custom Tune
+  Borshch ME7.#, własne strojenie
 MHT N55 Stage # Flash
   Mapa MHT N55 Stage #
 MHT Stage # Flash
@@ -15074,18 +15072,18 @@ ML6C #-Speed Swap
   Swap skrzyni ML6C, biegi: #
 MMT6 #-Speed Swap
   Swap skrzyni MMT6, biegi: #
-MSS50 Custom Tune
-  MSS50, własne strojenie
-MSS52 Custom Tune
-  MSS52, własne strojenie
+Semens MSS50 Custom Tune
+  Semens MSS50, własne strojenie
+Semens MSS52 Custom Tune
+  Semens MSS52, własne strojenie
 MTX75 Close-Ratio Gear Set
   Krótkie biegi MTX75
 MaXpeedingRobs GT2860 Kit
   Kit MaXpeedingRobs GT2860
 MaXpeedingRobs GT3582 Budget Kit
   Tani kit MaXpeedingRobs GT3582
-Marella #GMF Custom Code
-  Marella #GMF, własny soft
+Spaghetti Morelli #GMF Custom Code
+  Spaghetti Morelli #GMF, własny soft
 MaxyECU Engine Management
   ECU MaxyECU
 MaxyECU Pro and VR6 Coil Packs
@@ -15094,10 +15092,10 @@ Mazdaspeed Springs and Dampers
   Sprężyny Mazdaspeed i amortyzatory
 Mechanical M-Pump Conversion
   Zamiana na mechaniczną pompę M
-MegaSquart with Coil Pack
-  MegaSquart + cewki
-MegaSquart with Single Coil
-  MegaSquart + cewka
+MegaSquirt with Coil Pack
+  MegaSquirt + cewki
+MegaSquirt with Single Coil
+  MegaSquirt + cewka
 Merged Race Header, Stinger
   Wyścigowy kolektor zbiorczy, stinger
 Milktek # Inch System
@@ -15122,8 +15120,8 @@ Mintax # Pads, Ferado VG95 Shoes
   Klocki Mintax #, szczęki Ferado VG95
 Mishimota Race Intercooler
   Wyścigowy intercooler Mishimota
-MoTeK Engine Management
-  ECU MoTeK
+NoTec Engine Management
+  ECU NoTec
 Modana #-Speed Sequential
   Skrzynia sekwencyjna Modana, biegi: #
 Modana Sequential Gearbox
@@ -15132,8 +15130,8 @@ Monkeywranch Racing Big Turbo Kit
   Turbo kit Monkeywranch Racing Big
 Monkeywranch Racing GT28 Kit
   Kit Monkeywranch Racing GT28
-Motronic ME7.# Custom Tune
-  Motronic ME7.#, własne strojenie
+Borshch Motronic ME7.# Custom Tune
+  Borshch Motronic ME7.#, własne strojenie
 Muchroost GT3582 Kit
   Kit Muchroost GT3582
 N2 Race Camshafts
@@ -15348,18 +15346,18 @@ Ported VTEC Cylinder Head
   Portowana głowica VTEC
 Ported XUD Cylinder Head
   Portowana głowica XUD
-Posch # Distributor
-  Aparat zapłonowy Posch #
-Posch DDE5 Remap
-  Posch DDE5, nowa mapa
-Posch ME7.# Custom Code
-  Posch ME7.#, własny soft
-Posch MED9.# Custom Code
-  Posch MED9.#, własny soft
-Posch Mechanical Pump and Tuning
-  Pompa Posch Mechanical i strojenie
-Posch VE Pump Tuning
-  Strojenie pompy Posch VE
+Borshch # Distributor
+  Aparat zapłonowy Borshch #
+Borshch DDE5 Remap
+  Borshch DDE5, nowa mapa
+Borshch ME7.# Custom Code
+  Borshch ME7.#, własny soft
+Borshch MED9.# Custom Code
+  Borshch MED9.#, własny soft
+Borshch Mechanical Pump and Tuning
+  Pompa Borshch Mechanical i strojenie
+Borshch VE Pump Tuning
+  Strojenie pompy Borshch VE
 Precisian # Kit
   Kit Precisian #
 Precisian # Turbo Kit
@@ -15406,8 +15404,8 @@ R160 Limited Slip
   Szpera R160
 R32 # mm Front Brakes
   Przednie hamulce R32 # mm
-R33 GT-R Brambo Brakes
-  Hamulce R33 GT-R Brambo
+R33 GT-R Bembro Brakes
+  Hamulce R33 GT-R Bembro
 RB20ET Turbo Parts, # bar
   Części turbo RB20ET, # bar
 RB24 Crank Conversion
@@ -15444,10 +15442,10 @@ Race Nozzles, # mm Pump Head
   Wyścigowe końcówki, głowica pompy # mm
 Race Nozzles, Dual CP3 Pump Kit
   Wyścigowe końcówki, dwie pompy CP3
-Race Nozzles, Posch CP3 Pump
-  Wyścigowe końcówki, pompa Posch CP3
-Race Nozzles, Posch CP3 R90 Pump
-  Wyścigowe końcówki, pompa Posch CP3 R90
+Race Nozzles, Borshch CP3 Pump
+  Wyścigowe końcówki, pompa Borshch CP3
+Race Nozzles, Borshch CP3 R90 Pump
+  Wyścigowe końcówki, pompa Borshch CP3 R90
 Race Pads and Linings
   Wyścigowe klocki i okładziny
 Racing Boat Header and Exhaust
@@ -15476,12 +15474,12 @@ Recurved Distributor
   Aparat zapłonowy po przeróbce
 Recurved Hitachi Distributor
   Aparat zapłonowy Recurved Hitachi
-Recurved Lucas Distributor
-  Aparat zapłonowy Recurved Lucas
-Recurved Marella Distributor
-  Aparat zapłonowy Recurved Marella
-Recurved Posch Distributor
-  Aparat zapłonowy Recurved Posch
+Recurved Lukas Distributor
+  Aparat zapłonowy Recurved Lukas
+Recurved Spaghetti Morelli Distributor
+  Aparat zapłonowy Recurved Spaghetti Morelli
+Recurved Borshch Distributor
+  Aparat zapłonowy Recurved Borshch
 Reground Camshaft
   Przeszlifowany wałek
 Reprofiled Camshaft
@@ -15536,8 +15534,8 @@ SQZ Sequential Gearbox
   Skrzynia sekwencyjna SQZ
 STI #-Speed Swap
   Swap skrzyni STI, biegi: #
-STI Brambo Front Brakes
-  Przednie hamulce STI Brambo
+STI Bembro Front Brakes
+  Przednie hamulce STI Bembro
 STI Camshafts
   Wałki STI
 Sadov Sequential Gearbox
@@ -15582,14 +15580,14 @@ Side Mount Upgrade Kit
   Większe boczne intercoolery
 Side Port Enlargement
   Większe side porty
-Siemons MS41 Custom Code
-  Siemons MS41, własny soft
-Siemons MS42 Custom Code
-  Siemons MS42, własny soft
-Siemons MS43 Custom Code
-  Siemons MS43, własny soft
-Simtec # Custom Tune
-  Simtec #, własne strojenie
+Semens MS41 Custom Code
+  Semens MS41, własny soft
+Semens MS42 Custom Code
+  Semens MS42, własny soft
+Semens MS43 Custom Code
+  Semens MS43, własny soft
+Semens Simtec # Custom Tune
+  Semens Simtec #, własne strojenie
 Single GT3071R Turbo Kit
   Turbo kit Single GT3071R
 Single-Mass Flywheel Kit
@@ -15666,14 +15664,14 @@ Stiffer Spheres, Adjustable Links
   Twardsze kule, regulowane łączniki
 Stock Body
   Seryjne nadwozie
-Stock ECU with Custom EcuFlash Map
-  Seryjne ECU + mapa EcuFlash
-Stock ECU with ECMLink V3
-  Seryjne ECU + ECMLink V3
+Stock Dense ECU with Custom EcuFlash Map
+  Seryjne ECU Dense + mapa EcuFlash
+Mitsubishi Eclectic ECU with ECMLink V3
+  ECU Mitsubishi Eclectic + ECMLink V3
 Stock ECU with Hondato K-Pro
   Seryjne ECU + Hondato K-Pro
-Stock ECU with Tephro Custom Code
-  Seryjne ECU + soft Tephro
+Mitsubishi Eclectic ECU with Tephro Code
+  ECU Mitsubishi Eclectic + soft Tephro
 Stock Turbo Turned Up
   Podkręcone seryjne turbo
 Straight-Cut Dog Gear Set
@@ -16044,12 +16042,12 @@ dbilos Throttle Body Kit
   Zestaw przepustnic dbilos
 dbilos Turbo, # bar
   Turbo dbilos, # bar
-A ready file for the stock Posch computer, a little more power.
-  Gotowy plik do seryjnego sterownika Posch, trochę więcej mocy.
+A ready file for the stock Borshch computer, a little more power.
+  Gotowy plik do seryjnego sterownika Borshch, trochę więcej mocy.
 The dyno works without it.
   Hamownia działa i bez niego.
-Brambo GTA Front Brakes
-  Przednie hamulce Brambo z GTA
+Bembro GTA Front Brakes
+  Przednie hamulce Bembro z GTA
 From the 147 GTA.
   Z modelu 147 GTA.
 From the 156 GTA.
@@ -16100,10 +16098,10 @@ Variator off: the cams stand still. Less torque at low and middle revs.
   Wariator wyłączony: wałki stoją. Mniej momentu na dole i w środku.
 Variator on. Set it in the row above, or let the tuner do it.
   Wariator włączony. Ustaw go w rzędzie wyżej albo zostaw to tunerowi.
-Motronic Custom Tune
-  Motronic, własne strojenie
-Motronic ME3.1 Custom Tune
-  Motronic ME3.1, własne strojenie
+Borshch Motronic Custom Tune
+  Borshch Motronic, własne strojenie
+Borshch Motronic ME3.1 Custom Tune
+  Borshch Motronic ME3.1, własne strojenie
 *, one lap
   *, jedno okrążenie
 *, two laps
@@ -17417,3 +17415,9 @@ Money shift
   Money shift
 Half the gearbox is gone.
   Poszło pół skrzyni.
+
+Remaps the stock Dense ECU.
+  Nowa mapa w seryjnym ECU Dense.
+
+Halftech Platinum Pro Plug-In ECU
+  ECU Halftech Platinum Pro (plug-in)

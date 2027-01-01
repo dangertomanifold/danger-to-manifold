@@ -2,7 +2,7 @@
 // Random events in the backyard. ONE FILE FOR ALL OF THEM: a new event is one more row of kEvents below, nothing else has to be
 // written. The page (tools/gt2game/backyard_page.cpp) shows a row as a window with at most two choices, rolls the dice once and keeps the result
 // with the car (career::history::KeepLoose). Whatever goes wrong is small, is put right for kPutRight on the same page and never ruins a car.
-// Plain ASCII, up to 150 characters a text; the tests check it. Brands are parodies: Carliing, Gregggs, Halffords, WD-41.
+// Plain ASCII, up to 150 characters a text; the tests check it. Brands are parodies: Carliing, Gregggs, Halfrauds, WD-41.
 #include <cstdint>
 
 #include "gt2formats/backyard_mods.h"

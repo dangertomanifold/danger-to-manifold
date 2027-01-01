@@ -80,11 +80,11 @@ struct Strip { const char* name; std::array<float, 3> ground, letters; };
 inline constexpr Strip kStripLooks[] = { // by the option's value (styling.h, kStrips)
     {"", {}, {}},
     {"", {.012f, .012f, .014f}, {}},
-    {"BRAMBO", {.60f, .012f, .016f}, {.95f, .95f, .95f}},
+    {"BEMBRO", {.60f, .012f, .016f}, {.95f, .95f, .95f}},
     {"BILSTAIN", {.010f, .07f, .30f}, {.98f, .80f, .05f}},
     {"HKZ", {.012f, .012f, .014f}, {.95f, .95f, .95f}},
     {"SPARKO", {.015f, .10f, .42f}, {.95f, .95f, .95f}},
-    {"RECANO", {.90f, .90f, .90f}, {.70f, .012f, .016f}},
+    {"REKARO", {.90f, .90f, .90f}, {.70f, .012f, .016f}},
     {"AC SCHNITZEL", {.012f, .012f, .014f}, {.72f, .74f, .78f}},
 };
 inline std::string_view Strokes(char c) { // pairs of points "xyxy ", x 0-4, y 0-6

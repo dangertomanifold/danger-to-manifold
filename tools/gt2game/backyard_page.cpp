@@ -50,7 +50,7 @@ const Words kWords[backyard::kMods] = {
     {"$9.99", 10, "fuel-magnets", "They line up the molecules. The box says +15% power and half the fuel.", "The fuel is now aligned.", "The magnets are on the fridge."},
     {"$1.00", 1, "boot-sticker", "+5 hp for every sticker. Ask anybody.", "It looks faster already.", "It took some paint with it."},
     {"$4.99", 5, "nitro-obd2", "Free shipping, 45 days. Plugs in and learns how you drive. Up to +35% power. Inside: four LEDs.", "It blinks. It must be working.", "It still blinks in the drawer."},
-    {"$29.99", 30, "electric-turbo", "A 12 volt fan for the intake hose, from AliExpress. \"JDM RACING +30HP UNIVERSAL\".", "Bzzzzz.", "Now it dries your hair."},
+    {"$29.99", 30, "electric-turbo", "A 12 volt fan for the intake hose, from AliExpert. \"JDM RACING +30HP UNIVERSAL\".", "Bzzzzz.", "Now it dries your hair."},
     {"$12.99", 13, "caliper-covers", "Plastic covers for the calipers, red, the name nearly spelled right. Shorter braking distance in every photo.", "Held on with cable ties.", "One had fallen off anyway."},
 };
 const Words kPartWornWords = {"$40", career::kPartWornPrice, "part-worn", "Four different makes, one size, nearly. Half the tread and ten years past the date on the wall. They hold less than any new tyre, but they are round.", "Fitted by a man who took cash and has no sign.", ""};
