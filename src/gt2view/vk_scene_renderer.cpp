@@ -12,9 +12,11 @@
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
+#include <chrono>
 #include <cstdio>
 #include <numeric>
 #include <stdexcept>
+#include <thread>
 
 #include "gt2export/png_writer.h"
 
@@ -107,8 +109,20 @@ const uint32_t kCachedStereoMultiviewVertSpv[] =
 #include "scene_stereo_cached_mv.vert.inc"
     ;
 
+struct VulkanError : std::runtime_error {
+    VulkanError(VkResult r, const char* what) : std::runtime_error(std::string("Vulkan: ") + what + " failed (" + std::to_string(r) + ")"), result(r) {}
+    VkResult result;
+};
+
+bool deviceLost = false; // one device per process; the renderer's destructor asks
+bool quietFailures = false; // setting a window up again: PresentationFailed writes the log, once
+
 void Check(VkResult r, const char* what) {
-    if (r != VK_SUCCESS) throw std::runtime_error(std::string("Vulkan: ") + what + " failed (" + std::to_string(r) + ")");
+    if (r == VK_SUCCESS) return;
+    // Logged here as well: when the clean-up after the exception crashes, its message never reaches the log.
+    if (!quietFailures || r == VK_ERROR_DEVICE_LOST) std::printf("graphics: %s failed (%d)%s\n", what, int(r), r == VK_ERROR_DEVICE_LOST ? ", the graphics driver stopped or was restarted" : "");
+    if (r == VK_ERROR_DEVICE_LOST) deviceLost = true;
+    throw VulkanError(r, what);
 }
 
 constexpr VkFormat kDepthFormat = VkSceneRenderer::kSceneDepthFormat;
@@ -294,6 +308,7 @@ VkSceneRenderer::VkSceneRenderer(VkContext& context, VkExtent2D offscreenExtent,
 
 VkSceneRenderer::~VkSceneRenderer() {
     if (!device_) return;
+    if (deviceLost) { context_.GiveUpDevice(); return; }
     // What the frames this renderer drew really needed: our buffers and images, and the device-local usage the
     // driver reports (swapchain, driver internals and the compositor included). Low-memory reports get both.
     SampleDeviceMemory();
@@ -868,6 +883,22 @@ void VkSceneRenderer::DestroySwapchain() {
     depthMemory_ = VK_NULL_HANDLE;
     if (swapchain_) vkDestroySwapchainKHR(device_, swapchain_, nullptr);
     swapchain_ = VK_NULL_HANDLE;
+}
+
+// The window could not be drawn to: a monitor that went to sleep or changed, another program over the full screen, the
+// driver taking the window back. None of it has to end the game. Everything that belongs to the window is made again by
+// the next Draw, until it works. A stopped driver, missing memory and a window that never worked are still errors.
+void VkSceneRenderer::PresentationFailed(VkResult r, const char* what) {
+    if (r == VK_ERROR_DEVICE_LOST || r == VK_ERROR_OUT_OF_HOST_MEMORY || r == VK_ERROR_OUT_OF_DEVICE_MEMORY || !presented_) Check(r, what);
+    if (presentFailures_++ == 0) std::printf("graphics: %s failed (%d), setting the window up again\n", what, int(r));
+    Check(vkDeviceWaitIdle(device_), "vkDeviceWaitIdle(window)");
+    DestroySwapchain();
+    if (r == VK_ERROR_SURFACE_LOST_KHR) {
+        surface_ = VK_NULL_HANDLE;
+        context_.RenewSurface();
+        surface_ = context_.Surface();
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(presentFailures_ < 20 ? 15 : 100));
 }
 
 void VkSceneRenderer::CreatePipeline() {
@@ -2101,7 +2132,15 @@ void VkSceneRenderer::Draw(const std::vector<DrawItem>& items, const std::string
         DestroySwapchain();
     }
     if (!swapchain_ && !offscreen_) {
-        CreateSwapchain();
+        quietFailures = presented_;
+        try {
+            CreateSwapchain();
+            quietFailures = false;
+        } catch (const VulkanError& e) {
+            quietFailures = false;
+            PresentationFailed(e.result, "the window's swapchain");
+            return;
+        }
         if (!swapchain_) return;
     }
     // A timeout/device error is not completion: do not overwrite uploads or
@@ -2130,7 +2169,10 @@ void VkSceneRenderer::Draw(const std::vector<DrawItem>& items, const std::string
             DestroySwapchain();
             return;
         }
-        if (acq != VK_SUCCESS && acq != VK_SUBOPTIMAL_KHR) Check(acq, "vkAcquireNextImageKHR");
+        if (acq != VK_SUCCESS && acq != VK_SUBOPTIMAL_KHR) {
+            PresentationFailed(acq, "vkAcquireNextImageKHR");
+            return;
+        }
     }
     Check(vkResetFences(device_, 1, &fence_), "vkResetFences");
 
@@ -3830,9 +3872,13 @@ void VkSceneRenderer::FinishFrame(uint32_t imageIndex, const std::string& screen
     if (pres == VK_ERROR_OUT_OF_DATE_KHR || resized) {
         vkDeviceWaitIdle(device_);
         DestroySwapchain();
-    } else if (pres != VK_SUBOPTIMAL_KHR) {
-        Check(pres, "vkQueuePresentKHR");
+    } else if (pres != VK_SUCCESS && pres != VK_SUBOPTIMAL_KHR) {
+        PresentationFailed(pres, "vkQueuePresentKHR");
+        return;
     }
+    if (presentFailures_) std::printf("graphics: the window works again after %d attempts\n", presentFailures_);
+    presentFailures_ = 0;
+    presented_ = true;
 }
 
 void VkSceneRenderer::SaveScreenshot(const std::string& path) { SaveReadback(path, extent_, colorFormat_); }

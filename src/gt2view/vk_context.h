@@ -122,6 +122,11 @@ public:
     VkInstance Instance() const { return instance_; }
     // VK_NULL_HANDLE when there is no window (the XR path): the renderer then has no swapchain of its own.
     VkSurfaceKHR Surface() const { return surface_; }
+    // A new surface for the same window, after the driver reported the old one lost. Its swapchain must be gone already.
+    void RenewSurface();
+    // The driver stopped (VK_ERROR_DEVICE_LOST): nothing may be asked of it any more, not even to release things.
+    void GiveUpDevice() { lost_ = true; }
+    bool DeviceGivenUp() const { return lost_; }
     VkPhysicalDevice PhysicalDevice() const { return physical_; }
     VkDevice Device() const { return device_; }
     uint32_t QueueFamily() const { return queueFamily_; }
@@ -144,6 +149,7 @@ private:
     uint32_t queueFamily_ = 0;
     VkQueue queue_ = VK_NULL_HANDLE;
     [[maybe_unused]] bool owns_ = true;
+    bool lost_ = false;
     bool shadingRate_ = false; // false for Existing: destroy nothing
     bool dynamicRendering_ = false;
     bool multiview_ = false;

@@ -16,6 +16,7 @@
 #include "game_window.h"
 #include "pc_overlay.h"
 #include "release_number.h"
+#include "crash_log.h"
 #include "../gt2mac/launch_protocol.h"
 #include "platform/os/paths.h"
 #include "game/shell/shared_vr_settings.h"
@@ -43,6 +44,7 @@ int main(int argc, char** argv) {
     SetDiscImportAvailable(launcher && std::string(launcher) == "1");
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
+    LogCrashes();
     releaseNumber = ReleaseNumber(std::getenv("GT2_RELEASE"), argc > 0 ? argv[0] : nullptr);
     gt2view::blueHud = !gt2::ui::Old();
     if (!releaseNumber.empty()) std::printf("player: release %s\n", releaseNumber.c_str());

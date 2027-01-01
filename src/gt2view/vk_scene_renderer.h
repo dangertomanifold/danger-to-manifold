@@ -252,6 +252,7 @@ private:
     void CreateSwapchain();
     void CreateOffscreen(VkExtent2D extent, VkFormat format); // the XR path's single target, instead of a swapchain
     void DestroySwapchain();
+    void PresentationFailed(VkResult r, const char* what);
     static constexpr uint32_t kPipelineCount = 23;
     void CreatePipeline();
     // `stereo` = the stereo vertex shader (scene_stereo.vert); `viewMask` != 0 = its multiview variant.
@@ -385,6 +386,8 @@ private:
     VkQueue queue_ = VK_NULL_HANDLE;
 
     VkSwapchainKHR swapchain_ = VK_NULL_HANDLE;
+    bool presented_ = false;    // a frame has reached the window
+    int presentFailures_ = 0;   // in a row
     VkFormat colorFormat_ = VK_FORMAT_B8G8R8A8_UNORM;
     VkExtent2D extent_{};
     VkExtent2D surfaceExtent_{}; // the window's size; extent_ may be smaller when a fixed output height is set

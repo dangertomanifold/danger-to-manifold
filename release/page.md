@@ -13,9 +13,9 @@ Already have the game? Open the launcher and press **Update**. Your saves stay.
 - Rivals on three levels: Easy, Normal and Hard
 - New Intake and Exhaust departments, a timing kit and a water pump. More parts for the Alfa 147 and 156
 - ABS only in cars that really had it, and as a kit in the shop
-- New asphalt and kerbs, tyre marks and flames from both exhaust pipes
+- New asphalt and kerbs, tyre marks, flames from both exhaust pipes and smooth pop-up headlamps
 - Factory cars have a slow, gentle rev limiter. Tuned ones keep the fast one
-- Pop-up headlamps of GT4 cars rise and fold away smoothly
+- If Windows takes the picture away, the game sets it up again instead of closing. The screen stays awake while you play with a pad
 - Every setting in F10 explains what it does. My Home has a Units page
 - Depth of field blurs only the far scenery. Your car and the road stay sharp
 - The launcher recommends a waiting update. The installer tries again after a lost connection

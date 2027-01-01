@@ -6,5 +6,6 @@ VkContext::VkContext(const Existing& e) : instance_(e.instance), physical_(e.phy
     queueFamily_(e.queueFamily), queue_(e.queue), owns_(false), shadingRate_(e.shadingRate), dynamicRendering_(e.dynamicRendering && !ForceRenderPassPath()),
     multiview_(e.multiview), astc_(e.astc) {}
 VkContext::~VkContext() = default;
+void VkContext::RenewSurface() {} // no window surface here
 bool VkContext::WindowExtent(VkExtent2D&) const { return false; }
 }
