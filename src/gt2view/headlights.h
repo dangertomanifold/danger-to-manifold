@@ -109,7 +109,9 @@ struct BeamDetail {
 };
 constexpr BeamDetail kBeamDetails[] = {{10,5,1}, {16,10,2}, {24,16,3}};
 constexpr int kHaloSegments = 10;
-constexpr uint32_t kLampVertexBudget = 3*6*kHaloSegments + kBeamDetails[2].Vertices();
+constexpr int kHighBeams = 16; // in HeadlightFrame::lamps[3], over the mask and the bulb
+constexpr uint32_t kHazardVertices = 4*2*3*kHaloSegments;
+constexpr uint32_t kLampVertexBudget = 3*6*kHaloSegments + kHazardVertices + kBeamDetails[2].Vertices();
 
 inline uint16_t TailColour(uint16_t dark, uint16_t lit) { // CLUT entries: between the lamp switched off and the brake light
     if (!(lit & 0x7FFF)) return lit;
@@ -137,6 +139,23 @@ inline void AppendTailGlow(std::vector<SceneVertex>& out,const TailFit& fit,bool
     }
 }
 
+// Ours: the four indicators, at the outer edge of the lamps. `tail` without corners: a body whose tail lamps were not found.
+inline void AppendHazards(std::vector<SceneVertex>& out,const LampFit& front,const TailFit& tail) {
+    for(int i=0;i<4;++i) {
+        const bool rear=i>1;
+        if(rear && !tail.corners) return;
+        const float x=(rear?tail.offset+.05f:front.offset+.1f)*(i&1?1:-1), y=rear?tail.height:front.height-.02f, z=rear?tail.back+.02f:-front.nose-.02f;
+        for(const auto& [radius,power] : {std::pair{.085f,1.f},std::pair{.32f,.42f}})
+            for(int j=0;j<kHaloSegments;++j) for(int k : {-1,j,j+1}) {
+                const float a=(k%kHaloSegments)*6.2831853f/kHaloSegments, light=k<0?power:0;
+                SceneVertex v{};
+                v.pos[0]=x+(k<0?0:radius*std::cos(a)); v.pos[1]=y+(k<0?0:radius*.72f*std::sin(a)); v.pos[2]=z;
+                v.color[0]=light; v.color[1]=light*.46f; v.color[2]=light*.03f;
+                out.push_back(v);
+            }
+    }
+}
+
 // Nested light cones accumulate more scattering towards their axis. Additive
 // triangles test the same depth buffer as smoke and never write depth.
 inline std::vector<SceneVertex> LampGeometry(const HeadlightFrame& frame,bool glow,bool volume,int quality=0,bool lens=false) {
@@ -153,7 +172,8 @@ inline std::vector<SceneVertex> LampGeometry(const HeadlightFrame& frame,bool gl
             v.pos[0]=x+side*.064f*z+r*std::cos(a);
             v.pos[1]=frame.lamps[1]-.024f*z+r*squash*std::sin(a);
             v.pos[2]=-frame.lamps[2]-z;
-            const int bulb=std::clamp(int(frame.lamps[3])>>2,0,2); // halogen, yellow, xenon
+            const int bulb=std::min((int(frame.lamps[3])>>2)&3,2); // halogen, yellow, xenon
+            if(int(frame.lamps[3])&kHighBeams) power*=1.7f;
             v.color[0]=power*(bulb==2?.84f:1); v.color[1]=power*(bulb==1?.82f:.94f); v.color[2]=power*(bulb==1?.3f:bulb==2?1.08f:.8f);
             return v;
         };

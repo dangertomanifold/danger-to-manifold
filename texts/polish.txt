@@ -18353,3 +18353,18 @@ The car's choice
   Według auta
 Automatic gearbox
   Automatyczna skrzynia
+
+HAZARDS ON
+  AWARYJNE WŁ.
+HAZARDS OFF
+  AWARYJNE WYŁ.
+All four indicators
+  Wszystkie cztery kierunkowskazy
+NEXT SONG
+  NASTĘPNY UTWÓR
+Turn it up on the dashboard
+  Podkręć ją na desce rozdzielczej
+Up switches the lights on and off, down the hazards. Left and right stop the race and bring up the dashboard with all the switches.
+  W górę włączasz i gasisz światła, w dół awaryjne. W lewo i w prawo zatrzymujesz wyścig i otwierasz deskę rozdzielczą ze wszystkimi przełącznikami.
+Saved. Left, right: the dashboard. Up: the lights. Down: the hazards.
+  Zapisane. Lewo, prawo: deska rozdzielcza. Góra: światła. Dół: awaryjne.

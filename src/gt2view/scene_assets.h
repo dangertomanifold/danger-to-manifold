@@ -115,10 +115,10 @@ public:
         if (enabled) for (size_t i = 0; i < slots_.size(); ++i) LoadGt4(int(i));
     }
     // `mask`: the headlamps that shine (1 left, 2 right). `lights`: the driver's switch, which lights the headlamps and the tail lamps, by day too.
-    void SetPlayerLampMask(int slot, int mask, bool overrideLights, bool lights = false) {
+    void SetPlayerLampMask(int slot, int mask, bool overrideLights, bool lights = false, bool flashed = false) { // `flashed`: lit for a moment, without the tail lamps
         const int front = overrideLights || lights || (courseNight_ && mask!=3) ? mask : courseNight_ ? 3 : 0;
         playerLampSlot_=slot;
-        playerLampMask_=front | (lights || (courseNight_ && !overrideLights) ? kTailLamps : 0);
+        playerLampMask_=front | ((lights && !flashed) || (courseNight_ && !overrideLights) ? kTailLamps : 0);
     }
     // Ours: pop-up lamps follow the switch in their own time. Call once a picture after SetPlayerLampMask; the first call finds them in place.
     void MovePopups(int slot, float seconds) {
@@ -138,6 +138,7 @@ public:
         const auto& car=gt4Cars_[size_t(slot)];
         return car.HasPopups() && std::max(PopupRaise(slot,0),PopupRaise(slot,1))<.4f;
     }
+    bool HasPopups(int slot) const { return UsesGt4(slot) && gt4Cars_[size_t(slot)].HasPopups(); }
     bool NightCourse() const { return courseNight_; }
     // Ours: the Body Shop lights the lamps to show the colour of their bulbs.
     bool LampsTried(int slot) const { const Slot& s=slots_[size_t(slot)]; return s.stylingLit && gt2::styling::ValueOf(s.styling,gt2::styling::Kind::kLampColour); }
