@@ -1,10 +1,8 @@
-Nasze wyścigi są teraz w zwykłym menu wyścigów GT2
-Radio w menu pauzy: głośność, następny i poprzedni utwór
-Kontrolki ABS, TC i ESP mrugają na zegarach, gdy działają
-Special Events 5 i Endurance Races 2 to nowe strony. 318ti Cup jest w BMW, a wyścig Civiców w Hondzie
-ABS i ESP wyłączysz krzyżakiem w czasie jazdy, jeśli auto je ma
-Money shift: dwa ratunki na wyścig. Trzeci niszczy skrzynię, chyba że auto ma NoShift
-Mocno zużyta skrzynia częściej zgrzyta i nie przyjmuje biegów
-Hamownia: przycisk Flash ECU jest niebieski, gdy jest co wgrać, a gdy nie ma, pokazuje FLASHED
-Okienko krzyżaka w czasie jazdy ma styl naklejek i jest ostre w każdej rozdzielczości
-Nowe instalacje zaczynają z muzyką z obu gier. Twoje ustawienia się nie zmienią
+Prawdziwe części dla 620 kolejnych aut w Tuning Shop
+Głębia ostrości rozmywa dużo słabiej
+Przez menu pauzy widać wyścig
+ABS i ESP mają własne przełączniki na panelu w pauzie, jeśli auto je ma
+Hamownia: podpowiedź i pieniądze nie zasłaniają już nazwy auta
+Hamownia: wgraj mapę bazową, daj popracować tunerowi i samodzielnie naciśnij Flash ECU. Bez tego nie da się wyjść
+Styling: nie ma już paska na szybie, dokładanego spojlera i relingów. Zostały Angel Eyes, kolor świateł i tylne lampy
+Po tej aktualizacji launcher sam dołoży nowe części. Obraz płyty GT4 musi leżeć tam, gdzie był

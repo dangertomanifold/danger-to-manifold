@@ -10,7 +10,7 @@
 namespace gt2game {
 
 // The settings as they lie on the panel: the radio, along the buttons, then the lower row. What is not named here is not on the panel.
-inline constexpr std::array kPanelOrder{int(kPanelVolume), int(kPanelSong), int(kTrimMap), int(kTrimValve), int(kTrimLights), int(kPanelGauges), int(kTrimColour), int(kTrimScanner), int(kTrimPops), int(kTrimAntilag), int(kPanelSize), int(kTrimTcs)};
+inline constexpr std::array kPanelOrder{int(kPanelVolume), int(kPanelSong), int(kTrimMap), int(kTrimValve), int(kTrimLights), int(kPanelGauges), int(kTrimColour), int(kTrimScanner), int(kTrimPops), int(kTrimAntilag), int(kPanelSize), int(kTrimAbs), int(kTrimTcs), int(kTrimEsp)};
 
 struct SwitchState {
     int decade = 4;                    // SwitchDecade
@@ -18,6 +18,7 @@ struct SwitchState {
     int item = kTrimLights;            // the chosen one
     int map = 1, antilag = 0;          // eco, normal, aggressive, advanced; off, light, rally
     double overrun = 0, tcs = 0, size = 0; // 0..1 of the knob's or slider's way
+    bool abs = false, esp = false;      // at work
     bool diesel = false, valve = false, lights = false, clearing = false;
     int colour = 0;
     double volume = 0;                 // 0..1 of the radio's knob
@@ -47,7 +48,7 @@ private:
     void Paint();
     SwitchState state_;
     int sheet_ = -1;
-    std::vector<float> sprites_, radio_; // premultiplied, 4 a pixel
+    std::vector<float> sprites_, radio_, aids_; // premultiplied, 4 a pixel
     double overrun_ = 0, tcs_ = 0, antilag_ = 0, size_ = 0, volume_ = 0, shown_ = 0;
     std::vector<uint32_t> picture_;
 };

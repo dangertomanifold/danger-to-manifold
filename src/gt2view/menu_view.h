@@ -119,7 +119,7 @@ public:
     // Loads the car of `modelId` (packed id) when it is not the one loaded; false when it cannot be loaded.
     // `wheels` false: the .cdo mesh only (0x80048528's draw, as the licence BONUS's plate: no car wheels).
     // `look`: ours, what of its body is not stock (styling.h, LookOf).
-    bool Use(uint32_t modelId, bool wheels = true, uint32_t look = 0, bool study = false); // `study`: StylingKinds knows the loose parts too
+    bool Use(uint32_t modelId, bool wheels = true, uint32_t look = 0, bool study = false); // `study`: StylingKinds knows the rear lamps of GT2's own bodies too
     // Ours: the car on its springs, front and rear (SpringDrop). Call after Use; a new car stands on its stock ones.
     void SetLowering(std::array<float, 2> drop) { drop_ = drop; }
     // Ours: with the camber and toe of its setup as well (CarStanceOf). Call after Use, as SetLowering.

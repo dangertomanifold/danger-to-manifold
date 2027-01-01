@@ -115,8 +115,8 @@ void RunBodyShop(GameWindow& window, gt2::career::CareerState& state, const gt2:
         // The camera stays with the part: at the nose, or at the tail.
         using gt2::styling::Kind;
         const Kind kind = shop.Where() == BodyShop::kStyling ? shop.Part().kind : Kind::kCount;
-        const bool nose = kind == Kind::kAngelEyes || kind == Kind::kLampColour, front = nose || kind == Kind::kStrip, tail = kind == Kind::kSpoiler || kind == Kind::kRearLamps;
-        if (front || tail) sway += .009, yaw = (front ? 2048 : 4096) + int((nose ? 360 : 520) * std::cos(sway));
+        const bool nose = kind == Kind::kAngelEyes || kind == Kind::kLampColour, tail = kind == Kind::kRearLamps;
+        if (nose || tail) sway += .009, yaw = (nose ? 2048 : 4096) + int((nose ? 360 : 520) * std::cos(sway));
         if (dirty) {
             const auto pixels = shop.Draw();
             renderer.UploadExternalTexture(gt2view::MovieView::kTexelBase, uint32_t(pixels.size()), pixels.data());

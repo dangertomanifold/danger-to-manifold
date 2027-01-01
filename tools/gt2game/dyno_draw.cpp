@@ -353,8 +353,7 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     if (tables) DrawAdvanced(c, money, frame);
     else {
 
-    Header(c, "Dyno", name_, money);
-    Money(c, 560, 12, money);
+    DynoHeader(c, name_, money);
 
     std::vector<double> driven;
     for (size_t a = 0; a < 2; a++) if (Drives(a)) driven.push_back(axles_[a]);
@@ -581,6 +580,10 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
             rest.remove_prefix(std::min(rest.size(), end + 1));
         }
         if (tired.empty() && !next_.empty()) c.Text(small, nx + 28, ny + nh - 36, next_, Rgb(150, 54, 12));
+        if (tired.empty() && Dirty()) { // his part is over, the ECU is the player's
+            const bool again = next_.starts_with("Not done yet");
+            c.Text(small, nx + 28, ny + nh - 66, parts_.Mechanical() ? again ? "Done for today. Now save the setup." : "I'm finished. Now save the setup." : again ? "Done for today. Now flash your ECU." : "I'm finished. Ok, now flash your ECU.", kMain);
+        }
         if (!tired.empty()) c.Text(small, nx + 28, ny + nh - 66, "Worn: " + tired, Rgb(180, 34, 22)), c.Text(small, nx + 28, ny + nh - 36, "He needs 80%. The Workshop mends it.", Rgb(92, 70, 48));
     }
     } // the simple page
@@ -590,8 +593,8 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     for (int i = 0; i < kButtonCount; i++) {
         const bool selected = (tables ? OnButtons() : row_ == kButtons) && column_ == i;
         const int wide = i == kMaps ? 200 : i == kTuner ? 180 : 148, x = 40 + i * 160 + (i > kTuner ? 32 : 0) + (i > kMaps ? 52 : 0);
-        Pill(c, x, 638, wide, 40, buttons[i], selected, (i == kSave && !Dirty() && (Flashed() || !map_.sets)) || (i == kTuner && !tables && !TiredParts().empty()) || (i == kMaps && !dyno::ModesFit(parts_)),
-             i == kSave && !Kept() && (parts_.computer || parts_.Mechanical()));
+        Pill(c, x, 638, wide, 40, buttons[i], selected, (i == kSave && !Dirty() && (Flashed() || !map_.sets)) || (i == kTuner && !tables && (BaseFirst() || !TiredParts().empty())) || (i == kMaps && !dyno::ModesFit(parts_)),
+             (i == kSave && !Kept() && (parts_.computer || parts_.Mechanical())) || (i == kBase && baseAsked_ && BaseFirst()));
     }
     const bool cellsOpen = screen_ == kTable && OpenTable() >= 0;
     const std::string hints = screen_ == kList ? OnButtons() ? "{A}confirm   {X}exit" : showDrive_ ? "{A}open   {Y}last pull   {Start} pull   {X}exit" : "{A}open   {Y}last drive   {Start} pull   {X}exit" : cellsOpen && live_ ? "{LB}{RB} change   {LT} smooth   {RT} to base   {Y}release   {X}list"
@@ -607,7 +610,6 @@ std::vector<uint32_t> DynoVisit::Draw(int money, const DynoFrame& frame) const {
     c.Text(small, 40, 686, pulling ? "Pulling...   {A}skip" : cellsOpen && message_.empty() ? std::string("Hold {A}and move: mark cells") : said, kText);
     c.Text(small, 1240, 686, hints, kDim, 2);
     if (screen_ == kChooser) DrawChooser(c, money);
-    else if (tables) c.Text(small, 900, 18, tutorial_ ? "{View} next step   {R3} tutorial: on" : "{R3} tutorial: off", kText, 2);
     if (frame.load >= 0) DrawDownload(c, FlashBytes(), FlashFile(), PartsList(), frame.load);
     else if (frame.flash >= 0 && parts_.Mechanical()) DrawWrench(c, parts_, frame.flash);
     else if (frame.flash >= 0) DrawFlash(c, FlashBytes(), FlashFile(), frame.flash);

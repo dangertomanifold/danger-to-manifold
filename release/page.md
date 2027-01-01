@@ -2,22 +2,20 @@
 
 A free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning. The game, launcher and installer are in English and Polish; some of the original game's screens are in English only.
 
-## New in 1.5
+## New in 1.6
 
 Already have the game? Open the launcher and press **Update**. Your saves and settings stay.
 
-- Our races now stand in the normal race menus of GT2
-- Radio in the pause menu: volume, next and previous song
-- ABS, TC and ESP lights blink on the dash while they work
-- Special Events 5 and Endurance Races 2 are new pages. The 318ti Cup is at BMW, the Civic race at Honda
-- ABS and ESP can be switched off with the d-pad while you drive, if the car has them
-- Money shift: two rescues per race. The third one wrecks the gearbox, unless the car has NoShift
-- A badly worn gearbox grinds and misses gears more often
-- Dyno: the Flash ECU button is blue when there is something to flash, and says FLASHED when there is not
-- The d-pad sign on the race screen has the sticker look and is sharp at any resolution
-- New installs start with the music of both games. Your own settings stay as they are
+- Real parts for 620 more cars in the Tuning Shop
+- Depth of field is much softer
+- The race shows through the pause menu
+- ABS and ESP have their own switches on the panel in the pause menu, if the car has them
+- Dyno: the hint and your money no longer cover the name of the car
+- Dyno: load a base map, let the tuner work, then press Flash ECU yourself. You can't leave with a map that isn't in the ECU
+- Styling: the windscreen strip, the add-on spoiler and the roof rails are gone. Angel Eyes, light colours and rear lights stay
+- After this update the launcher adds the new parts by itself. Keep the image of your GT4 disc in its place
 
-**Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. The moved races on GT4 tracks, the radio with the songs of GT4, the new gearbox rules and steering wheels need your eyes most. Save regularly, and if something breaks, use **Report a bug** in the launcher.
+**Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. The power of many new parts is our estimate from similar engines. The new parts, races on GT4 tracks and steering wheels need your eyes most. Save regularly, and if something breaks, use **Report a bug** in the launcher.
 
 ## Before you download
 

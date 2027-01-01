@@ -181,13 +181,12 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
                         break;
                     case DynoVisit::kTuner: {
                         if (visit.Advanced()) { visit.AutoAfr(), start(); break; }
+                        if (!visit.TunerReady()) break;
                         const int price = visit.TunerPrice();
                         if (visit.HireTuner(garage.money)) {
                             ownMap = false;
-                            const std::string said = visit.Message();
                             garage.money -= price;
-                            store(history::Entry::kTuner);
-                            visit.Say(said);
+                            record(history::Entry::kTuner); // his map waits for Flash ECU like the player's own
                             start();
                         }
                         break;
@@ -209,9 +208,12 @@ void RunDyno(GameWindow& window, gt2::career::CareerState& state, const gt2::car
                     }
             }
             if (leave) {
-                if (!visit.Dirty() || leaveAsked) break;
-                leaveAsked = dirty = true;
-                visit.Say(visit.Parts().Mechanical() ? "The setup is not saved. Exit again to discard it." : "The map is not in the ECU yet. Exit again to discard it.");
+                dirty = true;
+                if (visit.MayLeave()) { // what was not tuned can be left behind: a map only looked at, one the page made safer
+                    if (!visit.Dirty() || leaveAsked) break;
+                    leaveAsked = true;
+                    visit.Say(visit.Parts().Mechanical() ? "The setup is not saved. Exit again to discard it." : "The map is not in the ECU yet. Exit again to discard it.");
+                }
             }
         }
         // The needles and the rollers: up with the pull, then the car rolls out to idle.

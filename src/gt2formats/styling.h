@@ -5,7 +5,8 @@
 // Which cars take a part: `cars` names their models, or, when it is empty, the model itself says so (SceneAssets::StylingKinds).
 // The configuration keeps the option of each place as a number in its own bits (car_params.h, StylingBits). `shift`, `width` and an
 // option's `value` are SAVED: they never change. Exhaust tips and calipers will not fit any more: they go beside the save, as the
-// dyno's maps do. Bits 4, 5 and 12 were the window tint and the mirrors taken off (v194 to v229): old saves hold them, StylingBits drops them.
+// dyno's maps do. Parts that were withdrawn left their bits in old saves, StylingBits drops them: 4, 5 and 12 (window tint, mirrors taken off),
+// 2, 3 (spoiler taken off), 9 to 11 (windscreen strip) and 13 (roof rails taken off).
 #include <cstdint>
 #include <span>
 #include <string_view>
@@ -15,7 +16,7 @@
 #include "gt2formats/car_params.h"
 
 namespace gt2::styling {
-enum class Kind { kAngelEyes, kLampColour, kRearLamps, kStrip, kSpoiler, kRails, kCount };
+enum class Kind { kAngelEyes, kLampColour, kRearLamps, kCount };
 struct Option {
     int value;
     const char* name;
@@ -35,23 +36,10 @@ inline constexpr Option kColours[] = {
     {1, "Yellow, French style", 40, "Yellow bulbs, as every car in France had until 1993. The light on the road turns yellow."},
     {2, "Xenon, 6000 K", 180, "Cold white gas discharge lamps with a hint of blue."}};
 inline constexpr Option kSmoked[] = {{1, "Smoked", 90, "Dark film on the rear lamps. The brake lights still shine through."}};
-inline constexpr Option kStrips[] = {
-    {1, "Black", 30, "A plain sun strip along the top of the windscreen."},
-    {2, "Bembro", 45, "A red strip with white letters."},
-    {3, "Bilstain", 45, "A blue strip with yellow letters."},
-    {4, "HKZ", 45, "A black strip with white letters."},
-    {5, "Sparko", 45, "A blue strip with white letters."},
-    {6, "Rekaro", 45, "A white strip with red letters."},
-    {7, "AC Schnitzel", 45, "A black strip with silver letters."}};
-inline constexpr Option kBare[] = {{1, "Taken off", 80, "The spoiler comes off and the holes are filled and painted."}};
-inline constexpr Option kNoRails[] = {{1, "Taken off", 40, "A clean roof."}};
 inline constexpr Part kParts[] = {
     {Kind::kAngelEyes, 0, 2, "Headlights", "Stock", "The stock headlights are back.", kRings, "zbe8n zbe8r zbf8n zbf8r zbm3n", 1},
     {Kind::kLampColour, 7, 2, "Headlight colour", "Stock", "The stock bulbs are back.", kColours, ""},
     {Kind::kRearLamps, 6, 1, "Rear lamps", "Stock", "The film is off.", kSmoked, ""},
-    {Kind::kStrip, 9, 3, "Windscreen strip", "None", "The strip is off.", kStrips, ""},
-    {Kind::kSpoiler, 2, 2, "Rear spoiler", "On the car", "The spoiler is back.", kBare, ""}, // 2 and 3 are kept for spoilers to buy
-    {Kind::kRails, 13, 1, "Roof rails", "On the car", "The roof rails are back.", kNoRails, ""},
 };
 constexpr const Part& PartOf(Kind kind) {
     for (const Part& p : kParts) if (p.kind == kind) return p;
@@ -81,7 +69,7 @@ constexpr int Price(uint32_t bits, const Part& p, int option) {
     return !option || option == Fitted(bits, p) || (p.bought && ValueOf(bits, p) == p.bought) ? 0 : p.options[size_t(option - 1)].price;
 }
 // What changes the car's own model: another set of these loads the car again (SceneAssets::UseCar, `look`).
-constexpr uint32_t kModelBits = 0x21CC;
+constexpr uint32_t kModelBits = 0x01C0;
 } // namespace gt2::styling
 
 namespace gt2 {
@@ -91,4 +79,4 @@ inline uint32_t LookOf(const CarParamTables& tables, const CarConfig& config) {
     return uint32_t(HasCarbonBonnet(tables, config)) | (StylingBits(config) & styling::kModelBits) << kLookStyling;
 }
 } // namespace gt2
-static_assert(gt2::styling::kModelBits == (3u << 2 | 1u << 6 | 3u << 7 | 1u << 13));
+static_assert(gt2::styling::kModelBits == (1u << 6 | 3u << 7));
