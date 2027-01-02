@@ -1290,6 +1290,9 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     bool frozen = false;
     struct { // the photo mode of the pause (photo_mode.h)
         bool on = false, shoot = false;
+        bool wanted = false; // A was pressed: the picture is taken once its wheels are gathered (WheelShutter)
+        int draw = -1;       // of the shutter, the one being built; -1 = every wheel stands
+        std::array<float, 7> view{}; // the camera these draws are for
         size_t car = 0;
         int notice = 0; // fields the last picture's line stays
         std::string title, detail;
@@ -2061,6 +2064,10 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             }
             return out;
         };
+    auto wheelTurning = [&](size_t i, size_t w) { // rad/s, as the step turns it (ground.cpp)
+        const sim::CarBody& body = race.CarAt(i).body;
+        return float(double(body.wheels[w].rimSpeed) / 4096 * double(body.inverseWheelRadius[w >> 1]) / 4096);
+    };
     auto carRenderPose = [&](size_t i,int slot,double alpha,float* model) {
         const bool interp=alpha>=0 && previous.valid && previous.poses.size()==race.CarCount();
         const float at=float(std::clamp(alpha,0.0,1.0));
@@ -2070,6 +2077,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         auto wheels=rawWheelModels(i,slot,alpha,wheelState(i));
         if (i != localCar || !ride.Active())
             FitRaceCarRoadContact(assets,slot,race.Course(),uint16_t(race.CarAt(i).body.chunkIndex),model,wheels,&race.CarAt(i).body);
+        if (photo.on && photo.draw >= 0) // after the fit: the car itself must stand still
+            for (size_t w = 0; w < 4; ++w) WheelShutter::Apply(wheels[w], WheelShutter::Turn(wheelTurning(i, w), photo.draw));
         return wheels;
     };
     // The hood (camera position 3, PC extension) is car-attached like the driver camera; its eye is placed on the
@@ -2460,14 +2469,16 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             const auto held = [&](int key) { return window.KeyHeld(key) ? 1.f : 0.f; };
             move.turn += held(keys::kRight) - held(keys::kLeft), move.tilt += held(keys::kUp) - held(keys::kDown);
             move.side += held('D') - held('A'), move.lift += held('W') - held('S'), move.zoom += held(keys::kPageUp) - held(keys::kPageDown);
-            photo.camera.Update(move, 1.f / 60);
+            if (!photo.wanted) photo.camera.Update(move, 1.f / 60); // it holds still for the picture
             if (photo.notice > 0) photo.notice--;
             if (std::string name, error; photo.saver.Done(name, error)) {
                 photo.title = error.empty() ? "Saved in Pictures, folder GT2" : "The picture was not saved", photo.detail = error.empty() ? name : error, photo.notice = 180;
                 std::printf("photo: %s\n", error.empty() ? name.c_str() : error.c_str());
             }
-            photo.shoot = !photo.saver.Busy() && (window.PadPressed(input::ps1::kCross) || window.KeyPressed(keys::kReturn) || window.KeyPressed(keys::kSpace));
-            if (window.PausePressed() || LeavePressed(window)) photo.on = photo.shoot = false, pauseMenu.Open(), pauseMenu.selection = 1;
+            photo.wanted |= !photo.saver.Busy() && (window.PadPressed(input::ps1::kCross) || window.KeyPressed(keys::kReturn) || window.KeyPressed(keys::kSpace));
+            photo.shoot = photo.wanted && (photo.draw < 0 || renderer.AccumulatedScenes() >= WheelShutter::kDraws);
+            if (photo.shoot) photo.wanted = false;
+            if (window.PausePressed() || LeavePressed(window)) photo.on = photo.shoot = photo.wanted = false, pauseMenu.Open(), pauseMenu.selection = 1;
         } else if (phase == Phase::kPaused) {
             pauseMenu.photo = photoAllowed, pauseMenu.menu = window.NativeMenuEnabled(), pauseMenu.gauges = gaugesAllowed();
             // 0x80029D6C: up / down move (the selection flashes again), X / Enter chooses; Esc = Continue (ours).
@@ -2514,7 +2525,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 if (!trims.setup.clearing) trims.shownUntil = 0; // the dashboard has shown it
                 if (trims.gaugesTurned) KeepCarGauges(), trims.gaugesTurned = false;
                 if (chosen == gt2::raceui::PauseMenu::kPhoto) {
-                    photo.on = true, photo.notice = 0;
+                    photo.on = true, photo.wanted = false, photo.draw = -1, photo.view = {}, photo.notice = 0;
                     photo.car = replaying ? std::min<size_t>(raceCamera.Camera().target, race.CarCount() - 1) : localCar;
                     float m[16];
                     ModelMatrix(race.Pose(photo.car), m);
@@ -3383,6 +3394,10 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         renderer.BeginFrameUploads(); // prepare on CPU while the preceding GPU frame completes
 #endif
         items.clear();
+        if (!photo.on && renderer.Options().accumulate) {
+            auto options = renderer.Options();
+            options.accumulate = false, renderer.SetOptions(options);
+        }
         const bool profilePhases=std::getenv("GT2_PROFILE_BUILD")!=nullptr;
         auto phaseTime=Clock::now();
         auto markPhase=[&](const char* name){if(profilePhases){const auto now=Clock::now();std::printf("build phase %s %.3f ms\n",name,std::chrono::duration<double,std::milli>(now-phaseTime).count());phaseTime=now;}};
@@ -3570,6 +3585,24 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     height = seen ? std::max(height, road) : road;
                     return true;
                 });
+                // The wheels that turned when the race was paused are blurred: the same view drawn again and again, each time a
+                // little further round (WheelShutter). A moved camera starts anew.
+                bool turning = false;
+                for (size_t i = 0; i < race.CarCount() && !turning; ++i)
+                    for (size_t w = 0; w < 4; ++w) turning |= WheelShutter::Sweep(wheelTurning(i, w)) > WheelShutter::kLeast;
+                auto options = renderer.Options();
+                options.accumulate = turning, renderer.SetOptions(options);
+                photo.draw = -1;
+                if (turning) {
+                    const std::array<float, 7> view{p.eye[0], p.eye[1], p.eye[2], p.forward[0], p.forward[1], p.forward[2], p.H / 100.f};
+                    bool moved = false;
+                    for (size_t k = 0; k < view.size(); ++k) moved |= std::abs(view[k] - photo.view[k]) > 2e-4f;
+                    if (moved) photo.view = view;
+                    const int drawn = moved ? 0 : renderer.AccumulatedScenes();
+                    photo.draw = drawn < WheelShutter::kDraws ? drawn : 0;
+                    renderer.AccumulateScene(moved, WheelShutter::kDraws);
+                }
+                renderPoses.clear();
                 for (int k = 0; k < 3; ++k) { // as the television camera
                     cam.view.t[k] = int32_t(double(p.eye[k]) * 65536);
                     cam.view.m[k][0] = int16_t(p.right[k] * 4096), cam.view.m[k][1] = int16_t(p.up[k] * 4096), cam.view.m[k][2] = int16_t(-p.forward[k] * 4096);
@@ -4099,8 +4132,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
 
         if (photo.on) { // the picture alone; on the screen also what the pad does
             if (!photo.shoot) {
-                const std::string title = photo.saver.Busy() ? "Saving the picture" : photo.notice ? photo.title : "PHOTO MODE";
-                const std::string detail = !photo.saver.Busy() && photo.notice ? photo.detail : "{RS} turn   {LS} move   {RT} {LT} zoom   {A} photo   {X} back";
+                const std::string title = photo.wanted || photo.saver.Busy() ? "Saving the picture" : photo.notice ? photo.title : "PHOTO MODE";
+                const std::string detail = !photo.wanted && !photo.saver.Busy() && photo.notice ? photo.detail : "{RS} turn   {LS} move   {RT} {LT} zoom   {A} photo   {X} back";
                 if (const std::string text = "photo" + title + detail; text != bannerText) {
                     bannerText = text, bannerVersion++;
                     banner = NoticeBoard(title, detail);

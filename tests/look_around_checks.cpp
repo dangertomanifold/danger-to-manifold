@@ -11,6 +11,7 @@ void Check(bool ok, const char* what) {
 }
 using gt2game::LookAround;
 using gt2game::PhotoCamera;
+using gt2game::WheelShutter;
 constexpr float kPi = LookAround::kPi;
 gt2::input::Ps1PadFrame Pad(int x, int y) {
     gt2::input::Ps1PadFrame f;
@@ -130,6 +131,24 @@ int main() {
         pad.analog = {255, 128, 128, 0}, pad.pressure = true, pad.pressureR2 = 255;
         const auto moved = PhotoCamera::Read(pad);
         Check(moved.turn > .95f && std::abs(moved.tilt) < .02f && moved.lift > .95f && moved.zoom > .95f, "right stick turns, left stick lifts, right trigger brings closer");
+    }
+    { // the photo's turning wheels
+        const int n = WheelShutter::kDraws;
+        Check(WheelShutter::Sweep(0) == 0 && WheelShutter::Turn(0, 7) == 0, "a standing wheel stays sharp");
+        const float slow = 30 / 3.6f / .3f, fast = 100 / 3.6f / .3f; // rad/s at 30 and 100 km/h
+        Check(Near(WheelShutter::Sweep(slow), .463f, .01f) && Near(WheelShutter::Sweep(fast), 1.543f, .01f), "the blur grows with the speed");
+        Check(WheelShutter::Sweep(-fast) == WheelShutter::Sweep(fast) && WheelShutter::Sweep(1e6f) < 6.2832f, "backwards too, and no more than a whole turn");
+        std::vector<float> at;
+        for (int i = 0; i < n; ++i) at.push_back(WheelShutter::Turn(fast, i));
+        const float step = WheelShutter::Sweep(fast) / float(n);
+        Check(std::abs(at[0]) <= step * .51f, "the first draw is the paused picture");
+        std::sort(at.begin(), at.end());
+        bool even = Near(at.front(), -at.back(), .001f);
+        for (int i = 1; i < n; ++i) even &= Near(at[size_t(i)] - at[size_t(i) - 1], step, .001f);
+        Check(even, "every part of the sweep is drawn once");
+        std::array<float, 16> wheel{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1};
+        WheelShutter::Apply(wheel, 3.14159265f / 2);
+        Check(wheel[0] == 1 && Near(wheel[6], -1, .001f) && Near(wheel[9], 1, .001f) && wheel[12] == 5 && wheel[13] == 6, "it turns about its own axle, where it is");
     }
     std::printf(failures ? "%d look around checks failed\n" : "look around checks passed\n", failures);
     return failures != 0;

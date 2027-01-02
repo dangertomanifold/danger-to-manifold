@@ -103,4 +103,25 @@ private:
     }
 };
 
+// A turning wheel in the picture: the shutter stays open for 1/60 s, as a photographer's does for a car on the move, and the
+// wheels turn on meanwhile. The picture is the average of kDraws draws of the same scene (AccumulateScene), each with the
+// wheels a little further; a wheel that stands, or is locked by the brakes, stays sharp.
+struct WheelShutter {
+    static constexpr int kDraws = 48;
+    static constexpr float kOpen = 1.f / 60, kLeast = .01f; // seconds; radians: below it nothing is seen
+    // How far a wheel of `speed` (rad/s) turns while the shutter is open; a whole turn is as blurred as it gets.
+    static float Sweep(float speed) { return std::min(std::abs(speed) * kOpen, 6.2831853f); }
+    // Where in its sweep the wheel stands in draw `n`: even steps round the angle it was paused at, in an order that looks
+    // blurred from the first few draws on. The first draw is the paused picture (within half a step).
+    static float Turn(float speed, int n) { return Sweep(speed) * ((float((n * 29 + kDraws / 2) % kDraws) + .5f) / float(kDraws) - .5f); }
+    // `model` (column-major) turned about the wheel's own axle, its first column.
+    static void Apply(std::array<float, 16>& model, float turn) {
+        const float k = std::cos(turn), q = std::sin(turn);
+        for (size_t r = 0; r < 3; ++r) {
+            const float up = model[4 + r], back = model[8 + r];
+            model[4 + r] = up * k - back * q, model[8 + r] = up * q + back * k;
+        }
+    }
+};
+
 } // namespace gt2game

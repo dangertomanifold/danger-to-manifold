@@ -148,6 +148,11 @@ public:
     // The value is sticky until the next call, so re-presented frames keep it.
     void SetDepthOfFieldFocus(float metres, float zNear);
     const RenderOptions& Options() const { return options_; }
+    // Ours, with RenderOptions::accumulate: the next Draw shows the average of the scenes drawn since a `restart`, its own
+    // among them; `most` of them are gathered, after that the average stands as it is. What differs from one draw to the next
+    // is blurred as a camera's open shutter blurs it (the wheels of the photo mode). A Draw without this call adds nothing.
+    void AccumulateScene(bool restart, int most) { accumulateNext_ = true, accumulateMost_ = most; if (restart) accumulated_ = 0; }
+    int AccumulatedScenes() const { return accumulated_; } // 0 again when the scene's targets were rebuilt
     // The MSAA sample count actually used (the request clamped to the device's colour / depth limits).
     size_t CachedPipelineVariantsForAudit() const { return pipelineVariants_.size(); }
     uint32_t EffectiveMsaa() const { return uint32_t(ClampSamples(options_.msaa)); }
@@ -462,6 +467,16 @@ private:
     void CreateBloomPipeline();
     void WriteBloomBindings();
     void RecordBloomPass();
+    // The average of several scenes (AccumulateScene): each is blended in with the weight 1 / its number, by the composite's
+    // shader with every effect off, and the average is copied back over the scene's colour for whatever follows.
+    Image accumulation_;
+    VkPipeline accumulatePipeline_ = VK_NULL_HANDLE;
+    VkDescriptorPool accumulatePool_ = VK_NULL_HANDLE;
+    VkDescriptorSet accumulateSet_ = VK_NULL_HANDLE;
+    bool accumulateNext_ = false;
+    int accumulated_ = 0, accumulateMost_ = 1;
+    void PrepareAccumulation();
+    void RecordAccumulation();
     // The depth of field pass (dof.frag): the scene colour and depth blurred at half resolution against the
     // followed car's focus distance, mixed into the composite. Two pipelines read the depth through sampler2D or
     // sampler2DMS; the option off binds the 1x1 black to the composite's third sampler and pushes strength 0.
