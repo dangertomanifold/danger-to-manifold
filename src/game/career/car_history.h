@@ -52,6 +52,8 @@ void KeepLoose(GarageCar& car, const std::vector<Loose>& loose, uint32_t day, in
 std::vector<Loose> LooseNow(const CarParamTables& t, const GarageCar& car); // of the mods that are still on
 int LastEvent();                                             // of all cars, -1 = none yet
 bool HadEvent(const GarageCar& car, int mod, uint32_t day); // this mod on this car today
+// For a car whose number was overwritten: the only book of this model that no number in `others` has, else none (a new one starts).
+void FindAgain(GarageCar& car, const std::vector<uint16_t>& others);
 double Km(const GarageCar& car); // on the clock: what it came with and its races
 bool TurnedBack(const GarageCar& car); // its clock, by a private seller (kArrived: `position` = 1)
 std::optional<Entry> BestQuarter(const GarageCar& car); // its quickest quarter mile

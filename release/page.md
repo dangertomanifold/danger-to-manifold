@@ -2,15 +2,12 @@
 
 A free, fan-made add-on for Gran Turismo 2 on PC, focused on tuning. The game, launcher and installer are in English and Polish; some of the original game's screens are in English only.
 
-## New in 1.8
+## New in 1.9
 
 Already have the game? Open the launcher and press **Update**. Your saves and settings stay.
 
-- Racing line: it starts under your car on the grid and joins the usual line over the next metres
-- Echo in tunnels, off or stronger if you like: F10 > Sound > Echo in tunnels
-- Photo mode: the wheels of a moving car turn in the photo, and the road blurs while the car stays sharp
-- Photo mode: D-pad left and right (Home and End on a keyboard) choose how much movement the photo shows, or none
-- Options with `< >`: A confirms, only left and right change the value
+- Gearboxes with automatic ratios, and the Top speed slider in Car Setup, no longer change the wear of the engine, turbo, oil and clutch or lose the car's history
+- Cars already hit by this and not raced since are put right when the career loads: their wear starts again from zero. If you have raced since, repair the car in the Workshop
 
 **Not tested enough yet:** this version passed our automatic checks, but nobody has played it for long on a real PC. Photo mode with movement, the echo, pad vibration, races on GT4 tracks and steering wheels need your eyes and ears most. Save regularly, and if something breaks, use **Report a bug** in the launcher.
 
