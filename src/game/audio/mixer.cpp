@@ -200,6 +200,11 @@ void Mixer::SetReverbEnabled(bool enabled) {
     reverb_.settings.enabled = enabled && !reverb_.work.empty();
 }
 
+void Mixer::SetTunnel(float amount) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    tunnel_.Set(amount);
+}
+
 void Mixer::SetVoiceSource(StreamSource* source) {
     std::lock_guard<std::mutex> lock(mutex_);
     voiceSource_ = source;
@@ -345,6 +350,7 @@ void Mixer::Mix(float* output, size_t frames) {
             output[f * 2] += l / 32768.0f;
             output[f * 2 + 1] += r / 32768.0f;
         }
+    tunnel_.Mix(output, frames); // the buffer holds only the voices so far
     if (stream_) stream_->MixStream(output, frames);
 }
 

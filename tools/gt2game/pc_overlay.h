@@ -14,6 +14,8 @@ namespace gt2 { class GtfsVolume; }
 namespace gt2::career { struct CareerSave; struct CareerData; struct NewGameDefaults; }
 namespace gt2game {
 inline int engineAudioMode = 3; // computed
+inline int tunnelEcho = 1; // ours: the echo of tunnels (tunnel_echo.h): 0 off, 1 as it is, 2 strong
+inline float TunnelEchoLevel() { return tunnelEcho == 0 ? 0.f : tunnelEcho == 1 ? 1.f : 2.f; }
 inline int engineVolume = 100, spoolVolume = 100, blowOffVolume = 100; // percent, in every engine sound mode
 inline constexpr int kLoudestVolume = 150; // more would only clip
 class GameWindow;

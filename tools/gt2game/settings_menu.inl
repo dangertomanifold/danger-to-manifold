@@ -291,6 +291,7 @@ struct Menu {
         Range("Engine and exhaust", "Engines and exhaust bangs of all cars. 0% is silent, 100% is normal.", engineVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
         Range("Turbo whistle", "How loud turbos spool up. 0% is silent, 100% is normal.", spoolVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
         Range("Blow-off", "The hiss when you lift off the throttle. 0% is silent, 100% is normal.", blowOffVolume, 0, kLoudestVolume, 10, "%", 100, When::kResume);
+        Pick("Echo in tunnels", "Engines and tyres ring off the walls under a roof. Never the music.", {"Off", "Normal", "Strong"}, tunnelEcho, 1, When::kResume);
         {
             Option& o = Switch("Your car louder", "Makes your own car stand out from the rest.", gt2::pc::carSoundGain, false, When::kResume);
             (void)o;

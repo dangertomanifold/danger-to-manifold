@@ -110,6 +110,7 @@
 #include "gt2view/hud.h"
 #include "gt2view/particles.h"
 #include "racing_line_race.h"
+#include "tunnel_race.h"
 #include "tyre_marks_race.h"
 #include "gt2view/scene_assets.h"
 #include "gt2view/procedural_cockpit.h"
@@ -624,6 +625,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     // Our own smoke (smoke.h) in the original's place unless the HUD page asks for that one, and what the player's exhaust adds.
     SmokeCloud cloud;
     TyreMarks tyreMarks; // the rubber on the road, every car's
+    TunnelMap tunnels;   // where the course runs under a roof (tunnel_map.h)
     RaceLine raceLine;   // where to drive and where to brake (racing_line.h)
     ExhaustSmoke exhaustSmoke;
     ManifoldWarning manifold;
@@ -947,6 +949,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     }
     const shell::PcSettings* pc = config.pcSettings;
     if (raceAudio && !config.reverb) raceAudio->SetReverbEnabled(false);
+    if (raceAudio) tunnels = TunnelsOf(data.track, race, data.extras.courseLength / 65536., data.shell.pointToPoint, [&](const std::array<float, 3>& p) { return assets.RoofHeight(p); });
     if (raceAudio && pc && pc->haveCareerOptions) raceAudio->SetMasterVolume(pc->options.sfxVolume); // options +0xB4 (title)
     // The race music: XA streamed from MUSIC.DAT into the mixer's CD input (game/audio/music_player.h).
     if (raceAudio && config.music) {
@@ -3245,6 +3248,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             if (raceAudio && listenerValid) {
                 // The player's car volume gains: live races only, replays and the attract demo keep the original mix.
                 raceAudio->SetPlayerGainEnabled(gt2::pc::carSoundGain && !replaying && !config.attractShell && data.constants.flag800A951C == 0);
+                const size_t heard = listener.focusedCar >= 0 && size_t(listener.focusedCar) < race.CarCount() ? size_t(listener.focusedCar) : localCar;
+                raceAudio->SetTunnel(tunnels.At(race.CarAt(heard).body.courseDistance / 65536.f) * TunnelEchoLevel());
                 raceAudio->Step(race, listener, config.attractShell);
                 exhaustFlame.Step();
                 const int late = engine.tune && !engine.diesel ? dyno::Overrun(dyno::WithPops(engine.tune->second, trims.now.pops, trims.now.overrun)) : 0;

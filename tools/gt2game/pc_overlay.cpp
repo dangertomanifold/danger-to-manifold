@@ -278,7 +278,7 @@ void Save() {
         out << "unlock_sim_events=" << int(gt2::pc::unlockSimulationEvents)
             << "\ngt4_music=" << gt2::audio::musicChoice.load()
             << "\nengine_audio=" << engineAudioMode
-            << "\nengine_volume=" << engineVolume << "\nspool_volume=" << spoolVolume << "\nblow_off_volume=" << blowOffVolume
+            << "\nengine_volume=" << engineVolume << "\nspool_volume=" << spoolVolume << "\nblow_off_volume=" << blowOffVolume << "\ntunnel_echo=" << tunnelEcho
             << "\nsimulation_damage=" << int(gt2::pc::simulationDamage)
             << "\nvisual_damage=" << int(gt2::pc::visualDamage)
             << "\nfilm_lines=" << int(gt2::career::lines::on)
@@ -350,6 +350,7 @@ void LoadOverlaySettings(const std::string& basePath) {
     gt2::audio::musicChoice = gt2::audio::kGt2Music;
     engineAudioMode = 3;
     engineVolume = spoolVolume = blowOffVolume = 100;
+    tunnelEcho = 1;
     gt2::pc::simulationDamage = false;
     gt2::pc::visualDamage = true;
     gt2::pc::lampGlow = false;
@@ -488,6 +489,7 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "engine_volume") engineVolume = std::clamp(std::atoi(value.c_str()), 0, kLoudestVolume);
         else if (key == "spool_volume") spoolVolume = std::clamp(std::atoi(value.c_str()), 0, kLoudestVolume);
         else if (key == "blow_off_volume") blowOffVolume = std::clamp(std::atoi(value.c_str()), 0, kLoudestVolume);
+        else if (key == "tunnel_echo") tunnelEcho = std::clamp(std::atoi(value.c_str()), 0, 2);
         else if (key == "simulation_damage") gt2::pc::simulationDamage = value == "1";
         else if (key == "visual_damage") gt2::pc::visualDamage = value == "1";
         else if (key == "film_lines") gt2::career::lines::on = value != "0";
