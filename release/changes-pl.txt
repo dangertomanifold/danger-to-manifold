@@ -1,14 +1,5 @@
-Hamownia: zawsze da się wyjść. Drugie wyjście porzuca niewgraną mapę, a w aucie zostaje stara. Tuner przyjmuje auta od 70% kondycji
-Nowe okno Danger to Manifold na ekranie wyścigów ze wszystkimi naszymi wyścigami. Strony zmienia LB i RB
-Nasze wyścigi i Banger Cup pytają przed startem o poziom: Łatwy, Normal albo Trudny
-Linia jazdy ze strzałkami hamowania, na początku wyłączona: F10 > Wyścig > Linia jazdy
-O skrzyni decyduje auto, więc gra nie pyta o AT i MT. Żeby zmieniać biegi w automacie, kup część „Zamiana na manual” w dziale Skrzynia
-Pad w czasie jazdy: krzyżak w bok zatrzymuje wyścig i otwiera deskę rozdzielczą, w górę światła, w dół awaryjne
-Pad w czasie jazdy: wciśnięcie prawej gałki to następny utwór, lewej to mrugnięcie długimi
-Spokojniejsze wibracje pada, a przez komunikaty widać drogę
-Nowe zegary dla około 110 aut, 3000GT i Corvette C4. Na podzielonym ekranie są zegary auta, większe o 40%
-Tory z GT4: rywale trzymają się drogi, a asfalt nie migocze i nie prześwituje
-Głośność muzyki jest jedna dla całej gry i zapisana na stałe. Nie ma już 15 klasycznych utworów z GT4
-Światła świecą z lamp, a nie znad maski (Mazda Cosmo i inne)
-Pokazy licencji odliczają przed ruszeniem auta. Komunikat o zużytym silniku dopiero poniżej 90%
-Poprawione części Audi quattro. Launcher sam je dołoży po tej aktualizacji. Obraz płyty GT4 musi leżeć tam, gdzie był
+Linia jazdy zaczyna się pod Twoim autem na starcie i po kilkudziesięciu metrach dochodzi do zwykłej linii
+Echo w tunelach, można je wyłączyć albo wzmocnić: F10 > Dźwięk > Echo w tunelach
+Tryb foto: koła jadącego auta kręcą się na zdjęciu, a droga się rozmywa i auto zostaje ostre
+Tryb foto: krzyżak w lewo i w prawo (Home i End na klawiaturze) wybiera, ile ruchu widać na zdjęciu, także wcale
+Opcje ze strzałkami < >: A zatwierdza, a wartość zmieniają tylko lewo i prawo

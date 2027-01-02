@@ -1,14 +1,5 @@
-Dyno: you can always leave. Exit twice to drop a map you have not flashed, and the car keeps its old one. The tuner now takes cars from 70% condition
-A new Danger to Manifold window on the race screen with all our races. Turn its pages with LB and RB
-Our races and the Banger Cup ask for Easy, Normal or Hard before the start
-Racing line with braking arrows, off at first: F10 > Race > Racing line
-The car decides the gearbox, so there is no AT or MT question. To shift an automatic yourself, buy Manual Conversion under Gearbox
-Pad while driving: D-pad left or right stops the race and opens the dashboard, up is lights, down is hazards
-Pad while driving: click the right stick for the next song, the left one to flash the high beams
-Calmer pad vibration, and messages let the road show through
-New gauges for about 110 cars, the 3000GT and the Corvette C4. Split screen has the cars' own gauges, 40% larger
-GT4 tracks: rivals stay on the road, and the road no longer shimmers or shows through itself
-Music volume is one for the whole game and stays saved. GT4's 15 classical pieces are gone
-Lights shine from the lamps, not from above the bonnet (Mazda Cosmo and others)
-Licence demo laps count down before the car moves. Worn engine messages start below 90%
-Corrected parts for the Audi quattro. After this update the launcher adds them by itself. Keep the image of your GT4 disc in its place
+Racing line: it starts under your car on the grid and joins the usual line over the next metres
+Echo in tunnels, off or stronger if you like: F10 > Sound > Echo in tunnels
+Photo mode: the wheels of a moving car turn in the photo, and the road blurs while the car stays sharp
+Photo mode: D-pad left and right (Home and End on a keyboard) choose how much movement the photo shows, or none
+Options with < >: A confirms, only left and right change the value
