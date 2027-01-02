@@ -1,5 +1,2 @@
-Linia jazdy zaczyna się pod Twoim autem na starcie i po kilkudziesięciu metrach dochodzi do zwykłej linii
-Echo w tunelach, można je wyłączyć albo wzmocnić: F10 > Dźwięk > Echo w tunelach
-Tryb foto: koła jadącego auta kręcą się na zdjęciu, a droga się rozmywa i auto zostaje ostre
-Tryb foto: krzyżak w lewo i w prawo (Home i End na klawiaturze) wybiera, ile ruchu widać na zdjęciu, także wcale
-Opcje ze strzałkami < >: A zatwierdza, a wartość zmieniają tylko lewo i prawo
+Skrzynie z automatycznym doborem przełożeń i suwak prędkości maksymalnej w ustawieniach auta nie zmieniają już zużycia silnika, turbo, oleju i sprzęgła ani nie gubią historii auta
+Auta już tym dotknięte, które od tego czasu nie jeździły, naprawiają się przy wczytaniu kariery: ich zużycie liczy się od zera. Jeśli auto już jeździło, napraw je w Warsztacie
