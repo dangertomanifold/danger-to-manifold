@@ -1,4 +1,5 @@
 #include "game/career/tuning.h"
+#include "game/career/car_history.h"
 
 #include <cmath>
 #include <cstring>
@@ -156,10 +157,16 @@ void GearRanges(int32_t count, const int16_t* r, int16_t* lo, int16_t* hi) { // 
     hi[0] = eighths(r[0], 9);
 }
 
+static int16_t RowFinalDrive(const TuneSheet& s) { // of the gearbox on the sheet
+    GearboxRow row;
+    std::memcpy(&row, Bytes(s) + 0x1218 + size_t(s.stage[kTuneGearbox]) * 0x24, sizeof(row));
+    return int16_t(row.finalDrive);
+}
+
 int32_t SheetGearRanges(const TuneSheet& s, const CareerData& d, int16_t out[8], int16_t lo[8], int16_t hi[8]) { // 0x8005E99C
     const uint8_t* c = Cfg(s);
-    CarConfig rows = SheetRowsConfig(s, Get16(c + 0x7E), Get16(c + 0x80));
-    rows.finalDrive = int16_t(Get16(c + 0x7C));
+    CarConfig rows = SheetRowsConfig(s, s.stage[kTuneTyresFront], s.stage[kTuneTyresRear]);
+    rows.finalDrive = RowFinalDrive(s); // the original kept a copy at +0x7C, where ours has the engine's wear (car_wear.h)
     rows.gearAutoFinal = c[0x4E]; // ours: +0x7B, the original's copy of it, has the gauges and the drift parts (gauge_parts.h)
     sim::CarParams record;
     BuildMenuRecord(d.tables, rows, record);
@@ -626,13 +633,11 @@ void SetSetting(TuneSheet& s, int32_t setting, const SettingValue* v, int32_t co
     case kSettingGearAuto:
         c[0x4E] = v0;
         if (Bytes(s)[0x1238 + size_t(int64_t(s.stage[kTuneGearbox]) * 0x24)] != 0) { // 0x8005EAA4
+            Put16(c + 0x4C, uint16_t(RowFinalDrive(s))); // ours: the ratios and their ranges (SheetGearRanges) are for the same one
             int16_t ratios[8];
             std::memcpy(ratios, c + 0x3C, sizeof(ratios)); // the entries above the top gear: see SheetGearRatios
             SheetGearRatios(s, d, ratios);
             std::memcpy(c + 0x3C, ratios, sizeof(ratios));
-            Put16(c + 0x7C, Get16(c + 0x4C));
-            Put16(c + 0x7E, uint16_t(s.stage[kTuneTyresFront]));
-            Put16(c + 0x80, uint16_t(s.stage[kTuneTyresRear]));
         }
         break;
     case kSettingLsdInitial: case kSettingLsdAccel: case kSettingLsdDecel: case kSettingLsdRearInitial:
@@ -755,17 +760,36 @@ void MarkManual(GarageCar& car, const CarParamTables& t) {
     else if (!manual::Owned(car.config) && (PartOwned(car, 13) || PartOwned(car, 14) || PartOwned(car, 15))) manual::Fit(car.config, false);
 }
 
+// Up to 1.8 the automatic ratios wrote the final drive and the tyres over the wear and the car's number (see SetTuneStage). Such a car still
+// has exactly those values until it races; what was there before is lost, so it counts as just serviced.
+static bool WearOverwritten(const GarageCar& car, const CarParamTables& t) {
+    const CarConfig& c = car.config;
+    const auto& row = t.RowAs<GearboxRow>(kTableGearbox, c.gearbox);
+    return row.gearAutoSet && c.word7C && (c.word7C == uint16_t(c.finalDrive) || c.word7C == uint16_t(row.finalDrive)) && c.word7E < 16 && c.word80 < 16;
+}
+static void MendOverwritten(GarageBlock& g, int32_t index) {
+    GarageCar& car = gt2::career::GarageCarAt(g, index);
+    wear::Wear w = wear::Of(car.config);
+    w.engine = w.turbo = w.oil = w.clutch = 0;
+    wear::Put(car.config, w);
+    std::vector<uint16_t> others;
+    for (int32_t i = 0; i < g.count; i++) if (i != index) others.push_back(gt2::career::GarageCarAt(g, i).config.word7E);
+    history::FindAgain(car, others);
+}
+
 void MarkGarageForDyno(GarageBlock& g, const CarParamTables& t) {
     std::unique_ptr<TuneSheet> sheet;
     std::vector<uint8_t> scratch(0x400);
     for (int32_t i = 0; i < g.count; i++) {
         GarageCar& car = gt2::career::GarageCarAt(g, i);
+        const bool mended = WearOverwritten(car, t);
+        if (mended) MendOverwritten(g, i);
         MarkFuelApart(car, t), MarkManual(car, t);
         const bool map = car.config.pad82 == 0 && !dyno::Tunable(car.carId);
         const bool cams = !fuel::SharpCams(car.config) && fuel::Ours(car.config);
         if (cams) fuel::MarkSharpCams(car.config);
         const bool changes = vtec::Mark(t, car.config);
-        if (!map && !changes && !(cams && t.RowAs<EngineTuneRow>(kTableNaTune, car.config.naTune).stage)) continue;
+        if (!map && !changes && !mended && !(cams && t.RowAs<EngineTuneRow>(kTableNaTune, car.config.naTune).stage)) continue;
         if (!sheet) sheet = std::make_unique<TuneSheet>();
         LoadCarSheet(*sheet, car, t);
         if (map) sheet->config.pad82 = dyno::kNoMap;

@@ -162,6 +162,15 @@ bool HadEvent(const GarageCar& car, int mod, uint32_t day) {
     return book && std::ranges::any_of(book->entries, [&](const Entry& e) { return e.kind == Entry::kLoose && e.laps && e.position == mod && e.day == day; });
 }
 
+void FindAgain(GarageCar& car, const std::vector<uint16_t>& others) {
+    const std::lock_guard lock(storeMutex);
+    int found = 0;
+    car.config.word7E = 0;
+    for (const auto& [number, book] : books)
+        if (book.carId == car.carId && std::ranges::find(others, number) == others.end()) found++, car.config.word7E = number;
+    if (found != 1) car.config.word7E = 0;
+}
+
 double Km(const GarageCar& car) {
     const std::lock_guard lock(storeMutex);
     double km = 0;

@@ -475,9 +475,8 @@ void SetTuneStage(TuneSheet& s, int32_t kind, int32_t stage, const CareerData& d
             std::memcpy(ratios, c + 0x3C, sizeof(ratios));
             SheetGearRatios(s, d, ratios);
             std::memcpy(c + 0x3C, ratios, sizeof(ratios));
-            Put16(c + 0x7C, Get16(c + 0x4C));
-            Put16(c + 0x7E, uint16_t(s.stage[kTuneTyresFront]));
-            Put16(c + 0x80, uint16_t(s.stage[kTuneTyresRear]));
+            // The original also kept the final drive and the tyres of this moment at +0x7C..+0x81. Ours has the wear and the car's number in
+            // the history there (car_wear.h, car_history.h), so SheetGearRanges takes the gearbox row's final drive instead.
         }
         break;
     case 7: Put16(c + 0x2C, index(0x12F8)); break;
