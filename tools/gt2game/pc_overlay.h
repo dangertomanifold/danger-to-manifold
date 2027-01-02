@@ -62,6 +62,7 @@ int CareerLapsMultiplier(); // GT Mode laps multiplier: 1 (default), 2, 4 or 8
 int CareerTyreWearScale(); // GT Mode tyre-wear scale: 0 off (default), 1, 2, 4 or 8 (the endurance pace x N)
 void SetRaceOpponentCount(int count, bool persist = false);
 void SetCpuLevel(int level); // race_options.h cpuLevel, kept
+void RememberPhotoMotion(int motion);
 int OverlayRaceView(); // -1 before the player has selected a view; 0 cockpit, 1 hood, 2/3 chase, 4 hidden car.
 void RememberRaceView(int view);
 bool OverlayGt4ModelSet();

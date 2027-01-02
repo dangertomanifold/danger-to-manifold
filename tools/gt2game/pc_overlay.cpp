@@ -35,6 +35,7 @@
 #include "game_window.h"
 #include "loading.h"
 #include "page_canvas.h"
+#include "photo_mode.h"
 #include "rally_board.h"
 #include "gt2view/movie_view.h"
 #include "game/shell/race_field.h"
@@ -235,6 +236,7 @@ void Save() {
         out << "tyre_heat=" << int(tyreHeat) << '\n';
         out << "tyre_degrees=" << int(tyreDegrees) << '\n';
         out << "cpu_level=" << cpuLevel << '\n';
+        out << "photo_motion=" << photoMotion << '\n';
         out << "yellow_flags=" << int(yellowFlags) << '\n';
         out << "racing_line=" << racingLine << '\n';
         out << "backyard_events=" << backyardEvents << '\n';
@@ -329,6 +331,7 @@ void LoadOverlaySettings(const std::string& basePath) {
     yellowFlags = tyreHeat = tyreDegrees = true;
     racingLine = 0;
     cpuLevel = 1;
+    photoMotion = kPhotoMotionUsual;
     fuelUse = true;
     backyardEvents = 1;
     consumptionUnit = 1;
@@ -394,6 +397,7 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "cpu_handicap") aiCatchUp = value == "1";
         else if (key == "tyre_heat") tyreHeat = value == "1";
         else if (key == "tyre_degrees") tyreDegrees = value == "1";
+        else if (key == "photo_motion") photoMotion = std::clamp(std::atoi(value.c_str()), 0, kPhotoMotionCount - 1);
         else if (key == "cpu_level") cpuLevel = std::clamp(std::atoi(value.c_str()), 0, 2);
         else if (key == "yellow_flags") yellowFlags = value == "1";
         else if (key == "racing_line") racingLine = std::clamp(std::atoi(value.c_str()), 0, 2);
@@ -555,6 +559,7 @@ int RaceOpponentCount() { return raceOpponents; }
 int CareerLapsMultiplier() { return careerLapsMultiplier; }
 int CareerTyreWearScale() { return careerTyreWearScale; }
 void SetRaceOpponentCount(int count,bool persist) { raceOpponents=gt2::shell::ValidOpponentCount(count);if(persist)Save(); }
+void RememberPhotoMotion(int motion) { if (motion != photoMotion) photoMotion = motion, Save(); }
 void SetCpuLevel(int level) { if (level != cpuLevel) cpuLevel = std::clamp(level, 0, 2), Save(); }
 bool OverlayGt4ModelSet() { return gt4ModelSet; }
 const gt2view::HudVisibility& OverlayHudVisibility() { return hudVisibility; }

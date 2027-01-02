@@ -8,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
 
 namespace gt2game {
 
@@ -103,17 +104,36 @@ private:
     }
 };
 
-// A turning wheel in the picture: the shutter stays open for 1/60 s, as a photographer's does for a car on the move, and the
-// wheels turn on meanwhile. The picture is the average of kDraws draws of the same scene (AccumulateScene), each with the
-// wheels a little further; a wheel that stands, or is locked by the brakes, stays sharp.
-struct WheelShutter {
-    static constexpr int kDraws = 48;
-    static constexpr float kOpen = 1.f / 60, kLeast = .01f; // seconds; radians: below it nothing is seen
+// The motion in the picture: how long the shutter stays open. Meanwhile the wheels turn on and, as the camera rides along
+// with the car, the course runs past. The picture is the average of many draws of the same scene (AccumulateScene), each a
+// little further in that time; what stands, and a wheel locked by the brakes, stays sharp.
+struct PhotoMotion {
+    const char* name; // on the screen
+    float wheels, course; // seconds open for the wheels, and for everything that the car passes
+};
+constexpr PhotoMotion kPhotoMotions[] = {
+    {"PHOTO MODE   {S} motion: off", 0, 0}, {"PHOTO MODE   {S} motion: wheels only", 1.f / 60, 0}, {"PHOTO MODE   {S} motion: low", 1.f / 160, 1.f / 160},
+    {"PHOTO MODE   {S} motion: medium", 1.f / 60, 1.f / 60}, {"PHOTO MODE   {S} motion: high", 1.f / 25, 1.f / 25}, {"PHOTO MODE   {S} motion: very high", 1.f / 10, 1.f / 10},
+};
+constexpr int kPhotoMotionCount = int(std::size(kPhotoMotions)), kPhotoMotionUsual = 3;
+inline int photoMotion = kPhotoMotionUsual; // the player's, kept in the settings (pc_overlay.cpp)
+
+struct PhotoShutter {
+    static constexpr float kLeast = .01f, kLeastWay = .002f; // radians, metres: below them nothing is seen
+    // Enough draws that what runs past by `metres` makes a smear and not a row of copies.
+    static int Draws(float metres) { return metres < 1 ? 48 : metres < 2 ? 96 : 144; }
+    // Where in the open time draw `n` of `draws` stands, -.5 .. .5: even steps, in an order that looks blurred from the
+    // first few draws on. The first one is the paused picture (within half a step).
+    static float At(int n, int draws) { return (float((n * 29 + draws / 2) % draws) + .5f) / float(draws) - .5f; }
     // How far a wheel of `speed` (rad/s) turns while the shutter is open; a whole turn is as blurred as it gets.
-    static float Sweep(float speed) { return std::min(std::abs(speed) * kOpen, 6.2831853f); }
-    // Where in its sweep the wheel stands in draw `n`: even steps round the angle it was paused at, in an order that looks
-    // blurred from the first few draws on. The first draw is the paused picture (within half a step).
-    static float Turn(float speed, int n) { return Sweep(speed) * ((float((n * 29 + kDraws / 2) % kDraws) + .5f) / float(kDraws) - .5f); }
+    static float Sweep(float speed, float open) { return std::min(std::abs(speed) * open, 6.2831853f); }
+    // A view-projection (column-major) of a world moved by `way`.
+    static std::array<float, 16> Moved(const float* vp, const std::array<float, 3>& way) {
+        std::array<float, 16> out;
+        std::copy_n(vp, 16, out.begin());
+        for (size_t r = 0; r < 4; ++r) out[12 + r] += vp[r] * way[0] + vp[4 + r] * way[1] + vp[8 + r] * way[2];
+        return out;
+    }
     // `model` (column-major) turned about the wheel's own axle, its first column.
     static void Apply(std::array<float, 16>& model, float turn) {
         const float k = std::cos(turn), q = std::sin(turn);

@@ -7916,8 +7916,18 @@ The picture was not saved
   Nie udało się zapisać zdjęcia
 Saving the picture
   Zapisuję zdjęcie
-PHOTO MODE
-  TRYB FOTO
+PHOTO MODE   {S} motion: off
+  TRYB FOTO   {S} pęd: bez rozmycia
+PHOTO MODE   {S} motion: wheels only
+  TRYB FOTO   {S} pęd: tylko koła
+PHOTO MODE   {S} motion: low
+  TRYB FOTO   {S} pęd: mały
+PHOTO MODE   {S} motion: medium
+  TRYB FOTO   {S} pęd: średni
+PHOTO MODE   {S} motion: high
+  TRYB FOTO   {S} pęd: duży
+PHOTO MODE   {S} motion: very high
+  TRYB FOTO   {S} pęd: największy
 {RS} turn   {LS} move   {RT} {LT} zoom   {A} photo   {X} back
   {RS} obrót   {LS} ruch   {RT} {LT} zoom   {A} zdjęcie   {X} wróć
 LOW FUEL

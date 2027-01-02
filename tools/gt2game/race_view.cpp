@@ -1293,9 +1293,10 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
     bool frozen = false;
     struct { // the photo mode of the pause (photo_mode.h)
         bool on = false, shoot = false;
-        bool wanted = false; // A was pressed: the picture is taken once its wheels are gathered (WheelShutter)
-        int draw = -1;       // of the shutter, the one being built; -1 = every wheel stands
-        std::array<float, 7> view{}; // the camera these draws are for
+        bool wanted = false; // A was pressed: the picture is taken once its draws are gathered (PhotoShutter)
+        int draw = -1, draws = 48; // of the shutter, the one being built and how many; -1 = nothing moves
+        int motion = 0;      // of kPhotoMotions
+        std::array<float, 8> view{}; // the camera and the motion these draws are for
         size_t car = 0;
         int notice = 0; // fields the last picture's line stays
         std::string title, detail;
@@ -2071,6 +2072,17 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const sim::CarBody& body = race.CarAt(i).body;
         return float(double(body.wheels[w].rimSpeed) / 4096 * double(body.inverseWheelRadius[w >> 1]) / 4096);
     };
+    // How far car `i` is from its place in the draw of the photo's shutter that is being built, and with -1 the course:
+    // the camera keeps up with the photographed car, so that one stands still and the rest runs past.
+    auto photoWay = [&](int i, float seconds) {
+        std::array<float, 3> way{};
+        const auto add = [&](size_t car, float by) {
+            const auto& v = race.CarAt(car).body.velocity; // 1/4096 m/s: x, y, height
+            way[0] += float(v[0]) / 4096 * by, way[1] += float(v[2]) / 4096 * by, way[2] -= float(v[1]) / 4096 * by;
+        };
+        if (i != int(photo.car)) { if (i >= 0) add(size_t(i), seconds); add(photo.car, -seconds); }
+        return way;
+    };
     auto carRenderPose = [&](size_t i,int slot,double alpha,float* model) {
         const bool interp=alpha>=0 && previous.valid && previous.poses.size()==race.CarCount();
         const float at=float(std::clamp(alpha,0.0,1.0));
@@ -2081,7 +2093,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         if (i != localCar || !ride.Active())
             FitRaceCarRoadContact(assets,slot,race.Course(),uint16_t(race.CarAt(i).body.chunkIndex),model,wheels,&race.CarAt(i).body);
         if (photo.on && photo.draw >= 0) // after the fit: the car itself must stand still
-            for (size_t w = 0; w < 4; ++w) WheelShutter::Apply(wheels[w], WheelShutter::Turn(wheelTurning(i, w), photo.draw));
+            for (size_t w = 0; w < 4; ++w) PhotoShutter::Apply(wheels[w], PhotoShutter::Sweep(wheelTurning(i, w), kPhotoMotions[photo.motion].wheels) * PhotoShutter::At(photo.draw, photo.draws));
         return wheels;
     };
     // The hood (camera position 3, PC extension) is car-attached like the driver camera; its eye is placed on the
@@ -2472,14 +2484,18 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             const auto held = [&](int key) { return window.KeyHeld(key) ? 1.f : 0.f; };
             move.turn += held(keys::kRight) - held(keys::kLeft), move.tilt += held(keys::kUp) - held(keys::kDown);
             move.side += held('D') - held('A'), move.lift += held('W') - held('S'), move.zoom += held(keys::kPageUp) - held(keys::kPageDown);
-            if (!photo.wanted) photo.camera.Update(move, 1.f / 60); // it holds still for the picture
+            if (!photo.wanted) { // it holds still for the picture
+                photo.camera.Update(move, 1.f / 60);
+                const int by = int(window.PadPressed(input::ps1::kRight) || window.KeyPressed(keys::kEnd)) - int(window.PadPressed(input::ps1::kLeft) || window.KeyPressed(keys::kHome));
+                if (const int to = std::clamp(photo.motion + by, 0, kPhotoMotionCount - 1); to != photo.motion) photo.motion = to, photo.notice = 0, RememberPhotoMotion(to);
+            }
             if (photo.notice > 0) photo.notice--;
             if (std::string name, error; photo.saver.Done(name, error)) {
                 photo.title = error.empty() ? "Saved in Pictures, folder GT2" : "The picture was not saved", photo.detail = error.empty() ? name : error, photo.notice = 180;
                 std::printf("photo: %s\n", error.empty() ? name.c_str() : error.c_str());
             }
             photo.wanted |= !photo.saver.Busy() && (window.PadPressed(input::ps1::kCross) || window.KeyPressed(keys::kReturn) || window.KeyPressed(keys::kSpace));
-            photo.shoot = photo.wanted && (photo.draw < 0 || renderer.AccumulatedScenes() >= WheelShutter::kDraws);
+            photo.shoot = photo.wanted && (photo.draw < 0 || renderer.AccumulatedScenes() >= photo.draws);
             if (photo.shoot) photo.wanted = false;
             if (window.PausePressed() || LeavePressed(window)) photo.on = photo.shoot = photo.wanted = false, pauseMenu.Open(), pauseMenu.selection = 1;
         } else if (phase == Phase::kPaused) {
@@ -2528,7 +2544,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 if (!trims.setup.clearing) trims.shownUntil = 0; // the dashboard has shown it
                 if (trims.gaugesTurned) KeepCarGauges(), trims.gaugesTurned = false;
                 if (chosen == gt2::raceui::PauseMenu::kPhoto) {
-                    photo.on = true, photo.wanted = false, photo.draw = -1, photo.view = {}, photo.notice = 0;
+                    photo.on = true, photo.motion = photoMotion, photo.wanted = false, photo.draw = -1, photo.view = {}, photo.notice = 0;
                     photo.car = replaying ? std::min<size_t>(raceCamera.Camera().target, race.CarCount() - 1) : localCar;
                     float m[16];
                     ModelMatrix(race.Pose(photo.car), m);
@@ -3590,22 +3606,31 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     height = seen ? std::max(height, road) : road;
                     return true;
                 });
-                // The wheels that turned when the race was paused are blurred: the same view drawn again and again, each time a
-                // little further round (WheelShutter). A moved camera starts anew.
+                // What moved when the race was paused is blurred: the same view drawn again and again, each time a little
+                // further in the time the shutter is open (PhotoShutter). A moved camera starts anew.
+                const PhotoMotion& motion = kPhotoMotions[photo.motion];
+                std::array<float, 16> photoClip;
+                ClipMatrixOf(p, aspect, 0.1f, photoClip.data());
                 bool turning = false;
-                for (size_t i = 0; i < race.CarCount() && !turning; ++i)
-                    for (size_t w = 0; w < 4; ++w) turning |= WheelShutter::Sweep(wheelTurning(i, w)) > WheelShutter::kLeast;
+                float way = 0;
+                for (int i = -1; i < int(race.CarCount()); ++i) {
+                    const auto w = photoWay(i, motion.course);
+                    if (i < 0 || !outsideView(size_t(i), photoClip.data())) way = std::max(way, std::hypot(w[0], w[1], w[2]));
+                    for (size_t k = 0; i >= 0 && k < 4; ++k) turning |= PhotoShutter::Sweep(wheelTurning(size_t(i), k), motion.wheels) > PhotoShutter::kLeast;
+                }
+                turning |= way > PhotoShutter::kLeastWay;
+                photo.draws = PhotoShutter::Draws(way);
                 auto options = renderer.Options();
                 options.accumulate = turning, renderer.SetOptions(options);
                 photo.draw = -1;
                 if (turning) {
-                    const std::array<float, 7> view{p.eye[0], p.eye[1], p.eye[2], p.forward[0], p.forward[1], p.forward[2], p.H / 100.f};
+                    const std::array<float, 8> view{p.eye[0], p.eye[1], p.eye[2], p.forward[0], p.forward[1], p.forward[2], p.H / 100.f, float(photo.motion + 1)};
                     bool moved = false;
                     for (size_t k = 0; k < view.size(); ++k) moved |= std::abs(view[k] - photo.view[k]) > 2e-4f;
                     if (moved) photo.view = view;
                     const int drawn = moved ? 0 : renderer.AccumulatedScenes();
-                    photo.draw = drawn < WheelShutter::kDraws ? drawn : 0;
-                    renderer.AccumulateScene(moved, WheelShutter::kDraws);
+                    photo.draw = drawn < photo.draws ? drawn : 0;
+                    renderer.AccumulateScene(moved, photo.draws);
                 }
                 renderPoses.clear();
                 for (int k = 0; k < 3; ++k) { // as the television camera
@@ -3744,6 +3769,13 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         tagSpace(items, skyFirst, kSpaceSky); // the backdrop sits at infinity: no parallax between the eyes
         tagSpace(blended, 0, kSpaceSky);
         const size_t worldFirst = items.size(), worldBlendedFirst = blended.size();
+        // The photo's shutter: the course and the other cars a little before or after their place, seen by a camera that keeps up.
+        const bool photoRuns = photo.on && photo.draw >= 0 && kPhotoMotions[photo.motion].course > 0;
+        const float photoTime = photoRuns ? kPhotoMotions[photo.motion].course * PhotoShutter::At(photo.draw, photo.draws) : 0.f;
+        const auto coursePast = photoRuns ? photoWay(-1, photoTime) : std::array<float, 3>{};
+        const auto courseClip = PhotoShutter::Moved(vp, coursePast);
+        const float* const courseVp = photoRuns ? courseClip.data() : vp;
+        const auto carClipOf = [&](size_t i) { return PhotoShutter::Moved(vp, photoRuns ? photoWay(int(i), photoTime) : std::array<float, 3>{}); };
         const int workingLamps = breakLamps ? assets.WorkingLamps(carSlot) : 3;
         const bool highBeams = !replaying && signals.Flashing(steps), litLamps = headlights || highBeams;
         const bool lampsUp = headlights || (!replaying && (assets.HasPopups(carSlot) ? signals.Raised(steps) : highBeams));
@@ -3757,7 +3789,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
         const auto fit = assets.PlayerLamps(carSlot);
         { // the course as the original selects it (render list of the camera chunk, scenery masks and LODs, billboards)
             SceneAssets::TrackView view;
-            view.eye = {eye.x, eye.y, eye.z};
+            view.eye = {eye.x - coursePast[0], eye.y - coursePast[1], eye.z - coursePast[2]};
             view.positionalBillboards = stereoActive;
             view.stereo = stereoActive;
             view.stereoWorldVP = stereoActive ? rigView.worldVP : nullptr;
@@ -3803,23 +3835,25 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             assets.SetCoursePreparation(graphics.staticCourseCache);
             assets.SetCourseBatching(graphics.staticCourseCache);
             const auto solidStart = items.size(), blendStart = blended.size();
-            assets.AppendTrackItems(items, blended, vp, view);
+            assets.AppendTrackItems(items, blended, courseVp, view);
             renderer.headlights = {};
             if (litLamps && workingLamps && !assets.PopupsBlind(carSlot)) {
                 renderer.headlights.lamps = {fit.offset,fit.height,fit.nose,float(workingLamps | (highBeams ? kHighBeams : 0) | (localCar < data.configs.size() && !data.modCar ? gt2::styling::ValueOf(gt2::StylingBits(data.configs[localCar]), gt2::styling::Kind::kLampColour) << 2 : 0))};
                 std::copy_n(model, 16, renderer.lightModel.begin());
+                for (size_t k = 0; k < 3; ++k) renderer.lightModel[12 + k] -= coursePast[k]; // the light stays before the car
                 for (size_t j=solidStart; j<items.size(); ++j) items[j].headlightReceiver=true;
                 for (size_t j=blendStart; j<blended.size(); ++j) blended[j].headlightReceiver=true;
             }
-            if (graphics.tyreMarks) AppendTyreMarks(tyreMarks, renderer, items, vp); // under the cars and their shadows
+            if (graphics.tyreMarks) AppendTyreMarks(tyreMarks, renderer, items, courseVp); // under the cars and their shadows
             if (!photo.on && racingLine) raceLine.Append(renderer, items, vp);
         }
-        AppendCourseObjects(assets, items, vp, courseObjects); // a mod course's glTF objects (mod_scene.h)
+        AppendCourseObjects(assets, items, courseVp, courseObjects); // a mod course's glTF objects (mod_scene.h)
         float carMvp[16];
         float carClip[2][16]{};
         if (stereoActive && testCars)
             for (int e=0;e<2;++e) Multiply(rigView.worldVP[e],vp,carClip[e]);
-        Multiply(vp, model, carMvp);
+        const auto localClip = carClipOf(localCar);
+        Multiply(localClip.data(), model, carMvp);
         std::array<float,16> controlsFrame{};
         std::array<float,16> controlsLocal{};
         if (inCockpit) {
@@ -3870,7 +3904,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             assets.UpdateCarReflection(carSlot, model, cameraAxes);
             const uint32_t playerPaint = data.paints.empty() ? 0u : data.paints[localCar];
             const auto playerWheels = wheelModels(localCar, carSlot);
-            const auto shadow = shadowClip(localCar, carSlot, vp);
+            const auto shadow = shadowClip(localCar, carSlot, localClip.data());
             appendDriver(localCar, carSlot, carMvp, model);
             assets.AppendCarItems(items, carSlot, carMvp, playerPaint, race.CarAt(localCar).body.brake > 0 ? 1u : 0u, true, &playerWheels, shadow.data()); // shadow + body + wheels + reflection
         }
@@ -3893,7 +3927,8 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 if (!m.drawn) continue;
                 ghostLook = m.group == sim::kCarDrawGhostLook;
             }
-            if (!ghostLook && (stereoActive ? (outsideView(i, carClip[0]) && outsideView(i, carClip[1])) : outsideView(i, vp))) {
+            const auto seenClip = carClipOf(i);
+            if (!ghostLook && (stereoActive ? (outsideView(i, carClip[0]) && outsideView(i, carClip[1])) : outsideView(i, seenClip.data()))) {
                 culledCars[i] = true;
                 continue;
             }
@@ -3903,11 +3938,11 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             if (visualDamageEnabled && (!damage[i].Empty() || damagePushed[i])) assets.SetCarDamage(slot, damage[i]);
             float otherModel[16], otherMvp[16];
             carModel(i, otherModel, slot);
-            Multiply(vp, otherModel, otherMvp);
+            Multiply(seenClip.data(), otherModel, otherMvp);
             if (ghostLook) { // LOD 2, no body texels (empty CLUT rows), no wheels: the reflection pass (colour by the dirt, 0x800140A4) and the shadow
                 const int32_t dirt = std::min<int32_t>(int32_t(race.CarAt(1).body.dirtiness << 12) / 600000, 0x1000);
                 assets.UpdateCarReflection(slot, otherModel, cameraAxes, uint16_t(9), uint16_t(0x7FD7), uint8_t(((0x1000 - dirt) * 3) >> 7), 2);
-                const auto shadow = shadowClip(i, slot, vp);
+                const auto shadow = shadowClip(i, slot, seenClip.data());
                 assets.AppendCarItems(items, slot, otherMvp, 0u, 0, false, nullptr, shadow.data());
                 continue;
             }
@@ -3915,7 +3950,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                 AddLampBlocker(renderer.headlights,model,otherModel);
             if (slot != carSlot || hiddenCar == int(localCar)) assets.UpdateCarReflection(slot, otherModel, cameraAxes); // a slot shared with a drawn player keeps the player's pass
             const auto otherWheels = wheelModels(i, slot);
-            const auto shadow = shadowClip(i, slot, vp);
+            const auto shadow = shadowClip(i, slot, seenClip.data());
             appendDriver(i, slot, otherMvp, otherModel);
             assets.AppendCarItems(items, slot, otherMvp, i < data.paints.size() ? data.paints[i] : 0u, race.CarAt(i).body.brake ? 1u : 0u, true, &otherWheels, shadow.data());
         }
@@ -3938,7 +3973,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
             const float smokeEye[3] = {eye.x, eye.y, eye.z}, smokeRight[3] = {cs.x, cs.y, cs.z}, smokeUp[3] = {cu.x, cu.y, cu.z}, smokeForward[3] = {cf.x, cf.y, cf.z};
             if (cloudOn()) {
                 static const SmokePool none;
-                assets.AppendSmokeItems(items, blended, none, &debris, vp, smokeEye, smokeRight, smokeUp, smokeForward, float(projectionDistance));
+                assets.AppendSmokeItems(items, blended, none, &debris, courseVp, smokeEye, smokeRight, smokeUp, smokeForward, float(projectionDistance));
                 if (!cloudTextures) {
                     const auto pictures = SmokeCloud::Textures();
                     renderer.UploadExternalTexture(Hud::kSmokeTexelBase, uint32_t(pictures.size()), pictures.data());
@@ -3956,17 +3991,17 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     renderer.SetVertices(first, puffs);
                     DrawItem item;
                     item.firstVertex = first, item.vertexCount = uint32_t(puffs.size());
-                    std::copy(vp, vp + 16, item.mvp);
+                    std::copy(courseVp, courseVp + 16, item.mvp);
                     item.blend = kBlendAlpha;
                     if (!VrMode()) { // the renderer's smoke pass
                         item.softParticle = 3;
-                        const auto area = SmokeCloud::Area(puffs, vp);
+                        const auto area = SmokeCloud::Area(puffs, courseVp);
                         std::copy(area.begin(), area.end(), item.scissor);
                     }
                     blended.push_back(item);
                 }
-            } else if (particles && interp) assets.AppendSmokeItems(items, blended, InterpolatedSmoke(previous.smoke, smoke, at), &debris, vp, smokeEye, smokeRight, smokeUp, smokeForward, float(projectionDistance));
-            else assets.AppendSmokeItems(items, blended, smoke, &debris, vp, smokeEye, smokeRight, smokeUp, smokeForward, float(projectionDistance));
+            } else if (particles && interp) assets.AppendSmokeItems(items, blended, InterpolatedSmoke(previous.smoke, smoke, at), &debris, courseVp, smokeEye, smokeRight, smokeUp, smokeForward, float(projectionDistance));
+            else assets.AppendSmokeItems(items, blended, smoke, &debris, courseVp, smokeEye, smokeRight, smokeUp, smokeForward, float(projectionDistance));
         }
         constexpr uint32_t lensBase=SceneAssets::kMirrorVertexBase+96;
         if (workingLamps!=3 && hiddenCar!=int(localCar)) {
@@ -4137,7 +4172,7 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
 
         if (photo.on) { // the picture alone; on the screen also what the pad does
             if (!photo.shoot) {
-                const std::string title = photo.wanted || photo.saver.Busy() ? "Saving the picture" : photo.notice ? photo.title : "PHOTO MODE";
+                const std::string title = photo.wanted || photo.saver.Busy() ? "Saving the picture" : photo.notice ? photo.title : kPhotoMotions[photo.motion].name;
                 const std::string detail = !photo.wanted && !photo.saver.Busy() && photo.notice ? photo.detail : "{RS} turn   {LS} move   {RT} {LT} zoom   {A} photo   {X} back";
                 if (const std::string text = "photo" + title + detail; text != bannerText) {
                     bannerText = text, bannerVersion++;
