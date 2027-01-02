@@ -35,6 +35,7 @@
 #include "game_window.h"
 #include "loading.h"
 #include "page_canvas.h"
+#include "photo_mode.h"
 #include "rally_board.h"
 #include "gt2view/movie_view.h"
 #include "game/shell/race_field.h"
@@ -235,6 +236,7 @@ void Save() {
         out << "tyre_heat=" << int(tyreHeat) << '\n';
         out << "tyre_degrees=" << int(tyreDegrees) << '\n';
         out << "cpu_level=" << cpuLevel << '\n';
+        out << "photo_motion=" << photoMotion << '\n';
         out << "yellow_flags=" << int(yellowFlags) << '\n';
         out << "racing_line=" << racingLine << '\n';
         out << "backyard_events=" << backyardEvents << '\n';
@@ -278,7 +280,7 @@ void Save() {
         out << "unlock_sim_events=" << int(gt2::pc::unlockSimulationEvents)
             << "\ngt4_music=" << gt2::audio::musicChoice.load()
             << "\nengine_audio=" << engineAudioMode
-            << "\nengine_volume=" << engineVolume << "\nspool_volume=" << spoolVolume << "\nblow_off_volume=" << blowOffVolume
+            << "\nengine_volume=" << engineVolume << "\nspool_volume=" << spoolVolume << "\nblow_off_volume=" << blowOffVolume << "\ntunnel_echo=" << tunnelEcho
             << "\nsimulation_damage=" << int(gt2::pc::simulationDamage)
             << "\nvisual_damage=" << int(gt2::pc::visualDamage)
             << "\nfilm_lines=" << int(gt2::career::lines::on)
@@ -329,6 +331,7 @@ void LoadOverlaySettings(const std::string& basePath) {
     yellowFlags = tyreHeat = tyreDegrees = true;
     racingLine = 0;
     cpuLevel = 1;
+    photoMotion = kPhotoMotionUsual;
     fuelUse = true;
     backyardEvents = 1;
     consumptionUnit = 1;
@@ -350,6 +353,7 @@ void LoadOverlaySettings(const std::string& basePath) {
     gt2::audio::musicChoice = gt2::audio::kGt2Music;
     engineAudioMode = 3;
     engineVolume = spoolVolume = blowOffVolume = 100;
+    tunnelEcho = 1;
     gt2::pc::simulationDamage = false;
     gt2::pc::visualDamage = true;
     gt2::pc::lampGlow = false;
@@ -393,6 +397,7 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "cpu_handicap") aiCatchUp = value == "1";
         else if (key == "tyre_heat") tyreHeat = value == "1";
         else if (key == "tyre_degrees") tyreDegrees = value == "1";
+        else if (key == "photo_motion") photoMotion = std::clamp(std::atoi(value.c_str()), 0, kPhotoMotionCount - 1);
         else if (key == "cpu_level") cpuLevel = std::clamp(std::atoi(value.c_str()), 0, 2);
         else if (key == "yellow_flags") yellowFlags = value == "1";
         else if (key == "racing_line") racingLine = std::clamp(std::atoi(value.c_str()), 0, 2);
@@ -488,6 +493,7 @@ void LoadOverlaySettings(const std::string& basePath) {
         else if (key == "engine_volume") engineVolume = std::clamp(std::atoi(value.c_str()), 0, kLoudestVolume);
         else if (key == "spool_volume") spoolVolume = std::clamp(std::atoi(value.c_str()), 0, kLoudestVolume);
         else if (key == "blow_off_volume") blowOffVolume = std::clamp(std::atoi(value.c_str()), 0, kLoudestVolume);
+        else if (key == "tunnel_echo") tunnelEcho = std::clamp(std::atoi(value.c_str()), 0, 2);
         else if (key == "simulation_damage") gt2::pc::simulationDamage = value == "1";
         else if (key == "visual_damage") gt2::pc::visualDamage = value == "1";
         else if (key == "film_lines") gt2::career::lines::on = value != "0";
@@ -553,6 +559,7 @@ int RaceOpponentCount() { return raceOpponents; }
 int CareerLapsMultiplier() { return careerLapsMultiplier; }
 int CareerTyreWearScale() { return careerTyreWearScale; }
 void SetRaceOpponentCount(int count,bool persist) { raceOpponents=gt2::shell::ValidOpponentCount(count);if(persist)Save(); }
+void RememberPhotoMotion(int motion) { if (motion != photoMotion) photoMotion = motion, Save(); }
 void SetCpuLevel(int level) { if (level != cpuLevel) cpuLevel = std::clamp(level, 0, 2), Save(); }
 bool OverlayGt4ModelSet() { return gt4ModelSet; }
 const gt2view::HudVisibility& OverlayHudVisibility() { return hudVisibility; }
@@ -950,13 +957,13 @@ void ShowWheelAdvanced(GameWindow& window) {
         if (window.Pressed(gt2::keys::kUp) || (VrMode() && window.PadPressed(gt2::input::ps1::kSquare))) selected = (selected + int(rows.size()) - 1) % int(rows.size());
         if (window.Pressed(gt2::keys::kDown) || (VrMode() && window.PadPressed(gt2::input::ps1::kR1))) selected = (selected + 1) % int(rows.size());
         const bool accept = window.Pressed(gt2::keys::kReturn);
-        int direction = window.Pressed(gt2::keys::kLeft) ? -1 : window.Pressed(gt2::keys::kRight) || accept ? 1 : 0;
+        int direction = window.Pressed(gt2::keys::kLeft) ? -1 : window.Pressed(gt2::keys::kRight) ? 1 : 0; // never on accept
         if (VrMode()) {
             const int trigger = wheelTriggers.Update(window.Pad().pressureL2 / 255.f, window.Pad().pressureR2 / 255.f);
             if (trigger) direction = trigger;
         }
         if (page == 3 && window.KeyPressed(0x2e) && selected < ButtonCount) { config.buttons[selected] = {}; save(); }
-        if (direction) {
+        if (direction || (accept && (page != 0 || (selected != 0 && (selected < 3 || selected > 7))) && (page != 2 || selected < 4 || selected > 6))) {
             if (page == 0) {
                 if (selected == 0) config.enabled = !config.enabled;
                 if (selected == 1 && accept) { page = 1; selected = 0; continue; }
@@ -1247,8 +1254,9 @@ void ShowWheelSettings(GameWindow& w) {
         if (w.Pressed(gt2::keys::kDown)) selected = (selected + 1) % int(rows.size());
         const bool accept = w.Pressed(gt2::keys::kReturn);
         const int valueChange = WheelValue(w, triggers);
-        const int change = valueChange ? valueChange : accept ? 1 : 0;
-        if (change) {
+        const int change = valueChange; // accept opens rows, it never changes a value
+        const int values = page == 0 ? 4 : page == 3 ? 4 : page == 4 ? 3 : 0; // the first rows of these pages
+        if (change || (accept && selected >= values && !(page == 1 && selected == 3 && (s.useClutch || s.automatic)))) {
             if (!page) {
                 if (selected == 0) {
                     const int mode = ((s.automatic ? 1 : s.enabled ? 2 : 0) + change + 3) % 3;
@@ -1706,7 +1714,7 @@ void ShowSettingsMenu(GameWindow& window) {
             int direction = triggers.Update(window.Pad().pressureL2 / 255.f, window.Pad().pressureR2 / 255.f);
             if (!vr) {
                 if (window.Pressed(gt2::keys::kLeft)) direction = -1;
-                if (window.Pressed(gt2::keys::kRight) || accept) direction = 1;
+                if (window.Pressed(gt2::keys::kRight)) direction = 1;
             } else {
                 const auto wheelButtons = window.Input().Wheel().MenuButtons();
                 if ((wheelButtons & gt2::input::ps1::kLeft) && window.PadPressed(gt2::input::ps1::kLeft)) direction = -1;

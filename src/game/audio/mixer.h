@@ -6,6 +6,8 @@
 #include <span>
 #include <vector>
 
+#include "game/audio/tunnel_echo.h"
+
 // The native voice mixer of the game: a software SPU in the semantics the original's sound driver
 // (0x80079DBC..0x8007AA94, docs/formats/sound.md) programs the hardware with. Voices play SPU-ADPCM from a
 // 512 KB "sample RAM" (the banks are uploaded there exactly as the original uploads them to SPU RAM, so the
@@ -80,6 +82,8 @@ public:
     // The reverb unit (disabled until set); `false` in SetReverbEnabled mutes it without clearing its work area.
     void SetReverb(const ReverbSettings& settings);
     void SetReverbEnabled(bool enabled);
+    // Ours: the echo of the tunnel the player is in, over the voices but not the music (tunnel_echo.h); 0 = in the open.
+    void SetTunnel(float amount);
     // The CD input (the race music); null detaches it. The source must outlive the attachment.
     void SetStream(StreamSource* source);
     // Sources that belong to the race's voices: frozen with them and heard in the reverb; null detaches.
@@ -137,6 +141,7 @@ private:
     std::vector<uint8_t> extended_;
     std::array<Voice, kVoices> voices_;
     Reverb reverb_;
+    TunnelEcho tunnel_;
     std::vector<float> wet_; // the EON voices' sum of one Mix call
     StreamSource* stream_ = nullptr;
     StreamSource* voiceSource_ = nullptr;

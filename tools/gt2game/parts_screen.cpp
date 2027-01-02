@@ -175,11 +175,15 @@ void RunUnits(GameWindow& window, const PartsShopSound& sound) {
     bool dirty = true;
     while (window.BeginFrame()) {
         const auto press = [&](int key, uint16_t button) { return window.Pressed(key) || window.PadPressed(button); };
-        const int side = int(press(keys::kRight, ps::kRight) || press(keys::kReturn, ps::kCross)) - int(press(keys::kLeft, ps::kLeft));
+        const int side = int(press(keys::kRight, ps::kRight)) - int(press(keys::kLeft, ps::kLeft));
         const int down = int(press(keys::kDown, ps::kDown)) - int(press(keys::kUp, ps::kUp));
         if (down) page.Move(down);
         if (side) page.Change(side), SetOverlayUnits(page.Choice());
         if (side || down) sound.effect(gt2::menu::kSoundListMove), dirty = true;
+        if (press(keys::kReturn, ps::kCross)) { // OK: the choice is kept already
+            sound.effect(gt2::menu::kSoundAccept);
+            break;
+        }
         if (LeavePressed(window)) {
             sound.effect(gt2::menu::kSoundBack);
             break;

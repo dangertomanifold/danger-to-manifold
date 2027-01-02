@@ -100,6 +100,7 @@ public:
     void SetPlayerGainEnabled(bool enabled);
     // The SPU reverb of the EON voices (on after Load; --no-reverb turns it off).
     void SetReverbEnabled(bool enabled) { mixer_.SetReverbEnabled(enabled); }
+    void SetTunnel(float amount) { mixer_.SetTunnel(amount); } // ours: 0 in the open .. 1 deep in a tunnel
     // The CD input of the mix: the race music (music_player.h); null detaches.
     void AttachMusic(StreamSource* music) { mixer_.SetStream(music); }
     void SetPaused(bool paused) { mixer_.SetPaused(paused); }

@@ -11,6 +11,7 @@ void Check(bool ok, const char* what) {
 }
 using gt2game::LookAround;
 using gt2game::PhotoCamera;
+using gt2game::PhotoShutter;
 constexpr float kPi = LookAround::kPi;
 gt2::input::Ps1PadFrame Pad(int x, int y) {
     gt2::input::Ps1PadFrame f;
@@ -130,6 +131,32 @@ int main() {
         pad.analog = {255, 128, 128, 0}, pad.pressure = true, pad.pressureR2 = 255;
         const auto moved = PhotoCamera::Read(pad);
         Check(moved.turn > .95f && std::abs(moved.tilt) < .02f && moved.lift > .95f && moved.zoom > .95f, "right stick turns, left stick lifts, right trigger brings closer");
+    }
+    { // the motion in a photo
+        constexpr float open = 1.f / 60;
+        Check(PhotoShutter::Sweep(0, open) == 0 && PhotoShutter::Sweep(300, gt2game::kPhotoMotions[0].wheels) == 0, "a standing wheel stays sharp, and every wheel with the motion off");
+        const float slow = 30 / 3.6f / .3f, fast = 100 / 3.6f / .3f; // rad/s at 30 and 100 km/h
+        Check(Near(PhotoShutter::Sweep(slow, open), .463f, .01f) && Near(PhotoShutter::Sweep(fast, open), 1.543f, .01f), "the blur grows with the speed");
+        Check(PhotoShutter::Sweep(-fast, open) == PhotoShutter::Sweep(fast, open) && PhotoShutter::Sweep(1e6f, open) < 6.2832f, "backwards too, and no more than a whole turn");
+        for (const float metres : {0.f, 1.5f, 6.f}) {
+            const int n = PhotoShutter::Draws(metres);
+            std::vector<float> at;
+            for (int i = 0; i < n; ++i) at.push_back(PhotoShutter::At(i, n));
+            Check(std::abs(at[0]) <= .51f / float(n), "the first draw is the paused picture");
+            std::sort(at.begin(), at.end());
+            bool even = Near(at.front(), -at.back(), .001f);
+            for (int i = 1; i < n; ++i) even &= Near(at[size_t(i)] - at[size_t(i) - 1], 1 / float(n), .0001f);
+            Check(even, "every part of the open time is drawn once");
+        }
+        bool grows = true;
+        for (int i = 3; i < gt2game::kPhotoMotionCount; ++i) grows &= gt2game::kPhotoMotions[i].course > gt2game::kPhotoMotions[i - 1].course && gt2game::kPhotoMotions[i].wheels > gt2game::kPhotoMotions[i - 1].wheels;
+        Check(grows && gt2game::kPhotoMotions[1].course == 0 && gt2game::kPhotoMotions[1].wheels > 0, "each motion is stronger than the one before");
+        const float view[16] = {2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1, -1, 4, 5, 6, 7};
+        const auto moved = PhotoShutter::Moved(view, {1, 2, 3});
+        Check(moved[12] == 6 && moved[13] == 11 && moved[14] == 9 && moved[15] == 4 && moved[0] == 2, "a world moved before the camera sees it");
+        std::array<float, 16> wheel{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1};
+        PhotoShutter::Apply(wheel, 3.14159265f / 2);
+        Check(wheel[0] == 1 && Near(wheel[6], -1, .001f) && Near(wheel[9], 1, .001f) && wheel[12] == 5 && wheel[13] == 6, "it turns about its own axle, where it is");
     }
     std::printf(failures ? "%d look around checks failed\n" : "look around checks passed\n", failures);
     return failures != 0;

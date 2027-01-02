@@ -208,7 +208,7 @@ public:
                   const TrackSources* sources = nullptr) {
         if (name == trackName_) return;
         trackName_ = name;
-        importedCourseRanges_.clear();importedCourseVisibility_={};
+        importedCourseRanges_.clear();importedCourseVisibility_={};importedRoofs_.Clear();
         courseNight_=sources && (sources->courseFlags & 1);
         PsxVram vram;
         const auto texturePack=sources?sources->texturePack:vol_.Read("crsobj/" + name + ".trp");
@@ -368,6 +368,8 @@ public:
         billboardBase_=oldBase;
         renderer_.QueueNativeEnvironment(faces,cameras,mask);
     }
+    // The lowest thing above a point of the course, metres; above 1e29 = the sky.
+    float RoofHeight(const std::array<float,3>& p) const {return (importedCourseRanges_.empty()?paintCoverage_:importedRoofs_).RoofHeight(p);}
     bool PaintCoveredForAudit(const std::array<float,3>& eye) const {return paintCoverage_.Covered(eye);}
     int PaintProbeKeyForAudit() const {return selectedPaintProbe_;}
     bool SelectedPaintProbeCoveredForAudit() const {return paintCoverage_.Covered(paintProbeEye_);}
@@ -1442,7 +1444,7 @@ public:
         renderer_.BeginGeneratedTextures();
 #endif
         for(const auto& mat:mesh.materials)if(mat.coursePass){renderer_.SetCourseLighting(mat.courseLight,mat.courseSpecular,mat.courseGlare);break;}
-        importedCourseVisibility_=mesh.courseVisibility;
+        importedCourseVisibility_=mesh.courseVisibility;importedRoofs_.Clear();
         size_t count=mesh.TriangleCount()*3;
         if(count+12>SceneRenderer::kImportedCourseVertexLimit) throw std::runtime_error("imported course exceeds dedicated vertex budget");
         const uint32_t courseBase=count+12>kTrackVertexLimit?SceneRenderer::kImportedCourseVertexBase:0;
@@ -1509,6 +1511,12 @@ public:
                    CourseAlphaPassInvisible(alpha[0],alpha[1],lo,hi,mat->courseAlphaFunc,mat->courseAlphaRef,mat->courseFailure))continue;
                 range.fullRate=CourseCutoutFullRate(alpha[0],alpha[1],lo,hi,mat->courseAlphaFunc,mat->courseAlphaRef);
             }
+            // Solid faces only: leaves and fences are cut out of their pictures, and no tunnel. GT4 also mixes some of them into
+            // the picture behind (0x44), its walls and roofs not; its whole pictures have an alpha of 128 or more.
+            const unsigned thinnest=image>=0?alphaRange.at(size_t(image))[0]:255u;
+            if(!range.sky && !range.blend && (mat && mat->coursePass ? mat->courseBlendEquation==0 && thinnest>=100 : thinnest==255))
+                for(size_t t=0;t+2<p.indices.size();t+=3)
+                    importedRoofs_.Add(p.vertices.at(p.indices[t]).position,p.vertices.at(p.indices[t+1]).position,p.vertices.at(p.indices[t+2]).position);
             range.minimum.fill(1e30f);range.maximum.fill(-1e30f);
             std::vector<std::vector<uint32_t>> spatialBatches;
             if(!range.sky && !range.blend && p.indices.size()>192) {
@@ -2955,7 +2963,7 @@ public:
 private:
     struct PaintProbe {std::array<float,3> eye;int key;bool covered;};
     std::vector<PaintProbe> paintProbeEyes_;
-    PaintProbeCoverage paintCoverage_;
+    PaintProbeCoverage paintCoverage_, importedRoofs_; // of the disc's course, of an imported one
     int selectedPaintProbe_=-1;
     std::array<float,3> paintProbeEye_{}, lastCapture_{};
     bool captureValid_=false, captureCovered_=false;

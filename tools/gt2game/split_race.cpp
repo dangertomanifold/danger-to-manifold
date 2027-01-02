@@ -50,6 +50,7 @@
 #include "gt2view/hud.h"
 #include "gt2view/particles.h"
 #include "racing_line_race.h"
+#include "tunnel_race.h"
 #include "tyre_marks_race.h"
 #include "gt2view/scene_assets.h"
 #include "graphics_options.h"
@@ -511,6 +512,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
     bool particles = config.particles;
     SmokePool smoke;
     TyreMarks tyreMarks;
+    TunnelMap tunnels;
     std::array<RaceLine, 2> raceLines; // each player sees his own
     ImpactDebris debris;
     if (particles) {
@@ -556,6 +558,7 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
         }
     }
     if (raceAudio && !config.reverb) raceAudio->SetReverbEnabled(false);
+    if (raceAudio) tunnels = TunnelsOf(data.track, race, data.extras.courseLength / 65536., data.shell.pointToPoint, [&](const std::array<float, 3>& p) { return assets.RoofHeight(p); });
     if (raceAudio && settings && settings->haveCareerOptions) raceAudio->SetMasterVolume(settings->options.sfxVolume);
     if (raceAudio && config.music) {
         try {
@@ -865,6 +868,8 @@ SplitRaceResult RunSplitRace(GameWindow& window, Panels* panels, const DiscImage
             if (raceAudio) {
                 // The player's car volume gains: live races only, the battle's replay keeps the original mix.
                 raceAudio->SetPlayerGainEnabled(gt2::pc::carSoundGain && !replaying && data.constants.flag800A951C == 0);
+                // One pair of speakers for both: with one of them in the tunnel, half of its echo.
+                raceAudio->SetTunnel((tunnels.At(race.CarAt(0).body.courseDistance / 65536.f) + tunnels.At(race.CarAt(1).body.courseDistance / 65536.f)) / 2 * TunnelEchoLevel());
                 raceAudio->StepTwoPlayer(race, {ListenerOf(cameras[0].Camera()), ListenerOf(cameras[1].Camera())}, viewSplit != 0,
                                          data.constants.flag800A951C != 0);
             }

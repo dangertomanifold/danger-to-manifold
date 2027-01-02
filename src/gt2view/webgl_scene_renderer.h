@@ -25,6 +25,8 @@ public:
     void SetOptions(const RenderOptions& value) { options_ = value; }
     // Depth of field is Vulkan-only (WebGL2 has no readable scene depth); the shared SceneRenderer alias needs it.
     void SetDepthOfFieldFocus(float, float) {}
+    void AccumulateScene(bool, int) {} // the average of several draws is the Vulkan renderer's alone: every draw shows itself
+    int AccumulatedScenes() const { return 1 << 20; }
     const RenderOptions& Options() const { return options_; }
     Size Extent() const { return extent_; }
     Size StereoExtent() const { return {}; }

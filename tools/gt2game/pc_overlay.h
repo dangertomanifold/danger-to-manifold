@@ -14,6 +14,8 @@ namespace gt2 { class GtfsVolume; }
 namespace gt2::career { struct CareerSave; struct CareerData; struct NewGameDefaults; }
 namespace gt2game {
 inline int engineAudioMode = 3; // computed
+inline int tunnelEcho = 1; // ours: the echo of tunnels (tunnel_echo.h): 0 off, 1 as it is, 2 strong
+inline float TunnelEchoLevel() { return tunnelEcho == 0 ? 0.f : tunnelEcho == 1 ? 1.f : 2.f; }
 inline int engineVolume = 100, spoolVolume = 100, blowOffVolume = 100; // percent, in every engine sound mode
 inline constexpr int kLoudestVolume = 150; // more would only clip
 class GameWindow;
@@ -60,6 +62,7 @@ int CareerLapsMultiplier(); // GT Mode laps multiplier: 1 (default), 2, 4 or 8
 int CareerTyreWearScale(); // GT Mode tyre-wear scale: 0 off (default), 1, 2, 4 or 8 (the endurance pace x N)
 void SetRaceOpponentCount(int count, bool persist = false);
 void SetCpuLevel(int level); // race_options.h cpuLevel, kept
+void RememberPhotoMotion(int motion);
 int OverlayRaceView(); // -1 before the player has selected a view; 0 cockpit, 1 hood, 2/3 chase, 4 hidden car.
 void RememberRaceView(int view);
 bool OverlayGt4ModelSet();

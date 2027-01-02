@@ -10,16 +10,18 @@ namespace gt2view {
 
 class RaceLine {
 public:
-    void Reset() { ready_ = tried_ = false, since_ = 0, vertices_.clear(), shown_ = false; }
+    void Reset() { ready_ = tried_ = placed_ = false, since_ = 0, before_.clear(), vertices_.clear(), shown_ = false; }
 
     // After every step of the race. `show` = RacingLine::Show.
     void Step(const sim::RaceSim& race, size_t car, bool pointToPoint, int show) {
         shown_ = false;
-        if (show == RacingLine::kOff) return;
         const sim::CarBody& body = race.CarAt(car).body;
+        if (!placed_) placed_ = true, start_ = {body.courseDistance / 65536.f, {body.position[0] / 4096.f, body.position[1] / -4096.f}, body.position[2] / 4096.f, uint16_t(body.chunkIndex)};
+        if (show == RacingLine::kOff) return;
         if (body.finishFlag != 0 || body.raceState == 7) return;
         if (!tried_) tried_ = true, ready_ = Lay(race, body, pointToPoint);
         if (!ready_) return;
+        if (!before_.empty()) LeaveStart(body.courseDistance / 65536.f);
         if (since_++ % 30 == 0) Limits(race, body), line_.Solve();
         vertices_ = line_.Build(float(body.courseDistance / 65536.), std::max(0.f, body.forwardSpeed / 4096.f), show);
         shown_ = !vertices_.empty(), sent_ = false;
@@ -68,9 +70,16 @@ private:
         // The road under it, from the car onwards: each point starts from the height and the place of the one before, so a bridge
         // and the road below it stay apart.
         const int start = std::clamp(int(body.courseDistance / 65536. / RacingLine::kStep), 0, n - 1);
-        uint16_t chunk = uint16_t(body.chunkIndex);
-        float height = body.position[2] / 4096.f;
-        for (int k = 0; k < n; k++) {
+        Road(race, at, points, start, n, last, uint16_t(body.chunkIndex), body.position[2] / 4096.f);
+        FromStart(race, at, points, last, open);
+        line_.Set(std::move(points), open);
+        since_ = 0;
+        return true;
+    }
+    using Flat = std::array<float, 2>;
+    static void Road(const sim::RaceSim& race, const std::vector<Flat>& at, std::vector<RacingLine::Point>& points, int start, int count, int last, uint16_t chunk, float height) {
+        const int n = int(points.size());
+        for (int k = 0; k < count; k++) {
             const int i = (start + k) % n, next = (i + 1) % n, before = (i + n - 1) % n;
             RacingLine::Point& p = points[size_t(i)];
             const auto &c = at[size_t(i)], &a = at[size_t(before)], &b = at[size_t(next)];
@@ -92,9 +101,37 @@ private:
                      std::abs(p.left[1] - p.right[1]) < 1.3f; // the steepest banking, not the edge of a wall
             if (p.road) height = (p.left[1] + p.right[1]) / 2;
         }
-        line_.Set(std::move(points), open);
-        since_ = 0;
-        return true;
+    }
+    // The first metres of the race start at the car's own place on the grid. What was there before waits in before_ for the next lap.
+    void FromStart(const sim::RaceSim& race, std::vector<Flat> at, std::vector<RacingLine::Point>& points, int last, bool open) {
+        const int n = int(points.size()), from = std::clamp(int(start_.distance / RacingLine::kStep), 0, n - 1);
+        const auto side = [&](int i) { // across the road, to the right
+            const Flat &a = at[size_t((i + n - 1) % n)], &b = at[size_t((i + 1) % n)];
+            const float dx = b[0] - a[0], dz = b[1] - a[1], both = std::max(.01f, std::hypot(dx, dz));
+            return Flat{-dz / both, dx / both};
+        };
+        const Flat s = side(from), &c = at[size_t(from)];
+        const float aside = (start_.at[0] - c[0]) * s[0] + (start_.at[1] - c[1]) * s[1];
+        const int count = int(RacingLine::StartLength(aside) / RacingLine::kStep) + 2;
+        if (std::abs(aside) < .2f || std::abs(aside) > 20 || count * 4 > n) return;
+        if (open && (from < 2 || from + count >= n)) return;
+        std::vector<Flat> moved = at;
+        for (int k = -2; k < count; k++) {
+            const size_t i = size_t((from + k + n) % n);
+            const Flat across = side(int(i));
+            const float by = aside * RacingLine::StartShare(float(std::max(k, 0)) * RacingLine::kStep, aside);
+            moved[i] = {at[i][0] + across[0] * by, at[i][1] + across[1] * by};
+        }
+        startFrom_ = (from + n - 1) % n;
+        for (int k = 0; k <= count; k++) before_.push_back(points[size_t((startFrom_ + k) % n)]);
+        Road(race, moved, points, startFrom_, count + 1, last, start_.chunk, start_.height);
+    }
+    void LeaveStart(float distance) { // once it is behind the car
+        std::vector<RacingLine::Point>& points = line_.Points();
+        const int n = int(points.size()), gone = (int(distance / RacingLine::kStep) - startFrom_ + n * 2) % n;
+        if (gone <= int(before_.size()) || gone > n / 2) return;
+        for (size_t k = 0; k < before_.size(); k++) points[(size_t(startFrom_) + k) % points.size()] = before_[k];
+        before_.clear(), since_ = 0;
     }
     void Limits(const sim::RaceSim& race, const sim::CarBody& body) {
         const sim::AiContext& ai = race.Ai();
@@ -111,9 +148,12 @@ private:
     }
 
     RacingLine line_;
+    struct { float distance; std::array<float, 2> at; float height; uint16_t chunk; } start_{}; // where the car stood when the race began
+    std::vector<RacingLine::Point> before_; // the line itself where the way from the grid is drawn instead, until that is behind
+    int startFrom_ = 0;
     std::vector<uint32_t> sections_;
     std::vector<SceneVertex> vertices_;
-    bool tried_ = false, ready_ = false, shown_ = false, sent_ = false, reserved_ = false;
+    bool tried_ = false, placed_ = false, ready_ = false, shown_ = false, sent_ = false, reserved_ = false;
     int since_ = 0;
 };
 

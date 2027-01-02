@@ -278,6 +278,7 @@ struct RenderOptions {
     bool newAsphalt = false;     // grain and the driven line on asphalt (shaders/asphalt.glsl)
     uint32_t smokeDivisor = 0;   // our smoke in its own single-sample target of 1/N of the scene's size (1, 2, 4); 0 = like
                                  // any other translucent polygon, every puff blended into every sample of the scene
+    bool accumulate = false;     // ours: the scene keeps an image for the average of several draws (AccumulateScene; the photo mode)
     bool vsync = true;           // FIFO presentation; false = MAILBOX (or IMMEDIATE when the surface has no MAILBOX)
     float farClip = 0.0f;        // camera Draw Distance in metres; 0 = no clip (Original / Entire course)
     float mirrorFarClip = 0.0f;  // the same for the central and side mirrors
