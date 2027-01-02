@@ -55,6 +55,9 @@ public:
         const float t = std::clamp(heat - float(i), 0.f, 1.f);
         return {c[i][0] + (c[i + 1][0] - c[i][0]) * t, c[i][1] + (c[i + 1][1] - c[i][1]) * t, c[i][2] + (c[i + 1][2] - c[i][2]) * t};
     }
+    // The start: the line comes from under the car, wherever it stands on the grid, and joins the best way round further on.
+    static float StartLength(float aside) { return std::clamp(std::abs(aside) * 18, 30.f, 120.f); } // metres, `aside` = from the line to the car
+    static float StartShare(float metres, float aside) { return 1 - Smooth(metres / StartLength(aside)); } // of `aside`, so far along
     static float Reach(float speed) { return std::clamp(70 + speed * 3.2f, 90.f, 240.f); } // metres
 
     // The vertices of this moment: the first half takes the road's own light away, the second half adds the colour.

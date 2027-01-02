@@ -53,5 +53,13 @@ int main() {
     for (const auto& v : all) Check(v.pos[2] > 0 && v.pos[2] < RacingLine::Reach(30) + 2 * RacingLine::kStep && v.pos[1] > 1 && v.pos[1] < 1.1f, "on the road ahead");
     Check(!line.Build(890, 30, RacingLine::kFull).empty(), "over the start line");
     for (float at = 0; at < 900; at += 7) Check(line.Build(at, 120, RacingLine::kFull).size() <= RacingLine::kVertices, "never more than its place");
+    for (const float aside : {-6.f, -1.f, .5f, 4.f}) { // the way from the grid to the line
+        const float over = RacingLine::StartLength(aside);
+        Check(RacingLine::StartShare(0, aside) == 1 && RacingLine::StartShare(over, aside) == 0 && RacingLine::StartShare(over + 50, aside) == 0, "from under the car to the line");
+        for (float at = 0; at < over; at += 1) {
+            const float step = RacingLine::StartShare(at, aside) - RacingLine::StartShare(at + 1, aside);
+            Check(step >= 0 && step * std::abs(aside) < .1f, "gently");
+        }
+    }
     std::printf("racing line: OK\n");
 }
