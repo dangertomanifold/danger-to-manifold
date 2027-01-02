@@ -957,13 +957,13 @@ void ShowWheelAdvanced(GameWindow& window) {
         if (window.Pressed(gt2::keys::kUp) || (VrMode() && window.PadPressed(gt2::input::ps1::kSquare))) selected = (selected + int(rows.size()) - 1) % int(rows.size());
         if (window.Pressed(gt2::keys::kDown) || (VrMode() && window.PadPressed(gt2::input::ps1::kR1))) selected = (selected + 1) % int(rows.size());
         const bool accept = window.Pressed(gt2::keys::kReturn);
-        int direction = window.Pressed(gt2::keys::kLeft) ? -1 : window.Pressed(gt2::keys::kRight) || accept ? 1 : 0;
+        int direction = window.Pressed(gt2::keys::kLeft) ? -1 : window.Pressed(gt2::keys::kRight) ? 1 : 0; // never on accept
         if (VrMode()) {
             const int trigger = wheelTriggers.Update(window.Pad().pressureL2 / 255.f, window.Pad().pressureR2 / 255.f);
             if (trigger) direction = trigger;
         }
         if (page == 3 && window.KeyPressed(0x2e) && selected < ButtonCount) { config.buttons[selected] = {}; save(); }
-        if (direction) {
+        if (direction || (accept && (page != 0 || (selected != 0 && (selected < 3 || selected > 7))) && (page != 2 || selected < 4 || selected > 6))) {
             if (page == 0) {
                 if (selected == 0) config.enabled = !config.enabled;
                 if (selected == 1 && accept) { page = 1; selected = 0; continue; }
@@ -1254,8 +1254,9 @@ void ShowWheelSettings(GameWindow& w) {
         if (w.Pressed(gt2::keys::kDown)) selected = (selected + 1) % int(rows.size());
         const bool accept = w.Pressed(gt2::keys::kReturn);
         const int valueChange = WheelValue(w, triggers);
-        const int change = valueChange ? valueChange : accept ? 1 : 0;
-        if (change) {
+        const int change = valueChange; // accept opens rows, it never changes a value
+        const int values = page == 0 ? 4 : page == 3 ? 4 : page == 4 ? 3 : 0; // the first rows of these pages
+        if (change || (accept && selected >= values && !(page == 1 && selected == 3 && (s.useClutch || s.automatic)))) {
             if (!page) {
                 if (selected == 0) {
                     const int mode = ((s.automatic ? 1 : s.enabled ? 2 : 0) + change + 3) % 3;
@@ -1713,7 +1714,7 @@ void ShowSettingsMenu(GameWindow& window) {
             int direction = triggers.Update(window.Pad().pressureL2 / 255.f, window.Pad().pressureR2 / 255.f);
             if (!vr) {
                 if (window.Pressed(gt2::keys::kLeft)) direction = -1;
-                if (window.Pressed(gt2::keys::kRight) || accept) direction = 1;
+                if (window.Pressed(gt2::keys::kRight)) direction = 1;
             } else {
                 const auto wheelButtons = window.Input().Wheel().MenuButtons();
                 if ((wheelButtons & gt2::input::ps1::kLeft) && window.PadPressed(gt2::input::ps1::kLeft)) direction = -1;

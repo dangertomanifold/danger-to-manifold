@@ -18404,3 +18404,5 @@ Always flash your ECU: an unfinished map may brick it. Exit again to keep the ol
   Flash ECU! Niedokończona mapa może je uceglić. Drugie wyjście: zostaje stara.
 Save the setup before you leave. Exit again to keep the old one.
   Zapisz ustawienie przed wyjściem. Drugie wyjście: zostaje stare.
+Saved. Left and right change it
+  Zapisane. Zmieniasz w lewo i w prawo

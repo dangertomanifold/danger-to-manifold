@@ -137,9 +137,7 @@ bool WheelFeelPage::Change(int by) {
     return true;
 }
 WheelFeelPage::Ask WheelFeelPage::Press() {
-    const Ask ask = rows_[size_t(row_)].ask;
-    if (ask == Ask::None) Change(1);
-    return ask;
+    return rows_[size_t(row_)].ask; // None: a value, which only left and right change
 }
 void WheelFeelPage::Draw(Canvas& c, bool keyboard) const {
     const auto& f = font::kSmall;

@@ -2511,14 +2511,14 @@ RaceViewResult RunRaceView(GameWindow& window, Panels* panels, const DiscImage& 
                     return int(gaugeHeld[i] == 1 || (row == kRowSize && gaugeHeld[i] > 20 && gaugeHeld[i] % 5 == 0));
                 };
                 const int by = pressed(0, input::ps1::kRight, keys::kRight) - pressed(1, input::ps1::kLeft, keys::kLeft);
-                const bool back = window.PausePressed() || LeavePressed(window) || (enter && row == kRowBack);
+                const bool back = window.PausePressed() || LeavePressed(window) || enter; // X: done, only left and right change a value
                 if (back) {
                     KeepCarGauges();
                     pauseMenu.page.clear(), pauseMenu.Open(), pauseMenu.selection = int8_t(pauseMenu.RowOf(gt2::raceui::PauseMenu::kGauges));
                 } else {
                     pauseMenu.Update(window.Pressed(keys::kUp), window.Pressed(keys::kDown), false);
-                    if (by || enter) {
-                        turnGauges(row, by ? by : 1), gaugePage();
+                    if (by) {
+                        turnGauges(row, by), gaugePage();
                         const std::vector<int> now = gaugeRows(); // the row stays chosen when one above it comes or goes
                         pauseMenu.selection = int8_t(std::find(now.begin(), now.end(), row) - now.begin());
                     }

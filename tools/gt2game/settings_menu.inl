@@ -502,7 +502,7 @@ struct Menu {
         try { Save(); if (!answer.empty()) said = answer; }
         catch (const std::exception& e) { said = std::string("Not saved: ") + e.what(); }
     }
-    void Change(int by, bool wraps) {
+    void Change(int by) {
         if (options.empty()) return;
         const Option o = options[size_t(row)];
         if (!o.locked.empty()) { said = o.locked; return; }
@@ -513,7 +513,7 @@ struct Menu {
         // "Your own" of the quality is where one is, not a choice
         const int count = o.name == "Quality" ? 3 : n;
         int to = at + by;
-        if (o.slider || (count > 3 && !wraps)) to = std::clamp(to, 0, count - 1);
+        if (o.slider || count > 3) to = std::clamp(to, 0, count - 1);
         else to = at >= count ? (by < 0 ? count - 1 : 0) : (to + count) % count;
         if (o.name == "Quality" && at >= count) to = 2; // from one's own settings to the usual ones
         if (to == at) return;
@@ -535,7 +535,11 @@ struct Menu {
         const Option o = options[size_t(row)];
         if (!o.locked.empty()) { said = o.locked; return; }
         if (o.opens >= 0) { Enter(o.opens); return; }
-        if (!o.press) { Change(1, true); return; }
+        if (!o.press) { // only left and right change a value; A says it stays as it is
+            armed = false;
+            if (o.step || !o.labels.empty()) said.clear(), Keep("Saved. Left and right change it");
+            return;
+        }
         if (o.confirm && !armed) { armed = true, said = "Press again to do it"; return; }
         armed = false, said.clear();
         const std::string answer = o.press();
@@ -874,7 +878,7 @@ struct Menu {
                     else if (window.PadPressed(ps1::kR1) || window.KeyPressed(keys::kPageDown)) Section(1);
                     else if (window.PadPressed(ps1::kL1) || window.KeyPressed(keys::kPageUp)) Section(-1);
                     else if (window.Pressed(keys::kReturn)) Accept();
-                    else if (side) { if (inside) Change(side, false); else if (side > 0 && section != kResume) Accept(); }
+                    else if (side) { if (inside) Change(side); else if (side > 0 && section != kResume) Accept(); }
                     else if (!(List() == kDownload && window.Field() % 30 == 0)) goto draw;
                     dirty = true;
                 }

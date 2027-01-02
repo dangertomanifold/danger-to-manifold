@@ -69,7 +69,7 @@ std::vector<uint32_t> UnitsPage::Draw() const {
         const std::string name = std::string(gt2::lang::Tr(kUnitRows[row_].units[size_t(unit)])) + ":";
         c.Text(small, kX + 28, y + 32, name, kMain), c.Text(small, kX + 36 + Canvas::Width(small, name), y + 32, (*words)[size_t(at)], kText);
     }
-    Footer(c, "{U}choose     {S}change     {X}back");
+    Footer(c, "{U}choose     {S}change     {A}OK     {X}back");
     return std::move(c.px);
 }
 } // namespace gt2game
